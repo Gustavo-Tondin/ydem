@@ -45,8 +45,9 @@ export function partsOf(el, block, blocks = []) {
 
 const at = (doc, path) => path.reduce((n, i) => n && kids(n)[i], kids(doc)[0]);
 const indentAt = (html, offset) => html.slice(html.lastIndexOf("\n", offset - 1) + 1, offset).match(/^[ \t]*$/)?.[0] ?? "";
-// Lines after the first moved from indentation `from` to `to`.
-const reindent = (text, from, to) => text.split("\n").map((l, i) => (i && l.trim() && l.startsWith(from) ? to + l.slice(from.length) : l)).join("\n");
+// Lines after the first moved from indentation `from` to `to`; a blank line stays blank, but the
+// last one is the indentation of the end tag that follows it.
+const reindent = (text, from, to) => text.split("\n").map((l, i, all) => (i && (l.trim() || i === all.length - 1) && l.startsWith(from) ? to + l.slice(from.length) : l)).join("\n");
 const unit = (html) => html.match(/\n([ \t]+)</)?.[1].replace(/^\t.*/, "\t") ?? "    ";
 const quote = (v) => `"${String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
 
@@ -77,7 +78,8 @@ function shape(part, block, blocks) {
 // <style>); a part new in the main comes with the main's content; a part the main lost goes.
 // The same shape → the instance's text unchanged, byte for byte.
 // `reset`: none of it stays but the root's layer name, mode, id and classes beyond the
-// component's (Reset, D6): its text, its <style>s, its style="", its src the main's again.
+// component's (Reset, D6): its text, its <style>s (the main's, a nested instance's inside it
+// too), its style="", its src the main's again.
 export function sync(text, main, { block, blocks = [block], indent = "", step, reset = false } = {}) {
   const frag = (t) => kids(parseFragment(t, { sourceCodeLocationInfo: true }))[0];
   // The instance read with its indentation in front, so its lines line up with its first.
@@ -117,13 +119,13 @@ export function sync(text, main, { block, blocks = [block], indent = "", step, r
     const close = `</${mp.tagName}>`;
     const isLeaf = partsOf(mp, block, blocks)[0].leaf || nestedKey(key, block);
     if (isLeaf) {
-      return `${open}${ip && !reset ? inner(src, ip, ind) : inner(main, mp, ind, true)}${close}`;
+      return `${open}${ip && !reset ? inner(src, ip, ind) : inner(main, mp, ind, !reset)}${close}`;
     }
     const lines = [];
-    const style = !reset && ip && ownTag(ip);
+    const [from, style] = reset ? [main, ownTag(mp)] : [src, ip && ownTag(ip)];
     if (style) {
       const l = style.sourceCodeLocation;
-      lines.push(reindent(src.slice(l.startOffset, l.endOffset), indentAt(src, l.startOffset), ind + step));
+      lines.push(reindent(from.slice(l.startOffset, l.endOffset), indentAt(from, l.startOffset), ind + step));
     }
     for (const k of kids(mp)) if (k !== ownTag(mp)) lines.push(write(k, ind + step));
     return lines.length ? `${open}\n${lines.map((l) => ind + step + l).join("\n")}\n${ind}${close}` : `${open}${close}`;

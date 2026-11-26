@@ -386,6 +386,37 @@ test("Reset: the instance as the main again, its layer name, id and other classe
   assert.equal(syncAt(page, [1, 0], `<button class="btn">Botão</button>`, { block: "btn", reset: true }), page);
 });
 
+test("Reset: a part's and a nested instance's <style> the main's again, the end tags in line", () => {
+  const bar = `<header class="bar">
+    <h2 class="bar__title">Título</h2>
+    <div class="bar__actions">
+        <style>@scope { :scope { gap: 1rem; } }</style>
+        <button class="icon-btn">
+            <style>@scope { :scope { --icon-btn-size: 2rem; } }</style>
+            <span class="icon"><style>@scope { :scope { --icon-image: url(more.svg); } }</style></span>
+        </button>
+    </div>
+</header>`;
+  const i = `<header class="bar">
+            <h2 class="bar__title">Outro</h2>
+            <div class="bar__actions">
+                <button class="icon-btn">
+                    <span class="icon"></span>
+                </button>
+            </div>
+        </header>`;
+  assert.equal(sync(i, bar, { block: "bar", blocks: ["bar", "icon-btn", "icon"], indent: "        ", reset: true }), `<header class="bar">
+            <h2 class="bar__title">Título</h2>
+            <div class="bar__actions">
+                <style>@scope { :scope { gap: 1rem; } }</style>
+                <button class="icon-btn">
+                    <style>@scope { :scope { --icon-btn-size: 2rem; } }</style>
+                    <span class="icon"><style>@scope { :scope { --icon-image: url(more.svg); } }</style></span>
+                </button>
+            </div>
+        </header>`);
+});
+
 test("syncPage: each instance follows the main of its variation; null leaves it", () => {
   const page = `<!DOCTYPE html>\n<html>\n<body>\n    <p class="tag tag--a">A</p>\n    <p class="tag tag--b">B</p>\n</body>\n</html>\n`;
   const mains = { "tag--a": `<p class="tag tag--a"><b class="tag__x">x</b></p>` };

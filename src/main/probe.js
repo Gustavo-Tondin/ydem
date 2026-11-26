@@ -1,5 +1,5 @@
 // Runs inside a rendered page (serialized with toString): no imports, no closures.
-// `box` returns [x,y,w,h]; `tree` returns lines `tag.classes [x,y,w,h] "text…"`; `check` returns {type, selector, detail}.
+// `box` returns [x,y,w,h]; `path` {path, tag, classes}; `tree` returns lines `tag.classes [x,y,w,h] "text…"`; `check` returns {type, selector, detail}.
 export function probe(kind, { selector = null, depth = 6, limit = 300 } = {}) {
   const skip = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "LINK", "META", "BR", "WBR"]);
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((c) => `.${CSS.escape(c)}`).join("");
@@ -22,6 +22,15 @@ export function probe(kind, { selector = null, depth = 6, limit = 300 } = {}) {
   if (!root) throw new Error(`no element matches ${selector}`);
 
   if (kind === "box") return box(root.getBoundingClientRect());
+
+  // The one element `selector` matches as html-edit names it: child indices from <html>, its tag and classes.
+  if (kind === "path") {
+    const n = document.querySelectorAll(selector).length;
+    if (n !== 1) throw new Error(`${selector} matches ${n} elements, not one`);
+    const path = [];
+    for (let e = root; e !== document.documentElement; e = e.parentElement) path.unshift([...e.parentElement.children].indexOf(e));
+    return { path, tag: root.localName, classes: [...root.classList] };
+  }
 
   if (kind === "tree") {
     const lines = [];

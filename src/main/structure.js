@@ -1,0 +1,223 @@
+// The edits of a project's structure, shared by the window's buttons (IPC) and the MCP's commands:
+// the canvases' widths and source (`canvas`), the canvases and the page drawn with the dock's Page
+// (`canvases`), the components (`components`), and the commands that name what they change
+// (`command`: breakpoint, component, page). `write([[file, text | undefined]])` writes (the window's
+// own: one undo step); `migrated(moved)` hears of a legacy canvas moved in; `made` keeps the pages made.
+import { nativeImage } from "electron";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom } from "../core/canvas.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource } from "../core/canvas-edit.js";
+import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/library.js";
+import { createPage, pageFile } from "../core/page.js";
+import { lint } from "../core/format.js";
+import { rebreak } from "../core/width-value.js";
+import { rebreakPage } from "../core/html-edit.js";
+import { resolveInside } from "../core/paths.js";
+import { render } from "./render.js";
+
+// `writes` written as they are, folders made, undefined deleted; `each(file, text)` after each.
+export function writeFiles(root, writes, each = () => {}) {
+  for (const [f, text] of writes) {
+    const abs = resolveInside(root, f);
+    if (text === undefined) rmSync(abs);
+    else mkdirSync(join(abs, ".."), { recursive: true }), writeFileSync(abs, text);
+    each(f, text);
+  }
+}
+
+export function structure(root, { read, write, migrated = () => {}, made = new Set(), port, shown = () => null }) {
+  const writable = () => {
+    if (lint(root).length) throw new Error("view only: the folder is not in the format");
+  };
+  // Every canvas file of the project, the Components one included, as pageSpecs reads them: [{file, html}].
+  const canvasTexts = () => [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])]
+    .flatMap((file) => { const html = resolveInside(root, file) && read(file); return typeof html === "string" ? [{ file, html }] : []; });
+  // The page's breakpoints (pageSpecs); one on no canvas has its source alone.
+  const specOf = (page, source) => specsFrom(canvasTexts()).specs.get(page) ?? (source == null ? {} : { widths: [source], source, sense: null });
+
+  // The canvases as `next` leaves them (Map file → text, undefined: gone) with every page whose
+  // breakpoints that changes brought along (contract, "rebreak"): its sections keep the page's
+  // data-range; when its source moves (`want` {src, source}: Make source; or a new widest width
+  // would take an unmarked one) every section that shows it marks it and no other marks one; its
+  // <style>s go through `rebreakPage` one change at a time: each new width (a copy of the range
+  // that held it: nothing changes on screen), the source, each width gone (a page left on no
+  // canvas keeps its source alone). A group's page keeps its Device's breakpoints.
+  // → [[file, text]] that differ from the disk, for one undo step.
+  const relist = (next, want = {}) => {
+    const all = new Map(canvasTexts().map((c) => [c.file, c.html]));
+    const specsNow = () => specsFrom([...all].flatMap(([file, html]) => (html === undefined ? [] : [{ file, html }])));
+    const before = specsNow().specs;
+    for (const [f, t] of next) all.set(f, t);
+    const pages = [];
+    for (const [src, was] of before) {
+      if (isGroup(src)) continue;
+      const sections = () => [...all].flatMap(([f, html]) => (html === undefined ? [] : Object.values(Object.groupBy(parseCanvas(html).frames.filter((x) => x.src === src), (x) => x.line)).map((own) => ({ f, own }))));
+      const set = ({ f, own }, edit, v) => all.set(f, edit(all.get(f), { line: own[0].line, src }, v));
+      for (const s of sections()) if (s.own[0].range !== was.sense) set(s, setRange, was.sense);
+      const moved = specsNow().specs.get(src);
+      const to = want.src === src ? want.source : was.source;
+      if (want.src === src || (moved && moved.source !== was.source && moved.widths.includes(was.source)))
+        for (const s of sections()) s.own.some((x) => x.width === to) ? set(s, setSource, to) : s.own.some((x) => x.marked) && set(s, setSource, null);
+      const now = specsNow().specs.get(src) ?? { widths: [was.source], source: was.source };
+      if (want.src === src && now.source !== to) throw new Error(`${src}: ${to} did not become its source`);
+      const ops = [...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
+        ...was.widths.filter((w) => !now.widths.includes(w)).map((w) => ({ remove: w }))];
+      const page = ops.length ? read(src) : undefined;
+      if (page === undefined) continue;
+      let [text, spec] = [page, was];
+      for (const op of ops) [text, spec] = [rebreakPage(text, op, spec).text, rebreak([], op, spec).spec];
+      if (text !== page) pages.push([src, text]);
+    }
+    const bad = specsNow().problems[0];
+    if (bad) throw new Error(`${bad.file}:${bad.line}: ${bad.text}`);
+    return [...[...all].filter(([f, t]) => t !== read(f)), ...pages];
+  };
+
+  // The right button on a page of the canvas (D10): a width of its <section> added or taken off,
+  // or made the source, through canvas-edit; the watcher redraws the canvas. {op: "move", x, y,
+  // ref}: a plate, or a reference image (`ref`), dragged on the canvas; {op: "held", path, state}:
+  // an instance held in a state (D23).
+  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource };
+  const canvas = ({ file, op, line, src, width, x, y, ref, path, state }) => {
+    writable();
+    ({ file } = loadCanvas(root, file));
+    const html = read(file);
+    if (html === undefined) throw new Error(`the project has no ${file}`);
+    if (op !== "move" && op !== "held" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
+    const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width);
+    write(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : {}));
+    return {};
+  };
+
+  // The canvases themselves (D13): {op: "create", name} (an empty canvas, D6) → {file}; {op:
+  // "rename", file, name} → {file}; {op: "add" | "remove", file, src} (a page put on canvas `file`
+  // or taken off); {op: "move", file, to, src} (taken off `file`, put on `to`); {op: "page", file,
+  // name, width, x, y} (D26: the page and its frame). Only files in CANVAS_DIR; every text is made
+  // before the first write. A folder with its canvas still in `.canvas.html` (no canvas in
+  // CANVAS_DIR) has it moved in first (`migrate`), so no canvas made hides it. → {file, moved}.
+  const canvases = (edit) => {
+    let { op, file, to, name, src } = edit;
+    writable();
+    if (op === "page") pageFile(root, edit); // a bad name or width before the legacy canvas moves
+    const moved = hasCanvases(root) ? null : migrate(root);
+    if (moved) {
+      migrated(moved);
+      [file, to] = [file, to].map((f) => (f === ".canvas.html" ? moved.created : f));
+    }
+    const own = (f) => {
+      const c = loadCanvas(root, f);
+      if (c.file === COMPONENTS) throw new Error("the Components canvas holds the components only");
+      if (!c.file.startsWith(`${CANVAS_DIR}/`)) throw new Error(`${c.file} is not in ${CANVAS_DIR}/`);
+      return c.file;
+    };
+    const fresh = (n) => {
+      const f = `${CANVAS_DIR}/${canvasName(n)}.html`;
+      if (f === COMPONENTS) throw new Error(`"${canvasName(n)}" is the Components canvas's name`);
+      if (existsSync(join(root, f))) throw new Error(`a canvas ${canvasName(n)} exists already`);
+      return f;
+    };
+    // `src`: one page or several, each canvas written once (one undo step).
+    const srcs = [src].flat();
+    const pages = () => {
+      const all = pagesOf(root), no = srcs.find((s) => !all.includes(s));
+      if (no !== undefined || !srcs.length) throw new Error(`no page ${no ?? ""}`);
+      return srcs;
+    };
+    // A reference's width, for the new page to clear it: the image's (PNG or JPEG), else a desktop's.
+    const refWidth = (image) => nativeImage.createFromPath(resolveInside(root, image) ?? "").getSize().width || 1440;
+    // `from`: the canvas a moved page leaves; its frames go along (widths and marked source), so
+    // the page's list stays and no breakpoint loses its values.
+    const add = (f, from = null) => pages().reduce((html, page) => {
+      const old = from ? parseCanvas(read(own(from))).frames.filter((x) => x.src === page) : [];
+      if (!old.length) return addPage(html, page, refWidth);
+      let out = addPage(html, page, refWidth, [...new Set(old.map((x) => x.width))].join(" "));
+      const [mark, range] = [old.find((x) => x.marked), old.find((x) => x.range)?.range];
+      const sec = () => ({ line: parseCanvas(out).frames.find((x) => x.src === page).line, src: page });
+      if (mark) out = setSource(out, sec(), mark.width);
+      return range ? setRange(out, sec(), range) : out;
+    }, read(own(f)));
+    const remove = (f) => srcs.reduce(removePage, read(own(f)));
+    const writes = op === "create" ? [[fresh(name), newCanvas(name)]]
+      : op === "rename" ? [[fresh(name), read(own(file))], [own(file), undefined]]
+      : op === "add" ? [[own(file), add(file)]]
+      : op === "remove" ? [[own(file), remove(file)]]
+      : op === "move" ? [[own(to), add(to, file)], [own(file), remove(file)]]
+      : op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit).map((w) => (made.add(w.file), [w.file, w.text]))
+      : (() => { throw new Error(`no canvas op "${op}"`); })();
+    write(relist(new Map(writes)));
+    return { file: writes[0][0], moved };
+  };
+
+  // The components (D16): Create component from the selection (the page, components.css, the
+  // group's page and the Components canvas) → {path, main: {file, path}}; the variations
+  // (`variant-*`, `variantEdit`) and the instances (`instance-*`, `instanceEdit`).
+  const components = ({ op, ...e }) => {
+    writable();
+    if (e.page && !resolveInside(root, e.page)) throw new Error(`no page ${e.page}`);
+    if (op !== "create" && !op?.startsWith("variant-") && !op?.startsWith("instance-")) throw new Error(`no component op "${op}"`);
+    const { writes, ...r } = op === "create" ? createComponent(root, e) : op.startsWith("variant-") ? variantEdit(root, op.slice(8), e) : instanceEdit(root, op.slice(9), e);
+    write(writes.map((w) => [w.file, w.text]));
+    return r;
+  };
+
+  // The commands of the MCP: what they change by name, resolved here to what the button sends.
+  const named = (page) => {
+    if (typeof page !== "string" || !page.endsWith(".html") || !pagesOf(root).includes(page)) throw new Error(`unknown page "${page}"; pages: ${pagesOf(root).join(", ") || "none"}`);
+    return page;
+  };
+  // The sections that show `page`, the canvas on screen first: [{file, line, widths}].
+  const sections = (page) => [...new Set([shown(), ...canvasTexts().map((c) => c.file)].filter(Boolean))].flatMap((file) => {
+    const html = read(file);
+    return html === undefined ? [] : Object.values(Object.groupBy(parseCanvas(html).frames.filter((f) => f.src === page), (f) => f.line))
+      .map((own) => ({ file, line: own[0].line, widths: own.map((f) => f.width) }));
+  });
+  const commands = {
+    // A breakpoint of the page (its widths on every canvas): `add` on the first section that shows
+    // it, `remove` from every section that has it, `source` on one that has it.
+    breakpoint: ({ page, width, op }) => {
+      named(page);
+      if (!["add", "remove", "source"].includes(op)) throw new Error(`op is add, remove or source, not ${JSON.stringify(op)}`);
+      const all = sections(page);
+      if (!all.length) throw new Error(`${page} is on no canvas: put it on one first`);
+      const has = () => sections(page).find((s) => s.widths.includes(width));
+      const go = (s) => canvas({ file: s.file, op, line: s.line, src: page, width });
+      if (op === "add") {
+        if (has()) throw new Error(`${page} has ${width} already`);
+        go(all[0]);
+      } else if (!has()) throw new Error(`${page} has no ${width}; its widths: ${[...new Set(all.flatMap((s) => s.widths))].sort((a, b) => b - a).join(" ")}`);
+      else if (op === "source") go(has());
+      else for (let s = has(); s; s = has()) go(s);
+      return { page, ...specOf(page) };
+    },
+    // Create component from the element at `path` (child indices from <html>, the <style> counted)
+    // or the one `selector` matches, rendered at the page's source width.
+    component: async ({ page, selector, path, name, group }) => {
+      named(page);
+      if ((selector === undefined) === (path === undefined)) throw new Error("pass selector or path, one of them");
+      const { source = 1440 } = specOf(page);
+      let el;
+      if (selector !== undefined)
+        ({ path, ...el } = await render(`http://127.0.0.1:${port}/project/${encodeURI(page)}`, source, (r) => r.run("path", { selector })));
+      if (!Array.isArray(path) || !path.every((i) => Number.isInteger(i) && i >= 0)) throw new Error(`bad path ${JSON.stringify(path)} (child indices from <html>)`);
+      return { name, ...components({ op: "create", page, path, el, name, group, source }) };
+    },
+    // A new page with the dock's Page: `name`.html at the root, `width` wide, on canvas `canvas`
+    // (its name or file; the one on screen, else the first) to the right of what is on it.
+    page: ({ name, width = 1440, canvas: c }) => {
+      const list = loadCanvases(root).filter((x) => x.file.startsWith(`${CANVAS_DIR}/`) && x.file !== COMPONENTS);
+      const pick = c === undefined ? list.find((x) => x.file === shown()) ?? list[0] : list.find((x) => x.name === c || x.file === c);
+      if (c !== undefined && !pick) throw new Error(`no canvas ${c}; canvases: ${list.map((x) => x.name).join(", ") || "none"}`);
+      const { frames } = pick ?? loadCanvas(root);
+      const x = frames.length ? Math.max(...frames.map((f) => f.x + f.width)) + 160 : 0;
+      const y = frames.length ? Math.min(...frames.map((f) => f.y)) : 0;
+      const r = canvases({ op: "page", file: pick?.file ?? ".canvas.html", name, width, x, y });
+      return { page: r.file, canvas: pick?.file ?? r.moved?.created, x, y, ...(r.moved && { moved: r.moved }) };
+    },
+  };
+  const command = (name, input) => {
+    if (!Object.hasOwn(commands, name)) throw new Error(`no command ${name}`);
+    return commands[name](input);
+  };
+  return { writable, canvasTexts, specOf, canvas, canvases, components, command };
+}

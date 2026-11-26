@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <base href="../../">
+    <title>Base</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <style>@scope { :scope { display: flex; flex-direction: column; gap: 2rem; padding: 2rem; font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); -webkit-font-smoothing: antialiased; background: var(--tela); } }</style>
+    <div data-name="icon"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span class="icon"></span>
+    </div>
+    <div data-name="icon-button"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span title="Open projects (2)" class="icon-button titlebar__projects"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/tabs.svg'); } }</style></span></span>
+    </div>
+    <div data-name="button"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span class="button button--default">Cancelar</span>
+        <span class="button button--primary">Criar variação de .hero</span>
+    </div>
+    <div data-name="add"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span class="add"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/plus.svg'); } }</style></span></span>
+    </div>
+    <div data-name="key"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span class="key">Alt</span>
+    </div>
+    <div data-name="swatch"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span class="swatch"></span>
+    </div>
+    <div data-name="chip"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+        <span class="chip">Ordem <span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrow-counter-clockwise.svg'); --icon-size: 0.5625rem; } }</style></span></span>
+    </div>
+    <div data-name="divider"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; flex-direction: column; width: 12rem; } }</style>
+        <div class="divider"></div>
+    </div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// A property's value per breakpoint (docs/pendências/uxui-1-isolado-contrato.md), with no Node
+// A property's value per breakpoint (docs/arquivo/uxui-1-isolado-contrato.md), with no Node
 // import: the editor uses it. Each breakpoint inherits only from the source: on disk the element's
 // <style>@scope has the source's values in `:scope` and one @media per breakpoint, a range that
 // never crosses another (widthRules, scopeStyle below). In memory, one canonical text per property:

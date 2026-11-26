@@ -1,6 +1,6 @@
 // `node test/isolate.js <folder> --out <copy> [--probe <dir>]`: a folder in the format of today
 // (each width an @media cascade) → a new folder <copy> with isolated breakpoints (each one a range
-// that inherits only from the source; docs/pendências/uxui-1-isolado-contrato.md): the canvases
+// that inherits only from the source; docs/arquivo/uxui-1-isolado-contrato.md): the canvases
 // get data-source and data-range, each element's <style>@scope, components.css and tokens.css their
 // ranges. The folder itself is never written. --probe <dir> writes into <dir> (a copy of the
 // original, not <copy>) one more canvas with every page at each breakpoint and one pixel to either

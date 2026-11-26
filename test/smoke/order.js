@@ -7,9 +7,9 @@ import { wait, wrote } from "./helpers.js";
 export default async function order(t) {
   const { click, frames, js, original, out, png, root, selected, send, settled, until } = t;
   // Reorder off the source (D6, D15), real input on index.html of site-formato (source 1440) in
-  // the 768 Layers: the first .card dragged below the second = `order` in the @media (max-width:
-  // 768px) of the <style>@scope of each sibling whose place changes (the first and the third gain
-  // one as 1st child), the HTML in the same order, the cards in the new order at 768, 540 and 360
+  // the 768 Layers: the first .card dragged below the second = `order` in the @media (540px <
+  // width <= 768px) of the <style>@scope of each sibling whose place changes (the first and the third gain
+  // one as 1st child), the HTML in the same order, the cards in the new order at 768
   // only, the dragged one selected; Ctrl+Z; a drag among the kids of the Hero (display block) is
   // refused, nothing written.
   await settled();
@@ -63,15 +63,15 @@ export default async function order(t) {
   await until(`${F(V)}.d.querySelectorAll("#cards > .card > style").length === 2`);
   await wait(1100);
   // Each new <style> as the file's own: on lines of its own, one step in (as the #cards one).
-  const block = (cls, n) => new RegExp(`<article class="${cls}">\\n(\\s+)<style>@scope \\{\\n\\1\\s+@media \\(max-width: 768px\\) \\{ :scope \\{ order: ${n}; \\} \\}\\n\\1\\}</style>\\n\\1<h2`);
+  const block = (cls, n) => new RegExp(`<article class="${cls}">\\n(\\s+)<style>@scope \\{\\n\\1\\s+@media \\(540px < width <= 768px\\) \\{ :scope \\{ order: ${n}; \\} \\}\\n\\1\\}</style>\\n\\1<h2`);
   const html = read();
-  const same = html.replace(/\n\s*<style>@scope \{\n\s*@media \(max-width: 768px\) \{ :scope \{ order: \d; \} \}\n\s*\}<\/style>/g, "") === orig;
+  const same = html.replace(/\n\s*<style>@scope \{\n\s*@media \(540px < width <= 768px\) \{ :scope \{ order: \d; \} \}\n\s*\}<\/style>/g, "") === orig;
   const written = block("card", 1).test(html) && block("card card--destaque", 2).test(html);
   const order1 = await shownOrder("#cards > .card");
   const rows1 = await rows(V, cards);
   const sel = await selected();
   await png("smoke-order.png");
-  check(line && written && same && numstat() === "6 0" && order1 === "1440 012 · 1024 012 · 768 102 · 540 102 · 360 102" && rows1.split(",")[0] === card2 && sel?.label === "article.card" && sel.width === V && lint(root).length === 0,
+  check(line && written && same && numstat() === "6 0" && order1 === "1440 012 · 1024 012 · 768 102 · 540 012 · 360 012" && rows1.split(",")[0] === card2 && sel?.label === "article.card" && sel.width === V && lint(root).length === 0,
     `.card 1 below .card 2 at ${V} → guide line ${line ? "shown" : "NOT shown"} · ${page} ${numstat()} (${added()}) ${written ? "order in each <style>" : "NOT as expected"}, the rest ${same ? "the same" : "CHANGED"} · shown ${order0} → ${order1} · layers ${rows0} → ${rows1} · selected ${sel?.label} at ${sel?.width}`);
   await undo();
   check(read() === orig && (await shownOrder("#cards > .card")) === order0, `Ctrl+Z → ${page} ${read() === orig ? "as the original" : `DIFFERENT (${numstat()})`}, shown ${await shownOrder("#cards > .card")}`);

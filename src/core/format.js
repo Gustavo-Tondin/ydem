@@ -76,7 +76,7 @@ function readScope(rules) {
   return order.map((name) => ({ name, value: serialize(values.get(name)) }));
 }
 
-// An element's own CSS (contract, docs/pendências/uxui-1-isolado-contrato.md): one @scope with no
+// An element's own CSS (contract, docs/arquivo/uxui-1-isolado-contrato.md): one @scope with no
 // selector; in it `:scope { … }` first, then one @media <range> { :scope { … } } per breakpoint,
 // ranges that never cross; no comment, one declaration per property and rule, no revert-layer in
 // the base. With the page's `page` {widths, source, sense} (null: a page with no breakpoint), each

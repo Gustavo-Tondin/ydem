@@ -342,7 +342,7 @@
   // {tag, classes} for html-edit's check; the width a write in `f` goes to, with its page's
   // breakpoints (D15; the main writes with the page's own).
   const elOf = (node) => ({ tag: node.tag, classes: [...node.classes] });
-  const widthOf = (f) => ({ width: f.width, ...f.spec });
+  const widthOf = (f) => ({ width: f.width, ...$state.snapshot(f.spec) }); // a plain object: it crosses the IPC
   const hide = (f, n) => ({ op: "style", path: [...n.path], el: elOf(n), prop: "display", value: "none", ...widthOf(f) });
   // Inside an instance on a page of the site (D6), not the one open in place: Delete hides it, at
   // the source too (an override, with ↺ and Reset).

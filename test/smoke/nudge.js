@@ -5,7 +5,7 @@
 // Esc in the middle = the file as it was; without Ctrl, to 2 px of the h1's left = the guide and
 // `left` exact. With `top` and `right` written by the "AI" in its <style>: the drag changes
 // `right` alone; → = 1 px less of `right`, Shift + → 1rem; three ↓ in a row = `top` 3 px further
-// and one Ctrl+Z; with `inset`, its word; at 768, `left` in the @media (max-width: 768px) of its
+// and one Ctrl+Z; with `inset`, its word; at 768, `left` in the @media (540px < width <= 768px) of its
 // <style>; an arrow with the focus in a field of the panel writes nothing. A .card: ← on the first
 // = nothing; ↓ at 1440 = the two blocks swapped in the file (as --move), at 768 = `order` in the
 // @media of each card's <style> (as --order). No sheet touched, the lint empty at the end.
@@ -151,7 +151,7 @@ export default async function nudge(t) {
   check(same(own(), { ...base, inset: `${top0}rem auto auto 17rem` }) && lines(readHtml(), inset) === 0, `inset declared, Shift + ← → ${ownText(own())} (want inset: ${top0}rem auto auto 17rem)`);
   await ai(origHtml);
 
-  // 768 (off the source): the arrow writes `left` into the @media (max-width: 768px) of the
+  // 768 (off the source): the arrow writes `left` into the @media (540px < width <= 768px) of the
   // span's <style> (its style="" moved into the base), from the 0.25rem step nearest to where it
   // measures (no side declared there: no fraction written), the 1440 frame as it was.
   send({ type: "keyDown", keyCode: "F" });
@@ -162,7 +162,7 @@ export default async function nudge(t) {
   const [n1, w1] = [await box(MARK, 768), await box(MARK)];
   const leftN = rem(Math.round(n0.left / 4) * 4 + 16);
   html = readHtml();
-  const media = span(html) === `<span data-name="Marca"><style>@scope { :scope { position: absolute; width: 1rem; height: 1rem; } @media (max-width: 768px) { :scope { left: ${leftN}; } } }</style></span>`;
+  const media = span(html) === `<span data-name="Marca"><style>@scope { :scope { position: absolute; width: 1rem; height: 1rem; } @media (540px < width <= 768px) { :scope { left: ${leftN}; } } }</style></span>`;
   const line768 = `the mark at 768: Shift + → → ${span(html)} (want left: ${leftN} in its @media) · 768 at ${n0.left.toFixed(1)} → ${n1.left.toFixed(1)}, 1440 at ${w0.left.toFixed(1)} → ${w1.left.toFixed(1)}`;
   check(media && lines(html, origHtml) === 0 && added(html, origHtml) === span(html) && Math.abs(n1.left - parseFloat(leftN) * 16) < 0.05 && w1.left === w0.left, line768);
   await undo();
@@ -185,7 +185,7 @@ export default async function nudge(t) {
   await undo();
   check(readHtml() === origHtml && (await shown()) === shown0, `Ctrl+Z → HTML ${readHtml() === origHtml ? "as the original" : "DIFFERENT"} · shown ${await shown()}`);
 
-  // 768 (off the source): ↓ = `order` in the @media (max-width: 768px) of the <style> of the 1st
+  // 768 (off the source): ↓ = `order` in the @media (540px < width <= 768px) of the <style> of the 1st
   // and the 3rd card (each gains one, on lines of its own), nothing else.
   await choose(768, card1, "article.card");
   v = await frames(versions);
@@ -193,10 +193,10 @@ export default async function nudge(t) {
   for (let t = 0; readHtml() === origHtml && t < 100; t++) await wait(20);
   if (readHtml() !== origHtml) await settle(v);
   const html3 = readHtml();
-  const block = (cls, n) => new RegExp(`<article class="${cls}">\\n(\\s+)<style>@scope \\{\\n\\1\\s+@media \\(max-width: 768px\\) \\{ :scope \\{ order: ${n}; \\} \\}\\n\\1\\}</style>\\n\\1<h2`);
+  const block = (cls, n) => new RegExp(`<article class="${cls}">\\n(\\s+)<style>@scope \\{\\n\\1\\s+@media \\(540px < width <= 768px\\) \\{ :scope \\{ order: ${n}; \\} \\}\\n\\1\\}</style>\\n\\1<h2`);
   const order = block("card", 1).test(html3) && block("card card--destaque", 2).test(html3) && lines(html3, origHtml) === 6
-    && html3.replace(/\n\s*<style>@scope \{\n\s*@media \(max-width: 768px\) \{ :scope \{ order: \d; \} \}\n\s*\}<\/style>/g, "") === origHtml;
-  check(order && readCss() === origCss && (await shown()) === "1440 TCB · 1024 TCB · 768 CTB · 540 CTB · 360 CTB",
+    && html3.replace(/\n\s*<style>@scope \{\n\s*@media \(540px < width <= 768px\) \{ :scope \{ order: \d; \} \}\n\s*\}<\/style>/g, "") === origHtml;
+  check(order && readCss() === origCss && (await shown()) === "1440 TCB · 1024 TCB · 768 CTB · 540 TCB · 360 TCB",
     `card 1 at 768: ↓ → +(${added(html3, origHtml)}) ${order ? "order in each <style>'s @media" : "NOT as expected"} · sheets ${readCss() === origCss ? "kept" : "CHANGED"} · shown ${await shown()}`);
   await undo();
   const problems = lint(root);

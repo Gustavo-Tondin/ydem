@@ -9,7 +9,7 @@ export default async function colors(t) {
   // Selection colors on index.html (site-formato): what the selection and its visible children
   // declare in their own CSS, at the frame's width; a color from a class (.card's border) or
   // inherited (the body's text) is not listed. The 1st .card at 768 lists none; "color-accent"
-  // typed in its Color there = its <style>@scope, new, with the 768 @media; #cards at 1440 = the
+  // typed in its Color there = its <style>@scope, new, with the 768 range @media; #cards at 1440 = the
   // 2nd card's own color-accent (1 use: the 1st card's is not at 1440), at 768 = 2 uses; color-
   // primary picked from the list there = one batch, each use at the width that gives it (the 1st
   // card's @media, the 2nd card's base, its style="" into a <style>), one Ctrl+Z; the Hero lists
@@ -65,9 +65,9 @@ export default async function colors(t) {
   send({ type: "keyDown", keyCode: "Return" });
   await settle(v);
   const html1 = read();
-  const w1 = wrote(join(root, page), { from: start, lines: "3 0", has: `<article class="card">\n                <style>@scope {\n                    @media (max-width: 768px) { :scope { color: var(--color-accent); } }\n                }</style>\n                <h2 class="h4">Tokens</h2>` });
+  const w1 = wrote(join(root, page), { from: start, lines: "3 0", has: `<article class="card">\n                <style>@scope {\n                    @media (540px < width <= 768px) { :scope { color: var(--color-accent); } }\n                }</style>\n                <h2 class="h4">Tokens</h2>` });
   const c1 = await each("#cards > .card", 0, "color");
-  check(w1.ok && c1 === [text, text, accent, accent, accent].join(" "), `"color-accent" in Color at 768 → ${w1.lines}: ${lines(html0, html1).join(" | ")} · 1st card's color 1440…360: ${c1}`);
+  check(w1.ok && c1 === [text, text, accent, text, text].join(" "), `"color-accent" in Color at 768 → ${w1.lines}: ${lines(html0, html1).join(" | ")} · 1st card's color 1440…360: ${c1}`);
   const mine = await shown();
   check(mine === "color-accent (1 use)", `1st .card at 768: Selection colors ${mine}`);
   await choose("1440", "#cards", "section.section");
@@ -89,9 +89,9 @@ export default async function colors(t) {
   writeFileSync(join(out, "colors-1.html"), html1);
   // One line of the 1st card's @media; the 2nd card's style="" into a <style> of its own (+4 −1).
   const w2 = wrote(join(root, page), { from: join(out, "colors-1.html"), lines: "5 2", lacks: 'style="--card-border',
-    has: [`                    @media (max-width: 768px) { :scope { color: var(--color-primary); } }`, `<article class="card">\n                <style>@scope {\n                    :scope { --card-border: var(--color-primary); }\n                }</style>\n                <h2 class="h4">Componentes</h2>`] });
+    has: [`                    @media (540px < width <= 768px) { :scope { color: var(--color-primary); } }`, `<article class="card">\n                <style>@scope {\n                    :scope { --card-border: var(--color-primary); }\n                }</style>\n                <h2 class="h4">Componentes</h2>`] });
   const [c2, b2] = [await each("#cards > .card", 0, "color"), await each("#cards > .card", 1, "borderTopColor")];
-  check(list.startsWith("color-bg color-surface color-text color-accent color-primary") && w2.ok && c2 === [text, text, primary, primary, primary].join(" ") && b2 === Array(5).fill(primary).join(" "),
+  check(list.startsWith("color-bg color-surface color-text color-accent color-primary") && w2.ok && c2 === [text, text, primary, text, text].join(" ") && b2 === Array(5).fill(primary).join(" "),
     `color-accent → color-primary: list "${list}" · ${w2.lines}: ${added.join(" | ")} ← ${gone.join(" | ")} · 1st card's color ${c2} · 2nd card's border ${b2}`);
   await choose("1440", 'section[data-name="Hero"]', "section.section");
   const hero = await shown();

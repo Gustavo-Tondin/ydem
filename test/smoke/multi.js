@@ -132,8 +132,8 @@ export default async function multi(t) {
   const tap = (keyCode) => (send({ type: "keyDown", keyCode }), send({ type: "keyUp", keyCode }));
   // A card's block in the page, by its heading.
   const blockOf = (html, title) => html.match(new RegExp(`<article[^>]*>(?:(?!</article>)[\\s\\S])*?<h2 class="h4">${title}</h2>[\\s\\S]*?</article>`))?.[0] ?? "";
-  // Every `order` of the page in a @media (max-width: 768px) of an element's <style>, alone there; the cards that have one.
-  const orders768 = (html) => { const all = (html.match(/order: \d+;/g) ?? []).length, inMedia = (html.match(/@media \(max-width: 768px\) \{ :scope \{ order: \d+; \} \}/g) ?? []).length;
+  // Every `order` of the page in a @media (540px < width <= 768px) of an element's <style>, alone there; the cards that have one.
+  const orders768 = (html) => { const all = (html.match(/order: \d+;/g) ?? []).length, inMedia = (html.match(/@media \(540px < width <= 768px\) \{ :scope \{ order: \d+; \} \}/g) ?? []).length;
     return all === inMedia ? ["Tokens", "Componentes", "Breakpoints"].filter((t) => blockOf(html, t).includes("order:")).map((t) => t[0]).join("") : `${all - inMedia} OUTSIDE A @media`; };
   // Cards 1 and 2 of the frame `w` selected, card 2 clicked last.
   const pair = async (w) => {
@@ -172,7 +172,7 @@ export default async function multi(t) {
   await undo();
   check(same() === "as the original", `Ctrl+Z → ${same()}`);
 
-  // Delete at 768: each hidden in the @media (max-width: 768px) of its own <style> (each gains one,
+  // Delete at 768: each hidden in the @media (540px < width <= 768px) of its own <style> (each gains one,
   // on its line: their text starts there), nothing else in the page.
   await choose(768, lead, "p.lead");
   click(await row(768, H1), 1, ["control"]);
@@ -180,10 +180,10 @@ export default async function multi(t) {
   tap("Delete");
   changed = await written(origHtml, origCss);
   const html1 = readHtml();
-  const none = "<style>@scope { @media (max-width: 768px) { :scope { display: none; } } }</style>";
+  const none = "<style>@scope { @media (540px < width <= 768px) { :scope { display: none; } } }</style>";
   const hid = wrote(join(root, page), { from: start(page), lines: "2 2", has: [`<h1 class="title">${none}Uma página`, `<p class="lead">${none}Pequena`] }).ok;
   const vis = await frames(`${all}.map(({ f, d }) => f.dataset.width + " " + [${JSON.stringify(h1)}, ${JSON.stringify(lead)}].map((q) => (getComputedStyle(d.querySelector(q)).display === "none" ? "-" : "o")).join("")).join(" · ")`);
-  check(changed && hid && readCss() === origCss && !lint(root).length && vis === "1440 oo · 1024 oo · 768 -- · 540 -- · 360 --" && (await look()).n === 0,
+  check(changed && hid && readCss() === origCss && !lint(root).length && vis === "1440 oo · 1024 oo · 768 -- · 540 oo · 360 oo" && (await look()).n === 0,
     `Delete with them at 768 → ${page} ${numstat(page)} +(${added(html1, origHtml)}) ${hid ? "each in the @media of its <style>" : "NOT as expected"} · sheets ${readCss() === origCss ? "kept" : "CHANGED"} · shown ${vis}`);
   await undo();
   check(same() === "as the original", `Ctrl+Z → ${same()}`);
@@ -242,9 +242,9 @@ export default async function multi(t) {
   check(same() === "as the original" && (await shown()) === shown0, `Ctrl+Z → ${same()} · shown ${await shown()}`);
 
   // 768 (off the source): the arrow and the drag give cards 1 and 2 each its `order` in the
-  // @media (max-width: 768px) of its <style> (card 2's style="" moved in), the file's order and
+  // @media (540px < width <= 768px) of its <style> (card 2's style="" moved in), the file's order and
   // the sheets as they were.
-  const at768 = shown0.replace("768 TCB · 540 TCB · 360 TCB", "768 BTC · 540 BTC · 360 BTC");
+  const at768 = shown0.replace("768 TCB · 540 TCB · 360 TCB", "768 BTC · 540 TCB · 360 TCB");
   await pair(768);
   tap("Down");
   changed = await written(origHtml, origCss);
@@ -309,7 +309,7 @@ export default async function multi(t) {
     `font-size "2rem" with card 1 and the h1 (field "${shows}") → ${page} ${both.lines}: +(${added(html5, origHtml)}) · sizes ${sizes} · field now "${after}"`);
   await undo();
   check(same() === "as the original", `Ctrl+Z → ${same()}`);
-  // 768: a .card and the .card--destaque, each in the @media (max-width: 768px) of its <style>.
+  // 768: a .card and the .card--destaque, each in the @media (540px < width <= 768px) of its <style>.
   await choose(768, `${card(1)} > p`, "article.card");
   click(await row(768, C3), 1, ["control"]);
   await expect("cards 1 and 3 at 768", { n: 2, rows: `${C1} · ${C3}`, where: "2 selected", width: 768 });
@@ -317,7 +317,7 @@ export default async function multi(t) {
   await type("padding", "1rem");
   changed = await written(origHtml, origCss);
   const html6 = readHtml();
-  const pad768 = "@media (max-width: 768px) { :scope { padding: 1rem; } }";
+  const pad768 = "@media (540px < width <= 768px) { :scope { padding: 1rem; } }";
   const at = wrote(join(root, page), { from: start(page), lines: "6 0", has: [gained("card", pad768, "Tokens"), gained("card card--destaque", pad768, "Breakpoints")] });
   check(changed && shows === "|Mixed" && at.ok && readCss() === origCss && !lint(root).length && (await pads(768)) === "16px 32px 16px" && (await pads(1440)) === "32px 32px 40px",
     `padding "1rem" with cards 1 and 3 at 768 (field "${shows}") → ${page} ${at.lines} +(${added(html6, origHtml)}) ${at.ok ? "each in the @media of its <style>" : "NOT as expected"} · paddings at 768 ${await pads(768)}, at 1440 ${await pads(1440)}`);
@@ -332,7 +332,7 @@ export default async function multi(t) {
   await type("color", "red");
   changed = await written(origHtml, origCss);
   const html7 = readHtml();
-  const red768 = "@media (max-width: 768px) { :scope { color: red; } }";
+  const red768 = "@media (540px < width <= 768px) { :scope { color: red; } }";
   const nested = wrote(join(root, page), { from: start(page), lines: "4 1", has: [gained("card", red768, "Tokens"), `<p class="card__text"><style>@scope { ${red768} }</style>Cor, fonte`] });
   const colors = await frames(`[768, 1440].map((w) => [${JSON.stringify(card(1))}, ${JSON.stringify(`${card(1)} > p`)}].map((q) => getComputedStyle(${all}.findLast(({ f }) => f.dataset.width === String(w)).d.querySelector(q)).color).join(" ")).join(" · ")`);
   let kept = await look();

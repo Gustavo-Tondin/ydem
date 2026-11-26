@@ -243,7 +243,7 @@ export default async function variants(t) {
   await choose(".alto--alerta", "section", -1, G768);
   await typography();
   await step(() => type('.style [data-prop="font-size"]', "1rem"));
-  const media = /@media \(max-width: 768px\) \{\n        \.alto--alerta \{\n            font-size: 1rem;\n        \}\n    \}/.test(read("components.css"));
+  const media = /@media \(width <= 768px\) \{\n        \.alto--alerta \{\n            font-size: 1rem;\n        \}\n    \}/.test(read("components.css"));
   await mainCanvas();
   const F768 = `fs.find(({ f }) => f.dataset.src === "${page}" && f.dataset.width === "768")`;
   const sizes = await frames(`[${F1440}, ${F768}].map(({ d }) => getComputedStyle(d.querySelector(".alto--alerta")).fontSize).join(" ")`);

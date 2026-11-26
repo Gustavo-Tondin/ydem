@@ -225,7 +225,7 @@ try { fixture: {
   await step("rules on an element with <style>@scope: the :scope rule of the page, the @media only where it applies", async () => {
     const at = `index.html:${line("index.html", "                :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }")}`;
     const narrow = await call("rules", { page: "index.html", width: 360, selector: '[data-name="Cards"]' });
-    const media = `own @media (max-width: 768px) :scope · index.html:${line("index.html", "                @media (max-width: 768px) { :scope { grid-template-columns: 1fr; } }")}`;
+    const media = `own @media (width <= 360px) :scope · index.html:${line("index.html", "                @media (width <= 360px) { :scope { grid-template-columns: 1fr; } }")}`;
     assert.ok(narrow.text.includes(`${media}\n  grid-template-columns: 1fr\nown :scope · ${at}\n`), narrow.text);
     assert.ok(narrow.text.includes(`  grid-template-columns: repeat(3, 1fr) · loses to ${media.replace(" · ", " (")})`), narrow.text);
     const wide = await call("rules", { page: "index.html", width: 1440, selector: '[data-name="Cards"]' });

@@ -7,17 +7,18 @@ import { wait, wrote } from "./helpers.js";
 export default async function hide(t) {
   const { click, frames, js, original, out, png, root, selected, send, settled, until } = t;
   // Delete and the widths (D4, D5, D15), real input on index.html of site-formato (source 1440,
-  // widths 1440 1024 768 540 360), at 768: Delete on p.lead = `display: none` in the @media
-  // (max-width: 768px) of the <style>@scope it gains as 1st child (the <p> stays; its layer muted
-  // at 768, 540 and 360 only); "Show at this width" on the layer = the file as before; hidden
-  // again and shown at 540 = the source's display in the 540 branch; the same in Single with the
-  // source not drawn on #cards (a grid: its own `grid`, not the tag's block); Delete at 768 on a
-  // <p style=""> = the attribute moved into the <style> with the branch, one Ctrl+Z; Delete on the
-  // source = the line out; the dock's Text at 768 shown there only; right button: every width.
+  // widths 1440 1024 768 540 360, isolated ranges), at 768: Delete on p.lead = `display: none` in
+  // the @media (540px < width <= 768px) of the <style>@scope it gains as 1st child (the <p>
+  // stays; its layer muted at 768 only: 540 and 360 inherit from the source, not from 768);
+  // "Show at this width" on the layer = the file as before; hidden at 768 and at 540 too, shown
+  // at 768 = only 540 stays hidden; the same in Single with the source not drawn on #cards (a
+  // grid); Delete at 768 on a <p style=""> = the attribute moved into the <style> with the
+  // branch, one Ctrl+Z; Delete on the source = the line out; the dock's Text at 768 shown there
+  // only; right button: every width.
   await settled();
   const [page, src, V, next] = ["index.html", 1440, 768, 540];
   const widths = [1440, 1024, 768, 540, 360];
-  const beyond = widths.filter((w) => w <= V); // where a value at 768 holds (D15)
+  const beyond = [V]; // where a value at 768 holds: its own range only (isolated)
   const F = (w) => `fs.find(({ f }) => f.dataset.src === ${JSON.stringify(page)} && f.dataset.width === "${w}" && !f.nextElementSibling?.matches("iframe"))`;
   const at = (q) => js(`(() => { const e = ${q}; if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(r.width / 2, 40)), y: Math.round(r.top + r.height / 2) }; })()`);
   const point = (w, q) => frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector(${JSON.stringify(q)}).getBoundingClientRect();
@@ -81,51 +82,56 @@ export default async function hide(t) {
   const lead = await pick(V, "p.lead", "p.lead");
   await del();
   const [m1, n1] = [await muted(lead), await none("p.lead")];
-  const hid = read().includes('<p class="lead"><style>@scope { @media (max-width: 768px) { :scope { display: none; } } }</style>Pequena');
+  const hid = read().includes('<p class="lead"><style>@scope { @media (540px < width <= 768px) { :scope { display: none; } } }</style>Pequena');
   check(numstat() === "1 1" && hid && sheetsSame() && sorted(m1.split(" ")) === sorted(beyond) && sorted(n1.split(" ")) === sorted(beyond),
     `Delete p.lead at ${V} → ${page} ${numstat()} (${added()}), sheets ${sheetsSame() ? "same" : "CHANGED"} · muted at ${m1 || "none"}, display none at ${n1 || "none"} (want ${sorted(beyond)})`);
   await png("smoke-hide.png");
   await show(V, lead, "smoke-hide-layer.png");
   check(read() === orig && !(await none("p.lead")), `Show at this width (${V}) → ${read() === orig ? "the file as the original" : `DIFFERENT (${added()})`}, hidden at "${await none("p.lead")}"`);
 
-  // Hidden at 768 again, shown at 540: the source's display in the 540 branch (D15: 360 follows it).
+  // Hidden at 768 again and at 540 (its own range, apart from 768's), then shown at 768: only 540 stays.
   await pick(V, "p.lead", "p.lead");
   await del();
-  await show(next, lead);
+  await pick(next, "p.lead", "p.lead");
+  await del();
   const [m2, n2] = [await muted(lead), await none("p.lead")];
-  const branch = read().includes("@media (max-width: 768px) { :scope { display: none; } } @media (max-width: 540px) { :scope { display: block; } }");
-  check(branch && numstat() === "1 1" && m2 === `${V}` && n2 === `${V}`, `again at ${V}, shown at ${next} → ${numstat()} (${added()}) · muted at ${m2}, display none at ${n2} (want ${V})`);
+  const both = read().includes("@media (540px < width <= 768px) { :scope { display: none; } } @media (360px < width <= 540px) { :scope { display: none; } }");
+  check(both && numstat() === "1 1" && sorted(m2.split(" ")) === sorted([V, next]) && sorted(n2.split(" ")) === sorted([V, next]), `hidden at ${V} and ${next} → ${numstat()} (${added()}) · muted at ${m2}, display none at ${n2} (want ${sorted([V, next])})`);
+  await show(V, lead);
+  const [m3, k3] = [await muted(lead), await none("p.lead")];
+  check(read().includes("@media (360px < width <= 540px) { :scope { display: none; } }") && !read().includes("540px < width <= 768px) { :scope { display: none") && m3 === `${next}` && k3 === `${next}`, `shown at ${V} → ${numstat()} (${added()}) · muted at ${m3}, display none at ${k3} (want ${next})`);
   await undo();
   await undo();
-  back("Ctrl+Z ×2");
+  await undo();
+  back("Ctrl+Z ×3");
 
-  // Single, the source not drawn: #cards (its own `display: grid` in :scope) hidden at 768 and
-  // shown at 540 gets `grid` there, not the tag's block.
+  // Single, the source not drawn: #cards (its own `display: grid` in :scope) hidden at 768 shows at
+  // 540 (each breakpoint its own range; hiding at 540 is proved above).
   const press = (q) => js(`document.querySelector(${JSON.stringify(q)}).click()`);
   const cards = await pick(V, "#cards", "section");
   await del();
-  const hidCards = read().includes("@media (max-width: 768px) { :scope { display: none; grid-template-columns: 1fr; } }");
+  const hidCards = read().includes("@media (540px < width <= 768px) { :scope { display: none; grid-template-columns: 1fr; } }");
   check(hidCards && numstat() === "1 1", `Delete #cards at ${V} → ${numstat()} (${added()}): display none in the @media that exists`);
+  const only768 = read();
   await press('.dock__view[aria-label="Single"]');
   await press(`.panel__frame[data-key^="${page}|${next}|"]`);
   await until(`fs.length && fs.every(({ d }) => d?.readyState === "complete") && !!${F(next)} && !${F(src)} && !!document.querySelector('.panel__frame[data-key^="${page}|${next}|"]').nextElementSibling?.querySelector(".layers__row")`);
   await muted(cards);
-  const shown = await show(next, cards);
-  const grid = added();
   await press('.dock__view[aria-label="Side by side"]');
   await until(`!!${F(src)} && fs.every(({ d }) => d?.readyState === "complete" && d.body)`);
   await wait(500);
-  const singleOk = shown && /@media \(max-width: 540px\) \{ :scope \{ display: grid; \} \}/.test(read()) && (await none("#cards")) === `${V}`;
-  check(singleOk, `Single, source not drawn: #cards shown at ${next} → (${grid}) · display none at ${await none("#cards")} (want ${V})`);
-  if (shown) await undo();
+  const singleOk = read() === only768 && (await none("#cards")) === `${V}`;
+  check(singleOk, `Single, source not drawn: #cards hidden at ${V} only, ${next} untouched → display none at ${await none("#cards")} (want ${V})`);
   await undo();
-  back(`Ctrl+Z ×${shown ? 2 : 1}`);
+  await undo();
+  await undo();
+  back("Ctrl+Z ×3");
 
   // A <p style="">: the attribute goes into the <style> it gains, with the branch, in one write.
   const tall = await pathOf('[data-name="Bloco alto"] > p');
   await pickRow(V, tall, "p");
   await del();
-  const moved = read().includes('<p><style>@scope { :scope { margin: 1rem 0; } @media (max-width: 768px) { :scope { display: none; } } }</style>Altura');
+  const moved = read().includes('<p><style>@scope { :scope { margin: 1rem 0; } @media (540px < width <= 768px) { :scope { display: none; } } }</style>Altura');
   check(moved && numstat() === "1 1" && sorted((await muted(tall)).split(" ")) === sorted(beyond),
     `Delete the <p style=""> of "Bloco alto" at ${V} → ${numstat()} (${added()}) · muted at ${await muted(tall)}`);
   await undo();
@@ -139,8 +145,8 @@ export default async function hide(t) {
   await undo();
   back("Ctrl+Z");
 
-  // The dock's Text at 768 (D22): shown at 768 only (none in the base, its display at 768, none
-  // again at 540, the next width further from the source), and a notice says so; right button on
+  // The dock's Text at 768 (D22): shown at 768 only (none in the base, its display in 768's range:
+  // the other widths inherit the base), and a notice says so; right button on
   // the tool: at every width.
   await pick(V, "p.lead", "p.lead");
   const TEXT = 'document.querySelector(".dock__tool[data-tool=text]")';
@@ -162,7 +168,7 @@ export default async function hide(t) {
   const n3 = await none(NEW);
   const hiddenAt = sorted(widths.filter((w) => w !== V));
   const sel = await selected();
-  check(note === `At ${V} only; right-click the tool for every width` && numstat() === "1 0" && /^<p><style>@scope \{ :scope \{ display: none; \} @media \(max-width: 768px\) \{ :scope \{ display: block; \} \} @media \(max-width: 540px\) \{ :scope \{ display: none; \} \} \}<\/style>[^<]+<\/p>$/.test(newLine)
+  check(note === `At ${V} only; right-click the tool for every width` && numstat() === "1 0" && /^<p><style>@scope \{ :scope \{ display: none; \} @media \(540px < width <= 768px\) \{ :scope \{ display: block; \} \} \}<\/style>[^<]+<\/p>$/.test(newLine)
     && sorted(n3.split(" ")) === hiddenAt && flashed === `${V}` && sel?.label.startsWith("p") && sel.width === V && lint(root).length === 0,
     `Text at ${V} ("${note}") → ${page} ${numstat()} (${newLine}) · display none at ${n3} (want ${hiddenAt}) · shown on the way at ${flashed || "none"} (want ${V}) · selected ${sel?.label} at ${sel?.width}`);
   await undo();

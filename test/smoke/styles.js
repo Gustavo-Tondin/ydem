@@ -10,7 +10,7 @@ export default async function styles(t) {
   // on disk first: + of Typography's Style list = "body-text" (the size and line height out of the
   // element into styles.css, one step); applied to the 2nd and 3rd .card__text from the list;
   // edited in the Styles tab (Size 1.25rem = the three at 20px); the 1st's own 1.5rem at 1440, then
-  // emptied at 768 = revert-layer there, the Style's 20px at 768 and 360; Detach on the 2nd = its
+  // emptied at 768 = revert-layer there, the Style's 20px at 768 only (360 keeps the 1.5rem); Detach on the 2nd = its
   // own values, the same size; Fluid 1.5rem at 1440, 1rem at 360 = the 3rd at 24px and 16px;
   // Ctrl+Z × 9 = the files as before the first step.
   const page = "index.html";
@@ -115,8 +115,8 @@ export default async function styles(t) {
   await choose("768", 0);
   await typography();
   await step(() => type(".style [data-prop=\"font-size\"]", ""));
-  const own = read().match(/<p class="card__text body-text"><style>[^<]*<\/style>/)?.[0] ?? "";
-  check(own.includes(":scope { font-size: 1.5rem; }") && own.includes("@media (max-width: 768px) { :scope { font-size: revert-layer; } }") && (await sizes(0)) === "24px 20px 20px",
+  const own = read().match(/<p class="card__text body-text"><style>[\s\S]*?<\/style>/)?.[0] ?? "";
+  check(own.includes(":scope { font-size: 1.5rem; }") && own.includes("@media (540px < width <= 768px) { :scope { font-size: revert-layer; } }") && (await sizes(0)) === "24px 20px 24px",
     `1st: 1.5rem at 1440, emptied at 768 → ${own.replace(/\s+/g, " ")} · ${await sizes(0)}`);
 
   // Detach on the 2nd: its own values, the same size, the class off.

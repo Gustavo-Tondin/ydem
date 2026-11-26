@@ -11,7 +11,7 @@ export default async function drag(t) {
   // card 1 onto the right quarter of card 2 at 1440 = the two blocks swapped in the file (as
   // --move); card 2 onto the left quarter of card 1 = first of the Cards, right after their
   // <style>@scope (decision 3); into the middle of the Hero = the block moved into it; Esc in the
-  // middle = the file as it was; at 768 the same drag = `order` in the @media (max-width: 768px)
+  // middle = the file as it was; at 768 the same drag = `order` in the @media (540px < width <= 768px)
   // of the <style>@scope of each card whose place changes (as --order); the Hero's h1 at 768 (a
   // block parent) = refused, cursor not-allowed, nothing written; a reversed flex the "AI" writes
   // in the Cards' <style>. Ctrl+Z after each; no sheet touched, the lint empty.
@@ -96,7 +96,7 @@ export default async function drag(t) {
   await choose(1440, `${c2} > p`, "article.card");
   r = await drag(await point(1440, c2, 0.25, 0.7), await point(1440, c1, 0.1, 0.5), async () => [await held(), await where(1440)].join(" / "));
   const htmlF = readHtml();
-  const first = htmlF.split("\n").sort().join() === origHtml.split("\n").sort().join() && wrote(join(root, page), { from: start, has: /data-name="Cards">\n\s*<style>@scope \{[^<]*<\/style>\n\s*<article class="card" style="--card-border: var\(--color-accent\)">\n\s*<h2 class="h4">Componentes/ }).ok;
+  const first = htmlF.split("\n").sort().join() === origHtml.split("\n").sort().join() && wrote(join(root, page), { from: start, has: /data-name="Cards">\n\s*<style>@scope \{[\s\S]*?<\/style>\n\s*<article class="card" style="--card-border: var\(--color-accent\)">\n\s*<h2 class="h4">Componentes/ }).ok;
   const selF = await selected();
   check(r.seen.startsWith("true,true,false,") && r.seen.includes("Cards:C Cards:T Cards:B") && r.trail === "CTB" && first && readCss() === origCss && selF?.label === "article.card" && selF.selector.endsWith(":nth-child(2)") && !lint(root).length,
     `card 2 → left of card 1 at 1440 → held ${r.seen} · from the release ${r.trail} · HTML ${first ? "the block first of the Cards, after their <style>" : `NOT as expected (+${added(htmlF, origHtml)})`} · selected ${selF?.label} ${selF?.selector.split(" > ").at(-1)} · shown ${await shown()}`);
@@ -119,17 +119,17 @@ export default async function drag(t) {
   check(r.seen.includes("Cards:C Cards:T") && r.after.startsWith("false,false,false,") && r.after.includes("Cards:T Cards:C") && readHtml() === origHtml && (await selected())?.label === "article.card",
     `drag + Esc → held ${r.seen} · after Esc ${r.after} · file ${readHtml() === origHtml ? "kept" : "CHANGED"} · selection ${(await selected())?.label}`);
 
-  // 768 (off the source): the same drag = `order` in the @media (max-width: 768px) of the
+  // 768 (off the source): the same drag = `order` in the @media (540px < width <= 768px) of the
   // <style>@scope of the 1st and the 3rd card (each gains one as 1st child, on lines of its own),
   // the 2nd keeps its place (order 0); nothing else in the file.
   await choose(768, `${c1} > p`, "article.card");
   r = await drag(await point(768, c1, 0.5, 0.7), await point(768, c2, 0.6, 0.9), async () => [await held(), await where(768), await shown()].join(" / "), false, 768);
   const html3 = readHtml();
-  const block = (cls, n) => new RegExp(`<article class="${cls}">\\n(\\s+)<style>@scope \\{\\n\\1\\s+@media \\(max-width: 768px\\) \\{ :scope \\{ order: ${n}; \\} \\}\\n\\1\\}</style>\\n\\1<h2`);
+  const block = (cls, n) => new RegExp(`<article class="${cls}">\\n(\\s+)<style>@scope \\{\\n\\1\\s+@media \\(540px < width <= 768px\\) \\{ :scope \\{ order: ${n}; \\} \\}\\n\\1\\}</style>\\n\\1<h2`);
   const o768 = wrote(join(root, page), { from: start, lines: "6 0", has: [block("card", 1), block("card card--destaque", 2)] });
-  const rest = html3.replace(/\n\s*<style>@scope \{\n\s*@media \(max-width: 768px\) \{ :scope \{ order: \d; \} \}\n\s*\}<\/style>/g, "") === origHtml;
+  const rest = html3.replace(/\n\s*<style>@scope \{\n\s*@media \(540px < width <= 768px\) \{ :scope \{ order: \d; \} \}\n\s*\}<\/style>/g, "") === origHtml;
   check(r.seen.startsWith("true,true,false,") && r.seen.includes("Cards:T Cards:C Cards:B") && r.seen.endsWith("1440 TCB · 1024 TCB · 768 CTB · 540 TCB · 360 TCB") && r.trail === "CTB" && o768.ok && rest && readCss() === origCss && !lint(root).length
-    && (await shown()) === "1440 TCB · 1024 TCB · 768 CTB · 540 CTB · 360 CTB",
+    && (await shown()) === "1440 TCB · 1024 TCB · 768 CTB · 540 TCB · 360 TCB",
     `card 1 → below card 2 at 768 → held ${r.seen} · from the release ${r.trail} · ${page} ${o768.lines} (${added(html3, origHtml)}) ${o768.ok ? "order in each <style>'s @media" : "NOT as expected"}, the rest ${rest ? "the same" : "CHANGED"} · sheets ${readCss() === origCss ? "kept" : "CHANGED"} · shown ${await shown()}`);
   await undo();
   check(readCss() === origCss && readHtml() === origHtml && (await shown()) === shown0, `Ctrl+Z → CSS and HTML ${readCss() === origCss && readHtml() === origHtml ? "as the original" : "DIFFERENT"} · shown ${await shown()}`);

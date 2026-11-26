@@ -182,7 +182,7 @@ export default async function move(t) {
     const [A1, B1] = [card1, card2].map((e) => [e.sourceCodeLocation.startLine - 1, e.sourceCodeLocation.endLine]);
     const L1 = sobre0.split("\n");
     const swap = B1[0] === A1[1] && sobre1 === [...L1.slice(0, A1[0]), ...L1.slice(...B1), ...L1.slice(...A1), ...L1.slice(B1[1])].join("\n");
-    const styled = /data-name="Cards">\n\s*<style>@scope \{[^<]*<\/style>\n\s*<article class="card">\n\s*<h2 class="h4">HTML<\/h2>/.test(sobre1);
+    const styled = /data-name="Cards">\n\s*<style>@scope \{[\s\S]*?<\/style>\n\s*<article class="card">\n\s*<h2 class="h4">HTML<\/h2>/.test(sobre1);
     const now = await selected();
     await until(`fs.filter(({ f }) => f.dataset.src === ${S}).every(({ f }) => f.dataset.how === "reload")`).catch(() => {});
     const shownFirst = await frames(`fs.filter(({ f }) => f.dataset.src === ${S} && !f.nextElementSibling?.matches("iframe")).every(({ d }) => d.querySelector(${JSON.stringify(selectorOf(c.first))})?.textContent === ${JSON.stringify(c.text)})`);

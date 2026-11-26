@@ -38,14 +38,14 @@ export default async function code(t) {
     html[1]?.text === '<article class="card">' && html[1].d === 1 && !html.some((l) => /<style|data-name|@scope/.test(l.text)), `html ${JSON.stringify(html.slice(0, 2))}`);
   // Its CSS: the component and the Style it uses, then its own class with the 768 as an @media.
   const all = css.map((l) => l.text).join("\n");
-  check(/^\.card \{/m.test(all) && /^\.section \{/m.test(all) && all.includes(".cards {\ndisplay: grid;") && all.includes("@media (width <= 768px) {\n.cards {\ngrid-template-columns: 1fr;") &&
+  check(/^\.card \{/m.test(all) && /^\.section \{/m.test(all) && all.includes(".cards {\ndisplay: grid;") && all.includes("@media (540px < width <= 768px) {\n.cards {\ngrid-template-columns: 1fr;") &&
     css.find((l) => l.text === "display: grid;")?.d === 1 && css.some((l) => l.classes.includes(".cards")), `css ${JSON.stringify(all).slice(0, 240)}`);
   // Copy CSS, then Copy HTML on the right button of the selected layer: the clipboard.
   await clipboard.writeText("");
   click(await at('[data-copy="css"]'));
   for (const t0 = Date.now(); !(await clipboard.readText()) && Date.now() - t0 < 3000; ) await wait(20);
   const copied = await clipboard.readText();
-  check(copied.includes(".cards {\n    display: grid;") && copied.includes("@media (width <= 768px) {\n    .cards {"), `Copy CSS → ${JSON.stringify(copied.slice(0, 80))}…`);
+  check(copied.includes(".cards {\n    display: grid;") && copied.includes("@media (540px < width <= 768px) {\n    .cards {"), `Copy CSS → ${JSON.stringify(copied.slice(0, 80))}…`);
   const row = await js(`(() => { const r = document.querySelector('.layers__row[aria-selected="true"]'); r.scrollIntoView({ block: "nearest" }); const b = r.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })()`);
   t.send({ type: "mouseDown", ...row, button: "right", clickCount: 1 });
   t.send({ type: "mouseUp", ...row, button: "right", clickCount: 1 });

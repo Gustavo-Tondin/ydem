@@ -6,7 +6,7 @@
 // :scope line); again with Esc in the middle → the file as it was, the selection kept; the top of
 // the Hero's a.btn (.btn's 0.75rem 1.5rem) dragged down → 1.75rem 1.5rem in a new one-line <style>
 // that takes in its style="" (the attribute goes). The 768 frame: #cards' gap → its
-// @media (max-width: 768px) line, 1440 kept, 540 and 360 follow the 768. Ctrl+Z ×3.
+// @media (540px < width <= 768px) line, 1440, 540 and 360 kept. Ctrl+Z ×3.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lint } from "../../src/core/format.js";
@@ -92,6 +92,8 @@ export default async function handles(t) {
   const count = (q) => js(`document.querySelectorAll(${JSON.stringify(q)}).length`);
   const [HERO, CARDS, BTN] = ['section[data-name="Hero"]', "#cards", 'section[data-name="Hero"] > a.btn'];
   const cardsTag = '<section class="section" id="cards"';
+  // The cards' three range branches the fixture has (each width inherits only from the source).
+  const M = ["540px < width <= 768px", "360px < width <= 540px", "width <= 360px"].map((r) => `@media (${r}) { :scope { grid-template-columns: 1fr; } }`);
   const btnTag = '<a class="btn" href="#cards"';
 
   await choose(1440, HERO, 6, 6);
@@ -103,7 +105,7 @@ export default async function handles(t) {
   const gap = () => cs(1440, CARDS, "column-gap");
   let from = snap();
   const g1 = await drag(".sel__grip--gap", "x", gap);
-  const own1 = "@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } @media (max-width: 768px) { :scope { grid-template-columns: 1fr; } } }";
+  const own1 = `@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } ${M[0]} ${M[1]} ${M[2]} }`;
   const w1 = wrote(file, { from, lines: "1 1" });
   check(gaps === 2 && g1.held.join() === "40px,untouched" && w1.ok && ownOf(cardsTag) === own1 && (await every(CARDS, "row-gap")) === widths.map((w) => `${w} 40px`).join(" · "),
     `#cards: ${gaps} gap handles · dragged ${g1.d} px at zoom ${g1.z.toFixed(2)} → ${g1.held.join(", ")} while held · released ${w1.lines}: "${ownOf(cardsTag)}" · row-gap ${await every(CARDS, "row-gap")}`);
@@ -126,10 +128,11 @@ export default async function handles(t) {
   await choose(768, CARDS, 6);
   from = snap();
   const g3 = await drag(".sel__grip--gap", "y", () => cs(768, CARDS, "row-gap"));
-  const own3 = "@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } @media (max-width: 768px) { :scope { grid-template-columns: 1fr; gap: 3.5rem; } } }";
-  const w3 = wrote(file, { from, lines: "1 1", has: "@media (max-width: 768px) { :scope { grid-template-columns: 1fr; gap: 3.5rem; } }" });
+  const m768 = "@media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; gap: 3.5rem; } }";
+  const own3 = `@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } ${m768} ${M[1]} ${M[2]} }`;
+  const w3 = wrote(file, { from, lines: "1 1", has: m768 });
   const rows = await every(CARDS, "row-gap");
-  check(g3.held.join() === "56px,untouched" && w3.ok && ownOf(cardsTag) === own3 && rows === widths.map((w) => `${w} ${w > 768 ? 40 : 56}px`).join(" · "),
+  check(g3.held.join() === "56px,untouched" && w3.ok && ownOf(cardsTag) === own3 && rows === widths.map((w) => `${w} ${w === 768 ? 56 : 40}px`).join(" · "),
     `768 gap dragged ${g3.d} px down → ${g3.held.join(", ")} while held · released ${w3.lines}: "${ownOf(cardsTag)}" · row-gap ${rows}`);
   for (let i = 0; i < 3; i++) await undo();
   const back = read() === orig && read() === readFileSync(join(original, page), "utf8");

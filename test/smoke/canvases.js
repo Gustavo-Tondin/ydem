@@ -35,7 +35,7 @@ export default async function canvases(t) {
   await loaded(main);
   const shownBack = await onScreen();
   const file = join(root, fluxo);
-  writeFileSync(file, readFileSync(file, "utf8").replace("</body>", '    <section class="frame" data-src="index.html" data-widths="360" data-x="0" data-y="1500"></section>\n</body>'));
+  writeFileSync(file, readFileSync(file, "utf8").replace("</body>", '    <section class="frame" data-src="index.html" data-widths="360" data-range="max" data-x="0" data-y="1500"></section>\n</body>'));
   for (const t0 = Date.now(); !(await rows()).startsWith("fluxo 2"); await wait(20)) if (Date.now() - t0 > 3000) break;
   const counted = await rows(), still = await onScreen();
   const first = await js(`document.querySelector(".panel__row--canvas").textContent`);

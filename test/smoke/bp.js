@@ -6,13 +6,15 @@ import { wait, wrote } from "./helpers.js";
 
 export default async function bp(t) {
   const { click, frames, js, original, out, painted, png, root, selected, send, settled, until, win } = t;
-  // The frame is the width (D18), real input on site-formato (source 1440): what is typed in the
-  // 768 frame goes to the @media (max-width: 768px) of the element's <style>@scope, and 540 and
-  // 360 follow it (D15) until 540 has a value of its own. On index.html's #cards (its <style> has
-  // a 768 branch): gap typed at 768 (the @media that exists), the chip "≤ 768 · N", the field here
-  // at 768 and from ≤ 768 at 540, a 540 value (a new @media), the field's ↺, the chip's Apply to
-  // all and ↺; on sobre.html's h1.title (no <style>): margin at 768 (a new <style> with only the
-  // @media) and its font-size scrubbed by the label (one write on release). Each undone with Ctrl+Z.
+  // The frame is the width (D18), real input on site-formato (source 1440, isolated ranges): what
+  // is typed in the 768 frame goes to the @media (540px < width <= 768px) of the element's
+  // <style>@scope and stays there: 540 and 360 keep the source's value (C3b), each breakpoint
+  // inherits only from the source. On index.html's #cards (its <style> has a branch per width):
+  // gap typed at 768 (the @media that exists), the chip "≤ 768 · N", the field here at 768 and
+  // "from the source" at 540, a 540 value (in 540's own @media), the field's ↺, the chip's Apply
+  // to all and ↺; on sobre.html's h1.title (no <style>): margin at 768 (a new <style> with only
+  // the range @media) and its font-size scrubbed by the label (one write on release). Each undone
+  // with Ctrl+Z.
   let ok = true;
   const check = (good, line) => (console.log(`  ${line} · ${good ? "ok" : "WRONG"}`), (ok &&= !!good), good);
   const read = (page) => readFileSync(join(root, page), "utf8");
@@ -90,34 +92,34 @@ export default async function bp(t) {
   const chip0 = await chip();
   check(w0 === "1440/1440" && chip0 === "none" && !(await js('!!document.querySelector(".style__reset")')), `#cards at the source (${w0}) → chip ${chip0}, no ↺`);
 
-  // 768: the @media (max-width: 768px) that exists gets the gap.
+  // 768: the @media (540px < width <= 768px) that exists gets the gap.
   const w768 = await choose(index, 768, cards, "section");
   const chip1 = await chip();
   let from = snap(index);
   await type(index, "gap", "1rem");
   const A1 = read(index);
-  const branch = "@media (max-width: 768px) { :scope { grid-template-columns: 1fr; gap: 1rem; } }";
+  const branch = "@media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; gap: 1rem; } }";
   const w1 = wrote(join(root, index), { from, lines: "1 1", has: branch });
   const g1 = await cs(index, "#cards", "gap");
   const [chip2, o768] = [await chip(), await origin("gap")];
   await png("smoke-breakpoint.png");
-  check(w768 === "768/1440" && chip1 === "≤ 768 · 1" && w1.ok && g1 === "1440 24px · 1024 24px · 768 16px · 540 16px · 360 16px" && chip2 === "≤ 768 · 2" && o768 === "here · set at ≤ 768",
+  check(w768 === "768/1440" && chip1 === "≤ 768 · 1" && w1.ok && g1 === "1440 24px · 1024 24px · 768 16px · 540 24px · 360 24px" && chip2 === "≤ 768 · 2" && o768 === "here · set at ≤ 768",
     `#cards at 768 (chip ${chip1}) gap "1rem" → index.html ${w1.lines} (${branch}) · gap ${g1} · chip ${chip2} · field ${o768}`);
 
-  // 540 follows 768: the field grey from ≤ 768, no chip; a value of its own stops following.
+  // 540 does not follow 768: the field grey from the source, no chip; a value goes to 540's own range.
   await choose(index, 540, cards, "section");
   const [chip3, o540] = [await chip(), await origin("gap")];
   from = snap(index);
   await type(index, "gap", "0.5rem");
   const A2 = read(index);
-  const w2 = wrote(join(root, index), { from, lines: "1 0", has: `${branch}\n                @media (max-width: 540px) { :scope { gap: 0.5rem; } }\n            }</style>` });
+  const w2 = wrote(join(root, index), { from, lines: "1 1", has: `${branch}\n                @media (360px < width <= 540px) { :scope { grid-template-columns: 1fr; gap: 0.5rem; } }` });
   const g2 = await cs(index, "#cards", "gap");
-  check(chip3 === "none" && o540 === "source · from ≤ 768" && w2.ok && g2 === "1440 24px · 1024 24px · 768 16px · 540 8px · 360 8px" && (await chip()) === "≤ 540 · 1" && (await origin("gap")).startsWith("here"),
-    `#cards at 540: chip ${chip3}, field ${o540} · gap "0.5rem" → ${w2.lines} (a new @media below the 768's) · gap ${g2} · chip ${await chip()}`);
+  check(chip3 === "≤ 540 · 1" && o540 === "source · from the source" && w2.ok && g2 === "1440 24px · 1024 24px · 768 16px · 540 8px · 360 24px" && (await chip()) === "≤ 540 · 2" && (await origin("gap")).startsWith("here"),
+    `#cards at 540: chip ${chip3} (the grid column 540 already has), field ${o540} · gap "0.5rem" → ${w2.lines} (540's own @media) · gap ${g2} · chip ${await chip()}`);
   // The field's ↺ (on hover): this width follows again.
   const r1 = await press(index, 'document.querySelector(\'.style__reset[data-reset="gap"]\')', field("gap"));
   const g3 = await cs(index, "#cards", "gap");
-  check(r1 && read(index) === A1 && g3 === g1 && (await origin("gap")) === "source · from ≤ 768", `field ↺ at 540 → the 768 write's file ${read(index) === A1 ? "again" : "NOT"} · gap ${g3} · field ${await origin("gap")}`);
+  check(r1 && read(index) === A1 && g3 === g1 && (await origin("gap")) === "source · from the source", `field ↺ at 540 → the 768 write's file ${read(index) === A1 ? "again" : "NOT"} · gap ${g3} · field ${await origin("gap")}`);
   const z1 = (await undo(index)) && read(index) === A2;
   const z2 = (await undo(index)) && read(index) === A1;
   check(z1 && z2, `Ctrl+Z → the 540 value ${z1 ? "back" : "NOT back"} · Ctrl+Z → ${z2 ? "the 768 write's file" : "DIFFERENT"}`);
@@ -126,15 +128,15 @@ export default async function bp(t) {
   await choose(index, 768, cards, "section");
   from = snap(index);
   await chipDo(index, "[data-apply]");
-  const w3 = wrote(join(root, index), { from, lines: "1 2", has: "                :scope { display: grid; grid-template-columns: 1fr; gap: 1rem; }\n            }</style>", lacks: "@media (max-width" });
+  const w3 = wrote(join(root, index), { from, lines: "1 4", has: "                :scope { display: grid; grid-template-columns: 1fr; gap: 1rem; }\n            }</style>", lacks: ["@media (540px", "@media (360px", "@media (width <= 360px)"] });
   const g4 = await cs(index, "#cards", "gap");
   const cols = await cs(index, "#cards", "grid-template-columns");
   check(w3.ok && g4 === "1440 16px · 1024 16px · 768 16px · 540 16px · 360 16px" && cols.split(" · ").every((c) => c.split(" ").length === 2) && (await chip()) === "none",
-    `chip Apply to all → ${w3.lines} (plain values, no @media) · gap ${g4} · one column everywhere ${cols.split(" · ").every((c) => c.split(" ").length === 2) ? "yes" : `NO ${cols}`} · chip ${await chip()}`);
+    `chip Apply to all → ${w3.lines} (plain values, the three branches gone) · gap ${g4} · one column everywhere ${cols.split(" · ").every((c) => c.split(" ").length === 2) ? "yes" : `NO ${cols}`} · chip ${await chip()}`);
   check((await undo(index)) && read(index) === A1, "Ctrl+Z → the 768 write's file");
   from = snap(index);
   await chipDo(index, "[data-reset-width]");
-  const w4 = wrote(join(root, index), { from, lines: "0 1", lacks: "@media (max-width" });
+  const w4 = wrote(join(root, index), { from, lines: "0 1", lacks: "@media (540px < width <= 768px)" });
   const g5 = await cs(index, "#cards", "gap");
   check(w4.ok && g5 === "1440 24px · 1024 24px · 768 24px · 540 24px · 360 24px" && (await chip()) === "none", `chip ↺ → ${w4.lines} (the 768 branch gone) · gap ${g5}`);
   const z3 = (await undo(index)) && read(index) === A1;
@@ -146,11 +148,11 @@ export default async function bp(t) {
   from = snap(sobre);
   await type(sobre, "margin", "0 0 0.5rem");
   const [B1, fromB1] = [read(sobre), snap(sobre)];
-  const w5 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title"><style>@scope { @media (max-width: 768px) { :scope { margin: 0 0 0.5rem; } } }</style>Sobre.</h1>' });
+  const w5 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title"><style>@scope { @media (540px < width <= 768px) { :scope { margin: 0 0 0.5rem; } } }</style>Sobre.</h1>' });
   const m1 = await cs(sobre, ".section > h1", "margin-bottom");
-  check(w5.ok && m1 === "1440 16px · 1024 16px · 768 8px · 540 8px · 360 8px" && (await chip()) === "≤ 768 · 1", `h1 at 768 margin "0 0 0.5rem" → sobre.html ${w5.lines} · margin-bottom ${m1} · chip ${await chip()}`);
+  check(w5.ok && m1 === "1440 16px · 1024 16px · 768 8px · 540 16px · 360 16px" && (await chip()) === "≤ 768 · 1", `h1 at 768 margin "0 0 0.5rem" → sobre.html ${w5.lines} · margin-bottom ${m1} · chip ${await chip()}`);
   // Its font-size scrubbed by the label 8 px: 4 steps of 0.0625rem from the computed px, live at 768
-  // and the widths that follow it, the file untouched until the release.
+  // only (540 and 360 keep the source's), the file untouched until the release.
   const size0 = await cs(sobre, ".section > h1", "font-size");
   const h = await at(`${field("font-size")}.closest(".style__group").querySelector(".style__tag")`);
   const v = await frames(versions(sobre));
@@ -163,9 +165,9 @@ export default async function bp(t) {
   await saved(sobre, B1, v);
   const px = (s, w) => parseFloat(s.split(" · ").find((x) => x.startsWith(`${w} `)).split(" ")[1]);
   const rem = Math.round((px(size0, 768) / 16 + 0.25) / 0.0625) * 0.0625; // the scrub's steps land on 0.0625rem
-  const w6 = wrote(join(root, sobre), { from: fromB1, lines: "1 1", has: `@media (max-width: 768px) { :scope { margin: 0 0 0.5rem; font-size: ${rem}rem; } }` });
+  const w6 = wrote(join(root, sobre), { from: fromB1, lines: "1 1", has: `@media (540px < width <= 768px) { :scope { margin: 0 0 0.5rem; font-size: ${rem}rem; } }` });
   const after = await cs(sobre, ".section > h1", "font-size");
-  check(untouched && px(held, 768) === rem * 16 && px(held, 540) === px(held, 768) && px(held, 1440) === px(size0, 1440) && w6.ok && after === held && (await chip()) === "≤ 768 · 2",
+  check(untouched && px(held, 768) === rem * 16 && px(held, 540) === px(size0, 540) && px(held, 1440) === px(size0, 1440) && w6.ok && after === held && (await chip()) === "≤ 768 · 2",
     `h1 font-size ${size0} scrubbed 8 px → while held ${held}, file ${untouched ? "untouched" : "WRITTEN"} · release ${w6.lines} (${rem}rem in the 768 branch) · after ${after}`);
   const z5 = (await undo(sobre)) && read(sobre) === B1;
   const z6 = (await undo(sobre)) && read(sobre) === orig[sobre];

@@ -54,7 +54,7 @@ export default async function arrange(t) {
   const c0 = await corner('.plate[data-section="1"]');
   const h1 = await drag(head, 20, 10, () => corner('.plate[data-section="1"]'));
   const [t1, c1, kept, still] = [read(), await corner('.plate[data-section="1"]'), await frames("fs.length === 10 && fs.every(({ w }) => w.__arrange)"), await selected()];
-  check(diff(t0, t1).join() === `<section class="frame" data-src="sobre.html" data-widths="1440 1024 768 540 360" data-x="${px(20)}" data-y="${1100 + px(10)}"></section>`
+  check(diff(t0, t1).join() === `<section class="frame" data-src="sobre.html" data-widths="1440 1024 768 540 360" data-source="1440" data-range="max" data-x="${px(20)}" data-y="${1100 + px(10)}"></section>`
     && h1.join() === `${c0[0] + 20},${c0[1] + 10},untouched` && c1.join() === h1[0].join() && kept && still?.selector === picked?.selector && still.page === picked.page,
     `sobre.html's head dragged 20,10 px at zoom ${z.toFixed(3)} → held at ${h1[0]} (was ${c0}), ${h1[1]} · released: ${diff(t0, t1).length} line: ${diff(t0, t1)[0]} · plate at ${c1} · pages ${kept ? "kept" : "LOADED AGAIN"} · selection ${still?.label ?? "LOST"}`);
 
@@ -115,7 +115,7 @@ export default async function arrange(t) {
   await wait(1100);
   const gap = await js(`(() => { const [f, r] = [[...document.querySelectorAll(".frame")].find((f) => f.querySelector('iframe[data-src="index.html"][data-width="360"]')), document.querySelector(".ref")].map((e) => e.getBoundingClientRect()); return r.left - f.right; })()`);
   await png("smoke-arrange-600.png");
-  check(diff(t0, t6).join(" | ") === '<section class="frame" data-src="index.html" data-widths="1440 1024 768 600 540 360" data-x="0" data-y="0"></section> | <figure class="ref" data-src="img/ref/index-360.png" data-x="5212" data-y="0"></figure>'
+  check(diff(t0, t6).join(" | ") === '<section class="frame" data-src="index.html" data-widths="1440 1024 768 600 540 360" data-source="1440" data-range="max" data-x="0" data-y="0"></section> | <figure class="ref" data-src="img/ref/index-360.png" data-x="5212" data-y="0"></figure>'
     && gap > 0, `Other width 600 on index.html → ${diff(t0, t6).length} lines: ${diff(t0, t6).join(" | ")} · the reference ${Math.round(gap)} px right of the 360`);
   await right(frameOf(600));
   await item("Remove breakpoint");

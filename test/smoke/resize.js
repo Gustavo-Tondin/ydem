@@ -5,7 +5,7 @@
 // lines: it goes on its own line); the corner +16 +16 → width and height on that :scope line, one
 // Ctrl+Z; the right side 200 px out, past its cell → a bigger rem, never Fill; a double click on
 // the side → no width (Hug), the <style> gone with it; Esc in the middle → the file as it was; the
-// 768 frame → the width in its @media (max-width: 768px), 1440 kept, 540 and 360 follow.
+// 768 frame → the width in its @media (540px < width <= 768px), the other widths kept.
 // Ctrl+Z back to the original.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -145,8 +145,8 @@ export default async function resize(t) {
   const w6 = rem(e768 + r6.moved[0]);
   const s6 = wrote(file, { from, lines: "3 0" });
   const shown = await widthsOf();
-  const want6 = widths.map((w, i) => (w > 768 ? base[i] : `${w} ${Math.round(parseFloat(w6) * 16)}`)).join(" · ");
-  check(s6.ok && own() === `@scope { @media (max-width: 768px) { :scope { width: ${w6}; } } }` && shown === want6,
+  const want6 = widths.map((w, i) => (w === 768 ? `${w} ${Math.round(parseFloat(w6) * 16)}` : base[i])).join(" · ");
+  check(s6.ok && own() === `@scope { @media (540px < width <= 768px) { :scope { width: ${w6}; } } }` && shown === want6,
     `768 (${w768} px) right side −32 px → ${s6.lines}: "${own()}" · widths ${shown} (want ${want6})`);
   for (let i = 0; i < 4; i++) await undo();
   const back = read() === orig && read() === readFileSync(join(original, page), "utf8");

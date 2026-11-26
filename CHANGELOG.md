@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.98.0 · 2026-11-26
+
+### Added
+- **MCP: três comandos de estrutura.** `breakpoint` (`add`, `remove`, `source`), `component` (Create component, pelo seletor ou pelo caminho do elemento) e `page` (uma página nova com o quadro, como a Page da dock). Cada um roda o mesmo código do botão: os `<style>` da página acompanham o breakpoint, o componente vai para o grupo dele no canvas Components. Com a pasta aberta no app, cada comando é um Ctrl+Z; sem janela, grava direto no disco. Pasta fora do formato recusa (`view only`).
+- `remove` tira o breakpoint de todos os canvases que mostram a página, num passo só.
+
 ## 0.97.0 · 2026-11-26
 
 ### Changed

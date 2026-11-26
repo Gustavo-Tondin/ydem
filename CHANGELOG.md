@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.96.3 · 2026-11-26
+
+### Added
+- Modelo do breakpoint isolado (`src/core/width-value.js`, ainda sem uso no app): cada breakpoint vira um `@media` de intervalo (`(768px < width <= 1080px)`) que herda só da fonte. Junto, `node test/isolate.js <pasta> --out <cópia>`, que migra uma pasta da cascata para o isolado numa cópia e dá o canvas de prova para o `same.cjs`.
+
 ## 0.96.2 · 2026-11-26
 
 ### Fixed

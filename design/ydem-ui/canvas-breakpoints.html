@@ -115,25 +115,22 @@
                         <style>@scope {
                             :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
                         }</style>
-                        <div data-name="mock">
-                            <style>@scope {
-                                :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 1440; }
-                            }</style>
-                            <div data-name="mock__header"><style>@scope { :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; } }</style><span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span><span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span></div>
-                            <div data-name="mock__section">
+                        <div data-name="mock" class="mock mock--home">
+                            <div data-name="mock__header" class="mock__header"><span data-name="mock__logo" class="mock__logo">exemplo</span><span data-name="mock__btn mock__btn--dark" class="mock__btn mock__btn--dark">Contato</span></div>
+                            <div data-name="mock__section" class="mock__section">
                                 <style>@scope {
-                                    :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 5rem 9.5rem; }
+                                    :scope { padding: 5rem 9.5rem; }
                                 }</style>
-                                <p data-name="mock__title"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-size: 5.5rem; font-weight: 400; line-height: 1.05; } }</style>Uma página para o canvas.</p>
-                                <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+                                <p data-name="mock__title" class="mock__title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 5.5rem; font-weight: 400; line-height: 1.05; } }</style>Uma página para o canvas.</p>
+                                <p data-name="mock__text" class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
                             </div>
-                            <div data-name="mock__section mock__cards">
+                            <div data-name="mock__section mock__cards" class="mock__section mock__cards">
                                 <style>@scope {
-                                    :scope { display: flex; align-items: flex-start; padding: 5rem 9.5rem; flex-direction: row; gap: 1.5rem; }
+                                    :scope { align-items: flex-start; padding: 5rem 9.5rem; flex-direction: row; }
                                 }</style>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Tokens</p><p>Cor, fonte, raio e transição moram no :root.</p></div>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Componentes</p><p>A variante só troca a variável.</p></div>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Breakpoints</p><p>1440, 1024, 768, 540 e 360.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Tokens</p><p class="mock-card__text">Cor, fonte, raio e transição moram no :root.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Componentes</p><p class="mock-card__text">A variante só troca a variável.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Breakpoints</p><p class="mock-card__text">1440, 1024, 768, 540 e 360.</p></div>
                             </div>
                         </div>
                     </div>
@@ -147,25 +144,19 @@
                         <style>@scope {
                             :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
                         }</style>
-                        <div data-name="mock">
+                        <div data-name="mock" class="mock mock--home">
                             <style>@scope {
-                                :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 768; }
+                                :scope { --frame-width: 768; }
                             }</style>
-                            <div data-name="mock__header"><style>@scope { :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; } }</style><span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span><span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span></div>
-                            <div data-name="mock__section">
-                                <style>@scope {
-                                    :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 2.9rem 2rem; }
-                                }</style>
-                                <p data-name="mock__title"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-weight: 400; line-height: 1.05; font-size: 3.375rem; } }</style>Uma página para o canvas.</p>
-                                <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+                            <div data-name="mock__header" class="mock__header"><span data-name="mock__logo" class="mock__logo">exemplo</span><span data-name="mock__btn mock__btn--dark" class="mock__btn mock__btn--dark">Contato</span></div>
+                            <div data-name="mock__section" class="mock__section">
+                                <p data-name="mock__title" class="mock__title">Uma página para o canvas.</p>
+                                <p data-name="mock__text" class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
                             </div>
-                            <div data-name="mock__section mock__cards">
-                                <style>@scope {
-                                    :scope { display: flex; padding: 2.9rem 2rem; gap: 1.5rem; flex-direction: column; align-items: stretch; }
-                                }</style>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Tokens</p><p>Cor, fonte, raio e transição moram no :root.</p></div>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Componentes</p><p>A variante só troca a variável.</p></div>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Breakpoints</p><p>1440, 1024, 768, 540 e 360.</p></div>
+                            <div data-name="mock__section mock__cards" class="mock__section mock__cards">
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Tokens</p><p class="mock-card__text">Cor, fonte, raio e transição moram no :root.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Componentes</p><p class="mock-card__text">A variante só troca a variável.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Breakpoints</p><p class="mock-card__text">1440, 1024, 768, 540 e 360.</p></div>
                             </div>
                         </div>
                     </div>
@@ -179,25 +170,19 @@
                         <style>@scope {
                             :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
                         }</style>
-                        <div data-name="mock">
+                        <div data-name="mock" class="mock mock--home">
                             <style>@scope {
-                                :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 360; }
+                                :scope { --frame-width: 360; }
                             }</style>
-                            <div data-name="mock__header"><style>@scope { :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; } }</style><span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span><span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span></div>
-                            <div data-name="mock__section">
-                                <style>@scope {
-                                    :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 2.9rem 2rem; }
-                                }</style>
-                                <p data-name="mock__title"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-weight: 400; line-height: 1.05; font-size: 3.375rem; } }</style>Uma página para o canvas.</p>
-                                <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+                            <div data-name="mock__header" class="mock__header"><span data-name="mock__logo" class="mock__logo">exemplo</span><span data-name="mock__btn mock__btn--dark" class="mock__btn mock__btn--dark">Contato</span></div>
+                            <div data-name="mock__section" class="mock__section">
+                                <p data-name="mock__title" class="mock__title">Uma página para o canvas.</p>
+                                <p data-name="mock__text" class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
                             </div>
-                            <div data-name="mock__section mock__cards">
-                                <style>@scope {
-                                    :scope { display: flex; padding: 2.9rem 2rem; gap: 1.5rem; flex-direction: column; align-items: stretch; }
-                                }</style>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Tokens</p><p>Cor, fonte, raio e transição moram no :root.</p></div>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Componentes</p><p>A variante só troca a variável.</p></div>
-                                <div data-name="mock__card"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; } }</style><p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Breakpoints</p><p>1440, 1024, 768, 540 e 360.</p></div>
+                            <div data-name="mock__section mock__cards" class="mock__section mock__cards">
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Tokens</p><p class="mock-card__text">Cor, fonte, raio e transição moram no :root.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Componentes</p><p class="mock-card__text">A variante só troca a variável.</p></div>
+                                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Breakpoints</p><p class="mock-card__text">1440, 1024, 768, 540 e 360.</p></div>
                             </div>
                         </div>
                     </div>
@@ -222,17 +207,14 @@
                         <style>@scope {
                             :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
                         }</style>
-                        <div data-name="mock">
-                            <style>@scope {
-                                :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 1440; }
-                            }</style>
-                            <div data-name="mock__header"><style>@scope { :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; } }</style><span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span><span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span></div>
-                            <div data-name="mock__section">
+                        <div data-name="mock" class="mock mock--about">
+                            <div data-name="mock__header" class="mock__header"><span data-name="mock__logo" class="mock__logo">exemplo</span><span data-name="mock__btn mock__btn--dark" class="mock__btn mock__btn--dark">Contato</span></div>
+                            <div data-name="mock__section" class="mock__section">
                                 <style>@scope {
-                                    :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 5rem 9.5rem; }
+                                    :scope { padding: 5rem 9.5rem; }
                                 }</style>
-                                <p data-name="mock__title"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-size: 5.5rem; font-weight: 400; line-height: 1.05; } }</style>Sobre o exemplo.</p>
-                                <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Uma segunda página, para o canvas ter mais de uma tela.</p>
+                                <p data-name="mock__title" class="mock__title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 5.5rem; font-weight: 400; line-height: 1.05; } }</style>Sobre o exemplo.</p>
+                                <p data-name="mock__text" class="mock__text">Uma segunda página, para o canvas ter mais de uma tela.</p>
                             </div>
                         </div>
                     </div>

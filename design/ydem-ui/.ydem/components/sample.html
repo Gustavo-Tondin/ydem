@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <base href="../../">
+    <title>Sample site</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <style>@scope { :scope { display: flex; flex-direction: column; gap: 2rem; padding: 2rem; font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); -webkit-font-smoothing: antialiased; background: var(--tela); } }</style>
+    <div data-name="mock"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; list-style: none; --mock-zoom: 0.4; } }</style>
+        <div class="mock mock--home">
+            <div class="mock__header"><span class="mock__logo">exemplo</span><span class="mock__btn mock__btn--dark">Contato</span></div>
+            <div class="mock__section">
+                <p class="mock__title">Uma página para o canvas.</p>
+                <p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+            </div>
+            <div class="mock__section mock__cards">
+                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Tokens</p><p class="mock-card__text">Cor, fonte, raio e transição moram no :root.</p></div>
+                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Componentes</p><p class="mock-card__text">A variante só troca a variável.</p></div>
+                <div data-name="mock__card" class="mock-card"><p data-name="mock__card-title" class="mock-card__title">Breakpoints</p><p class="mock-card__text">1440, 1024, 768, 540 e 360.</p></div>
+            </div>
+        </div>
+        <div class="mock mock--about">
+            <div class="mock__header"><span class="mock__logo">exemplo</span><span class="mock__btn mock__btn--dark">Contato</span></div>
+            <div class="mock__section">
+                <p class="mock__title">Sobre o exemplo.</p>
+                <p class="mock__text">Uma segunda página, para o canvas ter mais de uma tela.</p>
+            </div>
+        </div>
+    </div>
+    <div data-name="mock-card"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; list-style: none; width: 40rem; } }</style>
+        <div class="mock-card"><p class="mock-card__title">Tokens</p><p class="mock-card__text">Cor, fonte, raio e transição moram no :root.</p></div>
+    </div>
+</body>
+</html>

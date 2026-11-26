@@ -1236,4 +1236,140 @@
 
     .resize-cursor--row {
     }
+
+    .mock {
+        width: calc(var(--frame-width) * 1px);
+        zoom: var(--mock-zoom);
+        container: mock / inline-size;
+        background: var(--exemplo-fundo);
+        font-family: var(--fonte-ui);
+        color: var(--exemplo-texto);
+        --frame-width: 1440;
+    }
+
+    .mock--home {
+    }
+
+    .mock--about {
+    }
+
+    .mock__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 4.5rem;
+        padding: 0 2rem;
+    }
+
+    .mock__logo {
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .mock__btn {
+        border-radius: var(--raio-pill);
+        font-size: 1rem;
+        font-weight: 600;
+        padding: 0.625rem 1.25rem;
+        background: var(--exemplo-texto);
+        color: var(--exemplo-fundo);
+    }
+
+    .mock__section {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 2.9rem 2rem;
+    }
+
+    .mock__title {
+        width: 100%;
+        margin-bottom: 1rem;
+        font-family: var(--fonte-display);
+        font-size: 3.375rem;
+        font-weight: 400;
+        line-height: 1.05;
+    }
+
+    .mock__text {
+        max-width: 30rem;
+        margin-bottom: 2rem;
+        font-size: 1.25rem;
+    }
+
+    .mock__cards {
+        display: flex;
+        align-items: stretch;
+        padding: 2.9rem 2rem;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .mock__drop {
+        height: calc(2px / var(--mock-zoom));
+        margin: -0.75rem 0;
+        background: var(--acento);
+    }
+
+    .mock__long {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 5rem 9.5rem;
+        gap: 0.5rem;
+        height: 67.5rem;
+        background: var(--exemplo-cartão);
+        font-size: 1rem;
+    }
+
+    .mock__card-title {
+        font-family: var(--fonte-display);
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .mock__text-2 {
+    }
+
+    .mock__btn--dark {
+    }
+
+    .mock__section.is-selected {
+        padding: 5rem 9.5rem;
+        outline: calc(var(--fio) * 1.5 / var(--mock-zoom)) solid var(--acento);
+        outline-offset: calc(-1.5px / var(--mock-zoom));
+    }
+
+    .mock__title.is-selected {
+        font-size: 5.5rem;
+        outline: calc(var(--fio) * 1.5 / var(--mock-zoom)) solid var(--acento);
+    }
+
+    .mock-card {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 1.5rem;
+        border-radius: 1.5rem;
+        background: var(--exemplo-cartão);
+        font-size: 1rem;
+    }
+
+    .mock-card.is-dragging {
+        opacity: 0.35;
+    }
+
+    .mock-card.is-hover {
+        outline: calc(var(--fio) / var(--mock-zoom)) solid var(--acento);
+    }
+
+    .mock-card__title {
+        font-family: var(--fonte-display);
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .mock-card__text {
+    }
 }

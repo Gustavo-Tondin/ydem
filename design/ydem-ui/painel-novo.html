@@ -5,217 +5,354 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Style panel, new order · ydem</title>
     <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<body class="dp-screen">
+<body data-name="dp-screen">
+    <style>@scope {
+        :scope { font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); -webkit-font-smoothing: antialiased; display: grid; grid-template-columns: 28rem 17.5rem 17.5rem; justify-content: center; gap: 2.5rem; min-height: 100vh; padding: 2.5rem 3rem; background: var(--tela); }
+    }</style>
     <!-- the style panel with a new order (2026-11-10, round 2): Webflow's split of the layout, Figma's
          position button and Appearance, sections the element does not use folded or closed;
          left a container as it opens (.cards), right a card with every section open (.card) -->
-    <section class="dp-notes">
-        <h1 class="dp-notes__title">Style panel · new order</h1>
-        <p class="dp-notes__lead">Left: a container as it opens (<span class="mono">section.cards</span>). Right: a card (<span class="mono">div.card</span>) with every section open. The numbers match the panels.</p>
-        <ol class="dp-notes__list">
+    <section data-name="dp-notes">
+        <style>@scope {
+            :scope { padding-top: 3rem; color: var(--sobre-chrome); }
+        }</style>
+        <h1 data-name="dp-notes__title"><style>@scope { :scope { margin-top: 0.67em; margin-bottom: 0.5rem; font-size: 1.25rem; font-weight: 600; } }</style>Style panel · new order</h1>
+        <p data-name="dp-notes__lead"><style>@scope { :scope { margin-bottom: 1.5rem; color: var(--sobre-chrome-fraco); } }</style>Left: a container as it opens (<span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>section.cards</span>). Right: a card (<span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>div.card</span>) with every section open. The numbers match the panels.</p>
+        <ol data-name="dp-notes__list">
+            <style>@scope {
+                :scope { margin: 1em 0; display: flex; flex-direction: column; gap: 0.875rem; padding-left: 1.25rem; list-style: decimal; line-height: 1.5; }
+            }</style>
             <li><b>Selection</b> as the title; the classes are in the field under it. <b>Writes in</b> names the group that picks where a value goes: the rule, the width and the state (a list, not segments).</li>
-            <li><b>Labels</b> grey, smaller, close to their field<i class="dp-num">2</i>. The <b>field</b> tells the origin: a value in black is declared in this rule; in grey it comes from elsewhere (another rule, the parent); <span class="mono">—</span> with the computed value in grey, nothing declared.</li>
+            <li><b>Labels</b> grey, smaller, close to their field<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>2</i>. The <b>field</b> tells the origin: a value in black is declared in this rule; in grey it comes from elsewhere (another rule, the parent); <span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>—</span> with the computed value in grey, nothing declared.</li>
             <li><b>Position</b> as a small button on the Layout title, as in Figma: a list of static · relative · absolute · fixed · sticky. Out of static it lights up and Inset shows under Display.</li>
             <li><b>Layout</b> only for how the children flow: Display, Direction (flex) and Gap.</li>
             <li><b>Spacing</b> and <b>Size</b> as their own sections, as in Webflow.</li>
             <li><b>Appearance</b> always open, as in Figma: Opacity and Radius. Radius no longer needs a border.</li>
             <li><b>Typography</b> folded on a container, with a grey summary of what its text inherits; a click opens it and it writes on the container. On a text element it opens by itself.</li>
-            <li><b>Fill</b>, <b>Border</b> and <b>Effects</b> open with a value or after their <span class="mono">+</span>; − takes the section's declarations away.</li>
-            <li><b>Variables</b> by their name only (no <span class="mono">var(--…)</span>), with a soft violet mark at the end, as in pen. The field stays free to type; on hover a field shows the mark in grey, and a click on it opens the list of variables (Gap here). No caret: a list only where the value is one of a few (Writes in, the state, the border style).</li>
+            <li><b>Fill</b>, <b>Border</b> and <b>Effects</b> open with a value or after their <span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>+</span>; − takes the section's declarations away.</li>
+            <li><b>Variables</b> by their name only (no <span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>var(--…)</span>), with a soft violet mark at the end, as in pen. The field stays free to type; on hover a field shows the mark in grey, and a click on it opens the list of variables (Gap here). No caret: a list only where the value is one of a few (Writes in, the state, the border style).</li>
         </ol>
     </section>
 
     <!-- A · a container as it opens -->
-    <aside class="dp">
-        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+    <aside data-name="dp">
+        <style>@scope {
+            :scope { align-self: start; overflow: hidden; border-radius: var(--raio-caixa); background: var(--chrome); }
+        }</style>
+        <div data-name="dp__tabs"><style>@scope { :scope { display: flex; gap: 2px; margin: 0.625rem; padding: 2px; border-radius: var(--raio-controle); background: var(--chrome-controle); } }</style><span data-name="dp__tab is-active"><style>@scope { :scope { display: grid; flex: 1; place-items: center; height: 1.75rem; border-radius: 1rem; font-size: 0.75rem; background: var(--chrome); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style>Design</span><span data-name="dp__tab"><style>@scope { :scope { display: grid; flex: 1; place-items: center; height: 1.75rem; border-radius: 1rem; color: var(--sobre-chrome-fraco); font-size: 0.75rem; } }</style>Code</span></div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Selection<i class="dp-num">1</i><span class="dp__where">section · index.html</span></h2>
-            <div class="dp-field"><span class="dp-chip">cards</span><span class="dp-field__ghost">Add class…</span></div>
-            <div class="dp-group">
-                <span class="dp-label">Writes in</span>
-                <div class="dp-field"><span class="dp-field__value">.cards</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
-                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
-                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Selection<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>1</i><span data-name="dp__where"><style>@scope { :scope { margin-left: auto; color: var(--sobre-chrome-fraco); font-size: 0.6875rem; font-weight: 400; } }</style>section · index.html</span></h2>
+            <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-chip"><style>@scope { :scope { padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chrome-controle); color: var(--sobre-chrome); } }</style>cards</span><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>Add class…</span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Writes in</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>.cards</span><span data-name="icon dp-field__caret"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/caret-down.svg'); } }</style></span></div>
+                <div data-name="dp-seg"><style>@scope { :scope { display: flex; gap: 0.125rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style><span data-name="dp-seg__opt is-active"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle-forte); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/star.svg'); } }</style></span>1440</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>1024</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>768</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>540</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>360</span></div>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>Normal</span><span data-name="icon dp-field__caret"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/caret-down.svg'); } }</style></span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Layout<i class="dp-num">4</i>
-                <span class="dp-pos" title="Position: static"><i class="dp-num dp-num--in">3</i><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Layout<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>4</i>
+                <span title="Position: static" data-name="dp-pos"><style>@scope { :scope { position: relative; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: var(--raio-grupo); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); } }</style><i data-name="dp-num dp-num--in"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); position: absolute; top: -0.375rem; right: -0.375rem; } }</style>3</i><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/crosshair.svg'); } }</style></span></span>
             </h2>
-            <div class="dp-group">
-                <span class="dp-label">Display<i class="dp-num">2</i></span>
-                <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/square.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/eye-slash.svg')"></span></span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Display<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>2</i></span>
+                <div data-name="dp-seg dp-seg--icons"><style>@scope { :scope { display: flex; gap: 0.125rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/square.svg'); } }</style></span></span><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/columns.svg'); } }</style></span></span><span data-name="dp-seg__opt is-active"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; background: var(--chrome-controle-forte); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/grid-four.svg'); } }</style></span></span><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/eye-slash.svg'); } }</style></span></span></div>
             </div>
-            <div class="dp-group">
-                <span class="dp-label">Gap<i class="dp-num">9</i></span>
-                <div class="dp-field is-hover"><span class="dp-field__value">1.5rem</span><span class="dp-field__hint">24</span><span class="icon dp-field__var dp-field__var--ghost" style="--icon: url('icons/diamond.svg')" title="pick a variable"></span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Gap<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>9</i></span>
+                <div data-name="dp-field is-hover"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; box-shadow: inset 0 0 0 1px var(--contorno); } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>1.5rem</span><span data-name="dp-field__hint">24</span><span title="pick a variable" data-name="icon dp-field__var dp-field__var--ghost"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon: url('icons/diamond.svg'); } }</style></span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Spacing<i class="dp-num">5</i></h2>
-            <div class="dp-group">
-                <span class="dp-label">Padding</span>
-                <div class="dp-row">
-                    <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/arrows-down-up.svg')"></span><span class="dp-field__value">pad-section</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
-                    <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/arrows-left-right.svg')"></span><span class="dp-field__value">1.5rem</span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Spacing<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>5</i></h2>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Padding</span>
+                <div data-name="dp-row">
+                    <style>@scope {
+                        :scope { display: flex; gap: 0.5rem; }
+                    }</style>
+                    <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; flex: 1; } }</style><span data-name="icon dp-field__icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/arrows-down-up.svg'); } }</style></span><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>pad-section</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; margin-left: auto; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
+                    <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; flex: 1; } }</style><span data-name="icon dp-field__icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/arrows-left-right.svg'); } }</style></span><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>1.5rem</span></div>
                 </div>
             </div>
-            <div class="dp-group">
-                <span class="dp-label">Margin</span>
-                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Margin</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">0</span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Size</h2>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
-                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Auto</span></div></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Size</h2>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Width</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">Fill</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Height</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">Auto</span></div></div>
             </div>
-            <div class="dp-group">
-                <span class="dp-label">Max width</span>
-                <div class="dp-field"><span class="dp-field__value">container</span><span class="dp-field__hint">1136</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Max width</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>container</span><span data-name="dp-field__hint">1136</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Appearance<i class="dp-num">6</i></h2>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">1</span></div></div>
-                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Appearance<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>6</i></h2>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Opacity</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">1</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Radius</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">0</span></div></div>
             </div>
         </div>
 
-        <div class="dp__section dp__section--closed">
-            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-right.svg')"></span>Typography<i class="dp-num">7</i>
-                <span class="dp__summary" title="inherited from body">Serif · 16 <span class="swatch" style="--swatch: var(--exemplo-texto)"></span></span>
+        <div data-name="dp__section dp__section--closed">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); padding-bottom: 0.5rem; }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style><span data-name="icon dp__fold"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; margin-left: -0.125rem; color: var(--sobre-chrome-fraco); --icon: url('icons/caret-right.svg'); } }</style></span>Typography<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>7</i>
+                <span title="inherited from body" data-name="dp__summary"><style>@scope { :scope { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; color: var(--sobre-chrome-fraco); font-size: 0.6875rem; font-weight: 400; white-space: nowrap; } }</style>Serif · 16 <span data-name="swatch"><style>@scope { :scope { flex: none; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); width: 0.625rem; height: 0.625rem; --swatch: var(--exemplo-texto); } }</style></span></span>
             </h2>
         </div>
-        <div class="dp__section dp__section--closed"><h2 class="dp__title">Fill<i class="dp-num">8</i><span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
-        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
-        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div data-name="dp__section dp__section--closed"><style>@scope { :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); padding-bottom: 0.5rem; } }</style><h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Fill<i data-name="dp-num"><style>@scope { :scope { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.25rem; border-radius: var(--raio-pill); background: var(--paleta-magenta); color: #fff; font: 600 0.5625rem / 1 var(--fonte-ui); } }</style>8</i><span data-name="icon dp__add"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; margin-left: auto; color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2></div>
+        <div data-name="dp__section dp__section--closed"><style>@scope { :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); padding-bottom: 0.5rem; } }</style><h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Border<span data-name="icon dp__add"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; margin-left: auto; color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2></div>
+        <div data-name="dp__section dp__section--closed"><style>@scope { :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); padding-bottom: 0.5rem; } }</style><h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Effects<span data-name="icon dp__add"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; margin-left: auto; color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2></div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Selection colors</h2>
-            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__token">color-text</span><span class="dp-field__hint">#1b1a1c</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
-            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__token">color-surface</span><span class="dp-field__hint">#d4cfc9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Selection colors</h2>
+            <div data-name="dp-field dp-field--color"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; background: var(--chrome-controle); box-shadow: none; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-texto); } }</style></span><span data-name="dp-field__token"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-family: var(--fonte-mono); } }</style>color-text</span><span data-name="dp-field__hint"><style>@scope { :scope { font-family: var(--fonte-mono); } }</style>#1b1a1c</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
+            <div data-name="dp-field dp-field--color"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; background: var(--chrome-controle); box-shadow: none; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-cartão); } }</style></span><span data-name="dp-field__token"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-family: var(--fonte-mono); } }</style>color-surface</span><span data-name="dp-field__hint"><style>@scope { :scope { font-family: var(--fonte-mono); } }</style>#d4cfc9</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
         </div>
     </aside>
 
     <!-- B · a card with every section open -->
-    <aside class="dp">
-        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+    <aside data-name="dp">
+        <style>@scope {
+            :scope { align-self: start; overflow: hidden; border-radius: var(--raio-caixa); background: var(--chrome); }
+        }</style>
+        <div data-name="dp__tabs"><style>@scope { :scope { display: flex; gap: 2px; margin: 0.625rem; padding: 2px; border-radius: var(--raio-controle); background: var(--chrome-controle); } }</style><span data-name="dp__tab is-active"><style>@scope { :scope { display: grid; flex: 1; place-items: center; height: 1.75rem; border-radius: 1rem; font-size: 0.75rem; background: var(--chrome); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style>Design</span><span data-name="dp__tab"><style>@scope { :scope { display: grid; flex: 1; place-items: center; height: 1.75rem; border-radius: 1rem; color: var(--sobre-chrome-fraco); font-size: 0.75rem; } }</style>Code</span></div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Selection<span class="dp__where">div · index.html</span></h2>
-            <div class="dp-field"><span class="dp-chip">card</span><span class="dp-field__ghost">Add class…</span></div>
-            <div class="dp-group">
-                <span class="dp-label">Writes in</span>
-                <div class="dp-field"><span class="dp-field__value">.card</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
-                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
-                <div class="dp-field"><span class="dp-field__value">:hover</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Selection<span data-name="dp__where"><style>@scope { :scope { margin-left: auto; color: var(--sobre-chrome-fraco); font-size: 0.6875rem; font-weight: 400; } }</style>div · index.html</span></h2>
+            <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-chip"><style>@scope { :scope { padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chrome-controle); color: var(--sobre-chrome); } }</style>card</span><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>Add class…</span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Writes in</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>.card</span><span data-name="icon dp-field__caret"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/caret-down.svg'); } }</style></span></div>
+                <div data-name="dp-seg"><style>@scope { :scope { display: flex; gap: 0.125rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style><span data-name="dp-seg__opt is-active"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle-forte); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/star.svg'); } }</style></span>1440</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>1024</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>768</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>540</span><span data-name="dp-seg__opt"><style>@scope { :scope { --icon-size: 0.625rem; display: flex; flex: auto; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; } }</style>360</span></div>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>:hover</span><span data-name="icon dp-field__caret"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/caret-down.svg'); } }</style></span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Layout
-                <span class="dp-pos is-on" title="Position: relative"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span>relative</span>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Layout
+                <span title="Position: relative" data-name="dp-pos is-on"><style>@scope { :scope { position: relative; display: grid; place-items: center; height: 1.5rem; margin-left: auto; border-radius: var(--raio-grupo); gap: 0.25rem; grid-auto-flow: column; width: auto; padding: 0 0.5rem; background: var(--tinta-cobalto); box-shadow: none; color: var(--acento); font-size: 0.6875rem; font-weight: 500; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/crosshair.svg'); } }</style></span>relative</span>
             </h2>
-            <div class="dp-group">
-                <span class="dp-label">Display</span>
-                <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/square.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/eye-slash.svg')"></span></span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Display</span>
+                <div data-name="dp-seg dp-seg--icons"><style>@scope { :scope { display: flex; gap: 0.125rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/square.svg'); } }</style></span></span><span data-name="dp-seg__opt is-active"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; background: var(--chrome-controle-forte); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/columns.svg'); } }</style></span></span><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/grid-four.svg'); } }</style></span></span><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/eye-slash.svg'); } }</style></span></span></div>
             </div>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Direction</span>
-                    <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/arrows-left-right.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/arrows-down-up.svg')"></span></span></div>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Direction</span>
+                    <div data-name="dp-seg dp-seg--icons"><style>@scope { :scope { display: flex; gap: 0.125rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style><span data-name="dp-seg__opt"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); color: var(--sobre-chrome-fraco); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/arrows-left-right.svg'); } }</style></span></span><span data-name="dp-seg__opt is-active"><style>@scope { :scope { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--raio-grupo); font-size: 0.75rem; font-weight: 500; --icon-size: 0.875rem; flex: 1; background: var(--chrome-controle-forte); box-shadow: var(--flutua); color: var(--sobre-chrome); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/arrows-down-up.svg'); } }</style></span></span></div>
                 </div>
-                <div class="dp-group"><span class="dp-label">Gap</span><div class="dp-field"><span class="dp-field__value">0.5rem</span><span class="dp-field__hint">8</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Gap</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>0.5rem</span><span data-name="dp-field__hint">8</span></div></div>
             </div>
-            <div class="dp-group">
-                <span class="dp-label">Inset</span>
-                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">auto</span></div>
-            </div>
-        </div>
-
-        <div class="dp__section">
-            <h2 class="dp__title">Spacing</h2>
-            <div class="dp-group">
-                <span class="dp-label">Padding</span>
-                <div class="dp-field"><span class="dp-field__value">card-pad</span><span class="dp-field__hint">24</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
-            </div>
-            <div class="dp-group">
-                <span class="dp-label">Margin</span>
-                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Inset</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">auto</span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Size</h2>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
-                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Auto</span></div></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Spacing</h2>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Padding</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>card-pad</span><span data-name="dp-field__hint">24</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
             </div>
-            <div class="dp-group">
-                <span class="dp-label">Max width</span>
-                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">none</span></div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Margin</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">0</span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Appearance</h2>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__value">0.9</span></div></div>
-                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__value">radius-l</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Size</h2>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Width</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">Fill</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Height</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">Auto</span></div></div>
+            </div>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Max width</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__ghost"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }</style>—</span><span data-name="dp-field__hint">none</span></div>
+            </div>
+        </div>
+
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Appearance</h2>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Opacity</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>0.9</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Radius</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>radius-l</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; margin-left: auto; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div></div>
             </div>
         </div>
 
         <!-- Typography open: the same fields as today -->
-        <div class="dp__section">
-            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-down.svg')"></span>Typography</h2>
-            <div class="dp-group">
-                <span class="dp-label">Family</span>
-                <div class="dp-field"><span class="dp-field__value dp-field__value--inherited">font-text</span><span class="dp-field__hint">Serif</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style><span data-name="icon dp__fold"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; margin-left: -0.125rem; color: var(--sobre-chrome-fraco); --icon: url('icons/caret-down.svg'); } }</style></span>Typography</h2>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Family</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value dp-field__value--inherited"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; color: var(--sobre-chrome-fraco); } }</style>font-text</span><span data-name="dp-field__hint">Serif</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
             </div>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Weight</span><div class="dp-field"><span class="dp-field__value dp-field__value--inherited">400</span></div></div>
-                <div class="dp-group"><span class="dp-label">Size</span><div class="dp-field"><span class="dp-field__value">0.9375rem</span><span class="dp-field__hint">15</span></div></div>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Weight</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value dp-field__value--inherited"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; color: var(--sobre-chrome-fraco); } }</style>400</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Size</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>0.9375rem</span><span data-name="dp-field__hint">15</span></div></div>
             </div>
-            <div class="dp-row">
-                <div class="dp-group"><span class="dp-label">Line height</span><div class="dp-field"><span class="dp-field__value dp-field__value--inherited">1.5</span><span class="dp-field__hint">22.5</span></div></div>
-                <div class="dp-group"><span class="dp-label">Color</span><div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__value dp-field__value--inherited">color-text</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div></div>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Line height</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value dp-field__value--inherited"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; color: var(--sobre-chrome-fraco); } }</style>1.5</span><span data-name="dp-field__hint">22.5</span></div></div>
+                <div data-name="dp-group"><style>@scope { :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; } }</style><span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Color</span><div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-texto); } }</style></span><span data-name="dp-field__value dp-field__value--inherited"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; color: var(--sobre-chrome-fraco); } }</style>color-text</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; margin-left: auto; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div></div>
             </div>
         </div>
 
         <!-- Fill, Border, Effects open: − on the title takes their declarations away -->
-        <div class="dp__section">
-            <h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
-            <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__value">color-surface</span><span class="dp-field__hint">#d4cfc9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Fill<span data-name="icon dp__add"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; margin-left: auto; color: var(--sobre-chrome-fraco); --icon: url('icons/minus.svg'); } }</style></span></h2>
+            <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-cartão); } }</style></span><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>color-surface</span><span data-name="dp-field__hint">#d4cfc9</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
         </div>
-        <div class="dp__section">
-            <h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
-            <div class="dp-row">
-                <div class="dp-field"><span class="dp-field__value">1px</span></div>
-                <div class="dp-field"><span class="dp-field__value">solid</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Border<span data-name="icon dp__add"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; margin-left: auto; color: var(--sobre-chrome-fraco); --icon: url('icons/minus.svg'); } }</style></span></h2>
+            <div data-name="dp-row">
+                <style>@scope {
+                    :scope { display: flex; gap: 0.5rem; }
+                }</style>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; flex: 1; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>1px</span></div>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; flex: 1; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>solid</span><span data-name="icon dp-field__caret"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.625rem; --icon: url('icons/caret-down.svg'); } }</style></span></div>
             </div>
-            <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__value">card-border</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-texto); } }</style></span><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>card-border</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; margin-left: auto; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
         </div>
-        <div class="dp__section">
-            <h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
-            <div class="dp-group">
-                <span class="dp-label">Shadow</span>
-                <div class="dp-field"><span class="dp-field__value">shadow-s</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Effects<span data-name="icon dp__add"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; margin-left: auto; color: var(--sobre-chrome-fraco); --icon: url('icons/minus.svg'); } }</style></span></h2>
+            <div data-name="dp-group">
+                <style>@scope {
+                    :scope { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+                }</style>
+                <span data-name="dp-label"><style>@scope { :scope { position: relative; align-self: flex-start; color: var(--sobre-chrome-fraco); font: 400 0.59375rem / 0.875rem var(--fonte-mono); } }</style>Shadow</span>
+                <div data-name="dp-field"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome); box-shadow: inset 0 0 0 1px var(--chrome-linha); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; } }</style><span data-name="dp-field__value"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-size: 0.75rem; } }</style>shadow-s</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; margin-left: auto; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
             </div>
         </div>
 
-        <div class="dp__section">
-            <h2 class="dp__title">Selection colors</h2>
-            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__token">color-text</span><span class="dp-field__hint">#1b1a1c</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
-            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__token">color-surface</span><span class="dp-field__hint">#d4cfc9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        <div data-name="dp__section">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--chrome-linha); }
+            }</style>
+            <h2 data-name="dp__title"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Selection colors</h2>
+            <div data-name="dp-field dp-field--color"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; background: var(--chrome-controle); box-shadow: none; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-texto); } }</style></span><span data-name="dp-field__token"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-family: var(--fonte-mono); } }</style>color-text</span><span data-name="dp-field__hint"><style>@scope { :scope { font-family: var(--fonte-mono); } }</style>#1b1a1c</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
+            <div data-name="dp-field dp-field--color"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); color: var(--sobre-chrome-fraco); font-size: 0.6875rem; background: var(--chrome-controle); box-shadow: none; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-cartão); } }</style></span><span data-name="dp-field__token"><style>@scope { :scope { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sobre-chrome); font-family: var(--fonte-mono); } }</style>color-surface</span><span data-name="dp-field__hint"><style>@scope { :scope { font-family: var(--fonte-mono); } }</style>#d4cfc9</span><span title="variable" data-name="icon dp-field__var"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon-size: 0.75rem; color: rgb(145 99 213 / 70%); --icon: url('icons/diamond.svg'); } }</style></span></div>
         </div>
     </aside>
 </body>

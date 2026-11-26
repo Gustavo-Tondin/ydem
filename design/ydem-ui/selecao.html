@@ -5,153 +5,275 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Seleção · ydem</title>
     <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<body class="window">
+<body data-name="window">
+    <style>@scope {
+        :scope { font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); background: var(--chrome); -webkit-font-smoothing: antialiased; display: grid; grid-template: 2.5rem 1fr / 16rem 1fr 17.5rem; height: 900px; overflow: hidden; }
+    }</style>
     <!-- title bar -->
-    <header class="titlebar">
-        <p class="titlebar__project"><span class="titlebar__name">ydem</span><span class="weak">site-exemplo</span></p>
-        <div class="titlebar__controls">
-            <span class="titlebar__dot"></span>
-            <span class="titlebar__dot"></span>
-            <span class="titlebar__dot"></span>
+    <header data-name="titlebar">
+        <style>@scope {
+            :scope { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; padding: 0 0.875rem 0 1.125rem; }
+        }</style>
+        <p data-name="titlebar__project"><style>@scope { :scope { display: flex; gap: 0.625rem; } }</style><span data-name="titlebar__name"><style>@scope { :scope { font-weight: 600; } }</style>ydem</span><span data-name="weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>site-exemplo</span></p>
+        <div data-name="titlebar__controls">
+            <style>@scope {
+                :scope { display: flex; gap: 0.5rem; }
+            }</style>
+            <span data-name="titlebar__dot"><style>@scope { :scope { width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--chrome-controle); } }</style></span>
+            <span data-name="titlebar__dot"><style>@scope { :scope { width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--chrome-controle); } }</style></span>
+            <span data-name="titlebar__dot"><style>@scope { :scope { width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--chrome-controle); } }</style></span>
         </div>
     </header>
 
     <!-- left panel: tabs, pages, layers -->
-    <nav class="left">
-        <div class="left__tabs">
-            <span class="tab is-active">Camadas</span>
-            <span class="tab">Componentes</span>
-            <span class="tab">Bibliotecas</span>
+    <nav data-name="left">
+        <style>@scope {
+            :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 0.25rem 0.375rem 0.75rem; }
+        }</style>
+        <div data-name="left__tabs">
+            <style>@scope {
+                :scope { display: flex; }
+            }</style>
+            <span data-name="tab is-active"><style>@scope { :scope { display: flex; align-items: center; height: 1.75rem; padding: 0 0.5rem; border-radius: var(--raio-pill); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle); color: var(--sobre-chrome); } }</style>Camadas</span>
+            <span data-name="tab"><style>@scope { :scope { display: flex; align-items: center; height: 1.75rem; padding: 0 0.5rem; border-radius: var(--raio-pill); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>Componentes</span>
+            <span data-name="tab"><style>@scope { :scope { display: flex; align-items: center; height: 1.75rem; padding: 0 0.5rem; border-radius: var(--raio-pill); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>Bibliotecas</span>
         </div>
-        <section class="left__list left__list--pages">
-            <h2 class="head">Páginas<span class="icon" style="--icon: url('icons/plus.svg')"></span></h2>
-            <ul class="left__rows">
-                <li class="row is-active"><span class="icon" style="--icon: url('icons/file.svg')"></span><span class="row__tag">index.html</span></li>
-                <li class="row"><span class="icon weak" style="--icon: url('icons/file.svg')"></span><span>sobre.html</span></li>
-                <li class="row"><span class="icon weak" style="--icon: url('icons/file.svg')"></span><span>quebrada.html</span></li>
+        <section data-name="left__list left__list--pages">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 2px; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Páginas<span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li data-name="row is-active"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); background: var(--chrome-controle); --icon-size: 0.875rem; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/file.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>index.html</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.875rem; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/file.svg'); } }</style></span><span>sobre.html</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.875rem; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/file.svg'); } }</style></span><span>quebrada.html</span></li>
             </ul>
         </section>
-        <div class="divider"></div>
-        <section class="left__list">
-            <h2 class="head">Camadas<span class="icon" style="--icon: url('icons/plus.svg')"></span></h2>
-            <ul class="left__rows">
-                <li class="row" style="--row-depth: 0"><span class="icon weak" style="--icon: url('icons/caret-down.svg')"></span><span class="row__tag">body</span></li>
-                <li class="row" style="--row-depth: 1"><span class="icon weak" style="--icon: url('icons/caret-right.svg')"></span><span class="row__tag">header</span><span class="row__class">.header</span></li>
-                <li class="row" style="--row-depth: 1"><span class="icon weak" style="--icon: url('icons/caret-down.svg')"></span><span class="row__tag">main</span></li>
-                <li class="row" style="--row-depth: 2"><span class="icon weak" style="--icon: url('icons/caret-down.svg')"></span><span class="row__tag">section</span><span class="row__class">.hero</span></li>
-                <li class="row is-selected" style="--row-depth: 3"><span class="row__blank"></span><span class="row__tag">h1</span><span class="row__class">.hero__title</span></li>
-                <li class="row" style="--row-depth: 3"><span class="row__blank"></span><span class="row__tag">p</span><span class="row__class">.hero__text</span></li>
-                <li class="row" style="--row-depth: 3"><span class="row__blank"></span><span class="row__tag">a</span><span class="row__class">.btn</span></li>
-                <li class="row" style="--row-depth: 2"><span class="icon weak" style="--icon: url('icons/caret-right.svg')"></span><span class="row__tag">section</span><span class="row__class">.cards</span></li>
-                <li class="row" style="--row-depth: 2"><span class="icon weak" style="--icon: url('icons/caret-right.svg')"></span><span class="row__tag">section</span><span class="row__class">.long</span></li>
-                <li class="row" style="--row-depth: 2"><span class="icon weak" style="--icon: url('icons/caret-right.svg')"></span><span class="row__tag">section</span><span class="row__class">.contact</span></li>
-                <li class="row" style="--row-depth: 1"><span class="icon weak" style="--icon: url('icons/caret-right.svg')"></span><span class="row__tag">footer</span><span class="row__class">.footer</span></li>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Camadas<span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 0; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>body</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 1; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>header</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.header</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 1; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>main</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 2; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>section</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.hero</span></li>
+                <li data-name="row is-selected"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); --icon-size: 0.625rem; border-radius: var(--raio-tag); background: var(--seleção); --row-depth: 3; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="row__blank"><style>@scope { :scope { flex: none; width: 0.625rem; } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>h1</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>.hero__title</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 3; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="row__blank"><style>@scope { :scope { flex: none; width: 0.625rem; } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>p</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.hero__text</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 3; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="row__blank"><style>@scope { :scope { flex: none; width: 0.625rem; } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>a</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.btn</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 2; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>section</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.cards</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 2; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>section</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.long</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 2; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>section</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.contact</span></li>
+                <li data-name="row"><style>@scope { :scope { position: relative; display: flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 calc(0.625rem + var(--row-depth, 0) * 0.875rem); border-radius: var(--raio-pill); --icon-size: 0.625rem; --row-depth: 1; } }</style><span data-name="row::before"><style>@scope { :scope { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--row-depth, 0) * 0.875rem); background: repeating-linear-gradient(to right, transparent 0 0.8125rem, var(--chrome-linha) 0.8125rem 0.875rem); } }</style></span><span data-name="icon weak"><style>@scope { :scope { color: var(--sobre-chrome-fraco); flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="row__tag"><style>@scope { :scope { font-weight: 500; } }</style>footer</span><span data-name="row__class"><style>@scope { :scope { color: var(--sobre-chrome-fraco); } }</style>.footer</span></li>
             </ul>
         </section>
     </nav>
 
     <!-- canvas: the page in three widths -->
-    <main class="canvas">
-        <div class="frame">
-            <p class="frame__label mono"><b>1440</b><span class="weak">base</span></p>
-            <div class="frame__page">
-                <div class="mock" style="--frame-width: 1440">
-                    <div class="mock__header">
-                        <span class="mock__logo">exemplo</span>
-                        <span class="mock__btn mock__btn--dark">Contato</span>
+    <main data-name="canvas">
+        <style>@scope {
+            :scope { position: relative; display: flex; gap: 1.25rem; align-items: flex-start; min-width: 0; margin-bottom: 0.625rem; padding: 1.375rem 1.5rem; overflow: hidden; border-radius: var(--raio-janela); background: var(--canvas); --mock-zoom: 0.24; }
+        }</style>
+        <div data-name="frame">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; }
+            }</style>
+            <p data-name="frame__label mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; display: flex; gap: 0.6rem; color: var(--texto); } }</style><b><style>@scope { :scope { font-weight: 600; } }</style>1440</b><span data-name="weak"><style>@scope { :scope { color: var(--texto-fraco); } }</style>base</span></p>
+            <div data-name="frame__page">
+                <style>@scope {
+                    :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
+                }</style>
+                <div data-name="mock">
+                    <style>@scope {
+                        :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 1440; }
+                    }</style>
+                    <div data-name="mock__header">
+                        <style>@scope {
+                            :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; }
+                        }</style>
+                        <span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span>
+                        <span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span>
                     </div>
-                    <div class="mock__section">
-                        <p class="mock__title is-selected">Uma página para o canvas.</p>
-                        <p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
-                        <span class="mock__btn">Ver os cards</span>
+                    <div data-name="mock__section">
+                        <style>@scope {
+                            :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 5rem 9.5rem; }
+                        }</style>
+                        <p data-name="mock__title is-selected"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-size: 5.5rem; font-weight: 400; line-height: 1.05; outline: calc(var(--fio) * 1.5 / var(--mock-zoom)) solid var(--acento); } }</style>Uma página para o canvas.</p>
+                        <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+                        <span data-name="mock__btn"><style>@scope { :scope { padding: 0.75rem 1.5rem; border-radius: var(--raio-pill); background: var(--exemplo-acento); font-size: 1rem; font-weight: 600; color: var(--exemplo-sobre-acento); } }</style>Ver os cards</span>
                     </div>
-                    <div class="mock__section mock__cards">
-                        <div class="mock__card">
-                            <p class="mock__card-title">Tokens</p>
+                    <div data-name="mock__section mock__cards">
+                        <style>@scope {
+                            :scope { display: flex; align-items: flex-start; padding: 5rem 9.5rem; flex-direction: row; gap: 1.5rem; }
+                        }</style>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Tokens</p>
                             <p>Cor, fonte, raio e transição moram no :root.</p>
                         </div>
-                        <div class="mock__card">
-                            <p class="mock__card-title">Componentes</p>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Componentes</p>
                             <p>A variante só troca a variável.</p>
                         </div>
-                        <div class="mock__card">
-                            <p class="mock__card-title">Breakpoints</p>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Breakpoints</p>
                             <p>1440, 1024, 768, 540 e 360.</p>
                         </div>
                     </div>
-                    <div class="mock__section mock__long">
-                        <p class="mock__card-title">Bloco alto</p>
+                    <div data-name="mock__section mock__long">
+                        <style>@scope {
+                            :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 5rem 9.5rem; gap: 0.5rem; height: 67.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                        }</style>
+                        <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Bloco alto</p>
                         <p>Altura de sobra para testar a rolagem antes e depois de gravar.</p>
                     </div>
                 </div>
-                <p class="frame__badge">h1.hero__title · 1136 × 92</p>
+                <p data-name="frame__badge"><style>@scope { :scope { position: absolute; top: 0.9rem; left: 2.28rem; padding: 0.1875rem 0.5rem; border-radius: var(--raio-pill); background: var(--acento); font-size: 0.625rem; font-weight: 600; color: var(--sobre-acento); white-space: nowrap; } }</style>h1.hero__title · 1136 × 92</p>
             </div>
         </div>
-        <div class="frame">
-            <p class="frame__label mono"><b>1024</b><span class="weak">herda</span></p>
-            <div class="frame__page">
-                <div class="mock" style="--frame-width: 1024">
-                    <div class="mock__header">
-                        <span class="mock__logo">exemplo</span>
-                        <span class="mock__btn mock__btn--dark">Contato</span>
+        <div data-name="frame">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; }
+            }</style>
+            <p data-name="frame__label mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; display: flex; gap: 0.6rem; color: var(--texto); } }</style><b><style>@scope { :scope { font-weight: 600; } }</style>1024</b><span data-name="weak"><style>@scope { :scope { color: var(--texto-fraco); } }</style>herda</span></p>
+            <div data-name="frame__page">
+                <style>@scope {
+                    :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
+                }</style>
+                <div data-name="mock">
+                    <style>@scope {
+                        :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 1024; }
+                    }</style>
+                    <div data-name="mock__header">
+                        <style>@scope {
+                            :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; }
+                        }</style>
+                        <span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span>
+                        <span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span>
                     </div>
-                    <div class="mock__section">
-                        <p class="mock__title">Uma página para o canvas.</p>
-                        <p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
-                        <span class="mock__btn">Ver os cards</span>
+                    <div data-name="mock__section">
+                        <style>@scope {
+                            :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 3.8rem 2rem; }
+                        }</style>
+                        <p data-name="mock__title"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-weight: 400; line-height: 1.05; font-size: 4.5rem; } }</style>Uma página para o canvas.</p>
+                        <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+                        <span data-name="mock__btn"><style>@scope { :scope { padding: 0.75rem 1.5rem; border-radius: var(--raio-pill); background: var(--exemplo-acento); font-size: 1rem; font-weight: 600; color: var(--exemplo-sobre-acento); } }</style>Ver os cards</span>
                     </div>
-                    <div class="mock__section mock__cards">
-                        <div class="mock__card">
-                            <p class="mock__card-title">Tokens</p>
+                    <div data-name="mock__section mock__cards">
+                        <style>@scope {
+                            :scope { display: flex; align-items: flex-start; padding: 3.8rem 2rem; flex-direction: row; gap: 1.5rem; }
+                        }</style>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Tokens</p>
                             <p>Cor, fonte, raio e transição moram no :root.</p>
                         </div>
-                        <div class="mock__card">
-                            <p class="mock__card-title">Componentes</p>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Componentes</p>
                             <p>A variante só troca a variável.</p>
                         </div>
-                        <div class="mock__card">
-                            <p class="mock__card-title">Breakpoints</p>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Breakpoints</p>
                             <p>1440, 1024, 768, 540 e 360.</p>
                         </div>
                     </div>
-                    <div class="mock__section mock__long">
-                        <p class="mock__card-title">Bloco alto</p>
+                    <div data-name="mock__section mock__long">
+                        <style>@scope {
+                            :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 3.8rem 2rem; gap: 0.5rem; height: 67.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                        }</style>
+                        <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Bloco alto</p>
                         <p>Altura de sobra para testar a rolagem antes e depois de gravar.</p>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="frame">
-            <p class="frame__label mono"><b>768</b><span class="weak">herda</span></p>
-            <div class="frame__page">
-                <div class="mock" style="--frame-width: 768">
-                    <div class="mock__header">
-                        <span class="mock__logo">exemplo</span>
-                        <span class="mock__btn mock__btn--dark">Contato</span>
+        <div data-name="frame">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; }
+            }</style>
+            <p data-name="frame__label mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; display: flex; gap: 0.6rem; color: var(--texto); } }</style><b><style>@scope { :scope { font-weight: 600; } }</style>768</b><span data-name="weak"><style>@scope { :scope { color: var(--texto-fraco); } }</style>herda</span></p>
+            <div data-name="frame__page">
+                <style>@scope {
+                    :scope { position: relative; align-self: flex-start; outline: var(--fio) solid var(--chrome-linha); }
+                }</style>
+                <div data-name="mock">
+                    <style>@scope {
+                        :scope { width: calc(var(--frame-width) * 1px); zoom: var(--mock-zoom); container: mock / inline-size; background: var(--exemplo-fundo); font-family: var(--fonte-ui); color: var(--exemplo-texto); --frame-width: 768; }
+                    }</style>
+                    <div data-name="mock__header">
+                        <style>@scope {
+                            :scope { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; padding: 0 2rem; }
+                        }</style>
+                        <span data-name="mock__logo"><style>@scope { :scope { font-size: 1.25rem; font-weight: 700; } }</style>exemplo</span>
+                        <span data-name="mock__btn mock__btn--dark"><style>@scope { :scope { border-radius: var(--raio-pill); font-size: 1rem; font-weight: 600; padding: 0.625rem 1.25rem; background: var(--exemplo-texto); color: var(--exemplo-fundo); } }</style>Contato</span>
                     </div>
-                    <div class="mock__section">
-                        <p class="mock__title">Uma página para o canvas.</p>
-                        <p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
-                        <span class="mock__btn">Ver os cards</span>
+                    <div data-name="mock__section">
+                        <style>@scope {
+                            :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 2.9rem 2rem; }
+                        }</style>
+                        <p data-name="mock__title"><style>@scope { :scope { width: 100%; margin-bottom: 1rem; font-family: var(--fonte-display); font-weight: 400; line-height: 1.05; font-size: 3.375rem; } }</style>Uma página para o canvas.</p>
+                        <p data-name="mock__text"><style>@scope { :scope { max-width: 30rem; margin-bottom: 2rem; font-size: 1.25rem; } }</style>Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+                        <span data-name="mock__btn"><style>@scope { :scope { padding: 0.75rem 1.5rem; border-radius: var(--raio-pill); background: var(--exemplo-acento); font-size: 1rem; font-weight: 600; color: var(--exemplo-sobre-acento); } }</style>Ver os cards</span>
                     </div>
-                    <div class="mock__section mock__cards">
-                        <div class="mock__card">
-                            <p class="mock__card-title">Tokens</p>
+                    <div data-name="mock__section mock__cards">
+                        <style>@scope {
+                            :scope { display: flex; padding: 2.9rem 2rem; gap: 1.5rem; flex-direction: column; align-items: stretch; }
+                        }</style>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Tokens</p>
                             <p>Cor, fonte, raio e transição moram no :root.</p>
                         </div>
-                        <div class="mock__card">
-                            <p class="mock__card-title">Componentes</p>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Componentes</p>
                             <p>A variante só troca a variável.</p>
                         </div>
-                        <div class="mock__card">
-                            <p class="mock__card-title">Breakpoints</p>
+                        <div data-name="mock__card">
+                            <style>@scope {
+                                :scope { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.5rem; border-radius: 1.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                            }</style>
+                            <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Breakpoints</p>
                             <p>1440, 1024, 768, 540 e 360.</p>
                         </div>
                     </div>
-                    <div class="mock__section mock__long">
-                        <p class="mock__card-title">Bloco alto</p>
+                    <div data-name="mock__section mock__long">
+                        <style>@scope {
+                            :scope { display: flex; flex-direction: column; align-items: flex-start; padding: 2.9rem 2rem; gap: 0.5rem; height: 67.5rem; background: var(--exemplo-cartão); font-size: 1rem; }
+                        }</style>
+                        <p data-name="mock__card-title"><style>@scope { :scope { font-family: var(--fonte-display); font-size: 1.25rem; font-weight: 700; } }</style>Bloco alto</p>
                         <p>Altura de sobra para testar a rolagem antes e depois de gravar.</p>
                     </div>
                 </div>
@@ -160,126 +282,222 @@
     </main>
 
     <!-- right panel: style of the selection -->
-    <aside class="right">
-        <div class="right__top">
-            <div class="right__tabs">
-                <span class="tab is-active">Estilo</span>
-                <span class="tab">Código</span>
+    <aside data-name="right">
+        <style>@scope {
+            :scope { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        }</style>
+        <div data-name="right__top">
+            <style>@scope {
+                :scope { display: flex; flex: none; align-items: center; justify-content: space-between; height: 2.25rem; padding: 0.25rem 0.5rem; }
+            }</style>
+            <div data-name="right__tabs">
+                <style>@scope {
+                    :scope { display: flex; }
+                }</style>
+                <span data-name="tab is-active"><style>@scope { :scope { display: flex; align-items: center; height: 1.75rem; padding: 0 0.5rem; border-radius: var(--raio-pill); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle); color: var(--sobre-chrome); } }</style>Estilo</span>
+                <span data-name="tab"><style>@scope { :scope { display: flex; align-items: center; height: 1.75rem; padding: 0 0.5rem; border-radius: var(--raio-pill); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>Código</span>
             </div>
-            <span class="right__zoom">24 %<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span>
+            <span data-name="right__zoom"><style>@scope { :scope { display: flex; align-items: center; gap: 0.25rem; height: 1.75rem; padding: 0 0.625rem; font-size: 0.75rem; --icon-size: 0.625rem; } }</style>24 %<span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; color: var(--sobre-chrome-fraco); --icon: url('icons/caret-down.svg'); } }</style></span></span>
         </div>
-        <div class="divider"></div>
-        <section class="right__section">
-            <h2 class="head">.hero__title<span class="mono weak">h1 · styles.css:105</span><span class="icon-btn"><span class="icon" style="--icon: url('icons/code.svg')"></span></span></h2>
-            <div class="field">
-                <span class="field__prefix">em</span>
-                <span class="field__value--set mono">.hero__title</span>
-                <span class="field__end"><span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>.hero__title<span data-name="mono weak"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>h1 · styles.css:105</span><span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); margin-left: auto; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/code.svg'); } }</style></span></span></h2>
+            <div data-name="field">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; }
+                }</style>
+                <span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>em</span>
+                <span data-name="field__value--set mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome); } }</style>.hero__title</span>
+                <span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span></span>
             </div>
-            <div class="segmented">
-                <span class="segmented__option is-active">1440</span>
-                <span class="segmented__option">1024</span>
-                <span class="segmented__option">768</span>
+            <div data-name="segmented">
+                <style>@scope {
+                    :scope { display: flex; gap: 2px; height: 1.75rem; padding: 2px; border-radius: var(--raio-campo); background: var(--chrome-controle); }
+                }</style>
+                <span data-name="segmented__option is-active"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle-forte); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); color: var(--sobre-chrome); } }</style>1440</span>
+                <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>1024</span>
+                <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>768</span>
             </div>
         </section>
-        <div class="divider"></div>
-        <section class="right__section">
-            <h2 class="head">Layout<span class="icon-btn"><span class="icon" style="--icon: url('icons/dots-three.svg')"></span></span></h2>
-            <div class="line">
-                <div class="group">
-                    <p class="group__label">Exibição</p>
-                    <div class="segmented">
-                        <span class="segmented__option is-active"><span class="icon" style="--icon: url('icons/square.svg')"></span></span>
-                        <span class="segmented__option"><span class="icon" style="--icon: url('icons/rows.svg')"></span></span>
-                        <span class="segmented__option"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span>
-                        <span class="segmented__option"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Layout<span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/dots-three.svg'); } }</style></span></span></h2>
+            <div data-name="line">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: 0.5rem; }
+                }</style>
+                <div data-name="group">
+                    <style>@scope {
+                        :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+                    }</style>
+                    <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Exibição</p>
+                    <div data-name="segmented">
+                        <style>@scope {
+                            :scope { display: flex; gap: 2px; height: 1.75rem; padding: 2px; border-radius: var(--raio-campo); background: var(--chrome-controle); }
+                        }</style>
+                        <span data-name="segmented__option is-active"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle-forte); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); color: var(--sobre-chrome); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/square.svg'); } }</style></span></span>
+                        <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/rows.svg'); } }</style></span></span>
+                        <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/columns.svg'); } }</style></span></span>
+                        <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/grid-four.svg'); } }</style></span></span>
                     </div>
                 </div>
-                <div class="group">
-                    <p class="group__label">Posição</p>
-                    <div class="field">static<span class="field__end"><span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></div>
+                <div data-name="group">
+                    <style>@scope {
+                        :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+                    }</style>
+                    <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Posição</p>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span>static</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span></span></div>
                 </div>
             </div>
-            <div class="group">
-                <p class="group__label">Gap</p>
-                <div class="field" style="--icon-size: 0.8125rem"><span class="icon" style="--icon: url('icons/arrows-out-line-horizontal.svg')"></span>—<span class="field__end">em flex ou grid</span></div>
+            <div data-name="group">
+                <style>@scope {
+                    :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+                }</style>
+                <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Gap</p>
+                <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.8125rem; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/arrows-out-line-horizontal.svg'); } }</style></span><span>—</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>em flex ou grid</span></div>
             </div>
-            <div class="group">
-                <p class="group__label">Dimensões</p>
-                <div class="line">
-                    <div class="field"><span class="field__prefix">L</span>1136<span class="field__end">Fill</span></div>
-                    <div class="field"><span class="field__prefix">A</span>92<span class="field__end">Auto</span></div>
+            <div data-name="group">
+                <style>@scope {
+                    :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+                }</style>
+                <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Dimensões</p>
+                <div data-name="line">
+                    <style>@scope {
+                        :scope { display: flex; align-items: center; gap: 0.5rem; }
+                    }</style>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>L</span><span>1136</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>Fill</span></div>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>A</span><span>92</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>Auto</span></div>
                 </div>
             </div>
-            <div class="group">
-                <p class="group__label">Preenchimento</p>
-                <div class="line">
-                    <div class="field"><span class="field__prefix">↕</span>0</div>
-                    <div class="field"><span class="field__prefix">↔</span>0</div>
+            <div data-name="group">
+                <style>@scope {
+                    :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+                }</style>
+                <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Preenchimento</p>
+                <div data-name="line">
+                    <style>@scope {
+                        :scope { display: flex; align-items: center; gap: 0.5rem; }
+                    }</style>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>↕</span><span>0</span></div>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>↔</span><span>0</span></div>
                 </div>
             </div>
-            <div class="line">
-                <p class="right__margin"><span class="chip">Margem</span></p>
-                <div class="field field--quiet mono">0 0 1rem</div>
+            <div data-name="line">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: 0.5rem; }
+                }</style>
+                <p data-name="right__margin"><style>@scope { :scope { width: 5.25rem; flex: none; } }</style><span data-name="chip"><style>@scope { :scope { align-self: flex-start; padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chip-bg, var(--seleção)); font-size: 0.6875rem; font-weight: 500; color: var(--sobre-chrome); } }</style>Margem</span></p>
+                <div data-name="field field--quiet mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; align-items: center; min-width: 0; font-size: 0.75rem; --icon-size: 0.625rem; gap: 0.25rem; height: 1.5rem; padding: 0 0.5rem; border-radius: var(--raio-grupo); background: none; box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); color: var(--sobre-chrome); flex: 1; } }</style>0 0 1rem</div>
             </div>
         </section>
-        <div class="divider"></div>
-        <section class="right__section">
-            <h2 class="head">Tipografia</h2>
-            <div class="field">
-                <span class="field__value--set">Georgia</span>
-                <span class="field__end mono">--font-titles</span>
-                <span class="icon" style="--icon: url('icons/caret-down.svg')"></span>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Tipografia</h2>
+            <div data-name="field">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; }
+                }</style>
+                <span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>Georgia</span>
+                <span data-name="field__end mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>--font-titles</span>
+                <span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span>
             </div>
-            <div class="line">
-                <div class="group">
-                    <span class="chip">Peso</span>
-                    <div class="field"><span class="field__value--set">400</span><span class="field__end"><span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></div>
+            <div data-name="line">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: 0.5rem; }
+                }</style>
+                <div data-name="group">
+                    <style>@scope {
+                        :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+                    }</style>
+                    <span data-name="chip"><style>@scope { :scope { align-self: flex-start; padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chip-bg, var(--seleção)); font-size: 0.6875rem; font-weight: 500; color: var(--sobre-chrome); } }</style>Peso</span>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>400</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/caret-down.svg'); } }</style></span></span></div>
                 </div>
-                <div class="group">
-                    <span class="chip">Tamanho</span>
-                    <div class="field">
-                            <span class="field__prefix">ƒ</span>
-                            <span class="field__value--set">88</span>
-                            <span class="field__end mono">clamp</span>
+                <div data-name="group">
+                    <style>@scope {
+                        :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+                    }</style>
+                    <span data-name="chip"><style>@scope { :scope { align-self: flex-start; padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chip-bg, var(--seleção)); font-size: 0.6875rem; font-weight: 500; color: var(--sobre-chrome); } }</style>Tamanho</span>
+                    <div data-name="field">
+                        <style>@scope {
+                            :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; }
+                        }</style>
+                            <span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>ƒ</span>
+                            <span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>88</span>
+                            <span data-name="field__end mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>clamp</span>
                         </div>
                 </div>
             </div>
-            <div class="line">
-                <div class="group">
-                    <span class="chip">Linha</span>
-                    <div class="field"><span class="field__value--set">1.05</span><span class="field__end">92</span></div>
+            <div data-name="line">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: 0.5rem; }
+                }</style>
+                <div data-name="group">
+                    <style>@scope {
+                        :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+                    }</style>
+                    <span data-name="chip"><style>@scope { :scope { align-self: flex-start; padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chip-bg, var(--seleção)); font-size: 0.6875rem; font-weight: 500; color: var(--sobre-chrome); } }</style>Linha</span>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>1.05</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>92</span></div>
                 </div>
-                <div class="group">
-                    <span class="chip" style="--chip-bg: var(--herdado)">Cor</span>
-                    <div class="field"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="field__value--set mono">--color-text</span></div>
+                <div data-name="group">
+                    <style>@scope {
+                        :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+                    }</style>
+                    <span data-name="chip"><style>@scope { :scope { align-self: flex-start; padding: 0.125rem 0.4375rem; border-radius: var(--raio-pill); background: var(--chip-bg, var(--seleção)); font-size: 0.6875rem; font-weight: 500; color: var(--sobre-chrome); --chip-bg: var(--herdado); } }</style>Cor</span>
+                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-texto); } }</style></span><span data-name="field__value--set mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome); } }</style>--color-text</span></div>
                 </div>
             </div>
         </section>
-        <div class="divider"></div>
-        <section class="right__section right__section--empty">
-            <h2 class="head">Fundo<span class="icon-btn"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></h2>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section right__section--empty">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; padding-bottom: 0.5rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; color: var(--sobre-chrome-fraco); } }</style>Fundo<span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/plus.svg'); } }</style></span></span></h2>
         </section>
 
-        <div class="divider"></div>
-        <section class="right__section right__section--empty">
-            <h2 class="head">Borda<span class="icon-btn"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></h2>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section right__section--empty">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; padding-bottom: 0.5rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; color: var(--sobre-chrome-fraco); } }</style>Borda<span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/plus.svg'); } }</style></span></span></h2>
         </section>
 
-        <div class="divider"></div>
-        <section class="right__section right__section--empty">
-            <h2 class="head">Efeitos<span class="icon-btn"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></h2>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section right__section--empty">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; padding-bottom: 0.5rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; color: var(--sobre-chrome-fraco); } }</style>Efeitos<span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/plus.svg'); } }</style></span></span></h2>
         </section>
-        <div class="divider"></div>
-        <section class="right__section">
-            <h2 class="head">Cores da seleção<span class="icon-btn"><span class="icon" style="--icon: url('icons/dots-three.svg')"></span></span></h2>
-            <div class="line">
-                <div class="field" style="--field-gap: 0.5rem">
-                    <span class="swatch" style="--swatch: var(--exemplo-texto)"></span>
-                    <span class="field__value--set mono">--color-text</span>
-                    <span class="field__end mono">#1b1a1c</span>
+        <div data-name="divider"><style>@scope { :scope { flex: none; height: var(--fio); background: var(--chrome-linha); } }</style></div>
+        <section data-name="right__section">
+            <style>@scope {
+                :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; }
+            }</style>
+            <h2 data-name="head"><style>@scope { :scope { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; font-size: 0.75rem; font-weight: 600; } }</style>Cores da seleção<span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/dots-three.svg'); } }</style></span></span></h2>
+            <div data-name="line">
+                <style>@scope {
+                    :scope { display: flex; align-items: center; gap: 0.5rem; }
+                }</style>
+                <div data-name="field">
+                    <style>@scope {
+                        :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; --field-gap: 0.5rem; }
+                    }</style>
+                    <span data-name="swatch"><style>@scope { :scope { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--raio-pill); background: var(--swatch); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); --swatch: var(--exemplo-texto); } }</style></span>
+                    <span data-name="field__value--set mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome); } }</style>--color-text</span>
+                    <span data-name="field__end mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>#1b1a1c</span>
                 </div>
-                <span class="icon-btn" style="--icon-btn-size: 1.75rem"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span>
+                <span data-name="icon-btn"><style>@scope { :scope { display: grid; flex: none; place-items: center; width: var(--icon-btn-size, 1.5rem); height: var(--icon-btn-size, 1.5rem); border-radius: var(--raio-pill); color: var(--sobre-chrome-fraco); --icon-btn-size: 1.75rem; } }</style><span data-name="icon"><style>@scope { :scope { flex: none; width: var(--icon-size, 0.875rem); height: var(--icon-size, 0.875rem); background: currentColor; mask: var(--icon) center / contain no-repeat; --icon: url('icons/crosshair.svg'); } }</style></span></span>
             </div>
         </section>
     </aside>

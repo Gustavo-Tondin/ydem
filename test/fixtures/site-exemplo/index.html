@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Site de exemplo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <a class="header__logo" href="index.html">exemplo</a>
+        <a class="btn" href="#contato">Contato</a>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1 class="hero__title">Uma página para o canvas.</h1>
+            <p class="hero__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+            <a class="btn" href="#cards" style="--btn-bg: var(--color-accent);">Ver os cards</a>
+            <span class="hero__mark"></span>
+        </section>
+
+        <section class="cards" id="cards">
+            <article class="card">
+                <h2 class="h4">Tokens</h2>
+                <p>Cor, fonte, raio e transição moram no :root.</p>
+            </article>
+            <article class="card" style="--card-border: var(--color-accent);">
+                <h2 class="h4">Componentes</h2>
+                <p>A variante só troca a variável.</p>
+            </article>
+            <article class="card card--destaque">
+                <h2 class="h4">Breakpoints</h2>
+                <p>1440, 1024, 768, 540 e 360.</p>
+            </article>
+        </section>
+
+        <section class="long">
+            <h2 class="h4">Bloco alto</h2>
+            <p>Altura de sobra para testar a rolagem antes e depois de gravar.</p>
+        </section>
+
+        <section class="contact" id="contato">
+            <h2 class="hero__title">Contato</h2>
+            <a class="btn" href="mailto:exemplo@example.com">Escrever</a>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Fixture de teste do editor.</p>
+    </footer>
+</body>
+</html>

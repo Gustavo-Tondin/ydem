@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A variant made in place · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="av-screen vp-screen">
+    <!-- new format, session 6 (2026-11-18, round 5): a variant made from an instance, on the page where it is. The
+         instance opens in place, is edited as the component would be, and on Done becomes a fixed variant -->
+    <div class="av-step">
+        <p class="av-step__label"><b>1</b> From an instance: New variant</p>
+        <!-- an instance of button on index.html; its Component list open, floating on the left (D21) -->
+        <div class="st-pair">
+            <div class="menu st-float vp-list" style="--st-float-y: 4.5rem">
+                <span class="menu__note st-pop__group">button</span>
+                <span class="menu__item">primary<span class="icon md-check" style="--icon: url('icons/check.svg')"></span></span>
+                <span class="menu__item">secondary</span>
+                <span class="menu__item">with-icon</span>
+                <span class="menu__divider"></span>
+                <span class="menu__item is-active"><span class="icon" style="--icon: url('icons/plus.svg')"></span>New variant</span>
+            </div>
+            <aside class="dp">
+                <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+                <div class="dp__section">
+                    <h2 class="dp__title cc-title">Button<span class="fm-actions"><span class="icon-btn fm-action" title="Go to component"><span class="icon" style="--icon: url('icons/arrow-square-out.svg')"></span></span></span></h2>
+                    <div class="dp-group">
+                        <span class="dp-label">Component</span>
+                        <div class="dp-row">
+                            <div class="dp-field is-hover"><span class="dp-field__value">button · primary</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                            <span class="button fm-row-btn">Reset</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="dp__section">
+                    <h2 class="dp__title">Fill</h2>
+                    <div class="dp-field dp-field--color" title="Override of this instance"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__token">color-text</span><span class="icon fm-reset" style="--icon: url('icons/arrow-counter-clockwise.svg')"></span></div>
+                </div>
+            </aside>
+        </div>
+        <ul class="av-step__variants cv-notes">
+            <li><b>New variant</b> at the end of the Component list, or on the instance's right button.</li>
+            <li>The variant starts as this instance is now: its overrides (the dark fill) go into it.</li>
+        </ul>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>2</b> Edited in place</p>
+        <!-- the 1440 frame: the instance open, the page around it dimmed; the bar on top of it -->
+        <div class="md-frame">
+            <p class="frame__bar"><span class="icon" style="--icon: url('icons/monitor.svg')"></span>Desktop <b>1440</b><span class="icon fm-star" style="--icon: url('icons/star.svg')"></span></p>
+            <div class="md-page vp-page">
+                <div class="vp-dim"><i class="md-page__title cc-held__title"></i><i class="md-page__text cc-held__text"></i></div>
+                <div class="vp-open">
+                    <p class="vp-bar"><span class="icon" style="--icon: url('icons/diamonds-four.svg')"></span>button /<span class="vp-name">dark</span><span class="vp-bar__end"><span class="button">Cancel</span><span class="button button--primary vp-done">Done</span></span></p>
+                    <span class="vp-btn"><span class="cc-btn vp-dark">Start now<span class="icon vp-added" style="--icon: url('icons/arrow-right.svg')"></span></span></span>
+                </div>
+                <i class="vp-dim md-page__text"></i>
+            </div>
+        </div>
+        <div class="md-layers">
+            <p class="md-layer is-comp"><span class="icon" style="--icon: url('icons/diamonds-four.svg')"></span>button<span class="md-layer__mode">dark · editing</span></p>
+            <p class="md-layer md-layer--in"><span class="icon" style="--icon: url('icons/text-t.svg')"></span>label</p>
+            <p class="md-layer md-layer--in is-selected"><span class="icon" style="--icon: url('icons/image.svg')"></span>icon</p>
+        </div>
+        <ul class="av-step__variants cv-notes">
+            <li>The instance opens where it is, the page around it dimmed: edit it as on the Components canvas, parts included (an icon added here).</li>
+            <li>The bar names it, to type over. The rest of the page can't be selected until Done or Cancel.</li>
+            <li>The files change as you go; <b>Cancel</b> takes all of it back.</li>
+        </ul>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>3</b> Done: a fixed variant</p>
+        <!-- the button component on the Components canvas with the new row; the instance locked again, using it -->
+        <div class="plate cc-plate vp-plate">
+            <div class="cc-comp">
+                <p class="cc-comp__name"><span class="icon" style="--icon: url('icons/diamonds-four.svg')"></span>button<span class="icon-btn fm-action cc-add" title="Add a state"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></p>
+                <div class="cc-grid" style="--cc-cols: 1">
+                    <span class="cc-rh">primary</span>
+                    <span class="cc-cell"><span class="cc-btn">Start now</span></span>
+                    <span class="cc-rh">secondary</span>
+                    <span class="cc-cell"><span class="cc-btn cc-btn--line">Start now</span></span>
+                    <span class="cc-rh">with-icon</span>
+                    <span class="cc-cell"><span class="cc-btn">Start now<span class="icon" style="--icon: url('icons/arrow-right.svg')"></span></span></span>
+                    <span class="cc-rh vp-new">dark</span>
+                    <span class="cc-cell vp-new-cell"><span class="cc-btn vp-dark">Start now<span class="icon" style="--icon: url('icons/arrow-right.svg')"></span></span></span>
+                </div>
+            </div>
+        </div>
+        <div class="dp vp-after">
+            <div class="dp__section">
+                <h2 class="dp__title cc-title">Button</h2>
+                <div class="dp-group">
+                    <span class="dp-label">Component</span>
+                    <div class="dp-field"><span class="dp-field__value">button · dark</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                </div>
+            </div>
+        </div>
+        <ul class="av-step__variants cv-notes">
+            <li><b>Done</b>: <b>dark</b> joins the component as its last row, on the Components canvas; from then on it is edited there, like the others.</li>
+            <li>The instance is locked again and uses it, with no overrides. The other instances stay as they were.</li>
+            <li>One Ctrl+Z takes the whole variant back.</li>
+        </ul>
+    </div>
+</body>
+</html>

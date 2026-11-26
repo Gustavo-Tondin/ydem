@@ -1,0 +1,37 @@
+@layer tokens {
+    /* tokens */
+
+    :root, [data-mode="claro"] {
+        --color-bg: #f1ede9;
+        --color-surface: #d4cfc9;
+        --color-text: #1b1a1c;
+        --color-accent: #f74b2a;
+        --color-primary: #305b49;
+
+        --font-text: system-ui, sans-serif;
+        --font-titles: Georgia, serif;
+
+        --radius-s: 0.5rem;
+        --radius-l: 1.5rem;
+        --radius-pill: 20rem;
+
+        --transition-fast: 150ms ease;
+        --max-width: 1200px;
+        --pad-section: clamp(2rem, 6vw, 5rem) clamp(1rem, 5vw, 2rem);
+    }
+
+    [data-mode="escuro"] {
+        --color-bg: #1b1a1c;
+        --color-surface: #2c2a2e;
+        --color-text: #f1ede9;
+    }
+
+    /* reset */
+
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+        margin: 0;
+    }
+}

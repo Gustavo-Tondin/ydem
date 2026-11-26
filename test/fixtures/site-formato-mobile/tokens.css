@@ -1,0 +1,21 @@
+@layer tokens {
+    /* tokens */
+
+    :root {
+        --color-bg: #f1ede9;
+        --color-text: #1b1a1c;
+        --color-line: #d4cfc9;
+        --font-text: system-ui, sans-serif;
+        --font-titles: Georgia, serif;
+        --radius-m: 1rem;
+    }
+
+    /* reset */
+
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+        margin: 0;
+    }
+}

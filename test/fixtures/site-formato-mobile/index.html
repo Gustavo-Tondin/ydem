@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Site mobile</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <style>@scope {
+        :scope { background: var(--color-bg); color: var(--color-text); font-family: var(--font-text); }
+    }</style>
+    <main>
+        <section data-name="hero">
+            <style>@scope {
+                :scope { padding: 2rem 1rem; }
+                @media (min-width: 768px) { :scope { padding: 4rem 2rem; } }
+            }</style>
+            <h1 data-name="hero__title"><style>@scope { :scope { margin: 0 0 1rem; font-family: var(--font-titles); font-size: 2rem; font-weight: 400; } @media (min-width: 768px) { :scope { font-size: 3rem; } } }</style>Primeiro o celular.</h1>
+            <p data-name="hero__text"><style>@scope { :scope { font-size: 1rem; } }</style>A regra base é a do 360; as larguras maiores ganham um @media (min-width) abaixo de cada bloco.</p>
+        </section>
+
+        <section data-name="cards">
+            <style>@scope {
+                :scope { display: grid; gap: 1rem; padding: 0 1rem 2rem; }
+                @media (min-width: 768px) { :scope { grid-template-columns: 1fr 1fr; } }
+            }</style>
+            <article data-name="card">
+                <style>@scope {
+                    :scope { --card-pad: 1rem; padding: var(--card-pad); border: 1px solid var(--color-line); border-radius: var(--radius-m); }
+                }</style>
+                <h2 data-name="card__title"><style>@scope { :scope { margin: 0 0 0.5rem; font-size: 1.25rem; } }</style>Base</h2>
+                <p><style>@scope { :scope { margin: 1em 0; } }</style>O quadro fonte grava na regra.</p>
+            </article>
+            <article data-name="card">
+                <style>@scope {
+                    :scope { --card-pad: 1rem; padding: var(--card-pad); border: 1px solid var(--color-line); border-radius: var(--radius-m); }
+                }</style>
+                <h2 data-name="card__title"><style>@scope { :scope { margin: 0 0 0.5rem; font-size: 1.25rem; } }</style>Variação</h2>
+                <p><style>@scope { :scope { margin: 1em 0; } }</style>Um quadro maior grava no @media dele.</p>
+            </article>
+        </section>
+    </main>
+</body>
+</html>

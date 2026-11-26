@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Linear gradient in the Fill · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dp-screen">
+    <!-- phase 3, D2 (2026-11-11, round 1): the linear gradient of the Fill as controls; left a gradient
+         with its 2nd stop picked (.hero), right one the controls do not read, kept as text (.banner) -->
+    <section class="dp-notes">
+        <h1 class="dp-notes__title">Fill · linear gradient</h1>
+        <p class="dp-notes__lead">Left: <span class="mono">section.hero</span> with <span class="mono">linear-gradient(135deg, var(--color-accent), var(--color-surface))</span>, its 2nd stop picked. Right: a radial gradient, kept as text. The numbers match the panels.</p>
+        <ol class="dp-notes__list">
+            <li><b>Solid · Linear</b> on top of the Fill. Linear from a solid goes from its color to <span class="mono">transparent</span>; Solid takes the gradient away and keeps the color.</li>
+            <li>The <b>bar</b> draws the gradient left to right. Drag a stop to move it (written on release); a click on the bar adds one; the picked stop goes with Delete or its −, down to two.</li>
+            <li><b>Angle</b> in degrees, as CSS measures: 0° up, 90° right. The dial shows where it goes; drag the label to scrub, as the other fields; ↻ adds 90°.</li>
+            <li><b>Stops</b>: position in % and the color, from the list of variables as in the other fields (Detach writes the hex). The picked stop is outlined here and on the bar.</li>
+            <li>Every change is one line: the <span class="mono">background-image</span> declaration.</li>
+            <li><span class="mono">to top</span>, <span class="mono">right</span>, <span class="mono">bottom</span> and <span class="mono">left</span> read as 0°, 90°, 180° and 270°; an angle that lands on one of them is written as the word, any other in <span class="mono">deg</span>. A gradient the controls do not read (radial, conic, several layers, a diagonal like <span class="mono">to top right</span>, <span class="mono">calc()</span>) stays as text, as today; neither Solid nor Linear is lit.</li>
+        </ol>
+    </section>
+
+    <!-- A · a linear gradient, the 2nd stop picked -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">section · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">hero</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.hero</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title">Layout<span class="dp-pos" title="Position: static"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span></h2>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Appearance</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">1</span></div></div>
+                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-right.svg')"></span>Typography
+                <span class="dp__summary" title="inherited from body">Serif · 16 <span class="swatch" style="--swatch: var(--exemplo-texto)"></span></span>
+            </h2>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
+            <div class="dp-seg"><span class="dp-seg__opt" title="background-color only">Solid</span><span class="dp-seg__opt is-active" title="background-image: linear-gradient(…)">Linear<i class="dp-num">1</i></span></div>
+            <div class="dp-grad" style="--grad: linear-gradient(90deg, var(--exemplo-acento), var(--exemplo-cartão))">
+                <span class="dp-grad__stop" style="--at: 0%; --stop: var(--exemplo-acento)"></span>
+                <span class="dp-grad__stop is-active" style="--at: 100%; --stop: var(--exemplo-cartão)"></span>
+                <i class="dp-num dp-num--in">2</i>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Angle<i class="dp-num">3</i></span>
+                <div class="dp-row">
+                    <div class="dp-field"><span class="dp-dial" style="--angle: 135deg"></span><span class="dp-field__value">135°</span></div>
+                    <span class="dp-seg"><span class="dp-seg__opt" title="+90°"><span class="icon" style="--icon: url('icons/arrow-clockwise.svg')"></span></span></span>
+                </div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Stops<i class="dp-num">4</i></span>
+                <div class="dp-row">
+                    <div class="dp-field dp-field--pos"><span class="dp-field__value">0%</span></div>
+                    <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-acento)"></span><span class="dp-field__value">color-accent</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+                    <span class="icon dp-row__remove" style="--icon: url('icons/minus.svg')" title="remove the stop"></span>
+                </div>
+                <div class="dp-row is-active">
+                    <div class="dp-field dp-field--pos"><span class="dp-field__value">100%</span></div>
+                    <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__value">color-surface</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+                    <span class="icon dp-row__remove" style="--icon: url('icons/minus.svg')" title="remove the stop"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+    </aside>
+
+    <!-- B · a gradient the controls do not read: as text -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">div · sobre.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">banner</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.banner</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title">Layout<span class="dp-pos" title="Position: static"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span></h2>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Appearance</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">1</span></div></div>
+                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__value">radius-l</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-right.svg')"></span>Typography
+                <span class="dp__summary" title="inherited from body">Serif · 16 <span class="swatch" style="--swatch: var(--exemplo-texto)"></span></span>
+            </h2>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Fill<i class="dp-num">6</i><span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
+            <div class="dp-seg"><span class="dp-seg__opt">Solid</span><span class="dp-seg__opt">Linear</span></div>
+            <div class="dp-field" title="radial-gradient(circle at top, var(--color-accent), transparent 60%)"><span class="dp-field__value">radial-gradient(circle at top, var(--color-accent), transparent 60%)</span></div>
+            <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-fundo)"></span><span class="dp-field__value">color-bg</span><span class="dp-field__hint">#f1ede9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        </div>
+
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+    </aside>
+</body>
+</html>

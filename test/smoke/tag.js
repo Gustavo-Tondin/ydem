@@ -1,0 +1,52 @@
+// gesture · --tag
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { lint } from "../../src/core/format.js";
+import { wait } from "./helpers.js";
+
+export default async function tag(t) {
+  const { js, png, root, selected, send, settled, tap, until } = t;
+  // Tag in Typography (D27), on the text the modules start from (an h1 or a p): its field names
+  // it; the list (to the left of the panel, D21) has Paragraph and Heading 1 to 6, the element's
+  // checked; Heading 2 picked: one line of the page changes, only the tag's name in it, the
+  // selection kept on it (now an h2), the lint empty; Paragraph, then two Ctrl+Z: the page as it was.
+  const first = await selected();
+  const file = join(root, first.page);
+  const page0 = readFileSync(file, "utf8");
+  const tag0 = first.label.split(".")[0];
+  await until('document.querySelector("[data-tag]")');
+  const field = await js('document.querySelector("[data-tag]").textContent.trim()');
+  await tap("[data-tag]");
+  const list = await js('[...document.querySelectorAll(".tag-list [data-pick-tag]")].map((b) => b.textContent.trim() + (b.classList.contains("is-active") ? "*" : "")).join(", ")');
+  const pick = async (to) => {
+    const before = readFileSync(file, "utf8");
+    if (!(await js('!!document.querySelector(".tag-list")'))) await tap("[data-tag]");
+    await tap(`.tag-list [data-pick-tag="${to}"]`);
+    for (const t0 = Date.now(); readFileSync(file, "utf8") === before && Date.now() - t0 < 5000; ) await wait(10);
+    await settled();
+    await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.label.startsWith("${to}")`).catch(() => {});
+    await wait(1100); // its own undo step
+    return readFileSync(file, "utf8");
+  };
+  const h2 = await pick("h2");
+  const sel = await selected();
+  const [lines0, lines1] = [page0.split("\n"), h2.split("\n")];
+  const changed = lines1.map((l, i) => [lines0[i], l]).filter(([a, b]) => a !== b);
+  const only = lines0.length === lines1.length && changed.length === 1 && changed[0][1] === changed[0][0].replace(`<${tag0}`, "<h2").replace(`</${tag0}>`, "</h2>");
+  const problems = lint(root);
+  await png("smoke-tag.png");
+  const back = await pick("p");
+  const key = async () => {
+    const before = readFileSync(file, "utf8");
+    await js("document.activeElement?.blur()");
+    send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
+    for (const t0 = Date.now(); readFileSync(file, "utf8") === before && Date.now() - t0 < 5000; ) await wait(10);
+    await wait(300);
+  };
+  await key(), await key();
+  const undone = readFileSync(file, "utf8") === page0;
+  const tagOk = field === { h1: "Heading 1", p: "Paragraph" }[tag0] && list.split(", ").length === 7 && list.includes(`${field}*`)
+    && only && sel?.label.startsWith("h2") && sel.selector === first.selector && !problems.length && /<p[ >]/.test(back) && undone;
+  console.log(`tag: ${first.label} in ${first.page} · field "${field}" · list ${list} · Heading 2 → ${changed.length} line(s) changed${only ? ", only the tag" : ` ${JSON.stringify(changed).slice(0, 300)}`}, selection ${sel?.label} ${sel?.selector === first.selector ? "kept" : "MOVED"} · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · Paragraph, Ctrl+Z × 2 → ${undone ? "as it was" : "WRONG"} · ${tagOk ? "ok" : "FAIL"}`);
+  if (!tagOk) return 1;
+}

@@ -1,0 +1,21 @@
+/* variables */
+:root {
+    --color-bg: #f1ede9;
+    --color-text: #1e1e1e;
+}
+
+/* hero */
+body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: system-ui, sans-serif;
+}
+
+.hero {
+    padding: 4rem 2rem;
+}
+
+.hero__title {
+    margin: 0 0 1rem;
+}

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Style panel, new order · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dp-screen">
+    <!-- the style panel with a new order (2026-11-10, round 2): Webflow's split of the layout, Figma's
+         position button and Appearance, sections the element does not use folded or closed;
+         left a container as it opens (.cards), right a card with every section open (.card) -->
+    <section class="dp-notes">
+        <h1 class="dp-notes__title">Style panel · new order</h1>
+        <p class="dp-notes__lead">Left: a container as it opens (<span class="mono">section.cards</span>). Right: a card (<span class="mono">div.card</span>) with every section open. The numbers match the panels.</p>
+        <ol class="dp-notes__list">
+            <li><b>Selection</b> as the title; the classes are in the field under it. <b>Writes in</b> names the group that picks where a value goes: the rule, the width and the state (a list, not segments).</li>
+            <li><b>Labels</b> grey, smaller, close to their field<i class="dp-num">2</i>. The <b>field</b> tells the origin: a value in black is declared in this rule; in grey it comes from elsewhere (another rule, the parent); <span class="mono">—</span> with the computed value in grey, nothing declared.</li>
+            <li><b>Position</b> as a small button on the Layout title, as in Figma: a list of static · relative · absolute · fixed · sticky. Out of static it lights up and Inset shows under Display.</li>
+            <li><b>Layout</b> only for how the children flow: Display, Direction (flex) and Gap.</li>
+            <li><b>Spacing</b> and <b>Size</b> as their own sections, as in Webflow.</li>
+            <li><b>Appearance</b> always open, as in Figma: Opacity and Radius. Radius no longer needs a border.</li>
+            <li><b>Typography</b> folded on a container, with a grey summary of what its text inherits; a click opens it and it writes on the container. On a text element it opens by itself.</li>
+            <li><b>Fill</b>, <b>Border</b> and <b>Effects</b> open with a value or after their <span class="mono">+</span>; − takes the section's declarations away.</li>
+            <li><b>Variables</b> by their name only (no <span class="mono">var(--…)</span>), with a soft violet mark at the end, as in pen. The field stays free to type; on hover a field shows the mark in grey, and a click on it opens the list of variables (Gap here). No caret: a list only where the value is one of a few (Writes in, the state, the border style).</li>
+        </ol>
+    </section>
+
+    <!-- A · a container as it opens -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<i class="dp-num">1</i><span class="dp__where">section · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">cards</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.cards</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Layout<i class="dp-num">4</i>
+                <span class="dp-pos" title="Position: static"><i class="dp-num dp-num--in">3</i><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span>
+            </h2>
+            <div class="dp-group">
+                <span class="dp-label">Display<i class="dp-num">2</i></span>
+                <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/square.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/eye-slash.svg')"></span></span></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Gap<i class="dp-num">9</i></span>
+                <div class="dp-field is-hover"><span class="dp-field__value">1.5rem</span><span class="dp-field__hint">24</span><span class="icon dp-field__var dp-field__var--ghost" style="--icon: url('icons/diamond.svg')" title="pick a variable"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Spacing<i class="dp-num">5</i></h2>
+            <div class="dp-group">
+                <span class="dp-label">Padding</span>
+                <div class="dp-row">
+                    <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/arrows-down-up.svg')"></span><span class="dp-field__value">pad-section</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+                    <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/arrows-left-right.svg')"></span><span class="dp-field__value">1.5rem</span></div>
+                </div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Margin</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Size</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
+                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Auto</span></div></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Max width</span>
+                <div class="dp-field"><span class="dp-field__value">container</span><span class="dp-field__hint">1136</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Appearance<i class="dp-num">6</i></h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">1</span></div></div>
+                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-right.svg')"></span>Typography<i class="dp-num">7</i>
+                <span class="dp__summary" title="inherited from body">Serif · 16 <span class="swatch" style="--swatch: var(--exemplo-texto)"></span></span>
+            </h2>
+        </div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Fill<i class="dp-num">8</i><span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection colors</h2>
+            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__token">color-text</span><span class="dp-field__hint">#1b1a1c</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__token">color-surface</span><span class="dp-field__hint">#d4cfc9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        </div>
+    </aside>
+
+    <!-- B · a card with every section open -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">div · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">card</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.card</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">:hover</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Layout
+                <span class="dp-pos is-on" title="Position: relative"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span>relative</span>
+            </h2>
+            <div class="dp-group">
+                <span class="dp-label">Display</span>
+                <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/square.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/eye-slash.svg')"></span></span></div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Direction</span>
+                    <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/arrows-left-right.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/arrows-down-up.svg')"></span></span></div>
+                </div>
+                <div class="dp-group"><span class="dp-label">Gap</span><div class="dp-field"><span class="dp-field__value">0.5rem</span><span class="dp-field__hint">8</span></div></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Inset</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">auto</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Spacing</h2>
+            <div class="dp-group">
+                <span class="dp-label">Padding</span>
+                <div class="dp-field"><span class="dp-field__value">card-pad</span><span class="dp-field__hint">24</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Margin</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Size</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
+                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Auto</span></div></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Max width</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">none</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Appearance</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__value">0.9</span></div></div>
+                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__value">radius-l</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div></div>
+            </div>
+        </div>
+
+        <!-- Typography open: the same fields as today -->
+        <div class="dp__section">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-down.svg')"></span>Typography</h2>
+            <div class="dp-group">
+                <span class="dp-label">Family</span>
+                <div class="dp-field"><span class="dp-field__value dp-field__value--inherited">font-text</span><span class="dp-field__hint">Serif</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Weight</span><div class="dp-field"><span class="dp-field__value dp-field__value--inherited">400</span></div></div>
+                <div class="dp-group"><span class="dp-label">Size</span><div class="dp-field"><span class="dp-field__value">0.9375rem</span><span class="dp-field__hint">15</span></div></div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Line height</span><div class="dp-field"><span class="dp-field__value dp-field__value--inherited">1.5</span><span class="dp-field__hint">22.5</span></div></div>
+                <div class="dp-group"><span class="dp-label">Color</span><div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__value dp-field__value--inherited">color-text</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div></div>
+            </div>
+        </div>
+
+        <!-- Fill, Border, Effects open: − on the title takes their declarations away -->
+        <div class="dp__section">
+            <h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
+            <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__value">color-surface</span><span class="dp-field__hint">#d4cfc9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        </div>
+        <div class="dp__section">
+            <h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
+            <div class="dp-row">
+                <div class="dp-field"><span class="dp-field__value">1px</span></div>
+                <div class="dp-field"><span class="dp-field__value">solid</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+            <div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__value">card-border</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        </div>
+        <div class="dp__section">
+            <h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/minus.svg')"></span></h2>
+            <div class="dp-group">
+                <span class="dp-label">Shadow</span>
+                <div class="dp-field"><span class="dp-field__value">shadow-s</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection colors</h2>
+            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__token">color-text</span><span class="dp-field__hint">#1b1a1c</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            <div class="dp-field dp-field--color"><span class="swatch" style="--swatch: var(--exemplo-cartão)"></span><span class="dp-field__token">color-surface</span><span class="dp-field__hint">#d4cfc9</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+        </div>
+    </aside>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Convert to a copy · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="av-screen">
+    <!-- new format, session 4 (2026-11-18, round 6): a folder out of the format opens to view (D5); Convert to a copy
+         writes a new folder in the format and says how close it came; one step per column -->
+    <div class="av-step">
+        <p class="av-step__label"><b>1</b> A folder out of the format: it opens to view</p>
+        <!-- where the tool dock was: no tools, the reason and the way out -->
+        <div class="cv-view">
+            <p class="cv-view__site">site-exemplo · 3 pages</p>
+            <div class="cv-dock">
+                <p class="cv-dock__notice"><span class="icon" style="--icon: url('icons/eye.svg')"></span>View only<span class="cv-dock__why">· not in the format</span></p>
+                <span class="cv-dock__go"><span class="icon" style="--icon: url('icons/copy.svg')"></span>Convert to a copy</span>
+            </div>
+        </div>
+        <ul class="av-step__variants cv-notes">
+            <li>The canvas, Layers, the selection, Code and zoom work; nothing writes, the panel fields are read only.</li>
+            <li>The bar is a notice and one button: <b>View only</b> says what this is, <b>Convert to a copy</b> is the way out.</li>
+            <li>Scripts do not run here: a menu shows closed, as the HTML has it.</li>
+            <li>Hover on the notice says why, in one line: “CSS of its own · JavaScript”.</li>
+            <li>A folder in the format opens to edit, with the tools: no mode.</li>
+        </ul>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>2</b> Convert to a copy: where the copy goes</p>
+        <div class="modal" role="dialog" aria-labelledby="c2">
+            <h2 class="modal__title" id="c2"><span class="icon" style="--icon: url('icons/copy.svg')"></span>Convert site-exemplo</h2>
+            <p class="modal__text">The site stays as it is. ydem edits a copy in its format.</p>
+            <div class="cv-place">
+                <span class="icon" style="--icon: url('icons/folder-simple.svg')"></span>
+                <span class="mono cv-place__path">~/Documentos/projetos/site-exemplo-ydem</span>
+                <span class="button">Change…</span>
+            </div>
+            <ul class="modal__list">
+                <li><span class="icon" style="--icon: url('icons/file.svg')"></span><span>Each element keeps its look in itself, width by width</span></li>
+                <li><span class="icon" style="--icon: url('icons/diamond.svg')"></span><span><span class="mono">:root</span> variables go to <span class="mono">tokens.css</span></span></li>
+            </ul>
+            <p class="modal__status cv-warn" style="--status: var(--sinal-atenção)"><span class="icon" style="--icon: url('icons/warning.svg')"></span>JavaScript is not converted</p>
+            <div class="modal__actions">
+                <span class="button">Cancel</span>
+                <span class="button button--primary">Convert</span>
+            </div>
+        </div>
+        <!-- while it converts: the same modal, the button busy -->
+        <div class="av-step__variants av-step__variants--row">
+            <span class="button">Cancel</span>
+            <span class="button button--primary cv-busy">Converting… 4 / 10</span>
+        </div>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>3</b> The result, and what did not come</p>
+        <div class="modal" role="dialog" aria-labelledby="c3">
+            <h2 class="modal__title" id="c3"><span class="icon" style="--icon: url('icons/check.svg')"></span>site-exemplo-ydem</h2>
+            <p class="modal__status" style="--status: var(--sinal-ok)"><span class="icon" style="--icon: url('icons/check.svg')"></span>10 of 10 frames match the site</p>
+            <div class="cv-lost">
+                <p class="cv-lost__title">Not converted · 3</p>
+                <ul class="modal__list">
+                    <li><span class="icon" style="--icon: url('icons/hand-pointing.svg')"></span><span><span class="mono">.btn:hover</span><span class="cv-lost__why">becomes a state when .btn is a component</span></span></li>
+                    <li><span class="icon" style="--icon: url('icons/text-t.svg')"></span><span><span class="mono">.hero__mark::before</span><span class="cv-lost__why">drawn by CSS, not an element</span></span></li>
+                    <li><span class="icon" style="--icon: url('icons/prohibit.svg')"></span><span><span class="mono">main.js</span><span class="cv-lost__why">scripts are not part of the format</span></span></li>
+                </ul>
+            </div>
+            <div class="modal__actions">
+                <span class="button">Copy list</span>
+                <span class="button button--primary">Open the copy</span>
+            </div>
+        </div>
+        <!-- when a frame does not match: the line turns amber and names the worst -->
+        <div class="av-step__variants">
+            <p class="modal__status" style="--status: var(--sinal-atenção)"><span class="icon" style="--icon: url('icons/warning.svg')"></span>8 of 10 frames match</p>
+            <p class="cv-lost__why">index.html 1440 · 0.6 % of the pixels differ · Show</p>
+            <p class="cv-lost__why">Open the copy, the site and the copy side by side at that width.</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Layout with the align pad · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dp-screen">
+    <!-- phase 3, D3 (2026-11-11, round 2): Figma's alignment pad and Gap with Auto in place of Distribute;
+         left a flex row spread (.header), right a flex column with nothing declared and the Gap list open (.card) -->
+    <section class="dp-notes">
+        <h1 class="dp-notes__title">Layout · align pad, gap, wrap</h1>
+        <p class="dp-notes__lead">Left: a flex row (<span class="mono">header.header</span>) spread with Auto. Right: a flex column (<span class="mono">div.card</span>) with nothing declared and the Gap list open. The numbers match the panels.</p>
+        <ol class="dp-notes__list">
+            <li><b>Align</b> is a pad, as in Figma: a click places the children on both axes (<span class="mono">justify-content</span> and <span class="mono">align-items</span>); only the one that changes is written. The chosen cell draws the children.</li>
+            <li><b>Gap</b> is a number or, from its list, <b>Auto</b>, Around or Evenly (<span class="mono">space-between</span>, <span class="mono">-around</span>, <span class="mono">-evenly</span>).</li>
+            <li>With one of them the pad only aligns across: the row it picks draws the children spread (left, <span class="mono">.header</span>).</li>
+            <li><b>Stretch</b>: the children fill across (<span class="mono">align-items: stretch</span>, flex's default); off, the pad picks start, center or end. Its icon follows Direction.</li>
+            <li><b>Wrap</b> is the third option of Direction, as in Figma (<span class="mono">flex-wrap: wrap</span>). Only flex.</li>
+            <li>Nothing declared: the computed place in grey (right, <span class="mono">.card</span>: top and stretched).</li>
+            <li><b>Grid</b>: no Direction or Wrap, Gap without the list; the pad places the items in their cells (<span class="mono">justify-items</span>, <span class="mono">align-items</span>).</li>
+            <li><b>Size</b>: Auto becomes <b>Hug</b>, in the list and in the grey hint.</li>
+        </ol>
+    </section>
+
+    <!-- A · a flex row spread with Auto, centred across -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">header · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">header</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.header</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Layout
+                <span class="dp-pos" title="Position: static"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span>
+            </h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Display</span>
+                    <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/square.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/eye-slash.svg')"></span></span></div>
+                </div>
+                <div class="dp-group"><span class="dp-label">Direction<i class="dp-num">5</i></span>
+                    <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt is-active" title="flex-direction: row"><span class="icon" style="--icon: url('icons/arrows-left-right.svg')"></span></span><span class="dp-seg__opt" title="flex-direction: column"><span class="icon" style="--icon: url('icons/arrows-down-up.svg')"></span></span><span class="dp-seg__opt" title="flex-wrap: wrap"><span class="icon" style="--icon: url('icons/arrow-u-down-left.svg')"></span></span></div>
+                </div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Align<i class="dp-num">1</i></span>
+                    <div class="dp-pad" title="justify-content: space-between · align-items: center"><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"><span class="dp-pad__bars" style="--pad-align: center"><span></span></span></span><span class="dp-pad__cell"><span class="dp-pad__bars" style="--pad-align: center"><span style="height: 1rem"></span></span></span><span class="dp-pad__cell"><span class="dp-pad__bars" style="--pad-align: center"><span style="height: 0.4375rem"></span></span></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span></div>
+                </div>
+                <div class="dp-group">
+                    <span class="dp-label">Gap<i class="dp-num">3</i></span>
+                    <div class="dp-field"><span class="dp-field__value">Auto</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                    <div class="dp-seg"><span class="dp-seg__opt" title="align-items: stretch"><span class="icon" style="--icon: url('icons/arrows-out-line-vertical.svg')"></span>Stretch<i class="dp-num">4</i></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Spacing</h2>
+            <div class="dp-group">
+                <span class="dp-label">Padding</span>
+                <div class="dp-row">
+                    <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/arrows-down-up.svg')"></span><span class="dp-field__value">1.5rem</span></div>
+                    <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/arrows-left-right.svg')"></span><span class="dp-field__value">clamp(…)</span></div>
+                </div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Margin</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Size<i class="dp-num">7</i></h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
+                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Hug</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Appearance</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">1</span></div></div>
+                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-right.svg')"></span>Typography
+                <span class="dp__summary" title="inherited from body">Serif · 16 <span class="swatch" style="--swatch: var(--exemplo-texto)"></span></span>
+            </h2>
+        </div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+    </aside>
+
+    <!-- B · a flex column with nothing declared, the Gap list open -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">div · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">card</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.card</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Layout
+                <span class="dp-pos is-on" title="Position: relative"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span>relative</span>
+            </h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Display</span>
+                    <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/square.svg')"></span></span><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/columns.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span></span><span class="dp-seg__opt"><span class="icon" style="--icon: url('icons/eye-slash.svg')"></span></span></div>
+                </div>
+                <div class="dp-group"><span class="dp-label">Direction</span>
+                    <div class="dp-seg dp-seg--icons"><span class="dp-seg__opt" title="flex-direction: row"><span class="icon" style="--icon: url('icons/arrows-left-right.svg')"></span></span><span class="dp-seg__opt is-active" title="flex-direction: column"><span class="icon" style="--icon: url('icons/arrows-down-up.svg')"></span></span><span class="dp-seg__opt" title="flex-wrap: wrap"><span class="icon" style="--icon: url('icons/arrow-u-down-left.svg')"></span></span></div>
+                </div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Align<i class="dp-num">6</i></span>
+                    <div class="dp-pad dp-pad--column" title="nothing declared: start · stretch"><span class="dp-pad__cell dp-pad__cell--span"><span class="dp-pad__bars dp-pad__bars--computed" style="--pad-align: center"><span></span><span></span><span></span></span></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span><span class="dp-pad__cell"></span></div>
+                </div>
+                <div class="dp-group">
+                    <span class="dp-label">Gap</span>
+                    <div class="dp-group dp-group--menu dp-group--menu-end">
+                        <div class="dp-field is-hover"><span class="dp-field__value">0.5rem</span><span class="dp-field__hint">8</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                        <div class="menu">
+                            <span class="menu__item" title="justify-content: space-between">Auto<i class="dp-num">2</i></span>
+                            <span class="menu__item" title="justify-content: space-around">Around</span>
+                            <span class="menu__item" title="justify-content: space-evenly">Evenly</span>
+                        </div>
+                    </div>
+                    <div class="dp-seg"><span class="dp-seg__opt is-computed" title="align-items: stretch"><span class="icon" style="--icon: url('icons/arrows-out-line-horizontal.svg')"></span>Stretch</span></div>
+                </div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Inset</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">auto</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Spacing</h2>
+            <div class="dp-group">
+                <span class="dp-label">Padding</span>
+                <div class="dp-field"><span class="dp-field__value">card-pad</span><span class="dp-field__hint">24</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Margin</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Size</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
+                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Hug</span></div></div>
+            </div>
+            <div class="dp-group">
+                <span class="dp-label">Max width</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">none</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Appearance</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">1</span></div></div>
+                <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-right.svg')"></span>Typography
+                <span class="dp__summary" title="inherited from body">Serif · 16 <span class="swatch" style="--swatch: var(--exemplo-texto)"></span></span>
+            </h2>
+        </div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+    </aside>
+</body>
+</html>

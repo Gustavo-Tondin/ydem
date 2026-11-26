@@ -1,0 +1,204 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setSource } from "../../src/core/canvas-edit.js";
+import { GAP, parseCanvas } from "../../src/core/canvas.js";
+
+const FILE = `<!DOCTYPE html>
+<body>
+    <!-- <section class="frame" data-src="index.html" data-widths="1440"> commented out -->
+    <section class="frame" data-src="index.html" data-widths="1440 1024 768 540 360" data-x="0" data-y="0"></section>
+    <figure class="ref" data-src="a.png" data-x="9000" data-y="0"></figure>
+    <section  class='frame'   data-src=sobre.html data-x="0" data-y="1100" />
+</body>
+`;
+const index = { line: 4, src: "index.html" };
+const sobre = { line: 6, src: "sobre.html" };
+
+// The lines that differ between two texts of the same length in lines.
+const diff = (a, b) => a.split("\n").map((l, i) => [l, b.split("\n")[i]]).filter(([x, y]) => x !== y);
+
+test("removing a width changes its line and pulls back the reference of its row, adding it back gives the file", () => {
+  const out = removeWidth(FILE, index, 540);
+  assert.deepEqual(diff(FILE, out), [[
+    '    <section class="frame" data-src="index.html" data-widths="1440 1024 768 540 360" data-x="0" data-y="0"></section>',
+    '    <section class="frame" data-src="index.html" data-widths="1440 1024 768 360" data-x="0" data-y="0"></section>',
+  ], [
+    '    <figure class="ref" data-src="a.png" data-x="9000" data-y="0"></figure>',
+    `    <figure class="ref" data-src="a.png" data-x="${9000 - 540 - GAP}" data-y="0"></figure>`,
+  ]]);
+  assert.equal(addWidth(out, index, 540), FILE);
+});
+
+// A row of two plates and a reference, a reference over the first plate, and a row below.
+const ROW = `<body>
+    <section class="frame" data-src="a.html" data-widths="1440 360" data-x="0" data-y="0"></section>
+    <figure class="ref" data-src="over.png" data-x="1000" data-y="0"></figure>
+    <figure class="ref" data-src="a-360.png" data-x="1960" data-y="40"></figure>
+    <section class="frame" data-src="b.html" data-widths="1440 768" data-x="2400.5" data-y="-200"></section>
+    <section class="frame" data-src="c.html" data-x="1960" data-y="900"></section>
+    <figure class="ref" data-src="c.png" data-x="3400" data-y="1000"></figure>
+</body>
+`;
+const xs = (html) => { const c = parseCanvas(html); return [...c.frames, ...c.refs].map((f) => `${f.src}${f.width ? `@${f.width}` : ""} ${f.x}`).join(" · "); };
+
+test("a width added pushes what starts at the plate's right edge or beyond in its row, by the width and its gap", () => {
+  const out = addWidth(ROW, { line: 2, src: "a.html" }, 768);
+  assert.deepEqual(diff(ROW, out).map(([, b]) => b.trim()), [
+    '<section class="frame" data-src="a.html" data-widths="1440 768 360" data-x="0" data-y="0"></section>',
+    `<figure class="ref" data-src="a-360.png" data-x="${1960 + 768 + GAP}" data-y="40"></figure>`,
+    `<section class="frame" data-src="b.html" data-widths="1440 768" data-x="${2400.5 + 768 + GAP}" data-y="-200"></section>`,
+  ]);
+  // over.png stood over the plate already; c.html and c.png are a row below (900 px or more from its y).
+  assert.equal(xs(out), "a.html@1440 0 · a.html@768 1520 · a.html@360 2368 · b.html@1440 3248.5 · b.html@768 4768.5 · c.html@1440 1960 · over.png 1000 · a-360.png 2808 · c.png 3400");
+  assert.equal(removeWidth(out, { line: 2, src: "a.html" }, 768), ROW, "taken off: all of them back");
+  // The last plate of the row moves nothing; the row below has its own.
+  assert.equal(diff(ROW, addWidth(ROW, { line: 5, src: "b.html" }, 360)).length, 1);
+  assert.deepEqual(diff(ROW, addWidth(ROW, { line: 6, src: "c.html" }, 360)).map(([, b]) => b.trim()), [
+    '<section class="frame" data-src="c.html" data-x="1960" data-y="900" data-widths="1440 360"></section>',
+    `<figure class="ref" data-src="c.png" data-x="${3400 + 360 + GAP}" data-y="1000"></figure>`,
+  ]);
+});
+
+test("moveTo: data-x and data-y of one section or one reference, added when missing", () => {
+  assert.deepEqual(diff(FILE, moveTo(FILE, index, 120, -40.5)), [[
+    '    <section class="frame" data-src="index.html" data-widths="1440 1024 768 540 360" data-x="0" data-y="0"></section>',
+    '    <section class="frame" data-src="index.html" data-widths="1440 1024 768 540 360" data-x="120" data-y="-40.5"></section>',
+  ]]);
+  assert.deepEqual(diff(FILE, moveTo(FILE, { line: 5, src: "a.png", ref: true }, 9000, 12)).map(([, b]) => b), ['    <figure class="ref" data-src="a.png" data-x="9000" data-y="12"></figure>']);
+  assert.deepEqual(diff(FILE, moveTo(FILE, sobre, 0, 1300)).map(([, b]) => b), [`    <section  class='frame'   data-src=sobre.html data-x="0" data-y="1300" />`]);
+  const bare = `<section class="frame" data-src="a.html"></section>\n<figure class=ref data-src=a.png />\n`;
+  assert.equal(moveTo(bare, { line: 1, src: "a.html" }, 10, 20), `<section class="frame" data-src="a.html" data-x="10" data-y="20"></section>\n<figure class=ref data-src=a.png />\n`);
+  assert.equal(moveTo(bare, { line: 2, src: "a.png", ref: true }, 10, 0), `<section class="frame" data-src="a.html"></section>\n<figure class=ref data-src=a.png data-x="10" data-y="0" />\n`);
+  assert.equal(moveTo(FILE, index, 0, 0), FILE);
+  assert.throws(() => moveTo(FILE, { line: 5, src: "a.png" }, 0, 0), /no frame of a.png at line 5/);
+  assert.throws(() => moveTo(FILE, { line: 4, src: "index.html", ref: true }, 0, 0), /no reference index.html at line 4/);
+  assert.throws(() => moveTo(FILE, index, NaN, 0), /bad position/);
+  assert.throws(() => moveTo(FILE, index, "10", 0), /bad position/);
+});
+
+test("a new width goes where the order of the list puts it", () => {
+  assert.match(addWidth(FILE, index, 600), /data-widths="1440 1024 768 600 540 360"/);
+  assert.match(addWidth(FILE, index, 1920), /data-widths="1920 1440 1024/);
+  const up = FILE.replace("1440 1024 768 540 360", "360 768 1440");
+  assert.match(addWidth(up, index, 1024), /data-widths="360 768 1024 1440"/);
+});
+
+test("a section without data-widths gets one, last in its tag, the rest as written", () => {
+  const out = addWidth(FILE, sobre, 768);
+  assert.deepEqual(diff(FILE, out), [[
+    `    <section  class='frame'   data-src=sobre.html data-x="0" data-y="1100" />`,
+    `    <section  class='frame'   data-src=sobre.html data-x="0" data-y="1100" data-widths="1440 768" />`,
+  ]]);
+});
+
+test("the source: created if missing, replaced in place, the same width writes nothing", () => {
+  const out = setSource(FILE, index, 360);
+  assert.deepEqual(diff(FILE, out).map(([, b]) => b), ['    <section class="frame" data-src="index.html" data-widths="1440 1024 768 540 360" data-x="0" data-y="0" data-source="360"></section>']);
+  assert.match(setSource(out, index, 768), /data-y="0" data-source="768">/);
+  assert.equal(setSource(FILE, index, 1440), FILE);
+  // The source can go, another width can: 1440 stops being the source.
+  assert.match(removeWidth(out, index, 1440), /data-widths="1024 768 540 360"/);
+});
+
+test("refusals", () => {
+  assert.throws(() => removeWidth(FILE, index, 1440), /1440 is the source of index.html/);
+  assert.throws(() => removeWidth(setSource(FILE, index, 360), index, 360), /is the source/);
+  assert.throws(() => removeWidth(FILE, sobre, 1440), /is the source/); // the only width
+  assert.throws(() => removeWidth(FILE, index, 600), /has no 600/);
+  assert.throws(() => addWidth(FILE, index, 768), /has 768 already/);
+  assert.throws(() => addWidth(FILE, index, 100), /bad width/);
+  assert.throws(() => addWidth(FILE, index, 3841), /bad width/);
+  assert.throws(() => setSource(FILE, index, 600), /has no 600/);
+  assert.throws(() => addWidth(FILE, { line: 3, src: "index.html" }, 600), /no frame of index.html at line 3/);
+  assert.throws(() => addWidth(FILE, { line: 4, src: "sobre.html" }, 600), /no frame of sobre.html at line 4/);
+});
+
+const CANVAS = `<!DOCTYPE html>
+<body>
+    <section class="frame" data-src="index.html" data-widths="1440 360" data-x="0" data-y="0"></section>
+    <!-- the about page -->
+    <section class="frame" data-src="sobre.html" data-widths="1440" data-x="0" data-y="1100"></section>
+    <figure class="ref" data-src="a.png" data-x="9000" data-y="0"></figure>
+</body>
+`;
+
+test("canvasName: kebab-case from what one types, refused when nothing is left", () => {
+  assert.equal(canvasName("Rascunho Novo"), "rascunho-novo");
+  assert.equal(canvasName("  Fluxo de Compra (v2) "), "fluxo-de-compra-v2");
+  assert.equal(canvasName("Ação"), "acao");
+  assert.throws(() => canvasName(" ../ "), /bad canvas name/);
+});
+
+test("a new canvas has no frame and its name in the title", () => {
+  const text = newCanvas("Rascunho");
+  assert.match(text, /<title>Canvas · Rascunho<\/title>/);
+  assert.deepEqual(parseCanvas(text).frames, []);
+});
+
+test("addPage: one line after the last section, in its row, right of its widths", () => {
+  const out = addPage(CANVAS, "contato.html", () => 360);
+  const added = out.split("\n").filter((l) => !CANVAS.split("\n").includes(l));
+  assert.deepEqual(added, [`    <section class="frame" data-src="contato.html" data-widths="1440" data-x="${1440 + GAP}" data-y="1100"></section>`]);
+  assert.equal(out.split("\n").indexOf(added[0]), 5, "right after sobre.html's line");
+  assert.equal(removePage(out, "contato.html"), CANVAS, "taken off again: the file as it was");
+  assert.throws(() => addPage(CANVAS, "index.html"), /index\.html is on this canvas already/);
+});
+
+test("addPage: right of every section and reference of the last section's row", () => {
+  // The last section in the file is not the last of its row, and a reference stands beyond.
+  const row = `<body>
+    <section class="frame" data-src="b.html" data-widths="1440 360" data-x="1520" data-y="20"></section>
+    <section class="frame" data-src="a.html" data-x="0" data-y="0"></section>
+    <figure class="ref" data-src="b.png" data-x="3480" data-y="-30"></figure>
+    <figure class="ref" data-src="below.png" data-x="9000" data-y="900"></figure>
+</body>
+`;
+  const at = (html) => parseCanvas(html).frames.filter((f) => f.src === "c.html").map((f) => [f.x, f.y]);
+  assert.deepEqual(at(addPage(row, "c.html", (src) => ({ "b.png": 375 })[src])), [[3480 + 375 + GAP, 0]]);
+  assert.deepEqual(at(addPage(row.replace(/.*b\.png.*\n/, ""), "c.html")), [[1520 + 1440 + GAP + 360 + GAP, 0]]);
+});
+
+test("addPage on an empty canvas: before </body>, at 0,0", () => {
+  const text = newCanvas("x");
+  const out = addPage(text, "a.html");
+  assert.match(out, /<body>\n    <section class="frame" data-src="a\.html" data-widths="1440" data-x="0" data-y="0"><\/section>\n<\/body>/);
+  assert.deepEqual(parseCanvas(out).frames.map((f) => f.src), ["a.html"]);
+});
+
+test("removePage: its line and the comment above it, the rest as written", () => {
+  const out = removePage(CANVAS, "sobre.html");
+  assert.equal(out, CANVAS.replace('    <!-- the about page -->\n    <section class="frame" data-src="sobre.html" data-widths="1440" data-x="0" data-y="1100"></section>\n', ""));
+  assert.equal(removePage(CANVAS, "index.html"), CANVAS.replace(/ {4}<section class="frame" data-src="index\.html"[^\n]*\n/, ""));
+  assert.throws(() => removePage(CANVAS, "nada.html"), /nada\.html is not on this canvas/);
+  // Every section of the page, and a commented-out one is not one.
+  const twice = `<body>\n<!-- <section class="frame" data-src="a.html"></section> -->\n<section class="frame" data-src="b.html"></section>\n<section class="frame" data-src="a.html"></section>\n<section class="frame" data-src="a.html" data-y="900"></section>\n</body>\n`;
+  assert.equal(removePage(twice, "a.html"), `<body>\n<!-- <section class="frame" data-src="a.html"></section> -->\n<section class="frame" data-src="b.html"></section>\n</body>\n`);
+});
+
+test("addPage: the indent of the last section's line, never a comment or the text before it", () => {
+  const commented = `<body>\n  <!-- b --><section class="frame" data-src="b.html"></section>\n</body>\n`;
+  assert.match(addPage(commented, "c.html"), /\n  <section class="frame" data-src="c\.html"[^\n]*\n<\/body>/);
+  const shared = `<body>\n  <section class="frame" data-src="a.html"></section><section class="frame" data-src="b.html" data-x="1520"></section>\n</body>`;
+  assert.match(addPage(shared, "c.html"), /<\/section>\n  <section class="frame" data-src="c\.html"/);
+});
+
+test("pages with & or a quote in the name: added, found and taken off", () => {
+  const html = addPage(addPage(`<body>\n</body>\n`, "a&b.html"), 'x"y.html');
+  assert.match(html, /data-src="a&amp;b\.html"[\s\S]*data-src="x&quot;y\.html"/);
+  assert.deepEqual(parseCanvas(html).frames.map((f) => f.src), ["a&b.html", 'x"y.html']);
+  assert.throws(() => addPage(html, "a&b.html"), /already/);
+  assert.equal(removePage(removePage(html, "a&b.html"), 'x"y.html'), `<body>\n</body>\n`);
+  const line = parseCanvas(html).frames[0].line;
+  assert.match(addWidth(html, { line, src: "a&b.html" }, 768), /data-src="a&amp;b\.html" data-widths="1440 768"/);
+});
+
+test("setHeld: an instance held in a state on the canvas only (D23), then let go", () => {
+  const html = `<section class="frame" data-src="index.html" data-widths="1440 768" data-x="0" data-y="0"></section>\n`;
+  const one = setHeld(html, { line: 1, src: "index.html" }, [1, 1, 2], ":hover");
+  assert.match(one, /data-y="0" data-states="1\.1\.2:hover">/);
+  const two = setHeld(one, { line: 1, src: "index.html" }, [1, 1, 4], ".is-open");
+  assert.deepEqual(parseCanvas(two).frames[0].states, [{ path: [1, 1, 2], state: ":hover" }, { path: [1, 1, 4], state: ".is-open" }]);
+  assert.match(setHeld(two, { line: 1, src: "index.html" }, [1, 1, 2], ":focus-visible"), /data-states="1\.1\.4\.is-open, 1\.1\.2:focus-visible"/);
+  assert.equal(setHeld(setHeld(two, { line: 1, src: "index.html" }, [1, 1, 2], ""), { line: 1, src: "index.html" }, [1, 1, 4], ""), html);
+  assert.throws(() => setHeld(html, { line: 1, src: "index.html" }, [1], "hover"), /not a state/);
+});

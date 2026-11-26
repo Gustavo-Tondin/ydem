@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Variables by mode · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="av-screen st-screen md-screen">
+    <!-- new format, session 5 (2026-11-18, round 4): variables in collections, as Figma's; each collection has its own
+         modes (modo: Claro, Escuro; app: tonda, jott, memo, noctalia; densidade). A container picks a mode per
+         collection and its children follow until one picks another. Names from tonda-sistema -->
+    <div class="av-step st-step--tall">
+        <p class="av-step__label"><b>1</b> The Styles tab: the variables by collection</p>
+        <!-- the Styles tab, nothing selected: each collection with the mode the canvas previews -->
+        <aside class="dp">
+            <div class="dp__tabs"><span class="dp__tab">Layers</span><span class="dp__tab">Components</span><span class="dp__tab is-active">Styles</span></div>
+            <div class="dp__section dp__section--closed">
+                <h2 class="dp__title"><span class="icon dp__fold st-folded" style="--icon: url('icons/caret-down.svg')"></span>Styles<span class="dp__summary">7</span></h2>
+            </div>
+            <div class="dp__section st-section">
+                <h2 class="dp__title">Variables<span class="fm-actions"><span class="icon-btn fm-action" title="Open the table"><span class="icon" style="--icon: url('icons/table.svg')"></span></span><span class="icon-btn fm-action" title="Create a variable"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></span></h2>
+
+                <h3 class="md-coll"><span class="icon dp__fold" style="--icon: url('icons/caret-down.svg')"></span>modo<span class="md-pick is-hover"><span class="icon" style="--icon: url('icons/circle-half.svg')"></span>Escuro<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></h3>
+                <p class="st-row"><span class="st-thumb"><span class="swatch" style="--swatch: #000"></span></span><span class="st-name">tela</span><span class="st-meta md-value">#000000</span></p>
+                <p class="st-row"><span class="st-thumb"><span class="swatch" style="--swatch: #151412"></span></span><span class="st-name">superfície</span><span class="st-meta md-value">#151412</span></p>
+                <p class="st-row is-hover"><span class="st-thumb"><span class="swatch" style="--swatch: #fff"></span></span><span class="st-name">texto</span><span class="st-meta md-value">#ffffff</span></p>
+                <p class="st-row"><span class="st-thumb"><span class="swatch" style="--swatch: #a09b94"></span></span><span class="st-name">texto-fraco</span><span class="st-meta md-value">#a09b94</span></p>
+                <p class="st-row"><span class="st-thumb"><span class="swatch" style="--swatch: #302d29"></span></span><span class="st-name">contorno</span><span class="st-meta md-value">#302d29</span></p>
+
+                <h3 class="md-coll md-coll--closed"><span class="icon dp__fold st-folded" style="--icon: url('icons/caret-down.svg')"></span>app<i class="st-group__count">3</i><span class="md-pick"><span class="swatch" style="--swatch: var(--paleta-cobalto)"></span>jott<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></h3>
+                <h3 class="md-coll md-coll--closed"><span class="icon dp__fold st-folded" style="--icon: url('icons/caret-down.svg')"></span>densidade<i class="st-group__count">6</i><span class="md-pick"><span class="icon" style="--icon: url('icons/arrows-out-line-horizontal.svg')"></span>confortável<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></h3>
+                <h3 class="md-coll md-coll--closed"><span class="icon dp__fold st-folded" style="--icon: url('icons/caret-down.svg')"></span>paleta<i class="st-group__count">8</i></h3>
+            </div>
+        </aside>
+        <ul class="av-step__variants cv-notes">
+            <li>Variables live in <b>collections</b>, as in Figma. Each one has its own modes: <b>modo</b> Claro or Escuro, <b>app</b> the accent of each app, <b>densidade</b> the sizes.</li>
+            <li>The picker beside a collection shows its variables in that mode, and the canvas with them, on screen only. The files do not change.</li>
+            <li>A collection with one mode (<b>paleta</b>) is plain variables: no picker.</li>
+            <li>The table button opens every collection with its modes side by side (2).</li>
+        </ul>
+    </div>
+
+    <div class="av-step md-step--wide">
+        <p class="av-step__label"><b>2</b> The table: collections on the left, its modes as columns</p>
+        <!-- floats over the canvas, as Figma's Variables; app open: one variable per row, one mode per column -->
+        <div class="md-sheet">
+            <div class="md-side">
+                <p class="md-side__head">Collections<span class="icon-btn fm-action" title="New collection"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></p>
+                <p class="md-side__item">paleta<i class="st-count">8</i></p>
+                <p class="md-side__item">modo<i class="st-count">12</i></p>
+                <p class="md-side__item is-active">app<i class="st-count">3</i></p>
+                <p class="md-side__item">densidade<i class="st-count">6</i></p>
+            </div>
+            <div class="md-main">
+                <div class="md-sheet__top">
+                    <h2 class="md-sheet__title">app<span class="md-sheet__sub">4 modes</span></h2>
+                    <span class="dp-field st-search md-search"><span class="icon dp-field__icon" style="--icon: url('icons/magnifying-glass.svg')"></span><span class="dp-field__ghost">Search</span></span>
+                    <span class="icon-btn fm-action" title="Close"><span class="icon" style="--icon: url('icons/x.svg')"></span></span>
+                </div>
+                <div class="md-table">
+                    <div class="md-head">
+                        <span class="md-th">Name</span>
+                        <span class="md-th">tonda<i class="md-default">Default</i></span>
+                        <span class="md-th is-hover">jott<span class="icon" style="--icon: url('icons/dots-three.svg')"></span></span>
+                        <span class="md-th">memo</span>
+                        <span class="md-th">noctalia</span>
+                        <span class="icon-btn fm-action md-add" title="New mode"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span>
+                    </div>
+                    <div class="md-tr">
+                        <span class="md-name">acento</span>
+                        <span class="md-cell"><span class="md-alias"><span class="swatch" style="--swatch: #e8542f"></span>vermelhão</span></span>
+                        <span class="md-cell"><span class="md-alias"><span class="swatch" style="--swatch: #2e61d9"></span>cobalto</span></span>
+                        <span class="md-cell"><span class="md-alias"><span class="swatch" style="--swatch: #cf2d8e"></span>magenta</span></span>
+                        <span class="md-cell is-hover"><span class="md-alias"><span class="swatch" style="--swatch: #0da85b"></span>verde</span><span class="icon md-cell__add" style="--icon: url('icons/caret-down.svg')"></span></span>
+                    </div>
+                    <div class="md-tr">
+                        <span class="md-name">acento-fraco</span>
+                        <span class="md-cell"><span class="swatch" style="--swatch: rgb(232 84 47 / 25%)"></span>#e8542f 25%</span>
+                        <span class="md-cell is-editing"><span class="swatch" style="--swatch: rgb(46 97 217 / 25%)"></span><span class="dp-field__value is-typing">#2e61d9 25%</span></span>
+                        <span class="md-cell"><span class="swatch" style="--swatch: rgb(207 45 142 / 25%)"></span>#cf2d8e 25%</span>
+                        <span class="md-cell md-cell--empty"><span class="swatch" style="--swatch: rgb(232 84 47 / 25%)"></span>#e8542f 25%</span>
+                    </div>
+                    <div class="md-tr">
+                        <span class="md-name">foco</span>
+                        <span class="md-cell"><span class="md-alias"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>acento</span></span>
+                        <span class="md-cell md-cell--empty"><span class="md-alias"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>acento</span></span>
+                        <span class="md-cell md-cell--empty"><span class="md-alias"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>acento</span></span>
+                        <span class="md-cell md-cell--empty"><span class="md-alias"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>acento</span></span>
+                    </div>
+                    <p class="md-new"><span class="icon" style="--icon: url('icons/plus.svg')"></span>New variable</p>
+                </div>
+            </div>
+        </div>
+        <div class="av-step__variants st-menu-box md-notes">
+            <div class="menu st-menu md-menu">
+                <span class="menu__item">Rename</span>
+                <span class="menu__item">Duplicate</span>
+                <span class="menu__item">Make default</span>
+                <span class="menu__divider"></span>
+                <span class="menu__item menu__item--danger">Delete<span class="menu__end">3 containers</span></span>
+            </div>
+            <ul class="cv-notes">
+                <li>Pick a collection on the left; its variables are the rows, its modes the columns. + on the left: a collection; + on the header: a mode; New variable: a row.</li>
+                <li>A collection is whatever you need: light and dark, the accent of each app, a density or a roundness that resizes everything at once, even phone and desktop sizes.</li>
+                <li>The first mode is the default, what a page shows until a container picks another. A grey cell has no value of its own and shows the default's.</li>
+                <li>Click a value to change it; a swatch or diamond is another variable, picked from the list. The <b>⋯</b> of a column: Rename, Duplicate, Make default, Delete.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>3</b> A container in a mode</p>
+        <!-- section.hero selected on the 1440, in a page on Claro and tonda: Modes in Appearance, the app list floating on the left -->
+        <div class="st-pair">
+            <div class="menu st-float" style="--st-float-y: 16.5rem">
+                <span class="menu__note st-pop__group">app</span>
+                <span class="menu__item">Auto<span class="menu__end">tonda</span></span>
+                <span class="menu__divider"></span>
+                <span class="menu__item"><span class="swatch" style="--swatch: #e8542f"></span>tonda</span>
+                <span class="menu__item"><span class="swatch" style="--swatch: #2e61d9"></span>jott</span>
+                <span class="menu__item is-active"><span class="swatch" style="--swatch: #cf2d8e"></span>memo<span class="icon md-check" style="--icon: url('icons/check.svg')"></span></span>
+                <span class="menu__item"><span class="swatch" style="--swatch: #0da85b"></span>noctalia</span>
+            </div>
+            <aside class="dp">
+                <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+                <div class="dp__section dp__section--closed"><h2 class="dp__title">Hero<span class="dp__summary">section</span></h2></div>
+                <div class="dp__section dp__section--closed"><h2 class="dp__title">Layout<span class="dp__summary">Column · gap 1.5rem</span></h2></div>
+                <div class="dp__section">
+                    <h2 class="dp__title">Appearance</h2>
+                    <div class="dp-row">
+                        <div class="dp-group"><span class="dp-label">Radius</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div></div>
+                        <div class="dp-group"><span class="dp-label">Opacity</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">100%</span></div></div>
+                    </div>
+                    <div class="dp-group">
+                        <span class="dp-label st-label">Modes<span class="icon-btn fm-action st-fluid-btn" title="Set a mode"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></span>
+                        <div class="md-mode-row">
+                            <span class="md-mode-row__coll">modo</span>
+                            <div class="dp-field"><span class="icon dp-field__icon" style="--icon: url('icons/circle-half.svg')"></span><span class="dp-field__value">Escuro</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                            <span class="icon-btn fm-action" title="Back to Auto"><span class="icon" style="--icon: url('icons/minus.svg')"></span></span>
+                        </div>
+                        <div class="md-mode-row">
+                            <span class="md-mode-row__coll">app</span>
+                            <div class="dp-field is-hover"><span class="swatch" style="--swatch: #cf2d8e"></span><span class="dp-field__value">memo</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                            <span class="icon-btn fm-action" title="Back to Auto"><span class="icon" style="--icon: url('icons/minus.svg')"></span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="dp__section">
+                    <h2 class="dp__title">Fill<span class="fm-actions"><span class="icon-btn fm-action" title="Apply a fill Style or variable"><span class="icon" style="--icon: url('icons/circles-four.svg')"></span></span></span></h2>
+                    <div class="dp-field dp-field--color" title="tela in Escuro"><span class="swatch" style="--swatch: #000"></span><span class="dp-field__token">tela</span><span class="dp-field__hint">Escuro</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+                </div>
+            </aside>
+        </div>
+        <ul class="av-step__variants cv-notes">
+            <li><b>Modes</b> in Appearance, as Figma's: + picks a collection, then its mode. Only what is set shows; − goes back to Auto, the parent's.</li>
+            <li>It writes <span class="mono">data-modo="escuro"</span> on the element; one line, one Ctrl+Z. Any container: a section, a card, the body.</li>
+            <li>A field with a variable says which mode its value comes from (<b>Escuro</b>).</li>
+        </ul>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>4</b> On the canvas: the children follow</p>
+        <!-- the 1440 frame drawn small: page Claro, hero Escuro + memo, its children follow, one card set back to Claro -->
+        <div class="md-frame">
+            <p class="frame__bar"><span class="icon" style="--icon: url('icons/monitor.svg')"></span>Desktop <b>1440</b><span class="icon fm-star" style="--icon: url('icons/star.svg')"></span></p>
+            <div class="md-page">
+                <div class="md-page__header"><i></i><i></i><i></i></div>
+                <div class="md-page__hero is-selected">
+                    <i class="md-page__title"></i><i class="md-page__text"></i>
+                    <div class="md-page__row"><i class="md-page__btn"></i><i class="md-page__note"></i></div>
+                </div>
+                <div class="md-page__cards"><i></i><i></i><i></i></div>
+            </div>
+        </div>
+        <div class="md-layers">
+            <p class="md-layer"><span class="icon" style="--icon: url('icons/rows.svg')"></span>header</p>
+            <p class="md-layer is-selected"><span class="icon" style="--icon: url('icons/rows.svg')"></span>hero<span class="md-layer__mode"><span class="icon" style="--icon: url('icons/circle-half.svg')"></span>Escuro · memo</span></p>
+            <p class="md-layer md-layer--in"><span class="icon" style="--icon: url('icons/text-t.svg')"></span>title</p>
+            <p class="md-layer md-layer--in"><span class="icon" style="--icon: url('icons/square.svg')"></span>button</p>
+            <p class="md-layer md-layer--in"><span class="icon" style="--icon: url('icons/square.svg')"></span>note<span class="md-layer__mode"><span class="icon" style="--icon: url('icons/circle-half.svg')"></span>Claro</span></p>
+            <p class="md-layer"><span class="icon" style="--icon: url('icons/grid-four.svg')"></span>cards</p>
+        </div>
+        <ul class="av-step__variants cv-notes">
+            <li>The hero is Escuro and memo inside a page on Claro and tonda. Its children follow: the title and the button take Escuro and the magenta of memo.</li>
+            <li>Until one picks its own: <b>note</b>, inside the hero, is set back to Claro, and what is inside it follows it.</li>
+            <li>In Layers, a container with a mode names it beside its name; the ones that follow say nothing.</li>
+        </ul>
+    </div>
+</body>
+</html>

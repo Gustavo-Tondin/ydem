@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Estilo</title>
+</head>
+<body>
+  <section class="cards">
+    <style>@scope {
+      :scope { display: grid; gap: 1.5rem; }
+      @media (max-width: 768px) { :scope { gap: 1rem; } }
+    }</style>
+    <article class="card">
+      <h3>Um</h3>
+    </article>
+  </section>
+  <div class="box" style="color: red; gap: 1rem">
+    <p>Texto</p>
+  </div>
+  <p class="lead"><style>@scope { :scope { color: red; } }</style>Olá</p>
+  <p>Solto</p>
+  <div class="empty"></div>
+  <img src="a.png" alt="" style="width: 2rem">
+  <div class="only">
+    <style>@scope { :scope { padding: 1rem; } }</style>
+  </div>
+  <div class="inline"><style>@scope { :scope { padding: 1rem; } }</style></div>
+</body>
+</html>

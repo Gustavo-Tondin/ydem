@@ -1,0 +1,406 @@
+import { parse, parseFragment } from "parse5";
+import postcss from "postcss";
+import { declaration } from "./css-edit.js";
+import { movedPath } from "./selectors.js";
+import { TEXT, VOID } from "./layout.js";
+import { looseText, scopeDecls, takesStyle } from "./format.js";
+import { newStyle, scopeStyle, setOwn, widthRules } from "./width-value.js";
+
+// Edits a page's HTML by slices of the original text: only the touched element's lines
+// change; comments, blank lines and the rest of the formatting come back byte for byte.
+// parse5 builds the tree as the browser does (implicit html/head/body/tbody included) and
+// gives each element written in the file its offsets; nothing is ever re-serialized.
+// A path is the editor's: child-element indices from <html> (`Frame.pick`).
+
+const kids = (n) => (n.childNodes ?? []).filter((c) => c.tagName);
+const at = (doc, path) => path.reduce((n, i) => n && kids(n)[i], kids(doc)[0]);
+const tree = (html) => parse(html, { sourceCodeLocationInfo: true });
+const classesOf = (el) => (el.attrs.find((a) => a.name === "class")?.value ?? "").split(/\s+/).filter(Boolean);
+const isPrefix = (a, b) => a.length <= b.length && a.every((v, i) => b[i] === v);
+
+// The page's frame: they never move, and nothing goes straight into <html>.
+const FIXED = new Set(["html", "head", "body"]);
+// The edit as the browser will read it: the element must be at `path` (a <div> written into a
+// <p> ends up after it, a <tr> outside a table is dropped), and leave no loose text (lint's text-loose).
+function kept(text, path, tag, parent) {
+  const el = at(tree(text), path);
+  if (el?.tagName !== tag) throw new Error(`the browser does not keep <${tag}> there, in <${parent}>`);
+  if (looseText(el.parentNode).length) throw new Error(`<${parent}> holds text`);
+  return { text, path };
+}
+function get(doc, path) {
+  const el = at(doc, path);
+  if (!el) throw new Error(`no element at [${path}]`);
+  return el;
+}
+function loc(el) {
+  if (!el.sourceCodeLocation) throw new Error(`<${el.tagName}> is implicit: it has no place in the file`);
+  return el.sourceCodeLocation;
+}
+// Where the element's text ends; an end tag left out (`<li>a<li>b`) has no clear end.
+function end(el) {
+  const l = loc(el);
+  if (!l.endTag && !VOID.has(el.tagName)) throw new Error(`<${el.tagName}> has no end tag in the file`);
+  return l.endOffset;
+}
+// The whitespace between the line start and `offset`, or null when something else is there.
+function indentAt(html, offset) {
+  const pre = html.slice(html.lastIndexOf("\n", offset - 1) + 1, offset);
+  return /^[ \t]*$/.test(pre) ? pre : null;
+}
+// Lines after the first move from indentation `from` to `to`; blank lines, <pre> and <textarea> stay.
+const reindent = (text, from, to) =>
+  from == null || to == null || /<(pre|textarea)\b/i.test(text) ? text : text.split("\n").map((l, i) => (i && l.trim() && l.startsWith(from) ? to + l.slice(from.length) : l)).join("\n");
+// One level of indentation: the first indented tag line's (a tab, if tabs).
+const unit = (html) => html.match(/\n([ \t]+)</)?.[1].replace(/^\t.*/, "\t") ?? "  ";
+// Edits are [from, to, text] on the original offsets; a removal at the same start goes first.
+const splice = (html, edits) => edits.sort((a, b) => b[0] - a[0] || b[1] - a[1]).reduce((t, [a, b, s]) => t.slice(0, a) + s + t.slice(b), html);
+const quote = (v) => (v.includes('"') && !v.includes("'") ? `'${v.replace(/&/g, "&amp;")}'` : `"${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`);
+
+// The element at `path`, checked against what the live page shows there: same tag, and every
+// class of the file on it. What is not given is not checked.
+export function locate(html, path, { tag, classes } = {}) {
+  const el = at(tree(html), path);
+  if (!el || (tag && el.tagName.toLowerCase() !== tag.toLowerCase()) || (classes && !classesOf(el).every((c) => classes.includes(c))))
+    throw new Error("the file and the live page differ here");
+  return el;
+}
+
+// The element's text in the file (the Code tab): {line, text} from its start tag to its end,
+// at `line` (1-based), the lines after the first without the first's indentation. Checked as
+// `locate`; an implicit element (no place in the file) throws.
+export function source(html, path, el) {
+  const l = loc(locate(html, path, el));
+  return { line: l.startLine, text: reindent(html.slice(l.startOffset, l.endOffset), indentAt(html, l.startOffset), "") };
+}
+
+// Whole lines of blank space and comments (`lead`, each ending in "\n") moved from indentation
+// `from` to `to`; `top` drops the blank ones in front (into an empty element).
+const leadAt = (lead, from, to, top) =>
+  lead.split("\n").slice(0, -1).map((l) => (!l.trim() ? "" : l.startsWith(from) ? to + l.slice(from.length) : l))
+    .filter((l, i, all) => !top || all.slice(0, i + 1).some((x) => x)).map((l) => `${l}\n`).join("");
+// After `offset`, a line break and then only blank lines and comments up to the end: those lines.
+const gap = (html, offset, until) => html.slice(offset, until).match(/^[ \t]*\n((?:[ \t]*(?:<!--[\s\S]*?-->[ \t]*)*\n)*)$/)?.[1];
+function endOrNull(el) {
+  try {
+    return end(el);
+  } catch {
+    return null;
+  }
+}
+
+// The edit [from, to, text, leadPlaced] that puts `body` (first line at indentation `from`,
+// with the whole lines `lead` above it) at child `index` of `parent`, at the indentation of
+// the siblings there: right after the previous sibling or the start tag, so blank lines and
+// comments above the element that was there stay with it. Inline siblings get `body` inline.
+function place(html, parent, index, body, from, lead = "") {
+  if (VOID.has(parent.tagName) || parent.tagName === "html") throw new Error(`<${parent.tagName}> takes no children here`);
+  const list = kids(parent);
+  if (!Number.isInteger(index) || index < 0 || index > list.length) throw new Error(`no place ${index} in <${parent.tagName}>`);
+  // Only its <style>, on the tag's line: empty, the new child going after the <style>.
+  const alone = list.length === 1 && ownTag(parent) && indentAt(html, loc(list[0]).startOffset) == null;
+  const open = alone ? end(list[0]) : parent.sourceCodeLocation?.startTag?.endOffset;
+  const block = (ind, top) => `${leadAt(lead, from, ind, top)}${ind}${reindent(body, from, ind)}`;
+  if (index < list.length) {
+    const a = loc(list[index]).startOffset;
+    const ind = indentAt(html, a);
+    if (ind == null) return [a, a, body, false];
+    const b = index ? endOrNull(list[index - 1]) : open;
+    return b == null ? [a - ind.length, a - ind.length, `${block(ind)}\n`, true] : [b, b, `\n${block(ind)}`, true];
+  }
+  if (list.length && !alone) {
+    const last = list.at(-1);
+    const [a, ind] = [end(last), indentAt(html, loc(last).startOffset)];
+    return ind == null ? [a, a, body, false] : [a, a, `\n${block(ind)}`, true];
+  }
+  const l = loc(parent);
+  if (!l.endTag) throw new Error(`<${parent.tagName}> has no end tag in the file`);
+  const [close, pi] = [l.endTag.startOffset, indentAt(html, l.startOffset)];
+  if (pi == null || html.slice(open, close).trim()) return [close, close, body, false];
+  return [open, close, `\n${block(pi + unit(html), true)}\n${pi}`, true];
+}
+
+// The element's own <style> (its first child element, in an element that holds one), or undefined.
+const ownTag = (el) => (takesStyle(el) && kids(el)[0]?.tagName === "style" ? kids(el)[0] : undefined);
+// Child index 0 of a parent with its <style> is right after the <style> (decision 3).
+const past = (parent, index) => (index === 0 && ownTag(parent) ? 1 : index);
+
+// Moves the element at `from` to before child `index` of `toParent` (both paths and the index
+// as the tree is now). An element alone on its lines takes them along, with the blank lines
+// and comments right above it (its `<!-- header -->`): moved and moved back, the file is the same.
+export function move(html, from, toParent, index) {
+  if (isPrefix(from, toParent)) throw new Error("an element cannot move into itself");
+  const doc = tree(html);
+  const [el, parent, i] = [get(doc, from), get(doc, toParent), from.at(-1)];
+  if (FIXED.has(el.tagName)) throw new Error(`<${el.tagName}> cannot move`);
+  index = past(parent, index);
+  const same = toParent.length === from.length - 1 && isPrefix(toParent, from);
+  if (same && (index === i || index === i + 1)) return { text: html, path: from };
+  const [s, e] = [loc(el).startOffset, end(el)];
+  const ind = indentAt(html, s);
+  const tail = ind != null && html.slice(e).match(/^[ \t]*\n/)?.[0];
+  const before = i ? endOrNull(get(doc, [...from.slice(0, -1), i - 1])) : el.parentNode.sourceCodeLocation?.startTag?.endOffset;
+  const lead = (tail && before != null && gap(html, before, s - ind.length)) || "";
+  const put = place(html, parent, index, html.slice(s, e), ind, lead);
+  const cut = tail ? [s - ind.length - (put[3] ? lead.length : 0), e + tail.length, ""] : [s, e, ""];
+  const text = splice(html, [cut, put.slice(0, 3)]);
+  return kept(text, movedPath(from, from, toParent, index), el.tagName, parent.tagName);
+}
+
+// Takes the element at `path` out of the file (Delete on the source). Alone on its lines, its
+// lines go with the comments right above it (its `<!-- header -->`), and a blank line left
+// doubled goes too; inline, its text and the spaces after it. Returns {text, path} of the parent.
+export function remove(html, path) {
+  const el = get(tree(html), path);
+  if (FIXED.has(el.tagName)) throw new Error(`<${el.tagName}> cannot be deleted`);
+  let [s, e] = [loc(el).startOffset, end(el)];
+  const ind = indentAt(html, s);
+  const tail = ind != null && html.slice(e).match(/^[ \t]*(\n|$)/)?.[0];
+  const cut = (a, b) => ({ text: html.slice(0, a) + html.slice(b), path: path.slice(0, -1) });
+  if (!tail) {
+    const [after, before] = [html.slice(e).match(/^[ \t]*/)[0], ind == null ? html.slice(0, s).match(/[ \t]*$/)[0] : ""];
+    return after && /\s|>/.test(html[s - 1] ?? "") ? cut(s, e + after.length) : cut(s - before.length, e);
+  }
+  [s, e] = [s - ind.length, e + tail.length];
+  for (let m; (m = html.slice(0, s).match(/(?:^|\n)([ \t]*<!--(?:(?!-->)[\s\S])*-->[ \t]*\n)$/)); ) s -= m[1].length;
+  if (/(^|\n)[ \t]*\n$/.test(html.slice(0, s)) && /^[ \t]*(\n|$)/.test(html.slice(e))) e += html.slice(e).match(/^[ \t]*\n?/)[0].length;
+  return cut(s, e);
+}
+
+// Copies the element at `path` right after it: its text as in the file, at its indentation. Returns {text, path} of the copy.
+export function copy(html, path) {
+  const el = get(tree(html), path);
+  if (FIXED.has(el.tagName)) throw new Error(`<${el.tagName}> cannot be copied`);
+  const [s, e] = [loc(el).startOffset, end(el)];
+  const put = place(html, el.parentNode, path.at(-1) + 1, html.slice(s, e), indentAt(html, s));
+  return kept(splice(html, [put.slice(0, 3)]), [...path.slice(0, -1), path.at(-1) + 1], el.tagName, el.parentNode.tagName);
+}
+
+// Inserts one element written as HTML (`snippet`) at child `index` of `parent`. Leading tabs
+// of its lines are levels of the file's own indentation.
+export function insert(html, parent, index, snippet) {
+  snippet = snippet.replace(/^\t+/gm, (t) => unit(html).repeat(t.length));
+  const frag = parseFragment(snippet);
+  if (kids(frag).length !== 1 || frag.childNodes.some((n) => n.nodeName === "#text" && n.value.trim())) throw new Error("the snippet must be one element");
+  const from = snippet.replace(/^\s*\n/, "").match(/^[ \t]*/)[0];
+  const p = get(tree(html), parent);
+  index = past(p, index);
+  return kept(splice(html, [place(html, p, index, snippet.trim(), from).slice(0, 3)]), [...parent, index], kids(frag)[0].tagName, p.tagName);
+}
+
+// Where something inserted beside the element at `path` goes (D6): at the end of it when it takes
+// children and holds no text (before the scripts that close it); else right after it.
+const TAIL = new Set(["script", "template", "noscript", "style", "link", "meta"]);
+export function slot(html, path) {
+  const el = get(tree(html), path);
+  const text = TEXT.has(el.tagName) || el.childNodes.some((n) => n.nodeName === "#text" && n.value.trim());
+  if (VOID.has(el.tagName) || el.tagName === "html" || text) {
+    if (FIXED.has(el.tagName)) throw new Error(`nothing goes beside <${el.tagName}>`);
+    return { parent: path.slice(0, -1), index: path.at(-1) + 1 };
+  }
+  const list = kids(el);
+  let index = list.length;
+  while (index && TAIL.has(list[index - 1].tagName)) index--;
+  return { parent: path, index };
+}
+
+// The first element with class `cls` written in the page, as its text in the file with the
+// indentation of its first line (what `insert` takes), or null.
+export function instance(html, cls) {
+  const find = (n) => {
+    for (const k of kids(n)) {
+      if (k.sourceCodeLocation && classesOf(k).includes(cls) && endOrNull(k) != null) return k;
+      const hit = find(k.tagName === "template" ? k.content : k);
+      if (hit) return hit;
+    }
+  };
+  const el = find(tree(html));
+  if (!el) return null;
+  const s = loc(el).startOffset;
+  return (indentAt(html, s) ?? "") + html.slice(s, end(el));
+}
+
+// Sets an attribute (null removes it); an existing one keeps its place, a new one goes last.
+export function setAttr(html, path, name, value) {
+  if (!/^[a-zA-Z_:][\w:.-]*$/.test(name)) throw new Error(`bad attribute name "${name}"`);
+  const l = loc(get(tree(html), path));
+  const old = l.attrs?.[name.toLowerCase()];
+  if (!old && value == null) return { text: html, path };
+  const str = value == null ? "" : `${name}=${quote(String(value))}`;
+  let edit;
+  if (old && value == null) edit = [old.startOffset - html.slice(0, old.startOffset).match(/\s*$/)[0].length, old.endOffset, ""];
+  else if (old) edit = [old.startOffset, old.endOffset, str];
+  else {
+    const a = Math.max(l.startTag.startOffset + 1 + html.slice(l.startTag.startOffset + 1).match(/^[^\s/>]+/)[0].length, ...Object.values(l.attrs ?? {}).map((x) => x.endOffset));
+    edit = [a, a, ` ${str}`];
+  }
+  return { text: splice(html, [edit]), path };
+}
+
+// The tag of a text element (D27, Tag in Typography): Paragraph or Heading 1 to 6 to another; only
+// the name in its start and end tags changes, its attributes, its <style> and its content stay.
+export const TAGS = ["p", "h1", "h2", "h3", "h4", "h5", "h6"];
+export function setTag(html, path, tag) {
+  const el = get(tree(html), path);
+  if (!TAGS.includes(el.tagName) || !TAGS.includes(tag)) throw new Error(`<${el.tagName}> cannot become <${tag}>`);
+  end(el);
+  const [s, e] = [loc(el).startTag.startOffset + 1, loc(el).endTag.startOffset + 2];
+  const r = kept(splice(html, [[s, s + el.tagName.length, tag], [e, e + el.tagName.length, tag]]), path, tag, el.parentNode.tagName);
+  const count = (n) => kids(n).reduce((c, k) => c + 1 + count(k), 0);
+  if (count(tree(r.text)) !== count(tree(html))) throw new Error(`the browser does not keep what <${el.tagName}> holds inside <${tag}>`);
+  return r;
+}
+
+// Every `name="from"` attribute of the page made `name="to"` (null takes it off) → {text, count};
+// the rest of the file stays byte for byte.
+export function setAttrAll(html, name, from, to) {
+  const edits = [];
+  const walk = (n) => {
+    const at = n.attrs?.find((a) => a.name === name)?.value === from && n.sourceCodeLocation?.attrs?.[name];
+    if (at) {
+      const cut = at.startOffset - html.slice(0, at.startOffset).match(/\s*$/)[0].length;
+      edits.push(to == null ? [cut, at.endOffset, ""] : [at.startOffset, at.endOffset, `${name}=${quote(String(to))}`]);
+    }
+    for (const c of [...(n.childNodes ?? []), ...(n.content?.childNodes ?? [])]) walk(c);
+  };
+  walk(tree(html));
+  return { text: splice(html, edits), count: edits.length };
+}
+
+// Names the element at `path`: class `cls` goes last in its class list and, with `takeStyle`,
+// its `style=""` leaves (it becomes the rule of `cls`). Returns {text, path, style}, `style`
+// being what the attribute held ("" without one).
+export function addClass(html, path, cls, takeStyle) {
+  if (!/^[a-z][\w-]*$/i.test(cls)) throw new Error(`bad class name "${cls}"`);
+  const el = get(tree(html), path);
+  if (classesOf(el).includes(cls)) throw new Error(`<${el.tagName}> already has .${cls}`);
+  const value = (name) => el.attrs.find((a) => a.name === name)?.value ?? "";
+  const style = value("style");
+  let { text } = setAttr(html, path, "class", value("class").trim() ? `${value("class").trimEnd()} ${cls}` : cls);
+  if (takeStyle && style) text = setAttr(text, path, "style", null).text;
+  return { text, path, style };
+}
+
+// Takes class `cls` off the element at `path` (the rule stays); a class left empty goes.
+export function removeClass(html, path, cls) {
+  const el = get(tree(html), path);
+  const list = classesOf(el);
+  if (!list.includes(cls)) throw new Error(`<${el.tagName}> has no .${cls}`);
+  const rest = list.filter((c) => c !== cls).join(" ");
+  return setAttr(html, path, "class", rest || null);
+}
+
+// Class `from` named `to` in every class="" of the page (<template>s included), only that exact
+// name; the rest of each attribute and of the file stays byte for byte.
+export function renameClassIn(html, from, to) {
+  if (!/^[a-z][\w-]*$/i.test(to)) throw new Error(`bad class name "${to}"`);
+  const edits = [];
+  const walk = (n) => {
+    const at = n.sourceCodeLocation?.attrs?.class;
+    if (at && classesOf(n).includes(from)) {
+      const s = html.slice(at.startOffset, at.endOffset), i = s.indexOf("=") + 1;
+      edits.push([at.startOffset, at.endOffset, s.slice(0, i) + s.slice(i).replace(new RegExp(`(^|[\\s"'])${from}(?=[\\s"']|$)`, "g"), `$1${to}`)]);
+    }
+    for (const c of [...(n.childNodes ?? []), ...(n.content?.childNodes ?? [])]) walk(c);
+  };
+  walk(tree(html));
+  return splice(html, edits);
+}
+
+// The hrefs of the page's <link rel="stylesheet">, in order.
+export function stylesheets(html) {
+  const out = [];
+  const walk = (n) => kids(n).forEach((k) => {
+    const attr = (name) => k.attrs.find((a) => a.name === name)?.value ?? "";
+    if (k.tagName === "link" && /(^|\s)stylesheet(\s|$)/i.test(attr("rel")) && attr("href")) out.push(attr("href"));
+    walk(k);
+  });
+  walk(tree(html));
+  return out;
+}
+
+// Sets one property of the `style` attribute (null or empty removes it), leaving the others
+// as written; a style left empty goes.
+export function setStyleProp(html, path, prop, value) {
+  const style = get(tree(html), path).attrs.find((a) => a.name === "style")?.value ?? "";
+  const root = postcss.parse(`a{${style}}`);
+  if (root.nodes.length !== 1) throw new Error(`the style of [${path}] is not a list of declarations`);
+  const rule = root.first;
+  const old = rule.nodes.filter((n) => n.type === "decl" && n.prop === prop);
+  if (value == null || !String(value).trim()) {
+    for (const d of old) {
+      if (d === rule.first && d.next()) d.next().raws.before = d.raws.before;
+      d.remove();
+    }
+  } else {
+    const { value: v } = declaration(prop, value);
+    if (old.length) old.at(-1).value = v;
+    else rule.append(postcss.decl({ prop, value: v, raws: { before: rule.nodes.length ? " " : "", between: ": " } }));
+  }
+  const next = root.toString().slice(2, -1);
+  return next === style ? { text: html, path } : setAttr(html, path, "style", next.trim() ? next : null);
+}
+
+// ---- the element's own style (docs/formato.md, D3)
+
+const valueOf = (d) => `${d.value}${d.important ? " !important" : ""}`;
+// A style="" → [{name, value}].
+function attrDecls(style) {
+  const root = postcss.parse(`a{${style}}`);
+  if (root.nodes.length !== 1 || root.first.nodes.some((n) => n.type !== "decl")) throw new Error("the style=\"\" is not a list of declarations");
+  return root.first.nodes.map((d) => ({ name: d.prop, value: valueOf(d) }));
+}
+const styleCss = (html, style) => html.slice(loc(style).startTag.endOffset, loc(style).endTag?.startOffset ?? loc(style).endOffset);
+
+// The element's own CSS as written: {form, decls}, form "scope" (its <style>@scope first child),
+// "attr" (its style="") or "none"; decls [{name, value}] with the width-value text of each.
+export function ownStyle(html, path) {
+  const el = get(tree(html), path);
+  const style = ownTag(el);
+  if (style) return { form: "scope", decls: scopeDecls(styleCss(html, style)) };
+  const attr = el.attrs.find((a) => a.name === "style")?.value;
+  return attr === undefined ? { form: "none", decls: [] } : { form: "attr", decls: attrDecls(attr) };
+}
+
+// Sets `prop` of the element's own CSS at `width` (setOwn), rewriting only its <style>: one that
+// exists keeps its form (one line or several) and indentation; a new one goes as newStyle puts it;
+// with nothing left the <style> goes, and its line when it was alone on it. A style="" on an
+// element that holds a <style> moves into the base, in the same edit. An element that takes no
+// <style> (<img>, SVG) keeps the attribute, with no value per width.
+// → {text, path, shift}: shift +1 the element gained its <style>, −1 lost it, 0.
+export function setOwnStyle(html, path, prop, value, { width, source, all } = {}) {
+  if (width != null && source == null) throw new Error("a width needs its source");
+  const x = String(value ?? "").trim();
+  if (x) declaration(prop, x);
+  const el = get(tree(html), path);
+  if (!takesStyle(el)) {
+    if (width != null && width !== source) throw new Error(`<${el.tagName}> takes no value per width`);
+    return { ...setStyleProp(html, path, prop, x), shift: 0 };
+  }
+  const style = ownTag(el), l = loc(el), edits = [];
+  let decls = style ? scopeDecls(styleCss(html, style)) : [];
+  const attr = l.startTag.attrs?.style;
+  if (attr) {
+    for (const d of attrDecls(el.attrs.find((a) => a.name === "style").value)) decls = setOwn(decls, d.name, d.value, { width: source, source });
+    edits.push([attr.startOffset - html.slice(0, attr.startOffset).match(/\s*$/)[0].length, attr.endOffset, ""]);
+  }
+  const css = widthRules(setOwn(decls, prop, x, { width, source, all }));
+  const empty = !css.base.length && !css.media.length;
+  let shift = 0;
+  if (style) {
+    const [s, e] = [loc(style).startOffset, loc(style).endOffset];
+    const ind = indentAt(html, s), tail = html.slice(e).match(/^[ \t]*\n/)?.[0];
+    if (empty) {
+      edits.push(ind != null && tail ? [s - ind.length, e + tail.length, ""] : [s, e, ""]);
+      shift = -1;
+    } else {
+      const now = html.slice(s, e).split("\n");
+      const own = now.at(-1).match(/^[ \t]*/)[0], pad = now[1]?.match(/^[ \t]*/)[0];
+      edits.push([s, e, now.length < 2 ? scopeStyle(css) : scopeStyle(css, [own, pad.startsWith(own) && pad.length > own.length ? pad.slice(own.length) : unit(html)])]);
+    }
+  } else if (!empty) {
+    edits.push([l.startTag.endOffset, l.startTag.endOffset, newStyle(html, l.startOffset, l.startTag.endOffset, css, unit(html))]);
+    shift = 1;
+  }
+  return { text: splice(html, edits), path, shift };
+}

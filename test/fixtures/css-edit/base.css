@@ -1,0 +1,43 @@
+/* variables */
+
+:root {
+    --color-bg: #f1ede9;
+    --radius-l: 1.5rem; /* cards */
+}
+
+/* componentes */
+
+/* cartão com borda; vars: --card-border, --card-pad */
+.card {
+    --card-border: #d4cfc9;
+    --card-pad: 2rem;
+
+    display: flex;
+    padding: var(--card-pad);
+    border-radius: var(--radius-l);
+}
+
+.card:hover {
+    opacity: 0.9;
+}
+
+/* cards */
+
+.cards,
+.cards--wide {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+@media (width <= 768px) {
+    .cards,
+    .cards--wide {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* footer */
+
+.footer {
+	padding: 2rem; /* tab-indented on purpose */
+}

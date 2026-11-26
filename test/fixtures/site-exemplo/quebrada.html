@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* planted for `check`: a strip wider than any viewport */
+        .faixa {
+            width: 120rem;
+            padding: 1rem;
+            background: var(--color-accent);
+        }
+
+        /* planted for `check`: a title cut by overflow hidden */
+        .cortado {
+            width: 10rem;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        /* not a problem: a cut the page asks for, ending in an ellipsis */
+        .reticencias {
+            width: 10rem;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        /* planted for `check`: a badge laid over the link */
+        .tampa {
+            position: relative;
+        }
+
+        .tampa__selo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 12rem;
+            height: 3rem;
+            background: var(--color-accent);
+        }
+
+        /* planted for `check`: grey text on the white page, 1.9:1 */
+        .apagado {
+            color: #bbbbbb;
+            background: #ffffff;
+        }
+
+        /* planted for `check`: a button with no name (an icon drawn by CSS) */
+        .sem-nome {
+            width: 2rem;
+            height: 2rem;
+            background: var(--color-primary);
+        }
+
+        /* planted for `check`: a field lower than its own text */
+        .mini {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .espremido {
+            height: 1rem;
+            padding: 0.5rem;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <main class="hero">
+        <h1 class="hero__title cortado">Um título comprido demais para caber</h1>
+        <p class="hero__text reticencias">Um subtítulo comprido que termina em reticências</p>
+        <p class="hero__text">Fixture com doze problemas plantados: estouro horizontal, texto cortado, um link coberto, um campo espremido, texto sem contraste, um botão sem nome e uma imagem sem alt dois links quebrados, um id repetido, dois alvos pequenos colados e nem title nem lang.</p>
+        <p class="tampa"><a class="btn" href="sobre.html">Sobre</a><span class="tampa__selo">selo</span></p>
+        <p class="apagado">Texto claro demais para ler.</p>
+        <p><button type="button" class="sem-nome"></button> <img src="img/ref/index-360-alterada.png" width="36" height="90"> <img src="img/ref/index-360-alterada.png" width="36" height="90" alt=""></p>
+        <p><a href="contato.html">Contato</a> <a href="#nada">Nada</a> <a href="#top">Topo</a> <a href="img/ref/index-360.png">Imagem</a> <a href="index.html#cards">Cards</a> <span id="repetido">um</span> <span id="repetido">dois</span></p>
+        <p><a class="mini" href="index.html" aria-label="Início">1</a><a class="mini" href="sobre.html" aria-label="Sobre">2</a></p>
+        <p><input class="espremido" value="Campo espremido" aria-label="Campo espremido"> <input value="Campo normal" aria-label="Campo normal"> <button type="button">Botão</button></p>
+    </main>
+    <div class="faixa">Faixa larga</div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+// What the dock adds (D22), as Figma's tools: no class; Frame, Rectangle and Ellipse named as
+// layers (D10) and sized in their local style, the shapes Figma's 100 × 100 grey. A tab is one
+// level of the file's own indentation (`insert` swaps it).
+const div = (name, style) => `<div data-name="${name}">\n\t<style>@scope { :scope { ${style} } }</style>\n</div>`;
+const GREY = "width: 6.25rem; height: 6.25rem; background-color: #d9d9d9;";
+export const SHAPES = {
+  frame: div("Frame", "width: 10rem; height: 10rem;"),
+  rectangle: div("Rectangle", GREY),
+  ellipse: div("Ellipse", `${GREY} border-radius: 50%;`),
+  text: "<p>Texto</p>",
+};
+
+// A Rectangle filled with image `url` (D28: an image pasted on the canvas), at its size in px.
+export const imageShape = (url, width, height) =>
+  div("Image", `width: ${width / 16}rem; height: ${height / 16}rem; background-image: url("${url.replace(/["\\\n<]/g, "")}"); background-size: cover; background-position: center;`);
+
+// Project file `file` as a page's url() reaches it: from the page's folder; a page of the
+// Components canvas (.ydem/) has its <base> at the root.
+// Each segment encoded: a name with #, ?, a space or a quote stays one path.
+export const urlFrom = (page, file) => (page.startsWith(".ydem/") ? "" : "../".repeat(page.split("/").length - 1)) + file.split("/").map(encodeURIComponent).join("/");

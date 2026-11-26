@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Canvas A · inserir numa variação · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="window">
+    <!-- title bar -->
+    <header class="titlebar">
+        <p class="titlebar__project"><span class="titlebar__name">ydem</span><span class="weak">site-exemplo</span></p>
+        <div class="titlebar__controls"><span class="titlebar__dot"></span><span class="titlebar__dot"></span><span class="titlebar__dot"></span></div>
+    </header>
+
+    <!-- left panel -->
+    <nav class="left">
+        <div class="left__tabs"><span class="tab">Camadas</span><span class="tab is-active">Componentes</span><span class="tab">Bibliotecas</span></div>
+        <section class="left__list left__list--pages">
+            <h2 class="head">Páginas<span class="icon" style="--icon: url('icons/plus.svg')"></span></h2>
+            <ul class="left__rows">
+                <li class="row is-active"><span class="icon" style="--icon: url('icons/file.svg')"></span><span class="row__tag">index.html</span></li>
+                <li class="row"><span class="icon weak" style="--icon: url('icons/file.svg')"></span><span>sobre.html</span></li>
+            </ul>
+        </section>
+        <div class="divider"></div>
+        <section class="left__list">
+            <h2 class="head">Básicos</h2>
+            <ul class="left__rows">
+                <li class="row is-selected"><span class="row__tag">p</span><span class="row__class">parágrafo</span></li>
+                <li class="row"><span class="row__tag">h2</span><span class="row__class">título</span></li>
+                <li class="row"><span class="row__tag">a</span><span class="row__class">link</span></li>
+                <li class="row"><span class="row__tag">img</span><span class="row__class">imagem</span></li>
+                <li class="row"><span class="row__tag">div</span><span class="row__class">caixa</span></li>
+            </ul>
+        </section>
+        <div class="divider"></div>
+        <section class="left__list">
+            <h2 class="head">Componentes</h2>
+            <ul class="left__rows">
+                <li class="row"><span class="row__tag">a</span><span class="row__class">.btn</span></li>
+                <li class="row"><span class="row__tag">div</span><span class="row__class">.card</span></li>
+            </ul>
+        </section>
+    </nav>
+
+    <!-- canvas: direction A, inserir numa variação -->
+    <main class="canvas" style="--mock-zoom: 0.27">
+        <div class="screen">
+            <div class="screen__bar"><span class="screen__name">index.html</span><span class="bp bp--source"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="bp is-active">768</span><span class="bp">360</span><span class="icon-btn"><span class="icon" style="--icon: url('icons/plus.svg')"></span></span></div>
+            <div class="screen__frames">
+                <div class="frame">
+                    <p class="frame__label mono"><b>1440</b><span>fonte</span><span class="weak">769 e acima</span></p>
+                    <div class="frame__page">
+<div class="mock" style="--frame-width: 1440">
+<div class="mock__header"><span class="mock__logo">exemplo</span><span class="mock__btn mock__btn--dark">Contato</span></div>
+<div class="mock__section">
+<p class="mock__title">Uma página para o canvas.</p>
+<p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+<span class="mock__btn">Ver os cards</span>
+</div>
+<div class="mock__section mock__cards">
+<div class="mock__card"><p class="mock__card-title">Tokens</p><p>Cor, fonte, raio e transição moram no :root.</p></div>
+<div class="mock__card"><p class="mock__card-title">Componentes</p><p>A variante só troca a variável.</p></div>
+<div class="mock__card"><p class="mock__card-title">Breakpoints</p><p>1440, 1024, 768, 540 e 360.</p></div>
+</div>
+</div>
+                    </div>
+                </div><div class="frame">
+                    <p class="frame__label mono"><b>768</b><span class="overrides">3 ajustes</span><span class="weak">361–768</span></p>
+                    <div class="frame__page">
+<div class="mock" style="--frame-width: 768">
+<div class="mock__header"><span class="mock__logo">exemplo</span><span class="mock__btn mock__btn--dark">Contato</span></div>
+<div class="mock__section">
+<p class="mock__title">Uma página para o canvas.</p>
+<p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+<p class="mock__text mock__new">Texto novo, escrito só nesta largura.</p>
+<span class="mock__btn">Ver os cards</span>
+</div>
+<div class="mock__section mock__cards">
+<div class="mock__card"><p class="mock__card-title">Tokens</p><p>Cor, fonte, raio e transição moram no :root.</p></div>
+<div class="mock__card"><p class="mock__card-title">Componentes</p><p>A variante só troca a variável.</p></div>
+<div class="mock__card"><p class="mock__card-title">Breakpoints</p><p>1440, 1024, 768, 540 e 360.</p></div>
+</div>
+</div>
+                    </div>
+                </div><div class="frame">
+                    <p class="frame__label mono"><b>360</b><span class="overrides">2 ajustes</span><span class="weak">até 360</span></p>
+                    <div class="frame__page">
+<div class="mock" style="--frame-width: 360">
+<div class="mock__header"><span class="mock__logo">exemplo</span><span class="mock__btn mock__btn--dark">Contato</span></div>
+<div class="mock__section">
+<p class="mock__title">Uma página para o canvas.</p>
+<p class="mock__text">Pequena, no sistema de sempre: tokens no :root, componentes por variáveis, um @media por bloco.</p>
+<p class="mock__text mock__new">Texto novo, escrito só nesta largura.</p>
+<span class="mock__btn">Ver os cards</span>
+</div>
+<div class="mock__section mock__cards">
+<div class="mock__card"><p class="mock__card-title">Tokens</p><p>Cor, fonte, raio e transição moram no :root.</p></div>
+<div class="mock__card"><p class="mock__card-title">Componentes</p><p>A variante só troca a variável.</p></div>
+<div class="mock__card"><p class="mock__card-title">Breakpoints</p><p>1440, 1024, 768, 540 e 360.</p></div>
+</div>
+</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="pop" style="--pop-x: 25rem; --pop-y: 24rem">
+            <p class="pop__title"><span class="icon" style="--icon: url('icons/plus.svg')"></span>Inserir p depois de .hero__text</p>
+            <div class="segmented"><span class="segmented__option is-active">Só 768 e menores</span><span class="segmented__option">Em todas</span></div>
+            <p class="weak">Na fonte ele fica no HTML com display: none.</p>
+            <div class="pop__actions"><span class="button">Cancelar</span><span class="button button--primary">Inserir</span></div>
+        </div>
+        <p class="direction"><b>A</b>Placa · a tela é uma peça, as larguras são abas dela · inserir numa variação</p>
+    </main>
+
+    <!-- right panel -->
+    <aside class="right">
+        <div class="right__top"><div class="right__tabs"><span class="tab is-active">Estilo</span><span class="tab">Código</span></div><span class="right__zoom">27 %<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></div>
+        <div class="divider"></div>
+        <p class="right__note">Escolha onde o p entra no canvas ou nas camadas.</p>
+    </aside>
+</body>
+</html>

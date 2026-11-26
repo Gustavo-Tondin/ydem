@@ -1,0 +1,6 @@
+/* editor styles: cascade order, then the files */
+@layer reset, tokens, base;
+
+@import "./reset.css" layer(reset);
+@import "./tokens.css" layer(tokens);
+@import "./base.css" layer(base);

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Copy CSS, Export and Organize · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="av-screen ex-screen">
+    <!-- new format, session 4 (2026-11-18, round 8): the way back to a plain site. Copy CSS for one
+         selection, Export for a selection or the folder, Organize for what was made loose; one per column -->
+    <div class="av-step">
+        <p class="av-step__label"><b>1</b> Copy CSS: the selection as plain code</p>
+        <!-- the Code tab of the right panel, a card instance selected on the 1440; elements blue, classes magenta,
+             a guide per level, a long line wraps under its own start -->
+        <aside class="dp">
+            <div class="dp__tabs"><span class="dp__tab">Design</span><span class="dp__tab is-active">Code</span></div>
+            <div class="dp__section">
+                <h2 class="dp__title">HTML<span class="button ex-copy"><span class="icon" style="--icon: url('icons/copy.svg')"></span>Copy HTML</span></h2>
+                <div class="cd">
+                    <p class="cd__l" style="--d: 0">&lt;<b class="cd__t">article</b> <i class="cd__a">class=</i>"<b class="cd__c">card card--destaque</b>"&gt;</p>
+                    <p class="cd__l" style="--d: 1">&lt;<b class="cd__t">h3</b> <i class="cd__a">class=</i>"<b class="cd__c">card__title</b>"&gt;Prazo de entrega&lt;/<b class="cd__t">h3</b>&gt;</p>
+                    <p class="cd__l" style="--d: 1">&lt;<b class="cd__t">p</b> <i class="cd__a">class=</i>"<b class="cd__c">card__text</b>"&gt;Cada projeto começa com uma conversa e termina com os arquivos prontos.&lt;/<b class="cd__t">p</b>&gt;</p>
+                    <p class="cd__l" style="--d: 1">&lt;<b class="cd__t">a</b> <i class="cd__a">class=</i>"<b class="cd__c">btn</b>" <i class="cd__a">href=</i>"contato.html"&gt;Falar comigo&lt;/<b class="cd__t">a</b>&gt;</p>
+                    <p class="cd__l" style="--d: 0">&lt;/<b class="cd__t">article</b>&gt;</p>
+                </div>
+            </div>
+            <div class="dp__section">
+                <h2 class="dp__title">CSS<span class="button ex-copy"><span class="icon" style="--icon: url('icons/copy.svg')"></span>Copy CSS</span></h2>
+                <div class="cd">
+                    <p class="cd__l" style="--d: 0"><b class="cd__c">.card</b> {</p>
+                    <p class="cd__l" style="--d: 1"><i class="cd__a">padding:</i> 2rem;</p>
+                    <p class="cd__l" style="--d: 1"><i class="cd__a">background:</i> var(--color-surface);</p>
+                    <p class="cd__l" style="--d: 1"><i class="cd__a">box-shadow:</i> 0 0.5rem 1.5rem rgb(0 0 0 / 8%);</p>
+                    <p class="cd__l" style="--d: 0">}</p>
+                    <p class="cd__l cd__l--gap" style="--d: 0"><i class="cd__a">@media (width &lt;= 768px)</i> {</p>
+                    <p class="cd__l" style="--d: 1"><b class="cd__c">.card</b> {</p>
+                    <p class="cd__l" style="--d: 2"><i class="cd__a">padding:</i> 1.25rem;</p>
+                    <p class="cd__l" style="--d: 1">}</p>
+                    <p class="cd__l" style="--d: 0">}</p>
+                </div>
+            </div>
+        </aside>
+        <ul class="av-step__variants cv-notes">
+            <li>Elements in blue, classes in magenta, the rest plain; a guide per level.</li>
+            <li>A long line wraps under its own start, one step in: the indent never breaks.</li>
+            <li>One class from the layer name, each width an <span class="mono">@media</span>; Styles and components keep their class, tokens stay <span class="mono">var()</span>.</li>
+            <li>The same from the right button on a layer: <b>Copy CSS</b>, <b>Copy HTML</b>.</li>
+        </ul>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>2</b> Export a frame or an element</p>
+        <!-- the Design tab, the same card selected: the last section, as Figma's -->
+        <aside class="dp">
+            <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+            <div class="dp__section dp__section--closed"><h2 class="dp__title">Card<span class="dp__summary">card · destaque</span></h2></div>
+            <div class="dp__section dp__section--closed"><h2 class="dp__title">Layout<span class="dp__summary">Column · gap 0.5rem</span></h2></div>
+            <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="dp__summary">1 shadow</span></h2></div>
+            <div class="dp__section">
+                <h2 class="dp__title">Export<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2>
+                <div class="dp-row ex-format">
+                    <div class="dp-field is-hover"><span class="dp-field__value">PNG</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                    <div class="dp-field"><span class="dp-field__value">2x</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                    <span class="icon-btn fm-action" title="Remove"><span class="icon" style="--icon: url('icons/minus.svg')"></span></span>
+                </div>
+                <div class="menu ex-formats">
+                    <span class="menu__item">HTML<span class="menu__end">+ CSS</span></span>
+                    <span class="menu__item is-active">PNG</span>
+                    <span class="menu__item">JPG</span>
+                    <span class="menu__item">WebP</span>
+                    <span class="menu__item">PDF</span>
+                    <span class="menu__item menu__item--off">SVG<span class="menu__end">svg only</span></span>
+                </div>
+                <div class="dp-row ex-format">
+                    <div class="dp-field"><span class="dp-field__value">PDF</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                    <div class="dp-field"><span class="dp-field__ghost">—</span></div>
+                    <span class="icon-btn fm-action" title="Remove"><span class="icon" style="--icon: url('icons/minus.svg')"></span></span>
+                </div>
+                <span class="button ex-go"><span class="icon" style="--icon: url('icons/export.svg')"></span>Export card</span>
+            </div>
+        </aside>
+        <ul class="av-step__variants cv-notes">
+            <li>An element: only it. A frame (its bar selected): the page at that width.</li>
+            <li>PNG, JPG and WebP at 1x to 3x; PDF keeps the text as text; HTML is the selection with its CSS, as Export writes it.</li>
+            <li>SVG only for an <span class="mono">&lt;svg&gt;</span> element: HTML has no vector form.</li>
+            <li>One file per row: <span class="mono">card-1440@2x.png</span>, <span class="mono">card-1440.pdf</span>.</li>
+        </ul>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>3</b> Export the folder as a plain site</p>
+        <!-- the folder name in the title bar opens the folder's menu -->
+        <div class="ex-bar">
+            <span class="titlebar__name">ydem</span>
+            <span class="ex-bar__folder"><span class="icon" style="--icon: url('icons/folder-simple.svg')"></span>ydem-ui<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span>
+            <div class="menu ex-menu">
+                <span class="menu__item is-active"><span class="icon" style="--icon: url('icons/export.svg')"></span>Export…</span>
+                <span class="menu__item"><span class="icon" style="--icon: url('icons/broom.svg')"></span>Organize…</span>
+                <span class="menu__divider"></span>
+                <span class="menu__item"><span class="icon" style="--icon: url('icons/folder-open.svg')"></span>Show in folder</span>
+            </div>
+        </div>
+        <div class="modal" role="dialog" aria-labelledby="e3">
+            <h2 class="modal__title" id="e3"><span class="icon" style="--icon: url('icons/export.svg')"></span>Export ydem-ui</h2>
+            <p class="modal__text">Plain HTML and CSS, for any browser. The design stays as it is.</p>
+            <div class="cv-place">
+                <span class="icon" style="--icon: url('icons/folder-simple.svg')"></span>
+                <span class="mono cv-place__path">~/Documentos/projetos/ydem-ui-site</span>
+                <span class="button">Change…</span>
+            </div>
+            <ul class="modal__list">
+                <li><span class="icon" style="--icon: url('icons/monitor.svg')"></span><span>Each width becomes an <span class="mono">@media</span></span></li>
+                <li><span class="icon" style="--icon: url('icons/circles-four.svg')"></span><span>Equal local styles become one class</span></li>
+                <li><span class="icon" style="--icon: url('icons/diamond.svg')"></span><span>Styles, components and tokens keep their names</span></li>
+            </ul>
+            <div class="modal__actions">
+                <span class="button">Cancel</span>
+                <span class="button button--primary">Export</span>
+            </div>
+        </div>
+        <div class="av-step__variants">
+            <p class="modal__status" style="--status: var(--sinal-ok)"><span class="icon" style="--icon: url('icons/check.svg')"></span>10 of 10 frames match the design</p>
+            <p class="cv-lost__why">Show in folder · Done. Amber names the worst frame, with Show.</p>
+        </div>
+    </div>
+
+    <div class="av-step">
+        <p class="av-step__label"><b>4</b> Organize: what was written by hand</p>
+        <!-- the Styles tab of the left panel; what links to a variable first (no name to think of), then what is new -->
+        <aside class="dp">
+            <div class="dp__tabs"><span class="dp__tab">Layers</span><span class="dp__tab">Components</span><span class="dp__tab is-active">Styles</span></div>
+            <div class="dp__section">
+                <h2 class="dp__title"><span class="icon og-back" style="--icon: url('icons/caret-down.svg')"></span>Organize<i class="og-count">6</i></h2>
+                <p class="og-lead">Values written by hand that repeat. Link them to a variable, or turn them into one.</p>
+            </div>
+
+            <div class="dp__section og-section">
+                <h3 class="og-group">Same as a variable · 2</h3>
+                <div class="og-item">
+                    <p class="og-item__line"><span class="og-thumb"><span class="swatch" style="--swatch: #2e61d9"></span></span><span class="og-from mono">#2e61d9</span><span class="og-where is-open">9 places<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></p>
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon og-arrow" style="--icon: url('icons/arrow-elbow-down-right.svg')"></span></span><span class="og-to og-to--var"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>color-accent</span><span class="button og-go button--primary">Link 9</span><span class="icon-btn fm-action" title="Skip"><span class="icon" style="--icon: url('icons/x.svg')"></span></span></p>
+                    <ul class="og-places">
+                        <li class="is-hover"><span class="mono">index.html</span>hero / link · color</li>
+                        <li><span class="mono">index.html</span>btn · background</li>
+                        <li><span class="mono">sobre.html</span>card / title · color</li>
+                        <li class="og-places__more">6 more</li>
+                    </ul>
+                </div>
+                <div class="og-item">
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon" style="--icon: url('icons/arrows-horizontal.svg')"></span></span><span class="og-from mono">1.5rem</span><span class="og-where">22 places<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></p>
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon og-arrow" style="--icon: url('icons/arrow-elbow-down-right.svg')"></span></span><span class="og-to og-to--var"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>space-l</span><span class="button og-go button--primary">Link 22</span><span class="icon-btn fm-action" title="Skip"><span class="icon" style="--icon: url('icons/x.svg')"></span></span></p>
+                </div>
+            </div>
+
+            <div class="dp__section og-section">
+                <h3 class="og-group">New tokens · 2</h3>
+                <div class="og-item">
+                    <p class="og-item__line"><span class="og-thumb"><span class="swatch" style="--swatch: #26221f"></span></span><span class="og-from mono">#26221f</span><span class="og-where">14 places<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></p>
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon og-arrow" style="--icon: url('icons/arrow-elbow-down-right.svg')"></span></span><span class="og-to is-editing">color-ink<i class="og-caret"></i></span><span class="button og-go">Create</span><span class="icon-btn fm-action" title="Skip"><span class="icon" style="--icon: url('icons/x.svg')"></span></span></p>
+                </div>
+                <div class="og-item">
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon" style="--icon: url('icons/text-t.svg')"></span></span><span class="og-from mono">0.875rem</span><span class="og-where">11 places<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></p>
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon og-arrow" style="--icon: url('icons/arrow-elbow-down-right.svg')"></span></span><span class="og-to">text-s</span><span class="button og-go">Create</span><span class="icon-btn fm-action" title="Skip"><span class="icon" style="--icon: url('icons/x.svg')"></span></span></p>
+                </div>
+            </div>
+
+            <div class="dp__section og-section">
+                <h3 class="og-group">New Styles · 1</h3>
+                <div class="og-item">
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon" style="--icon: url('icons/circles-four.svg')"></span></span><span class="og-from">Geist 500 · 1rem / 1.6</span><span class="og-where">6 places<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></p>
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon og-arrow" style="--icon: url('icons/arrow-elbow-down-right.svg')"></span></span><span class="og-to">lead</span><span class="button og-go">Create</span><span class="icon-btn fm-action" title="Skip"><span class="icon" style="--icon: url('icons/x.svg')"></span></span></p>
+                </div>
+            </div>
+
+            <div class="dp__section og-section">
+                <h3 class="og-group">New components · 1</h3>
+                <div class="og-item">
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon" style="--icon: url('icons/diamonds-four.svg')"></span></span><span class="og-from">article · h3 + p + a</span><span class="og-where">3 places<span class="icon" style="--icon: url('icons/caret-down.svg')"></span></span></p>
+                    <p class="og-item__line"><span class="og-thumb"><span class="icon og-arrow" style="--icon: url('icons/arrow-elbow-down-right.svg')"></span></span><span class="og-to">card</span><span class="button og-go">Create</span><span class="icon-btn fm-action" title="Skip"><span class="icon" style="--icon: url('icons/x.svg')"></span></span></p>
+                </div>
+            </div>
+        </aside>
+        <ul class="av-step__variants cv-notes">
+            <li>Each item: what is written now, then what it becomes. A diamond is a variable that already exists.</li>
+            <li>Click the value or its places: the list of where it is; hover one, the canvas shows it.</li>
+            <li>Click the name to rename it before Create.</li>
+            <li>Link and Create: one Ctrl+Z each, the frames look the same. × skips until the next Organize.</li>
+        </ul>
+    </div>
+</body>
+</html>

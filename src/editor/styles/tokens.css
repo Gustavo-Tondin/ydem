@@ -1,0 +1,50 @@
+/* tokens: the variables of the UI design file in design/, theme "modo" Claro | Escuro via light-dark().
+   Names in English: ladrilho → chrome (a panel tile; superfície in the dark), sobre-chrome → on-chrome,
+   -fraco → -weak, chrome-controle → control, chrome-linha → line, tela → canvas, contorno → outline,
+   ilha → island (the floor of the window), véu → veil, inverso → inverse, flutua → float,
+   texto → text, raio/janela → radius-window. */
+:root {
+  color-scheme: light dark;
+
+  --island: light-dark(#000000, #181614);
+  --island-edge: light-dark(transparent, #302d29);
+  --on-island: #ffffff;
+  --on-island-weak: #a09b94;
+  --veil: rgb(255 255 255 / 12%);
+  --chrome: light-dark(#ffffff, #151412);
+  --on-chrome: light-dark(#1e1e1e, #f5f5f5);
+  --on-chrome-weak: light-dark(#737373, #a3a3a3);
+  --control: light-dark(#f5f5f5, #383838);
+  --control-strong: light-dark(#ffffff, #4d4d4d); /* the field in focus, the pressed segment */
+  --line: light-dark(#e6e6e6, #3d3d3d);
+  --canvas: light-dark(#f1efec, #000000);
+  --outline: light-dark(#d8d4cf, #302d29);
+  --inverse: light-dark(#000000, #ffffff);
+  --on-inverse: light-dark(#ffffff, #000000);
+  --text: light-dark(#000000, #ffffff);
+  --text-weak: light-dark(#74706b, #a09b94);
+  --accent: #2e61d9; /* paleta/cobalto */
+  --accent-2: #04a3be; /* paleta/petróleo */
+  --on-accent: #ffffff;
+  --gap: #cf2d8e; /* paleta/magenta: gap ticks of the selection */
+  --guide: #f24822; /* as in Figma: the magnet's guides and Alt's distances */
+  --selection: light-dark(#2e61d926, #2e61d959); /* the selected row, the lit position button */
+  --danger: #d33944; /* sinal/erro */
+  --ok: #0da85b; /* sinal/ok */
+  --warn: #ed9e0c; /* sinal/atenção */
+  --component: color-mix(in srgb, #cf2d8e, black 20%); /* paleta/magenta 20 % darker, for AA: what is a component (D16) */
+  --component-tint: rgb(207 45 142 / 12%);
+  --variable: rgb(145 99 213 / 70%); /* the mark of a field whose value is a variable */
+
+  --font-ui: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --radius-window: 1.75rem; /* the tile's corners; with the window radius known (niri), that radius − --gutter (App.svelte) */
+  --radius-field: 0.625rem;
+  --radius-group: 0.5rem;
+  --radius-pill: 999px;
+  --ring: 0.125rem;
+  --gutter: 0.375rem; /* vão: the floor around the tile */
+  --float: 0 0.25rem 1rem rgb(0 0 0 / 8%), 0 0 0 1px rgb(0 0 0 / 6%);
+  --transition: 120ms ease;
+}

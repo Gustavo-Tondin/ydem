@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A field with a variable · ydem</title>
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dp-screen">
+    <!-- phase 3, D1 (2026-11-11, round 1): a field that shows a variable changes the variable; Detach
+         writes only here. Left the Family typed over (p.lead), right the Color list open -->
+    <section class="dp-notes">
+        <h1 class="dp-notes__title">A field with a variable</h1>
+        <p class="dp-notes__lead">Left: <span class="mono">p.lead</span>, a new family typed in Family. Right: the same element with the list of Color open. The numbers match the panels.</p>
+        <ol class="dp-notes__list">
+            <li>A field with a variable (the violet mark) changes the <b>variable</b>: a value typed and Enter goes to its declaration, and every page and width that uses it follows.</li>
+            <li>While typing, the ring turns violet and a line under the field names the variable the value goes to.</li>
+            <li><b>Detach</b>, the first row of the list: the value the field shows goes on the selection's rule, with no variable. The field turns black, no mark.</li>
+            <li>Another variable from the list swaps the reference, as today.</li>
+            <li>A variable a theme declares: the value goes where it holds on screen, the active theme's declaration, else <span class="mono">:root</span> (D15). The line names the theme: <span class="mono">Changes color-text · escuro</span>.</li>
+            <li>A component's own variable (<span class="mono">--btn-bg</span> on <span class="mono">.btn</span>) is not a token: it writes on the element, as today.</li>
+        </ol>
+    </section>
+
+    <!-- A · typing over a variable -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">p · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">lead</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.lead</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title">Layout<span class="dp-pos" title="Position: static"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span></h2>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-down.svg')"></span>Typography</h2>
+            <div class="dp-group">
+                <span class="dp-label">Family<i class="dp-num">1</i></span>
+                <div class="dp-field is-token-edit"><span class="dp-field__value is-typing">Inter</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+                <p class="dp-token-line"><span class="icon" style="--icon: url('icons/diamond.svg')"></span>Changes <span class="mono">font-text</span><i class="dp-num">2</i></p>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Weight</span><div class="dp-field"><span class="dp-field__value dp-field__value--inherited">400</span></div></div>
+                <div class="dp-group"><span class="dp-label">Size</span><div class="dp-field"><span class="dp-field__value">1.125rem</span><span class="dp-field__hint">18</span></div></div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Line height</span><div class="dp-field"><span class="dp-field__value">1.6</span><span class="dp-field__hint">28.8</span></div></div>
+                <div class="dp-group"><span class="dp-label">Color</span><div class="dp-field"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__value">color-text</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Spacing</h2>
+            <div class="dp-group">
+                <span class="dp-label">Margin</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Size</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
+                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Hug</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+    </aside>
+
+    <!-- B · the list of Color open: Detach first, then the variables -->
+    <aside class="dp">
+        <div class="dp__tabs"><span class="dp__tab is-active">Design</span><span class="dp__tab">Code</span></div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Selection<span class="dp__where">p · index.html</span></h2>
+            <div class="dp-field"><span class="dp-chip">lead</span><span class="dp-field__ghost">Add class…</span></div>
+            <div class="dp-group">
+                <span class="dp-label">Writes in</span>
+                <div class="dp-field"><span class="dp-field__value">.lead</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+                <div class="dp-seg"><span class="dp-seg__opt is-active"><span class="icon" style="--icon: url('icons/star.svg')"></span>1440</span><span class="dp-seg__opt">1024</span><span class="dp-seg__opt">768</span><span class="dp-seg__opt">540</span><span class="dp-seg__opt">360</span></div>
+                <div class="dp-field"><span class="dp-field__value">Normal</span><span class="icon dp-field__caret" style="--icon: url('icons/caret-down.svg')"></span></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed">
+            <h2 class="dp__title">Layout<span class="dp-pos" title="Position: static"><span class="icon" style="--icon: url('icons/crosshair.svg')"></span></span></h2>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title"><span class="icon dp__fold" style="--icon: url('icons/caret-down.svg')"></span>Typography</h2>
+            <div class="dp-group">
+                <span class="dp-label">Family</span>
+                <div class="dp-field"><span class="dp-field__value">font-text</span><span class="dp-field__hint">Serif</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Weight</span><div class="dp-field"><span class="dp-field__value dp-field__value--inherited">400</span></div></div>
+                <div class="dp-group"><span class="dp-label">Size</span><div class="dp-field"><span class="dp-field__value">1.125rem</span><span class="dp-field__hint">18</span></div></div>
+            </div>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Line height</span><div class="dp-field"><span class="dp-field__value">1.6</span><span class="dp-field__hint">28.8</span></div></div>
+                <div class="dp-group dp-group--menu dp-group--menu-end"><span class="dp-label">Color</span>
+                    <div class="dp-field is-hover"><span class="swatch" style="--swatch: var(--exemplo-texto)"></span><span class="dp-field__value">color-text</span><span class="icon dp-field__var" style="--icon: url('icons/diamond.svg')" title="variable"></span></div>
+                    <div class="menu">
+                        <span class="menu__item"><span class="icon" style="--icon: url('icons/link-break.svg')"></span>Detach<i class="dp-num">3</i><span class="menu__end">#1b1a1c</span></span>
+                        <span class="menu__divider"></span>
+                        <span class="menu__item is-active"><span class="swatch" style="--swatch: #1b1a1c"></span>color-text</span>
+                        <span class="menu__item"><span class="swatch" style="--swatch: #f1ede9"></span>color-bg<i class="dp-num">4</i></span>
+                        <span class="menu__item"><span class="swatch" style="--swatch: #d4cfc9"></span>color-surface</span>
+                        <span class="menu__item"><span class="swatch" style="--swatch: #f74b2a"></span>color-accent</span>
+                        <span class="menu__item"><span class="swatch" style="--swatch: #305b49"></span>color-primary</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Spacing</h2>
+            <div class="dp-group">
+                <span class="dp-label">Margin</span>
+                <div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">0</span></div>
+            </div>
+        </div>
+
+        <div class="dp__section">
+            <h2 class="dp__title">Size</h2>
+            <div class="dp-row">
+                <div class="dp-group"><span class="dp-label">Width</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Fill</span></div></div>
+                <div class="dp-group"><span class="dp-label">Height</span><div class="dp-field"><span class="dp-field__ghost">—</span><span class="dp-field__hint">Hug</span></div></div>
+            </div>
+        </div>
+
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Fill<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Border<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+        <div class="dp__section dp__section--closed"><h2 class="dp__title">Effects<span class="icon dp__add" style="--icon: url('icons/plus.svg')"></span></h2></div>
+    </aside>
+</body>
+</html>

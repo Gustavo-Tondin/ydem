@@ -1,0 +1,65 @@
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SHAPES, imageShape, urlFrom } from "../../src/core/shapes.js";
+import { createPage } from "../../src/core/page.js";
+import { insert, slot } from "../../src/core/html-edit.js";
+import { lint } from "../../src/core/format.js";
+import { parseCanvas } from "../../src/core/canvas.js";
+
+const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
+const tmp = mkdtempSync(join(tmpdir(), "shapes-"));
+after(() => rmSync(tmp, { recursive: true }));
+let n = 0;
+const copy = () => {
+  const dir = join(tmp, String(n++));
+  cpSync(fixture, dir, { recursive: true });
+  return dir;
+};
+
+test("SHAPES: Frame, Rectangle and Ellipse named, sized in their <style>, no loose text; Text a <p>", () => {
+  assert.match(SHAPES.frame, /^<div data-name="Frame">\n\t<style>@scope \{ :scope \{ width: 10rem; height: 10rem; \} \}<\/style>\n<\/div>$/);
+  assert.match(SHAPES.rectangle, /width: 6\.25rem; height: 6\.25rem; background-color: #d9d9d9; \}/);
+  assert.match(SHAPES.ellipse, /data-name="Ellipse".*border-radius: 50%; \}/s);
+  for (const k of ["frame", "rectangle", "ellipse"]) assert.doesNotMatch(SHAPES[k].replace(/<style>.*<\/style>/, ""), />[^<\s]/);
+  assert.equal(SHAPES.text, "<p>Texto</p>");
+  assert.match(imageShape('img/a"b.png', 320, 180), /width: 20rem; height: 11\.25rem; background-image: url\("img\/ab\.png"\); background-size: cover;/);
+});
+
+test("SHAPES inserted after the selection keep the page in the format", () => {
+  const dir = copy();
+  const file = join(dir, "index.html");
+  let html = readFileSync(file, "utf8");
+  for (const k of Object.keys(SHAPES)) {
+    const { parent, index } = slot(html, [1, 1]); // the <header>: takes children
+    html = insert(html, parent, index, SHAPES[k]).text;
+  }
+  html = insert(html, [1, 1], 0, imageShape("img/foto.png", 64, 32)).text;
+  writeFileSync(file, html);
+  assert.deepEqual(lint(dir), []);
+});
+
+test("createPage: a page in the format at the root and its frame where it was drawn", () => {
+  const dir = copy();
+  const canvas = { file: ".ydem/canvas/main.html", text: readFileSync(join(dir, ".ydem/canvas/main.html"), "utf8") };
+  const [page, frame] = createPage(dir, canvas, { name: "Contato Já", width: 1200, x: 100.4, y: -40 });
+  assert.equal(page.file, "contato-ja.html");
+  assert.match(page.text, /<html lang="pt-BR">[\s\S]*<title>Contato Já<\/title>[\s\S]*href="tokens\.css">\n.*href="components\.css">\n.*href="styles\.css">[\s\S]*<body class="page">\n<\/body>/);
+  assert.equal(frame.file, canvas.file);
+  const f = parseCanvas(frame.text).frames.find((x) => x.src === "contato-ja.html");
+  assert.deepEqual([f.width, f.x, f.y], [1200, 100, -40]);
+  assert.equal(frame.text.replace(/\n[ \t]*<section class="frame" data-src="contato-ja\.html"[^\n]*/, ""), canvas.text);
+  writeFileSync(join(dir, page.file), page.text);
+  assert.deepEqual(lint(dir), []);
+  assert.throws(() => createPage(dir, canvas, { name: "contato já", width: 1200, x: 0, y: 0 }), /exists already/);
+  assert.throws(() => createPage(dir, canvas, { name: "x", width: 20, x: 0, y: 0 }), /bad page width/);
+});
+
+test("urlFrom: from the page's folder; a Components page reaches from the root", () => {
+  assert.equal(urlFrom("index.html", "img/a.png"), "img/a.png");
+  assert.equal(urlFrom("blog/post/a.html", "img/a.png"), "../../img/a.png");
+  assert.equal(urlFrom(".ydem/components/cards.html", "img/a.png"), "img/a.png");
+  assert.equal(urlFrom("index.html", 'img/a#1 "b".png'), "img/a%231%20%22b%22.png");
+});

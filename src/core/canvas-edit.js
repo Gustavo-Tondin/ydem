@@ -1,0 +1,179 @@
+import { GAP, decode, encode, parseCanvas, sameRow } from "./canvas.js";
+
+// Writes of `.canvas.html` (D10): the widths, the source and the place of one <section
+// class="frame">, or the place of one <figure class="ref">, that exists, found by the line of its
+// tag and its data-src (as parseCanvas reports them). Only the value of `data-widths` /
+// `data-source` / `data-x` / `data-y` changes, the rest of the file stays as written; a missing
+// attribute goes last in the tag. Each returns the new text or throws a reason.
+
+// The tag of a section (of a reference with `ref`): its `end` offset in `html`, its attributes
+// [name, value, start, end] and its frames (`own`), widths and source as the canvas shows them.
+function tagAt(html, line, src, ref = false) {
+  const canvas = parseCanvas(html);
+  const own = (ref ? canvas.refs : canvas.frames).filter((f) => f.line === line && f.src === src);
+  if (!own.length) throw new Error(`no ${ref ? "reference" : "frame of"} ${src} at line ${line} of the canvas`);
+  // Comments blanked as parseCanvas does, so offsets and lines stay true.
+  const text = html.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, " "));
+  const start = text.split("\n").slice(0, line - 1).join("\n").length + (line > 1);
+  for (const tag of text.slice(start).matchAll(ref ? /<figure\b[^>]*>/gi : /<section\b[^>]*>/gi)) {
+    const at = start + tag.index;
+    const attrs = [...tag[0].matchAll(/([\w-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/g)]
+      .map((m) => [m[1].toLowerCase(), decode(m[2].replace(/^["']|["']$/g, "")), at + m.index + m[0].length - m[2].length, at + m.index + m[0].length]);
+    const get = (name) => attrs.find((a) => a[0] === name)?.[1];
+    if (get("data-src") === src && get("class")?.split(/\s+/).includes(ref ? "ref" : "frame"))
+      return { end: at + tag[0].length, attrs, own, widths: own.map((f) => f.width), source: own.find((f) => f.source)?.width };
+  }
+}
+
+// Sets attribute `name` of the tag to `value`: its value replaced in place, or a new one last.
+function write(html, s, name, value) {
+  const old = s.attrs.find((a) => a[0] === name);
+  if (old) return html.slice(0, old[2]) + `"${value}"` + html.slice(old[3]);
+  const at = s.end - html.slice(0, s.end).match(/\s*\/?>$/)[0].length;
+  return `${html.slice(0, at)} ${name}="${value}"${html.slice(at)}`;
+}
+
+// A section or a reference (`ref`) put at `x`, `y` (dragged on the canvas): its data-x and
+// data-y alone.
+export function moveTo(html, { line, src, ref = false }, x, y) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`bad position "${x} ${y}"`);
+  for (const [name, v] of [["data-x", x], ["data-y", y]]) html = write(html, tagAt(html, line, src, ref), name, v);
+  return html;
+}
+
+// Nothing lands on anything: a section that grows by `dx` (shrinks, negative) takes with it the
+// sections and references of its row (`sameRow`) that start at its right edge or beyond, `own`
+// being its frames before the change: the data-x of each, by exactly `dx`, in the same text (one
+// undo step). What already stood over it stays.
+function shiftRow(html, own, dx) {
+  const { frames, refs } = parseCanvas(html);
+  const edge = Math.max(...own.map((f) => f.x + f.width));
+  const heads = frames.filter((f, i) => f.section !== own[0].section && frames.findIndex((g) => g.section === f.section) === i);
+  for (const [list, ref] of [[heads, false], [refs, true]])
+    for (const f of list) if (sameRow(f, own[0]) && f.x >= edge) html = write(html, tagAt(html, f.line, f.src, ref), "data-x", f.x + dx);
+  return html;
+}
+
+const raw = (s) => (s.attrs.find((a) => a[0] === "data-widths")?.[1] ?? "1440").trim().split(/\s+/);
+
+// Width `width` added in the order the list keeps (wider first, or narrower first); what stands
+// to its right in the row goes right by it and its gap (`shiftRow`).
+export function addWidth(html, { line, src }, width) {
+  if (!Number.isInteger(width) || width < 200 || width > 3840) throw new Error(`bad width "${width}" (200-3840)`);
+  const s = tagAt(html, line, src);
+  if (s.widths.includes(width)) throw new Error(`${src} has ${width} already`);
+  const list = raw(s);
+  const down = s.widths.length < 2 || s.widths[0] > s.widths.at(-1);
+  const i = list.findIndex((w) => (down ? Number(w) < width : Number(w) > width));
+  list.splice(i < 0 ? list.length : i, 0, String(width));
+  return shiftRow(write(html, s, "data-widths", list.join(" ")), s.own, width + GAP);
+}
+
+// Width `width` taken off; the source and the only width stay. What adding it would push comes
+// back by as much.
+export function removeWidth(html, { line, src }, width) {
+  const s = tagAt(html, line, src);
+  if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
+  if (width === s.source) throw new Error(`${width} is the source of ${src}`);
+  return shiftRow(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), s.own, -(width + GAP));
+}
+
+// Width `width` (one of the section's) made the source.
+export function setSource(html, { line, src }, width) {
+  const s = tagAt(html, line, src);
+  if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
+  return width === s.source ? html : write(html, s, "data-source", width);
+}
+
+// The instance at `path` of the section's page held in `state` on this canvas only (D23,
+// State in the panel), "" lets it go: data-states, gone when empty.
+export function setHeld(html, { line, src }, path, state) {
+  if (state && !/^(:[a-z-]+|\.is-[a-z0-9-]+)$/.test(state)) throw new Error(`"${state}" is not a state`);
+  if (!path?.every((i) => Number.isInteger(i) && i >= 0)) throw new Error("bad path");
+  const s = tagAt(html, line, src);
+  const at = path.join(".");
+  const list = (s.own[0].states ?? []).filter((h) => h.path.join(".") !== at).map((h) => `${h.path.join(".")}${h.state}`);
+  if (state) list.push(`${at}${state}`);
+  const old = s.attrs.find((a) => a[0] === "data-states");
+  if (list.length) return write(html, s, "data-states", list.join(", "));
+  if (!old) return html;
+  const from = old[2] - html.slice(0, old[2]).match(/\s+data-states\s*=\s*$/)[0].length;
+  return html.slice(0, from) + html.slice(old[3]);
+}
+
+// The canvases themselves (D13): a canvas's file name from what one types (kebab-case, letters
+// and digits), the text of a new one, and a page put on a canvas or taken off it.
+export function canvasName(name) {
+  const kebab = String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (!kebab) throw new Error(`bad canvas name "${name}" (letters or digits)`);
+  return kebab;
+}
+
+export const newCanvas = (name) => `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Canvas · ${name.replace(/[<&]/g, "")}</title>
+</head>
+<body>
+</body>
+</html>
+`;
+
+// Each <section class="frame"> as written: [start, end] of the element (to its </section>, or the
+// open tag alone), its data-src, the line around it ([lineStart, lineEnd] when the element is all
+// its line holds) and the line's indent. Comments are blanked first, so a commented-out section is
+// not one (nor its text the indent).
+function frameSections(html) {
+  const text = html.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, " "));
+  return [...text.matchAll(/<section\b[^>]*>/gi)].flatMap((m) => {
+    const attr = (name) => decode(m[0].match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i"))?.slice(1).find((v) => v !== undefined));
+    if (!attr("class")?.split(/\s+/).includes("frame")) return [];
+    const open = m.index + m[0].length;
+    const close = /\/>$/.test(m[0]) ? -1 : text.slice(open).search(/<\/section\s*>|<section\b/i);
+    const own = close >= 0 && /^<\/section/i.test(text.slice(open + close));
+    const end = own ? open + close + text.slice(open + close).indexOf(">") + 1 : open;
+    const lineStart = text.lastIndexOf("\n", m.index - 1) + 1;
+    const nl = text.indexOf("\n", end);
+    const lineEnd = nl < 0 ? text.length : nl + 1;
+    const alone = !text.slice(lineStart, m.index).trim() && !text.slice(end, lineEnd).trim();
+    return [{ start: m.index, end, src: attr("data-src"), lineStart, lineEnd, alone, indent: html.slice(lineStart).match(/^[ \t]*/)[0] }];
+  });
+}
+
+// Page `src` put on the canvas: one frame (1440, or `widths`) in the row of the last section (`sameRow`), to the
+// right of every section and reference of that row (`refWidth(src)`: a reference's width in px,
+// which the file does not have), on a line of its own after the last section (or before </body>
+// on an empty canvas). `at` {x, y}: there instead (a page drawn with the dock's Page, D26).
+export function addPage(html, src, refWidth, widths = "1440", at = null) {
+  const all = frameSections(html);
+  if (all.some((s) => s.src === src)) throw new Error(`${src} is on this canvas already`);
+  const last = all.at(-1);
+  const { frames, refs } = parseCanvas(html);
+  const end = last && frames.at(-1);
+  const [x, y] = at ? [at.x, at.y] : end ? [Math.max(...frames.filter((f) => sameRow(f, end)).map((f) => f.x + f.width), ...refs.filter((r) => sameRow(r, end)).map((r) => r.x + refWidth(r.src))) + GAP, end.y] : [0, 0];
+  const tag = `<section class="frame" data-src="${encode(src)}" data-widths="${widths}" data-x="${x}" data-y="${y}"></section>`;
+  if (last) {
+    const at = last.alone ? last.lineEnd : last.end;
+    const line = last.alone ? `${last.indent}${tag}\n` : `\n${last.indent}${tag}`;
+    return html.slice(0, at) + (last.alone && !html.slice(0, at).endsWith("\n") ? "\n" : "") + line + html.slice(at);
+  }
+  const body = html.search(/<\/body\s*>/i);
+  if (body < 0) return `${html}${html.endsWith("\n") || !html ? "" : "\n"}${tag}\n`;
+  const lineStart = html.lastIndexOf("\n", body - 1) + 1;
+  const indent = /^\s*$/.test(html.slice(lineStart, body)) ? `${html.slice(lineStart, body)}    ` : "    ";
+  return `${html.slice(0, lineStart)}${indent}${tag}\n${html.slice(lineStart)}`;
+}
+
+// Page `src` taken off the canvas: each of its sections, with its line when it is alone on it and
+// the comment lines right above it (they talk about it); the rest stays as written.
+export function removePage(html, src) {
+  const own = frameSections(html).filter((s) => s.src === src);
+  if (!own.length) throw new Error(`${src} is not on this canvas`);
+  for (const s of own.reverse()) {
+    let [a, b] = s.alone ? [s.lineStart, s.lineEnd] : [s.start, s.end];
+    if (s.alone) for (let up; (up = html.lastIndexOf("\n", a - 2) + 1) < a && /^\s*<!--[\s\S]*-->\s*$/.test(html.slice(up, a)); ) a = up;
+    html = html.slice(0, a) + html.slice(b);
+  }
+  return html;
+}

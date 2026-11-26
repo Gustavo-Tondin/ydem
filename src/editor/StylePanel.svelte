@@ -22,7 +22,7 @@
   // The reading and writing live in `Style` (style.svelte.js).
   // `selected` = Frame.selectionInfo(), with several selected the one clicked last (`others`: the
   // rest of them, each read by a Style of its own behind the panel's; one write goes to all);
-  // `source` = the source width of its frame's plate.
+  // `source` = the source width of its frame's page, `spec` its breakpoints {widths, source, sense}.
   // `previewOwn(page, path, {css} | {attr})` shows the element's own CSS in the frames without writing.
   // `onpaths(paths, shifts)`: the selection's paths after a write that moved them (the others, then
   // this one; null when none moved) and the <style>s it gave or took ({page, at, by}).
@@ -36,7 +36,7 @@
   $effect(() => {
     rest = !ids ? [] : ids.split("\n").map((k) => {
       const of = () => props.others.find((o) => idOf(o) === k) ?? null;
-      return new Style(() => ({ selected: of(), source: props.source, tokens: props.tokens, previewOwn: props.previewOwn, onpaths: props.onpaths, onrules() {} }));
+      return new Style(() => ({ selected: of(), source: props.source, spec: props.spec, tokens: props.tokens, previewOwn: props.previewOwn, onpaths: props.onpaths, onrules() {} }));
     });
   });
   const s = new Style(() => props, () => rest); // a closure: the props object as it is now

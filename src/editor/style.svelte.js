@@ -2,7 +2,8 @@ import { untrack } from "svelte";
 import { holdsStyle, offsets } from "../core/layout.js";
 import { shiftPath } from "../core/selectors.js";
 import { KINDS } from "../core/style-kinds.js";
-import { NONE, ownAt, parse, scopeText, setOwn, valueAt } from "../core/width-value.js";
+import { NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../core/width-value.js";
+import { mark } from "./breakpoint.js";
 import { refusal } from "./refusal.js";
 import { inInstance, stateOf } from "./library.svelte.js";
 
@@ -30,13 +31,11 @@ export const clean = (m) => m.replace(/^Error invoking remote method '[^']+': (E
 export const SPREAD = { "space-between": "Auto", "space-around": "Around", "space-evenly": "Evenly" };
 // Border properties other than `border`: with one of them declared the Border section shows each as text.
 export const SIDES = ["border-top", "border-right", "border-bottom", "border-left", "border-width", "border-style", "border-color"];
-// A frame's width as its bar marks it beside source `source` (D15): "≤ 768", "≥ 768".
-export const mark = (width, source) => `${width < source ? "≤" : "≥"} ${width}`;
-// The width whose value `text` shows at `width`: its own branch, the nearest one toward the
-// source, or the source's (null for a foreign value).
+// The width whose value `text` shows at `width`: its own (a branch whose range holds it) or the
+// source's, as no breakpoint inherits from another (null for a foreign value).
 export function giver(text, width, source) {
   const v = parse(text);
-  return v.foreign ? null : ((v.below.find(([w]) => width <= w) ?? v.above.find(([w]) => width >= w))?.[0] ?? source);
+  return v.foreign ? null : v.at.some(([c]) => inRange(c, width)) ? width : source;
 }
 const WINS = ["wins", "partly"];
 const from = (g) => (g.inherited ? `inherited from ${g.from || "an ancestor"}` : `from ${g.selector}`);
@@ -49,8 +48,8 @@ export class Style {
   #props;
   #rest;
 
-  // `props`: () => the panel's props ({selected, source, tokens, previewOwn,
-  // onrules, onpaths}). `rest`: () => the Styles of the other selected elements, when there are
+  // `props`: () => the panel's props ({selected, source, spec, tokens, previewOwn,
+  // onrules, onpaths}); `spec` the page's breakpoints {widths, source, sense}. `rest`: () => the Styles of the other selected elements, when there are
   // several: what this one writes goes to each of them too, in one batch (`write`).
   constructor(props, rest = () => []) {
     this.#props = props;
@@ -72,6 +71,9 @@ export class Style {
   get source() {
     return this.#props().source;
   }
+  get spec() {
+    return this.#props().spec ?? { widths: [this.source], source: this.source, sense: null };
+  }
   // x is a variable: a token of the project, or one the element sees (a component's --card-pad).
   #names = $derived(new Set((this.#props().tokens ?? []).map((t) => t.name)));
   css = (t) => css(t, (x) => this.#names.has(`--${x}`) || !!this.selected?.value(`--${x}`));
@@ -86,7 +88,7 @@ export class Style {
   width = $derived(this.selected?.width ?? 0);
   off = $derived(!!this.selected && this.width !== this.source);
   at = $derived(this.attr ? this.source : this.width); // the width a write goes to
-  mark = $derived(mark(this.width, this.source));
+  mark = $derived(mark(this.width, this.spec));
   // An instance or a part of one (D6): its own values are overrides, each with ↺ at any width.
   instance = $derived(inInstance(this.selected));
   get can() { return this.ready && !this.own.error; } // a write can go to the element
@@ -94,7 +96,7 @@ export class Style {
   overrides = $derived(this.off && this.can && !this.attr ? this.own.decls.filter((d) => !parse(d.value).foreign && ownAt(d.value, this.width, { source: this.source })) : []);
 
   // A property as the panel shows it: `tag` "here" (its own value at this width), "source" (its
-  // own, from the source or a width nearer it), "class" (a rule of a sheet), "inherited" (an
+  // own, from the source: no breakpoint gives another one its value), "class" (a rule of a sheet), "inherited" (an
   // ancestor) or "none"; `note` says where from. var(--x) shows as --x.
   prop(name) {
     const own = this.own?.decls?.find((d) => d.name === name);
@@ -105,8 +107,7 @@ export class Style {
     if (t) {
       const v = valueAt(t, this.width) ?? "";
       if (this.attr || ownAt(t, this.width, { source: this.source })) return { tag: "here", value: v, note: this.off && !this.attr ? (v ? `set at ${this.mark}` : `none of its own at ${this.mark}`) : "set here" };
-      const w = giver(t, this.width, this.source);
-      if (v) return { tag: "source", value: v, note: w === this.source ? "from the source" : `from ${mark(w, this.source)}` };
+      if (v) return { tag: "source", value: v, note: "from the source" };
     }
     for (const g of this.ready ? this.rules.groups : []) {
       const mine = !g.inherited && g.origin !== "rule"; // in `own` already
@@ -300,13 +301,13 @@ export class Style {
     if (!this.can) return;
     let decls = this.own.decls;
     try {
-      for (const [prop, value] of changes) decls = setOwn(decls, prop, value, { width: this.at, source: this.source });
+      for (const [prop, value] of changes) decls = setOwn(decls, prop, value, { ...this.spec, width: this.at });
     } catch {
       return; // a value the app does not write (foreign): the frames keep the file's
     }
     const { page, path } = this.selected;
     // A style="" on one that takes a <style> leaves for it, as the write does.
-    this.#props().previewOwn(page, [...path], this.attr ? { attr: decls.map((d) => `${d.name}: ${d.value}`).join("; ") } : { css: scopeText(decls), ...(this.own.form === "attr" && { attr: "" }) });
+    this.#props().previewOwn(page, [...path], this.attr ? { attr: decls.map((d) => `${d.name}: ${d.value}`).join("; ") } : { css: scopeText(decls, this.source), ...(this.own.form === "attr" && { attr: "" }) });
   }
 
   // Padding as ↕ and ↔ (one or two words); the side left empty keeps the computed px.

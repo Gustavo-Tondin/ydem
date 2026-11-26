@@ -3,18 +3,19 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { basename, dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { APP_DIR, CANVAS_DIR, COMPONENTS, canvasList, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf } from "../core/canvas.js";
+import { APP_DIR, CANVAS_DIR, COMPONENTS, canvasList, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom } from "../core/canvas.js";
 import { blocksOf, componentOwn, mainBlocks, componentStyle, createComponent, instanceEdit, isGroup, partify, readComponents, syncPages, variantEdit } from "../core/library.js";
 import { locked } from "../core/instances.js";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setSource } from "../core/canvas-edit.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource } from "../core/canvas-edit.js";
 import { createPage, pageFile } from "../core/page.js";
 import { IMAGE, images, putImage } from "../core/images.js";
 import { addFonts, editStylesheet } from "../core/css-edit.js";
+import { rebreak } from "../core/width-value.js";
 import { fontFamilies } from "../core/fonts.js";
 import { SHEETS, lint } from "../core/format.js";
 import { exportFolder, exportSelection } from "../core/export.js";
 import { createHistory } from "../core/history.js";
-import { insert, locate, move, ownStyle, remove, setOwnStyle, setTag, slot } from "../core/html-edit.js";
+import { insert, locate, move, ownStyle, rebreakPage, remove, setOwnStyle, setTag, slot } from "../core/html-edit.js";
 import { listFiles, resolveInside } from "../core/paths.js";
 import { movedPath, shiftPath } from "../core/selectors.js";
 import { productName } from "../core/socket.js";
@@ -149,7 +150,8 @@ export async function openProject(root, { dev = false, show = true, focus = true
     const c = tried(file) || tried(kept) || loadCanvas(root);
     if (c.file === file && file !== kept) keep(file);
     shown = c.file;
-    return c;
+    // Each page's breakpoints {widths, source, sense}: its frames on every canvas (D4).
+    return { ...c, specs: Object.fromEntries(specsFrom(canvasTexts()).specs) };
   });
   // The Components canvas first (D16), `reserved`: not renamed, no page of the site goes on it.
   win.webContents.ipc.handle("get-canvases", () => {
@@ -167,6 +169,11 @@ export async function openProject(root, { dev = false, show = true, focus = true
   const writable = () => {
     if (lint(root).length) throw new Error("view only: the folder is not in the format");
   };
+  // Every canvas file of the project, the Components one included, as pageSpecs reads them: [{file, html}].
+  const canvasTexts = () => [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])]
+    .flatMap((file) => { const html = resolveInside(root, file) && read(file); return typeof html === "string" ? [{ file, html }] : []; });
+  // The page's breakpoints (pageSpecs); one on no canvas has its source alone.
+  const specOf = (page, source) => specsFrom(canvasTexts()).specs.get(page) ?? (source == null ? {} : { widths: [source], source, sense: null });
   // Convert to a copy: the folder, as it is, converted into the format in a new folder where the
   // user picks (TEST_COPY_TO picks for the smoke), named by `copyName`; a copy with no canvas in
   // CANVAS_DIR gets one (`migrate`: the legacy .canvas.html moved in, else one 1440 frame per page
@@ -454,25 +461,21 @@ export async function openProject(root, { dev = false, show = true, focus = true
     remove: (html, { path, el }) => (locate(html, path, el), remove(html, path)),
     // The Layers: the element at `from` to before child `index` of `to`.
     move: (html, { from, to, index, fromEl, toEl }) => (locate(html, from, fromEl), locate(html, to, toEl), move(html, from, to, index)),
-    // One property of the element's own CSS at `width` (`setOwnStyle`: the source's width writes
-    // the base, another width its @media; `value` "" takes that width's value off, `all` sets it
-    // at every width) → {path, shift}.
-    style: (html, { path, el, prop, value, width, source, all }) => (locate(html, path, el), setOwnStyle(html, path, prop, value, { width, source, all })),
+    // One property of the element's own CSS at `width` (`setOwnStyle` with the page's `spec`: the
+    // source writes the base, another width its range's @media; `value` "" takes that width's value
+    // off, `all` sets it at every width) → {path, shift}.
+    style: (html, { path, el, prop, value, width, all }, spec) => (locate(html, path, el), setOwnStyle(html, path, prop, value, { width, ...spec, all })),
     // Tag in Typography (D27): a text element made another (`setTag`), the rest as written.
     tag: (html, { path, el, tag }) => (locate(html, path, el), setTag(html, path, tag)),
-    // `html` inside or after the element at `path` (D6). `only` {width, source, widths, display}:
-    // shown at that width only, `display: none` in the base, `display` at `width` and `none`
-    // again at the next width of `widths` farther from the source, if any.
-    insert: (html, { path, el, html: snippet, only }) => {
+    // `html` inside or after the element at `path` (D6). `only` {width, display}: shown at that
+    // width only, `display: none` in the base and `display` in that width's range.
+    insert: (html, { path, el, html: snippet, only }, spec) => {
       locate(html, path, el);
       const { parent, index } = slot(html, path);
       const r = insert(html, parent, index, snippet);
       if (!only) return r;
-      const { width, source, widths = [], display } = only;
-      const away = (w) => Math.sign(w - source) === Math.sign(width - source) && Math.abs(w - source) > Math.abs(width - source);
-      const next = widths.filter(away).sort((a, b) => Math.abs(a - width) - Math.abs(b - width))[0];
       let text = r.text;
-      for (const [w, v] of [[source, "none"], [width, display], ...(next ? [[next, "none"]] : [])]) text = setOwnStyle(text, r.path, "display", v, { width: w, source }).text;
+      for (const [w, v] of [[spec.source, "none"], [only.width, only.display]]) text = setOwnStyle(text, r.path, "display", v, { ...spec, width: w }).text;
       return { text, path: r.path };
     },
   };
@@ -514,6 +517,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
       const guard = { move: (t, x) => (lock(t, x.from), lock(t, x.to, true)), remove: (t, x) => lock(t, x.path), insert: (t, x) => lock(t, slot(t, x.path).parent, true), tag: (t, x) => lock(t, x.path, true) };
       const fixes = [], all = [];
       const fix = (p) => fixes.reduce((q, f) => f(q), p);
+      const spec = specOf(page, edits.find((e) => e.source != null)?.source);
       for (const { op, ...e } of edits) {
         const x = { ...e, ...(e.path && { path: fix(e.path) }) };
         if (op === "move") {
@@ -521,7 +525,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
           x.placed = x.index === 0 && ownStyle(text, x.to).form === "scope" ? 1 : x.index; // decision 3
         }
         guard[op]?.(text, x);
-        const r = ops[op](text, x);
+        const r = ops[op](text, x, spec);
         text = r.text;
         const f = after(op, x, r);
         if (f) fixes.push(f), all.forEach((a) => (a.path = f(a.path)));
@@ -596,6 +600,59 @@ export async function openProject(root, { dev = false, show = true, focus = true
   // or made the source, through canvas-edit; one undo step, and the watcher redraws the canvas.
   // {op: "move", x, y, ref}: a plate, or a reference image (`ref`), dragged on the canvas.
   const canvasOps = { add: addWidth, remove: removeWidth, source: setSource };
+  // The canvases as `next` leaves them (Map file → text, undefined: gone) with every page whose
+  // breakpoints that changes brought along (contract, "rebreak"): its sections keep the page's
+  // data-range; when its source moves (`want` {src, source}: Make source; or a new widest width
+  // would take an unmarked one) every section that shows it marks it and no other marks one; its
+  // <style>s go through `rebreakPage` one change at a time: each new width (a copy of the range
+  // that held it: nothing changes on screen), the source, each width gone (a page left on no
+  // canvas keeps its source alone). A group's page keeps its Device's breakpoints.
+  // → [[file, text]] that differ from the disk, for one undo step.
+  const relist = (next, want = {}) => {
+    const all = new Map(canvasTexts().map((c) => [c.file, c.html]));
+    const specsNow = () => specsFrom([...all].flatMap(([file, html]) => (html === undefined ? [] : [{ file, html }])));
+    const before = specsNow().specs;
+    for (const [f, t] of next) all.set(f, t);
+    const pages = [];
+    for (const [src, was] of before) {
+      if (isGroup(src)) continue;
+      const sections = () => [...all].flatMap(([f, html]) => (html === undefined ? [] : Object.values(Object.groupBy(parseCanvas(html).frames.filter((x) => x.src === src), (x) => x.line)).map((own) => ({ f, own }))));
+      const set = ({ f, own }, edit, v) => all.set(f, edit(all.get(f), { line: own[0].line, src }, v));
+      for (const s of sections()) if (s.own[0].range !== was.sense) set(s, setRange, was.sense);
+      const moved = specsNow().specs.get(src);
+      const to = want.src === src ? want.source : was.source;
+      if (want.src === src || (moved && moved.source !== was.source && moved.widths.includes(was.source)))
+        for (const s of sections()) s.own.some((x) => x.width === to) ? set(s, setSource, to) : s.own.some((x) => x.marked) && set(s, setSource, null);
+      const now = specsNow().specs.get(src) ?? { widths: [was.source], source: was.source };
+      if (want.src === src && now.source !== to) throw new Error(`${src}: ${to} did not become its source`);
+      const ops = [...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
+        ...was.widths.filter((w) => !now.widths.includes(w)).map((w) => ({ remove: w }))];
+      const page = ops.length ? read(src) : undefined;
+      if (page === undefined) continue;
+      let [text, spec] = [page, was];
+      for (const op of ops) [text, spec] = [rebreakPage(text, op, spec).text, rebreak([], op, spec).spec];
+      if (text !== page) pages.push([src, text]);
+    }
+    const bad = specsNow().problems[0];
+    if (bad) throw new Error(`${bad.file}:${bad.line}: ${bad.text}`);
+    return [...[...all].filter(([f, t]) => t !== read(f)), ...pages];
+  };
+  // `writes` [[file, text | undefined]] in one undo step however long they take (a variation held
+  // in place keeps its own).
+  const writeAll = (writes) => {
+    const mine = writes.length > 1 && !history.held;
+    if (mine) history.hold();
+    try {
+      for (const [f, text] of writes) {
+        const abs = resolveInside(root, f);
+        if (text === undefined) rmSync(abs);
+        else mkdirSync(join(abs, ".."), { recursive: true }), writeFileSync(abs, text);
+        wrote(f, text);
+      }
+    } finally {
+      if (mine) history.release();
+    }
+  };
   win.webContents.ipc.handle("edit-canvas", (_event, { file, op, line, src, width, x, y, ref, path, state }) => {
     try {
       writable();
@@ -604,7 +661,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
       if (html === undefined) throw new Error(`the project has no ${file}`);
       if (op !== "move" && op !== "held" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
       const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width);
-      if (text !== html) writeFileSync(resolveInside(root, file), text), wrote(file, text);
+      writeAll(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : {}));
       return {};
     } catch (e) {
       return { error: e.message };
@@ -657,12 +714,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
         : op === "move" ? [[own(to), add(to)], [own(file), remove(file)]]
         : op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit).map((w) => (made.add(w.file), [w.file, w.text]))
         : (() => { throw new Error(`no canvas op "${op}"`); })();
-      for (const [f, text] of writes) {
-        const abs = resolveInside(root, f);
-        if (text === undefined) rmSync(abs);
-        else mkdirSync(join(abs, ".."), { recursive: true }), writeFileSync(abs, text);
-        wrote(f, text);
-      }
+      writeAll(relist(new Map(writes)));
       return { file: writes[0][0], moved };
     } catch (e) {
       return { error: e.message };

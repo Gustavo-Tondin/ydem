@@ -91,11 +91,14 @@ test("a section without data-widths gets one, last in its tag, the rest as writt
   ]]);
 });
 
-test("the source: created if missing, replaced in place, the same width writes nothing", () => {
+test("the source: created if missing, replaced in place, the same mark writes nothing, null takes it off", () => {
   const out = setSource(FILE, index, 360);
   assert.deepEqual(diff(FILE, out).map(([, b]) => b), ['    <section class="frame" data-src="index.html" data-widths="1440 1024 768 540 360" data-x="0" data-y="0" data-source="360"></section>']);
   assert.match(setSource(out, index, 768), /data-y="0" data-source="768">/);
-  assert.equal(setSource(FILE, index, 1440), FILE);
+  assert.equal(setSource(out, index, 360), out);
+  assert.match(setSource(FILE, index, 1440), /data-y="0" data-source="1440">/); // the widest, marked
+  assert.equal(setSource(out, index, null), FILE);
+  assert.equal(setSource(FILE, index, null), FILE);
   // The source can go, another width can: 1440 stops being the source.
   assert.match(removeWidth(out, index, 1440), /data-widths="1024 768 540 360"/);
 });

@@ -3,15 +3,17 @@
   import { untrack } from "svelte";
   import { VIEWPORT, fitHeight } from "../core/viewport.js";
   import Icon from "./Icon.svelte";
-  import { kind } from "./breakpoint.js";
+  import { kind, mark } from "./breakpoint.js";
   import { TEXT, VOID, distances, dropAt, snap } from "../core/layout.js";
+  import { condAt, parseRange } from "../core/width-value.js";
 
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
   // pages get the pointer (Use mode) and the selection is hidden.
   // `hovered`: path of the layer under the pointer in the layers panel, or null.
-  // `source`: this width is its plate's source (★); `span`: the widths it covers ("769–1024");
+  // `source`: this width is its page's source (★); `span`: the widths it covers ("769–1024");
   // `active`: the frame selected last, its bar in black, with "Breakpoint +" (`onadd(button)`; muted without it).
-  // `up`: wider than the source, a min-width variation (D9; the bar says ≥, else ≤). `modes`: {collection: mode}, the
+  // `spec`: the page's breakpoints {widths, source, sense}; the bar says ≤ when this width tops its
+  // range, ≥ when it floors it (D9). `modes`: {collection: mode}, the
   // data-<collection> the Variables put on the page's <html>, on screen only (D20).
   // `grip(name, side)`: the style panel's handle for "gap" or a "padding" side (Style.grip), "width" or
   // "height" (Style.size) or the "move" of an absolute element (Style.move), or null.
@@ -19,9 +21,10 @@
   // `others`: the paths of the other selected elements, `selected` being the one clicked last; with
   // any, each shows its outline alone (no handles, no label, no distances).
   let { src, width, x, y, key, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
-    source = false, span = "", active = false, onadd, up = false, modes = {}, grip, alt = false } = $props();
+    source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
-  const covers = $derived(source ? `${width}` : `${up ? "≥" : "≤"} ${width}`); // what the bar says it covers (D15)
+  const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
+  const covers = $derived(mark(width, source ? null : spec)); // what the bar says it covers (D15)
 
   let frame = $state(); // the iframe on screen
   let docs = $state([0]); // iframe ids; a reload loads a new one first in order, so behind
@@ -36,15 +39,19 @@
 
   let layout = $state(0); // bumped when the page scrolls or resizes, to measure the selection again
   const applied = (kind) => ((how = kind), version++);
-  // A variation's overrides (D15): the declarations in its width's @media of every element's
-  // <style>@scope, as the loaded page has them; the source has none.
+  // A variation's overrides (D15): the declarations in its width's range of every element's
+  // <style>@scope, as the loaded page has them (the condition compared as a range: Chrome may
+  // write it its own way); the source has none.
+  const same = (text, cond) => {
+    const r = parseRange(text.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").trim());
+    return !!r && JSON.stringify(r) === JSON.stringify(parseRange(cond));
+  };
   const overrides = $derived.by(() => {
     void version;
-    const d = !source && frame?.contentDocument;
+    const d = range && frame?.contentDocument;
     if (!d) return 0;
-    const form = `(${up ? "min" : "max"}-width: ${width}px)`;
     return [...d.querySelectorAll("style")].flatMap((s) => [...(s.sheet?.cssRules ?? [])]).flatMap((r) => [...(r.cssRules ?? [])])
-      .filter((r) => r.media && r.conditionText.replace(/\s+/g, " ").trim() === form).flatMap((m) => [...m.cssRules])
+      .filter((r) => r.media && same(r.conditionText, range)).flatMap((m) => [...m.cssRules])
       .reduce((n, r) => n + (r.style?.cssText.split(";").filter((t) => t.trim()).length ?? 0), 0);
   });
   const HTML = "http://www.w3.org/1999/xhtml";

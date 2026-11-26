@@ -129,7 +129,7 @@
           return { ...f, x: at, y };
         });
         return { section: s, src: source.src, all, shown, x, y, width: left - GAP - x, height: Math.max(...shown.map((f) => heights[f.key] ?? VIEWPORT)),
-          spans: spans(all.map((f) => f.width), source.width), source: source.width };
+          spans: spans(source.spec.widths, source.spec) };
       }),
     };
   });
@@ -157,8 +157,14 @@
     const canvas = await window.bridge.getCanvas(canvasFile);
     canvasFile = canvas.file;
     for (const w of canvas.warnings) console.warn(`${canvas.file} ${w}`);
-    // Keys without the place: a plate moved keeps its pages loaded and the selection in them.
-    frames = canvas.frames.map((f) => ({ ...f, key: `${f.src}|${f.width}|${f.section}` }));
+    // Keys without the place: a plate moved keeps its pages loaded and the selection in them. Each
+    // frame carries its page's breakpoints (`spec` {widths, source, sense}, the main's; a page on no
+    // canvas file, its section's) and `source` is the page's source, not its section's.
+    const own = (f) => canvas.frames.filter((g) => g.section === f.section);
+    frames = canvas.frames.map((f) => {
+      const spec = canvas.specs?.[f.src] ?? { widths: own(f).map((g) => g.width).sort((a, b) => a - b), source: own(f).find((g) => g.source).width, sense: f.range ?? null };
+      return { ...f, spec, source: f.width === spec.source, key: `${f.src}|${f.width}|${f.section}` };
+    });
     refs = canvas.refs.map((r) => ({ ...r, key: `${r.src}|${r.line}` }));
     heldStates.list = canvas.frames.filter((f) => f.source).flatMap((f) => (f.states ?? []).map((h) => ({ src: f.src, ...h })));
     if (dropped) held = dropped = null;
@@ -322,30 +328,28 @@
   }
   // A basic (`html`) inserted beside the element at `path` (D6): written by html-edit, done at
   // once in every frame of the page, and the new element selected. Off the source only at this
-  // width (D5; `all`: every width): hidden in the base, shown in this width's @media with the
-  // display it gets there (D14), hidden again past it.
+  // width (D5; `all`: every width): hidden in the base, shown in this width's range with the
+  // display it gets there (D14).
   export async function insertHtml(k, path, node, html, all = false) {
     const f = frames.find((g) => g.key === k);
-    const only = !all && !f.source && { width: f.width, source: sourceOf(f).width, widths: frames.filter((g) => g.section === f.section).map((g) => g.width),
-      display: frameRefs[k]?.probe(path, html) || "block" };
+    const only = !all && !f.source && { width: f.width, display: frameRefs[k]?.probe(path, html) || "block" };
     const r = await edit({ page: f.src, op: "insert", path: [...path], el: elOf(node), html, only });
     if (r.error) return say(refusal(r.error));
     // Inserted at this width only: hidden at once in the other frames.
     for (const g of frames) if (g.src === f.src) frameRefs[g.key]?.insertLive(r.path, html, only && g.width !== f.width);
     selectPath(k, r.path);
   }
-  // The source frame of `f`'s plate; {tag, classes} for html-edit's check; the width a write in
-  // `f` goes to, with its plate's source (D15).
-  const sourceOf = (f) => frames.find((g) => g.section === f.section && g.source) ?? f;
+  // {tag, classes} for html-edit's check; the width a write in `f` goes to, with its page's
+  // breakpoints (D15; the main writes with the page's own).
   const elOf = (node) => ({ tag: node.tag, classes: [...node.classes] });
-  const widthOf = (f) => ({ width: f.width, source: sourceOf(f).width });
+  const widthOf = (f) => ({ width: f.width, ...f.spec });
   const hide = (f, n) => ({ op: "style", path: [...n.path], el: elOf(n), prop: "display", value: "none", ...widthOf(f) });
   // Inside an instance on a page of the site (D6), not the one open in place: Delete hides it, at
   // the source too (an override, with ↺ and Reset).
   const inside = (k, path) => !library.groups.some((g) => g.file === pageOf(k)) && !(placing.at?.page === pageOf(k) && placing.at.path.every((v, i) => v === path[i]))
     && Array.from({ length: path.length - 1 }, (_, i) => path.slice(0, i + 1)).some((p) => isLocked(frameRefs[k]?.classesAt(p) ?? []));
   // Delete (D4): on the source the element leaves the file, in every frame of the page at once; at
-  // another width it is hidden there and, by the cascade, beyond it (D15). The selection goes.
+  // another width it is hidden in that width's range only (D15). The selection goes.
   export async function deleteLayer(k, path, node) {
     const f = frames.find((g) => g.key === k);
     const base = f.source && !inside(k, path);
@@ -378,7 +382,7 @@
     const d = decls.find((x) => x.name === "display")?.value;
     const off = d && ownAt(d, f.width, widthOf(f)) && valueAt(d, f.width) === "none";
     const left = off && setOwn(decls, "display", "", widthOf(f)).find((x) => x.name === "display")?.value;
-    const base = d && valueAt(d, sourceOf(f).width);
+    const base = d && valueAt(d, f.spec.source);
     const bare = frameRefs[k]?.probe(path, `<${node.tag}${node.classes.length ? ` class="${node.classes.join(" ")}"` : ""}></${node.tag}>`);
     const value = off && (!left || valueAt(left, f.width) !== "none") ? "" : base && base !== "none" ? base : bare && bare !== "none" ? bare : "block";
     const r = await edit({ page: f.src, op: "style", path: [...path], el: elOf(node), prop: "display", value, ...widthOf(f) });
@@ -461,10 +465,10 @@
   }, (id) => (calls.get(id)?.(), calls.delete(id)));
 
   window.bridge.onFileChanged((path, own) => {
-    // Any .html may change the list; the frames come again unless it is another canvas's file.
+    // Any .html may change the list, and any canvas a page's breakpoints: the frames come again.
     if (path.endsWith(".html")) {
       readList();
-      if (path === canvasFile || !list.canvases.some((c) => c.file === path)) refresh();
+      refresh();
     }
     if (refs.some((r) => urlOf(r.src) === urlOf(path))) refVersion++;
     for (const frame of Object.values(frameRefs)) frame?.changed(path, own);
@@ -532,7 +536,7 @@
   let placeName = $state();
   async function closePlace(done) {
     const f = frames.find((g) => g.src === placing.at.page);
-    const r = await window.bridge.editComponents(done ? { op: "instance-done", name: placeName?.value.trim(), source: f && sourceOf(f).width } : { op: "instance-cancel" });
+    const r = await window.bridge.editComponents(done ? { op: "instance-done", name: placeName?.value.trim(), source: f?.spec.source } : { op: "instance-cancel" });
     if (r.error) return say(refusal(r.error));
     placing.at = null;
     if (r.lost?.length) say(`Not in the variant: ${r.lost.join(", ")}`, 5000);
@@ -865,7 +869,7 @@
     {/each}
     {#each plates.list as p (p.section)}
       {#each p.shown as f (f.key)}
-      <Frame {...f} span={p.spans[f.width]} up={f.width > p.source} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key}
+      <Frame {...f} span={p.spans[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key}
         selected={selection?.key === f.key ? selection.path : null} others={selection?.key === f.key ? selection.others ?? NONE : NONE} hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} {grip} alt={alt && selection?.key === f.key} />
       {/each}
     {/each}

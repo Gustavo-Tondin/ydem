@@ -192,13 +192,11 @@
   // The layers by plate: each <section> of the canvas a block with its widths as roots and what each covers.
   const groups = $derived(Object.values(Object.groupBy(frames, (f) => f.section)).map((all) => {
     const source = all.find((f) => f.source) ?? all[0];
-    return { section: source.section, src: source.src, all, spans: spans(all.map((f) => f.width), source.width) };
+    return { section: source.section, src: source.src, all, spans: spans(source.spec.widths, source.spec) };
   }));
-  // For the style panel, the base width: the source of the selected frame's plate (as the canvas' sourceOf).
-  const source = $derived.by(() => {
-    const f = frames.find((f) => f.key === selected?.key);
-    return f && (frames.find((g) => g.section === f.section && g.source) ?? f).width;
-  });
+  // For the style panel, the page's breakpoints of the selected frame and its source, the base width.
+  const spec = $derived(frames.find((f) => f.key === selected?.key)?.spec);
+  const source = $derived(spec?.source);
   // Each side panel collapses into an icon in the canvas corner of its side; the canvas takes its
   // place and the view shifts by as much, so the pages stay where they were on screen.
   let open = $state({ left: true, right: true });
@@ -365,7 +363,7 @@
     <div class="panel__pane" class:is-inert={!editing} inert={!editing} hidden={side !== "style"}>
     <StylePanel bind:this={design} {selected} others={selection.filter((o) => o.path.join() !== selected?.path.join())} onrules={(r) => (rules = r)}
       previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
-      onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)} {source} {tokens} {vars} {styles} />
+      onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)} {source} {spec} {tokens} {vars} {styles} />
     {#if !selected && styles.find((st) => st.name === styleOpen)}
       <StyleEdit st={styles.find((st) => st.name === styleOpen)} widths={[...new Set(frames.map((f) => f.width).filter(Boolean))].sort((a, b) => b - a)} onselect={(name) => canvas.selectClass(name)} onclose={() => (styleOpen = null)} />
     {:else if !selected}<Tokens {tokens} {vars} bind:modes ontable={() => (table = !table)} />{/if}

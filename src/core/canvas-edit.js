@@ -85,11 +85,13 @@ export function removeWidth(html, { line, src }, width) {
   return shiftRow(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), s.own, -(width + GAP));
 }
 
-// Width `width` (one of the section's) made the source.
+// Width `width` (one of the section's) marked the source, in data-source (a mark there already
+// writes nothing); null takes the mark off (a section that does not show the page's source).
 export function setSource(html, { line, src }, width) {
   const s = tagAt(html, line, src);
+  if (width == null) return drop(html, s, "data-source");
   if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
-  return width === s.source ? html : write(html, s, "data-source", width);
+  return s.attrs.find((a) => a[0] === "data-source")?.[1] === String(width) ? html : write(html, s, "data-source", width);
 }
 
 // The page's sense on this section (D4): data-range "max" (≤, each width tops its range) or

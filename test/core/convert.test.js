@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentText, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokensCss, widthRules, winners, writePage } from "../../src/core/convert.js";
+import { contentText, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokenClash, tokensCss, widthRules, winners, writePage } from "../../src/core/convert.js";
 
 const L = { padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"], "padding-left": ["padding-left"], color: ["color"], margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], display: ["display"] };
 
@@ -23,6 +23,20 @@ test("isolateCanvas: data-source and data-range on the frames of a page with bre
   const html = '<section class="frame" data-src="a.html" data-widths="1440 768" data-x="0" data-y="0"></section>\n<section class="frame" data-src="b.html" data-widths="1440" data-x="0" data-y="9"></section>';
   const specs = new Map([["a.html", { widths: [768, 1440], source: 1440, sense: "max" }], ["b.html", { widths: [1440], source: 1440, sense: null }]]);
   assert.equal(isolateCanvas(html, specs), html.replace('data-widths="1440 768"', 'data-widths="1440 768" data-source="1440" data-range="max"'));
+});
+
+test("isolateCanvas: a frame without the source loses its data-source; one with no widths/source gets data-range after data-src", () => {
+  const specs = new Map([["a.html", { widths: [768, 1440], source: 1440, sense: "max" }]]);
+  const frame = (attrs) => `<section class="frame" data-src="a.html" ${attrs}></section>`;
+  assert.equal(isolateCanvas(frame('data-widths="768" data-source="768" data-x="0"'), specs), frame('data-widths="768" data-range="max" data-x="0"'));
+  assert.equal(isolateCanvas(frame('data-x="0" data-y="0"'), specs), frame('data-range="max" data-x="0" data-y="0"'));
+});
+
+test("tokenClash: a token whose ranges cross the kept ones is refused, so tokensCss never throws for it", () => {
+  const kept = new Map([["--a", "if(media(width <= 768px): 1rem; else: 2rem)"]]);
+  assert.equal(tokenClash(kept, { name: "--b", value: "if(media(width <= 768px): 3rem; else: 4rem)" }, 1440), null);
+  assert.match(tokenClash(kept, { name: "--c", value: "if(media(width <= 900px): 3rem; else: 4rem)" }, 1440), /crosses/);
+  assert.equal(tokenClash(kept, { name: "--d", value: "1rem" }, 1440), null);
 });
 
 test("winners: the declarations that still win a longhand, !important last", () => {

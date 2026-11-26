@@ -237,8 +237,8 @@ export function partify(root, page, html = read(root, page), css = read(root, SH
     let part = `${hit.block}__${partName(hit.el)}`;
     for (let i = 2; taken.has(part); i++) part = `${hit.block}__${partName(hit.el)}-${i}`;
     taken.add(part);
-    const decls = baseOf(html, hit.path);
-    for (const [prop] of decls) html = setOwnStyle(html, hit.path, prop, "", { width: WIDTH, source: WIDTH }).text;
+    const decls = baseOf(html, hit.path), spec = specOf(root, page, WIDTH);
+    for (const [prop] of decls) html = setOwnStyle(html, hit.path, prop, "", { ...spec, width: spec.source }).text;
     html = addClass(html, hit.path, part).text;
     css = addRule(css, { selector: `.${part}`, decls: decls.map(([p, v]) => `${p}: ${v}`).join("; "), block: hit.block, layer: layerName(SHEET) });
     changed = true;
@@ -411,7 +411,8 @@ export function variantEdit(root, op, e) {
       variants = [{ ...variants[0], name, text: extract(html, variants[0].path, blocks).text }];
     }
     // The row lays its variations one under the other, apart (the app's page, not the site's).
-    if (!ownStyle(html, row).decls.length) for (const [p, v] of [["display", "grid"], ["gap", "1rem"]]) html = setOwnStyle(html, row, p, v, { width: WIDTH, source: WIDTH }).text;
+    const gs = specOf(root, file, WIDTH);
+    if (!ownStyle(html, row).decls.length) for (const [p, v] of [["display", "grid"], ["gap", "1rem"]]) html = setOwnStyle(html, row, p, v, { ...gs, width: gs.source }).text;
     variants = rowVariants(html, locate(html, row), row, block, blocks);
     const from = variants.find((v) => v.name === (e.from ?? variants.at(-1).name));
     if (!from) throw new Error(`${block} has no variation ${e.from}`);
@@ -438,7 +439,9 @@ export function variantEdit(root, op, e) {
     const d = String(e.text ?? "").trim() ? parseDevice(e.text) : null;
     const writes = [{ file, text: setAttr(html, row, "data-device", d && deviceText(d)).text }];
     // Its rules move to the ranges the new list of widths gives them.
-    const moved = rerange(css, block, d ? d.values.map((v) => v.width).filter(Boolean) : []);
+    const tops = (x) => (x ? x.values.map((v) => v.width).filter(Boolean) : []);
+    const was = locate(html, row).attrs.find((a) => a.name === "data-device")?.value;
+    const moved = rerange(css, block, tops(d), was ? tops(parseDevice(was)) : undefined);
     if (moved !== css) writes.push({ file: SHEET, text: moved });
     if (d) {
       let canvas = read(root, COMPONENTS) ?? "";
@@ -670,7 +673,7 @@ function bake(root, e, html, i, s) {
     walk(variant.path.reduce((n, k) => kids(n)[k], kids(doc)[0]), variant.path, true);
     const hit = found[0];
     if (!hit) break;
-    for (const d of ownStyle(group, hit.p).decls) into(hit.key, d.name, d.value), (group = setOwnStyle(group, hit.p, d.name, "", { all: true, source: WIDTH }).text);
+    for (const d of ownStyle(group, hit.p).decls) into(hit.key, d.name, d.value), (group = setOwnStyle(group, hit.p, d.name, "", { ...specOf(root, file, WIDTH), all: true }).text);
   }
   const blocks = blocksOf(css);
   const done = rowIn(group, variant.path, block, blocks).find((x) => x.path.join() === variant.path.join());

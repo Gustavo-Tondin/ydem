@@ -291,12 +291,9 @@ export async function convert(from, to) {
           for (const d of (await merge(root, { spec: tspec, longhands, fill })).decls) {
             if (tokens.has(d.name) && tokens.get(d.name) !== d.value) notes.push(`${page}: token ${d.name} differs from another page's; kept the first`);
             else if (!tokens.has(d.name)) {
-              try {
-                widthRules([d], tokenSource);
-                tokens.set(d.name, d.value);
-              } catch (e) {
-                notes.push(`${page}: token ${d.name}: ${e.message}; dropped`);
-              }
+              const clash = tokenClash(tokens, d, tokenSource);
+              if (clash) notes.push(`${page}: token ${d.name}: ${clash}; dropped`);
+              else tokens.set(d.name, d.value);
             }
           }
         }

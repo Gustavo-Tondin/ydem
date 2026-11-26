@@ -54,11 +54,15 @@ export const senseOf = ({ widths, source }) => {
 // A canvas's text with `data-source` and `data-range` on the frames of each page of `specs`
 // (page → {widths, source, sense}) that has breakpoints.
 export function isolateCanvas(html, specs) {
-  const set = (tag, name, v) => (tag.includes(` ${name}="`) ? tag.replace(new RegExp(`( ${name}=")[^"]*`), `$1${v}`) : tag.replace(/(\sdata-(?:widths|source)="[^"]*")(?![\s\S]*\sdata-(?:widths|source)=")/, `$1 ${name}="${v}"`));
+  // The attribute in place; else after the widths/source, else after data-src, else before data-x.
+  const set = (tag, name, v) => (tag.includes(` ${name}="`) ? tag.replace(new RegExp(`( ${name}=")[^"]*`), `$1${v}`)
+    : /\sdata-(?:widths|source)="/.test(tag) ? tag.replace(/(\sdata-(?:widths|source)="[^"]*")(?![\s\S]*\sdata-(?:widths|source)=")/, `$1 ${name}="${v}"`)
+    : /\sdata-src="/.test(tag) ? tag.replace(/(\sdata-src="[^"]*")/, `$1 ${name}="${v}"`) : tag.replace(/(\sdata-x=)/, ` ${name}="${v}"$1`));
   return html.replace(/<section\b[^>]*>/gi, (tag) => {
     const spec = /\bclass="[^"]*\bframe\b/.test(tag) && specs.get(tag.match(/\sdata-src="([^"]*)"/)?.[1]);
     if (!spec || spec.widths.length < 2) return tag;
-    const out = tag.match(/\sdata-widths="([^"]*)"/)?.[1].trim().split(/\s+/).map(Number).includes(spec.source) ? set(tag, "data-source", spec.source) : tag;
+    const shows = tag.match(/\sdata-widths="([^"]*)"/)?.[1].trim().split(/\s+/).map(Number).includes(spec.source);
+    const out = shows ? set(tag, "data-source", spec.source) : tag.replace(/\sdata-source="[^"]*"/, "");
     return spec.sense ? set(out, "data-range", spec.sense) : out;
   });
 }
@@ -252,6 +256,17 @@ export function writePage(html, styles, { dir = "", modes = [] } = {}) {
 }
 
 const block = (selector, decls) => `${selector} {\n${decls.map((d) => `    ${d.name}: ${d.value};\n`).join("")}}\n`;
+// The error of adding token `d` {name, value} to the `kept` Map name → value (its ranges and the
+// kept ones must not cross, or tokensCss throws); null when it fits.
+export function tokenClash(kept, d, source) {
+  try {
+    widthRules([...[...kept].map(([name, value]) => ({ name, value })), d], source);
+    return null;
+  } catch (e) {
+    return e.message;
+  }
+}
+
 // tokens.css: the tokens of :root, the modes, the @font-face rules and the reset (RESET), in its @layer.
 export const tokensCss = ({ root, source, modes = [], fonts = [] }) => {
   const css = widthRules(root, source);

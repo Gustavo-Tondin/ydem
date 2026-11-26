@@ -327,6 +327,24 @@ test("partify: what came into a main becomes a part, its own values in the new r
   assert.deepEqual(lint(root), []);
 });
 
+test("partify and bake on a group page with a narrow range: the page's own source, not 320", () => {
+  const { root, read, apply, at } = alto();
+  apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Mobile 360" }));
+  const file = ".ydem/components/blocos.html";
+  const own = "<style>@scope { :scope { color: gold; } @media (width <= 360px) { :scope { color: red; } } }</style>";
+  const p = partify(root, file, read(file).replace(/(<h2 class="h4 alto__title">Bloco alto<\/h2>)/, `<span data-name="Ícone">${own}★</span>\n$1`));
+  assert.ok(p.html.includes(`class="alto__icone"`), p.html);
+  assert.match(p.css, /\.alto__icone \{\n\s+color: gold;/);
+  apply(variantEdit(root, "new", { block: "alto", name: "novo" }));
+  apply(variantEdit(root, "set", { page: "index.html", path: BLOCK, el: { tag: "section" }, variant: "novo" }));
+  let page = read("index.html").replace(">Bloco alto</h2>", ">Novo</h2>");
+  page = setOwnStyle(page, at(0), "color", "gold", { width: 1440, source: 1440 }).text;
+  page = setOwnStyle(page, at(0), "color", "red", { widths: [360, 1440], source: 1440, sense: "max", width: 360 }).text;
+  writeFileSync(join(root, "index.html"), page);
+  apply(instanceEdit(root, "bake", { page: "index.html", path: BLOCK, el: { tag: "section" }, source: 1440 }));
+  assert.deepEqual(lint(root), []);
+});
+
 // The index page's {widths, source, sense} from the canvases.
 const pageSpec = (root) => pageSpecs(root).specs.get("index.html");
 
@@ -349,22 +367,40 @@ test("Device (D30): the property on the row, a frame per width, a write at 768 (
   assert.throws(() => variantEdit(root, "device", { block: "alto", text: "Device: Desktop 900, Mobile" }), /not a property/);
 });
 
-test("Device with three values: a value in the middle does not reach the narrowest; a value added re-derives the ranges", () => {
+test("Device with three values: a value added re-derives the ranges", () => {
   const { root, read, apply } = project();
   const r = apply(createComponent(root, { page: "index.html", path: BLOCK, el, name: "alto", group: "Blocos", source: 1440 }));
   const main = { page: r.main.file, path: r.main.path, el: { tag: "section" } };
   apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Mobile 768" }));
   apply({ writes: [componentStyle(root, { ...main, prop: "padding", value: "1rem", width: 768, source: 1440 })] });
   assert.match(read("components.css"), /@media \(width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;/);
-  // A 412 value arrives: the 768 range now has a floor and the narrowest has no padding.
+  // A 412 value arrives: the 768 range has a floor and the narrowest takes a copy of it (nothing changes on screen).
   apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Tablet 768, Mobile 412" }));
   assert.match(read("components.css"), /@media \(412px < width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;/);
   apply({ writes: [componentStyle(root, { ...main, prop: "min-height", value: "60vh", width: 412, source: 1440 })] });
   const css = read("components.css");
   assert.ok(css.indexOf("(412px < width <= 768px)") < css.indexOf("(width <= 412px)"), "widest top first");
-  assert.match(css, /@media \(width <= 412px\) \{\n        \.alto \{\n            min-height: 60vh;\n        \}\n    \}/);
+  assert.match(css, /@media \(width <= 412px\) \{\n        \.alto \{\n            padding: 1rem;\n            min-height: 60vh;\n        \}\n    \}/);
   assert.deepEqual(componentOwn(root, main).decls.map((d) => [d.name, d.value]), [
-    ["min-height", "if(media(width <= 412px): 60vh; else: 120vh)"], ["background", "var(--color-surface)"], ["padding", "if(media(412px < width <= 768px): 1rem; else: revert-layer)"]]);
+    ["min-height", "if(media(width <= 412px): 60vh; else: 120vh)"], ["background", "var(--color-surface)"], ["padding", "if(media(width <= 412px): 1rem; media(412px < width <= 768px): 1rem; else: revert-layer)"]]);
+  assert.deepEqual(lint(root), []);
+});
+
+test("Device: a value added copies the rules of the range that held it; a value taken off drops its rules", () => {
+  const { root, read, apply } = project();
+  const r = apply(createComponent(root, { page: "index.html", path: BLOCK, el, name: "alto", group: "Blocos", source: 1440 }));
+  const main = { page: r.main.file, path: r.main.path, el: { tag: "section" } };
+  apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Tablet 768, Mobile 412" }));
+  apply({ writes: [componentStyle(root, { ...main, prop: "padding", value: "1rem", width: 768, source: 1440 })] });
+  apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Tablet 768, Phone 600, Mobile 412" }));
+  const css = read("components.css");
+  assert.match(css, /@media \(600px < width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;/);
+  assert.match(css, /@media \(412px < width <= 600px\) \{\n        \.alto \{\n            padding: 1rem;/);
+  assert.deepEqual(lint(root), []);
+  apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Tablet 768" }));
+  const after = read("components.css");
+  assert.ok(!after.includes("(width <= 412px)") && !after.includes("(412px <") && !after.includes("(600px <"), after);
+  assert.match(after, /@media \(width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;/);
   assert.deepEqual(lint(root), []);
 });
 

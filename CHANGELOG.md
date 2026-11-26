@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.97.0 · 2026-11-26
+
+### Changed
+- **Breakpoint isolado:** cada breakpoint herda só da fonte. Mudar um valor no `≤ 1080` não toca mais no `≤ 720`; no disco, cada breakpoint é um `@media` de intervalo (`(720px < width <= 1080px)`, `(width <= 720px)`) que nunca cruza outro, e o quadro ganha `data-range="max|min"` ao lado de `data-source`. Lista, fonte e sentido são da página: a união dos quadros dela em todos os canvases.
+- **Add breakpoint** nasce com as regras da faixa onde entra (nada muda na tela); **Remove breakpoint** tira só os valores dele; **Make source** troca a base e guarda o que cada largura mostrava. Pôr ou tirar uma página de um canvas com outras larguras faz o mesmo. Cada um é um Ctrl+Z.
+- **Delete** num breakpoint oculta o elemento só nele; inserir só numa largura grava só a faixa dela.
+- O Device dos componentes (`components.css`) e os tokens por largura (`tokens.css`) usam as mesmas faixas; componentes com a mesma faixa dividem o `@media`.
+- **Convert to a copy** e **Export** escrevem as faixas.
+- Uma pasta na forma antiga (`max-width`/`min-width`) abre em View only (`width-cascade`); `node test/isolate.js <pasta> --out <cópia>` a migra para uma cópia igual em pixels.
+- **MCP:** as instruções descrevem a forma isolada.
+
 ## 0.96.3 · 2026-11-26
 
 ### Added

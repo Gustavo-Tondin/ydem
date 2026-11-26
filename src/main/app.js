@@ -705,13 +705,23 @@ export async function openProject(root, { dev = false, show = true, focus = true
       };
       // A reference's width, for the new page to clear it: the image's (PNG or JPEG), else a desktop's.
       const refWidth = (image) => nativeImage.createFromPath(resolveInside(root, image) ?? "").getSize().width || 1440;
-      const add = (f) => pages().reduce((html, page) => addPage(html, page, refWidth), read(own(f)));
+      // `from`: the canvas a moved page leaves; its frames go along (widths and marked source), so
+      // the page's list stays and no breakpoint loses its values.
+      const add = (f, from = null) => pages().reduce((html, page) => {
+        const old = from ? parseCanvas(read(own(from))).frames.filter((x) => x.src === page) : [];
+        if (!old.length) return addPage(html, page, refWidth);
+        let out = addPage(html, page, refWidth, [...new Set(old.map((x) => x.width))].join(" "));
+        const [mark, range] = [old.find((x) => x.marked), old.find((x) => x.range)?.range];
+        const sec = () => ({ line: parseCanvas(out).frames.find((x) => x.src === page).line, src: page });
+        if (mark) out = setSource(out, sec(), mark.width);
+        return range ? setRange(out, sec(), range) : out;
+      }, read(own(f)));
       const remove = (f) => srcs.reduce(removePage, read(own(f)));
       const writes = op === "create" ? [[fresh(name), newCanvas(name)]]
         : op === "rename" ? [[fresh(name), read(own(file))], [own(file), undefined]]
         : op === "add" ? [[own(file), add(file)]]
         : op === "remove" ? [[own(file), remove(file)]]
-        : op === "move" ? [[own(to), add(to)], [own(file), remove(file)]]
+        : op === "move" ? [[own(to), add(to, file)], [own(file), remove(file)]]
         : op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit).map((w) => (made.add(w.file), [w.file, w.text]))
         : (() => { throw new Error(`no canvas op "${op}"`); })();
       writeAll(relist(new Map(writes)));

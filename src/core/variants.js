@@ -214,21 +214,36 @@ export function rangeOf(widths, w) {
 }
 
 // The component's rules moved to the ranges its list `widths` (a Device's) gives them (a Device
-// value added or taken off): a @media left empty goes.
-export function rerange(css, block, widths) {
-  const sheet = new Sheet(css, block), list = [...widths, ...widthsOf(css, block)];
+// value added or taken off): a @media left empty goes. With `was` (the list before), a value taken
+// off drops its rules and a value added gets a copy of the rules of the range that held it (C3b:
+// nothing changes on screen); without it the list is `widths` plus the tops of the rules.
+export function rerange(css, block, widths, was) {
+  const sheet = new Sheet(css, block), list = was ? widths : [...widths, ...widthsOf(css, block)];
+  const mine = (from) => from.nodes.filter((n) => n.type === "rule" && n.selectors.every((s) => slotOf(block, s)));
+  const gone = (was ?? []).filter((w) => !widths.includes(w));
   for (const m of mediasOf(sheet)) {
     const top = parseRange(m)?.hi?.[0], to = top == null ? m : rangeOf(list, top);
-    if (norm(to) === norm(m)) continue;
     const from = sheet.media(m);
-    for (const r of from.nodes.filter((n) => n.type === "rule" && n.selectors.every((s) => slotOf(block, s)))) {
-      const box = sheet.media(to, true), last = r.prev() ? null : r.next();
-      if (last) last.raws.before = r.raws.before;
-      r.remove();
-      box.append(r);
-      r.raws.before = `${box.nodes.length > 1 ? "\n" : ""}\n${sheet.at + sheet.step}`;
-    }
+    if (gone.includes(top)) mine(from).forEach((r) => r.remove());
+    else if (norm(to) !== norm(m))
+      for (const r of mine(from)) {
+        const box = sheet.media(to, true), last = r.prev() ? null : r.next();
+        if (last) last.raws.before = r.raws.before;
+        r.remove();
+        box.append(r);
+        r.raws.before = `${box.nodes.length > 1 ? "\n" : ""}\n${sheet.at + sheet.step}`;
+      }
     if (!from.nodes.length) from.remove();
+  }
+  // A value added: the range that held it (up to the next value above) is copied into its own.
+  for (const w of widths.filter((x) => was && !was.includes(x))) {
+    const up = Math.min(...was.filter((x) => x > w)), src = sheet.media(rangeOf(list, up));
+    if (!src) continue;
+    for (const r of mine(src)) {
+      const box = sheet.media(rangeOf(list, w), true), copy = r.clone();
+      copy.raws.before = `${box.nodes.length ? "\n" : ""}\n${sheet.at + sheet.step}`;
+      box.append(copy);
+    }
   }
   return sheet.toString();
 }

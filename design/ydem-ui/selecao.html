@@ -296,21 +296,21 @@
                 :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; }
             }</style>
             <h2 data-name="head" class="section-head section-head--default">.hero__title<span data-name="mono weak"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>h1 · styles.css:105</span><span data-name="icon-btn" class="icon-button"><style>@scope { :scope { margin-left: auto; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/code.svg'); } }</style></span></span></h2>
-            <div data-name="field">
+            <div data-name="field" class="field field--prefix-select">
                 <style>@scope {
-                    :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; }
+                    :scope { --icon-size: 0.625rem; }
                 }</style>
-                <span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>em</span>
-                <span data-name="field__value--set mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome); } }</style>.hero__title</span>
-                <span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style><span data-name="icon" class="icon"></span></span>
+                <span data-name="field__prefix" class="field__prefix">em</span>
+                <span data-name="field__value--set mono" class="field__value field__value--set"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>.hero__title</span>
+                <span data-name="field__end" class="field__end"><span data-name="icon" class="icon"></span></span>
             </div>
             <div data-name="segmented">
                 <style>@scope {
                     :scope { display: flex; gap: 2px; height: 1.75rem; padding: 2px; border-radius: var(--raio-campo); background: var(--chrome-controle); }
                 }</style>
-                <span data-name="segmented__option is-active"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle-forte); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); color: var(--sobre-chrome); } }</style>1440</span>
-                <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>1024</span>
-                <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style>768</span>
+                <span data-name="segmented__option is-active" class="segment segment--default is-active"><style>@scope { :scope { background: var(--chrome-controle-forte); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); } }</style>1440</span>
+                <span data-name="segmented__option" class="segment segment--default">1024</span>
+                <span data-name="segmented__option" class="segment segment--default">768</span>
             </div>
         </section>
         <div data-name="divider" class="divider"></div>
@@ -332,10 +332,10 @@
                         <style>@scope {
                             :scope { display: flex; gap: 2px; height: 1.75rem; padding: 2px; border-radius: var(--raio-campo); background: var(--chrome-controle); }
                         }</style>
-                        <span data-name="segmented__option is-active"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; background: var(--chrome-controle-forte); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); color: var(--sobre-chrome); } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/square.svg'); } }</style></span></span>
-                        <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/rows.svg'); } }</style></span></span>
-                        <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/columns.svg'); } }</style></span></span>
-                        <span data-name="segmented__option"><style>@scope { :scope { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.25rem; border-radius: calc(var(--raio-campo) - 2px); font-size: 0.75rem; font-weight: 500; color: var(--sobre-chrome-fraco); } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/grid-four.svg'); } }</style></span></span>
+                        <span data-name="segmented__option is-active" class="segment segment--icon is-active"><style>@scope { :scope { background: var(--chrome-controle-forte); box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/square.svg'); } }</style></span></span>
+                        <span data-name="segmented__option" class="segment segment--icon"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/rows.svg'); } }</style></span></span>
+                        <span data-name="segmented__option" class="segment segment--icon"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/columns.svg'); } }</style></span></span>
+                        <span data-name="segmented__option" class="segment segment--icon"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/grid-four.svg'); } }</style></span></span>
                     </div>
                 </div>
                 <div data-name="group">
@@ -343,7 +343,7 @@
                         :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
                     }</style>
                     <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Posição</p>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span>static</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style><span data-name="icon" class="icon"></span></span></div>
+                    <div data-name="field" class="field field--text-select"><style>@scope { :scope { --icon-size: 0.625rem; } }</style><span class="field__text">static</span><span data-name="field__end" class="field__end"><span data-name="icon" class="icon"></span></span></div>
                 </div>
             </div>
             <div data-name="group">
@@ -351,7 +351,7 @@
                     :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
                 }</style>
                 <p data-name="group__label"><style>@scope { :scope { font-size: 0.6875rem; color: var(--sobre-chrome-fraco); } }</style>Gap</p>
-                <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.8125rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrows-out-line-horizontal.svg'); } }</style></span><span>—</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>em flex ou grid</span></div>
+                <div data-name="field" class="field field--icon-text-unit"><style>@scope { :scope { --icon-size: 0.8125rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrows-out-line-horizontal.svg'); } }</style></span><span class="field__text">—</span><span data-name="field__end" class="field__end">em flex ou grid</span></div>
             </div>
             <div data-name="group">
                 <style>@scope {
@@ -362,8 +362,8 @@
                     <style>@scope {
                         :scope { display: flex; align-items: center; gap: 0.5rem; }
                     }</style>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>L</span><span>1136</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>Fill</span></div>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>A</span><span>92</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>Auto</span></div>
+                    <div data-name="field" class="field field--prefix-text-unit"><style>@scope { :scope { --icon-size: 0.625rem; } }</style><span data-name="field__prefix" class="field__prefix">L</span><span class="field__text">1136</span><span data-name="field__end" class="field__end">Fill</span></div>
+                    <div data-name="field" class="field field--prefix-text-unit"><style>@scope { :scope { --icon-size: 0.625rem; } }</style><span data-name="field__prefix" class="field__prefix">A</span><span class="field__text">92</span><span data-name="field__end" class="field__end">Auto</span></div>
                 </div>
             </div>
             <div data-name="group">
@@ -375,8 +375,8 @@
                     <style>@scope {
                         :scope { display: flex; align-items: center; gap: 0.5rem; }
                     }</style>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>↕</span><span>0</span></div>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; } }</style><span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>↔</span><span>0</span></div>
+                    <div data-name="field" class="field field--prefix-text"><style>@scope { :scope { --icon-size: 0.625rem; } }</style><span data-name="field__prefix" class="field__prefix">↕</span><span class="field__text">0</span></div>
+                    <div data-name="field" class="field field--prefix-text"><style>@scope { :scope { --icon-size: 0.625rem; } }</style><span data-name="field__prefix" class="field__prefix">↔</span><span class="field__text">0</span></div>
                 </div>
             </div>
             <div data-name="line">
@@ -384,7 +384,7 @@
                     :scope { display: flex; align-items: center; gap: 0.5rem; }
                 }</style>
                 <p data-name="right__margin"><style>@scope { :scope { width: 5.25rem; flex: none; } }</style><span data-name="chip" class="chip"><style>@scope { :scope { align-self: flex-start; } }</style>Margem</span></p>
-                <div data-name="field field--quiet mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; align-items: center; min-width: 0; font-size: 0.75rem; --icon-size: 0.625rem; gap: 0.25rem; height: 1.5rem; padding: 0 0.5rem; border-radius: var(--raio-grupo); background: none; box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha); color: var(--sobre-chrome); flex: 1; } }</style>0 0 1rem</div>
+                <div data-name="field field--quiet mono" class="field field--quiet"><style>@scope { :scope { --icon-size: 0.625rem; } }</style>0 0 1rem</div>
             </div>
         </section>
         <div data-name="divider" class="divider"></div>
@@ -393,12 +393,12 @@
                 :scope { display: flex; flex: none; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem 0.75rem; }
             }</style>
             <h2 data-name="head" class="section-head section-head--default">Tipografia</h2>
-            <div data-name="field">
+            <div data-name="field" class="field field--unit-icon">
                 <style>@scope {
-                    :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; }
+                    :scope { --icon-size: 0.625rem; }
                 }</style>
-                <span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>Georgia</span>
-                <span data-name="field__end mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>--font-titles</span>
+                <span data-name="field__value--set" class="field__value field__value--set">Georgia</span>
+                <span data-name="field__end mono" class="field__end"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>--font-titles</span>
                 <span data-name="icon" class="icon"></span>
             </div>
             <div data-name="line">
@@ -410,20 +410,20 @@
                         :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
                     }</style>
                     <span data-name="chip" class="chip"><style>@scope { :scope { align-self: flex-start; } }</style>Peso</span>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>400</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style><span data-name="icon" class="icon"></span></span></div>
+                    <div data-name="field" class="field field--select"><style>@scope { :scope { background: var(--chrome-controle); --icon-size: 0.625rem; } }</style><span data-name="field__value--set" class="field__value field__value--set">400</span><span data-name="field__end" class="field__end"><span data-name="icon" class="icon"></span></span></div>
                 </div>
                 <div data-name="group">
                     <style>@scope {
                         :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
                     }</style>
                     <span data-name="chip" class="chip"><style>@scope { :scope { align-self: flex-start; } }</style>Tamanho</span>
-                    <div data-name="field">
+                    <div data-name="field" class="field field--prefix-unit">
                         <style>@scope {
-                            :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; }
+                            :scope { --icon-size: 0.625rem; }
                         }</style>
-                            <span data-name="field__prefix"><style>@scope { :scope { font-size: 0.6875rem; font-weight: 500; } }</style>ƒ</span>
-                            <span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>88</span>
-                            <span data-name="field__end mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>clamp</span>
+                            <span data-name="field__prefix" class="field__prefix">ƒ</span>
+                            <span data-name="field__value--set" class="field__value field__value--set">88</span>
+                            <span data-name="field__end mono" class="field__end"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>clamp</span>
                         </div>
                 </div>
             </div>
@@ -436,14 +436,14 @@
                         :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
                     }</style>
                     <span data-name="chip" class="chip"><style>@scope { :scope { align-self: flex-start; } }</style>Linha</span>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span data-name="field__value--set"><style>@scope { :scope { color: var(--sobre-chrome); } }</style>1.05</span><span data-name="field__end"><style>@scope { :scope { display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>92</span></div>
+                    <div data-name="field" class="field field--unit"><style>@scope { :scope { background: var(--chrome-controle); --icon-size: 0.625rem; } }</style><span data-name="field__value--set" class="field__value field__value--set">1.05</span><span data-name="field__end" class="field__end">92</span></div>
                 </div>
                 <div data-name="group">
                     <style>@scope {
                         :scope { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
                     }</style>
                     <span data-name="chip" class="chip"><style>@scope { :scope { align-self: flex-start; --chip-bg: var(--herdado); } }</style>Cor</span>
-                    <div data-name="field"><style>@scope { :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; } }</style><span data-name="swatch" class="swatch"></span><span data-name="field__value--set mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome); } }</style>--color-text</span></div>
+                    <div data-name="field" class="field field--color"><style>@scope { :scope { --icon-size: 0.625rem; } }</style><span data-name="swatch" class="swatch"></span><span data-name="field__value--set mono" class="field__value field__value--set"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>--color-text</span></div>
                 </div>
             </div>
         </section>
@@ -480,13 +480,13 @@
                 <style>@scope {
                     :scope { display: flex; align-items: center; gap: 0.5rem; }
                 }</style>
-                <div data-name="field">
+                <div data-name="field" class="field field--color-unit">
                     <style>@scope {
-                        :scope { display: flex; align-items: center; gap: var(--field-gap, 0.375rem); min-width: 0; height: 1.75rem; padding: 0 0.625rem; border-radius: var(--raio-campo); background: var(--chrome-controle); font-size: 0.75rem; color: var(--sobre-chrome-fraco); --icon-size: 0.625rem; flex: 1; --field-gap: 0.5rem; }
+                        :scope { --icon-size: 0.625rem; }
                     }</style>
                     <span data-name="swatch" class="swatch"></span>
-                    <span data-name="field__value--set mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; color: var(--sobre-chrome); } }</style>--color-text</span>
-                    <span data-name="field__end mono"><style>@scope { :scope { font-family: var(--fonte-mono); display: flex; margin-left: auto; font-size: 0.6875rem; } }</style>#1b1a1c</span>
+                    <span data-name="field__value--set mono" class="field__value field__value--set"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>--color-text</span>
+                    <span data-name="field__end mono" class="field__end"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>#1b1a1c</span>
                 </div>
                 <span data-name="icon-btn" class="icon-button"><style>@scope { :scope { --icon-btn-size: 1.75rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/crosshair.svg'); } }</style></span></span>
             </div>

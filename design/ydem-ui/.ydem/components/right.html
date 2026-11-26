@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <base href="../../">
+    <title>Right</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <style>@scope { :scope { display: flex; flex-direction: column; gap: 2rem; padding: 2rem; font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); -webkit-font-smoothing: antialiased; background: var(--tela); } }</style>
+    <div data-name="field"><style>@scope { :scope { display: grid; flex-wrap: wrap; align-items: center; gap: 0.75rem; list-style: none; grid-template-columns: repeat(4, 10.5rem); } }</style>
+        <div class="field field--short"><span class="field__value field__value--set">1440</span></div>
+        <div class="field field--select"><span class="field__value field__value--set">Fill</span><span class="field__end"><span data-name="icon" class="icon"></span></span></div>
+        <div class="field field--default"><span class="field__value field__value--set">0</span></div>
+        <div class="field field--unit"><span class="field__value field__value--set">80</span><span class="field__end">↕</span></div>
+        <div class="field field--empty">flex · coluna</div>
+        <div class="field field--prefix-select">
+            <span class="field__prefix">em</span>
+            <span class="field__value field__value--set">.hero__title</span>
+            <span class="field__end"><span data-name="icon" class="icon"></span></span>
+        </div>
+        <div class="field field--text-select"><span class="field__text">static</span><span class="field__end"><span data-name="icon" class="icon"></span></span></div>
+        <div class="field field--icon-text-unit"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrows-out-line-horizontal.svg'); } }</style></span><span class="field__text">—</span><span class="field__end">em flex ou grid</span></div>
+        <div class="field field--prefix-text-unit"><span class="field__prefix">L</span><span class="field__text">1136</span><span class="field__end">Fill</span></div>
+        <div class="field field--prefix-text"><span class="field__prefix">↕</span><span class="field__text">0</span></div>
+        <div class="field field--quiet">0 0 1rem</div>
+        <div class="field field--unit-icon">
+            <span class="field__value field__value--set">Georgia</span>
+            <span class="field__end">--font-titles</span>
+            <span data-name="icon" class="icon"></span>
+        </div>
+        <div class="field field--prefix-unit">
+                <span class="field__prefix">ƒ</span>
+                <span class="field__value field__value--set">88</span>
+                <span class="field__end">clamp</span>
+            </div>
+        <div class="field field--color"><span data-name="swatch" class="swatch"></span><span class="field__value field__value--set">--color-text</span></div>
+        <div class="field field--color-unit">
+            <span data-name="swatch" class="swatch"></span>
+            <span class="field__value field__value--set">--color-text</span>
+            <span class="field__end">#1b1a1c</span>
+        </div>
+    </div>
+    <div data-name="segment"><style>@scope { :scope { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.125rem; list-style: none; width: 10.5rem; height: 1.75rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style>
+        <span class="segment segment--icon"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrows-left-right.svg'); } }</style></span></span>
+        <span class="segment segment--default">Yes</span>
+    </div>
+    <div data-name="input"><style>@scope { :scope { display: grid; flex-wrap: wrap; align-items: center; gap: 0.75rem; list-style: none; grid-template-columns: repeat(3, 14rem); } }</style>
+        <div class="input input--class"><span data-name="dp-chip" class="class-chip">hero</span><span class="input__ghost">Add class…</span></div>
+        <div class="input input--select"><span class="input__value">.hero</span><span data-name="icon dp-field__caret" class="icon input__caret"><style>@scope { :scope { --icon-size: 0.625rem; } }</style></span></div>
+        <div class="input input--empty"><span class="input__ghost">—</span><span class="input__hint">1</span></div>
+        <div class="input input--angle"><span data-name="dp-dial" class="dial"><span data-name="dp-dial::after" class="dial__after"></span></span><span class="input__value">135°</span></div>
+        <div class="input input--pos"><span class="input__value">0%</span></div>
+        <div class="input input--swatch-var"><span data-name="swatch" class="swatch"><style>@scope { :scope { --swatch: var(--exemplo-acento); } }</style></span><span class="input__value">color-accent</span><span title="variable" data-name="icon dp-field__var" class="icon input__var"><style>@scope { :scope { --icon-size: 0.75rem; margin-left: auto; --icon: url('icons/diamond.svg'); } }</style></span></div>
+        <div class="input input--var"><span class="input__value">radius-l</span><span title="variable" data-name="icon dp-field__var" class="icon input__var"><style>@scope { :scope { --icon-size: 0.75rem; margin-left: auto; --icon: url('icons/diamond.svg'); } }</style></span></div>
+        <div title="radial-gradient(circle at top, var(--color-accent), transparent 60%)" class="input input--default"><span class="input__value">radial-gradient(circle at top, var(--color-accent), transparent 60%)</span></div>
+        <div class="input input--swatch-hint-var"><span data-name="swatch" class="swatch"><style>@scope { :scope { --swatch: var(--exemplo-fundo); } }</style></span><span class="input__value">color-bg</span><span class="input__hint">#f1ede9</span><span title="variable" data-name="icon dp-field__var" class="icon input__var"><style>@scope { :scope { --icon-size: 0.75rem; --icon: url('icons/diamond.svg'); } }</style></span></div>
+        <div class="input input--icon"><span data-name="icon dp-field__icon" class="icon input__icon"><style>@scope { :scope { --icon-size: 0.625rem; --icon: url('icons/arrows-down-up.svg'); } }</style></span><span class="input__value">1.5rem</span></div>
+        <div class="input input--hint-select"><span class="input__value">0.5rem</span><span class="input__hint">8</span><span data-name="icon dp-field__caret" class="icon input__caret"><style>@scope { :scope { --icon-size: 0.625rem; } }</style></span></div>
+        <div class="input input--hint-var"><span class="input__value">card-pad</span><span class="input__hint">24</span><span title="variable" data-name="icon dp-field__var" class="icon input__var"><style>@scope { :scope { --icon-size: 0.75rem; --icon: url('icons/diamond.svg'); } }</style></span></div>
+        <div class="input input--icon-var"><span data-name="icon dp-field__icon" class="icon input__icon"><style>@scope { :scope { --icon-size: 0.625rem; --icon: url('icons/arrows-down-up.svg'); } }</style></span><span class="input__value">pad-section</span><span title="variable" data-name="icon dp-field__var" class="icon input__var"><style>@scope { :scope { --icon-size: 0.75rem; margin-left: auto; --icon: url('icons/diamond.svg'); } }</style></span></div>
+        <div class="input input--color"><span data-name="swatch" class="swatch"></span><span class="input__token">color-text</span><span class="input__hint">#1b1a1c</span><span title="variable" data-name="icon dp-field__var" class="icon input__var"><style>@scope { :scope { --icon-size: 0.75rem; --icon: url('icons/diamond.svg'); } }</style></span></div>
+        <div class="input input--hint"><span class="input__value">0.5rem</span><span class="input__hint">8</span></div>
+    </div>
+    <div data-name="option"><style>@scope { :scope { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.125rem; list-style: none; width: 14rem; padding: 0.125rem; border-radius: var(--raio-campo); background: var(--chrome-controle); } }</style>
+        <span class="option option--default"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/star.svg'); } }</style></span>1440</span>
+        <span title="+90°" class="option option--icon"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrow-clockwise.svg'); } }</style></span></span>
+    </div>
+    <div data-name="label"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <span class="label">Writes in</span>
+    </div>
+    <div data-name="count"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <i class="count count--default">3</i>
+        <i class="count count--in">2</i>
+    </div>
+    <div data-name="class-chip"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <span class="class-chip">hero</span>
+    </div>
+    <div data-name="position"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <span title="Position: static" class="position position--default"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/crosshair.svg'); } }</style></span></span>
+        <span title="Position: relative" class="position position--text"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/crosshair.svg'); } }</style></span>relative</span>
+        <span title="Position: static" class="position position--count"><i data-name="dp-num dp-num--in" class="count count--in"><style>@scope { :scope { position: absolute; top: -0.375rem; right: -0.375rem; } }</style>3</i><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/crosshair.svg'); } }</style></span></span>
+    </div>
+    <div data-name="align-pad"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <div title="justify-content: space-between · align-items: center" class="align-pad align-pad--default"><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__bars"><span class="align-pad__text"></span></span></span><span class="align-pad__cell"><span class="align-pad__bars"><span class="align-pad__text-2"></span></span></span><span class="align-pad__cell"><span class="align-pad__bars"><span class="align-pad__text-3"></span></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span></div>
+        <div title="nothing declared: start · stretch" class="align-pad align-pad--column"><span class="align-pad__cell align-pad__cell--span"><span class="align-pad__bars align-pad__bars--computed"><span class="align-pad__text"></span><span class="align-pad__text-2"></span><span class="align-pad__text-3"></span></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span><span class="align-pad__cell"><span class="align-pad__cell-before"></span></span></div>
+    </div>
+    <div data-name="token-line"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <p class="token-line"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span>Changes <span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; font-weight: 500; } }</style>font-text</span><i data-name="dp-num" class="count count--default"><style>@scope { :scope { margin-left: 0.25rem; } }</style>2</i></p>
+    </div>
+    <div data-name="gradient"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; list-style: none; flex-direction: column; width: 14rem; } }</style>
+        <div class="gradient">
+            <span class="gradient__stop"></span>
+            <span class="gradient__stop"></span>
+            <i data-name="dp-num dp-num--in" class="count count--in"><style>@scope { :scope { position: absolute; top: -0.375rem; right: -0.375rem; } }</style>2</i>
+        </div>
+    </div>
+    <div data-name="dial"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <span class="dial"><span class="dial__after"></span></span>
+    </div>
+    <div data-name="panel-title"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; list-style: none; flex-direction: column; width: 15rem; } }</style>
+        <h2 class="panel-title">Selection<span data-name="dp__where"><style>@scope { :scope { margin-left: auto; color: var(--sobre-chrome-fraco); font-size: 0.6875rem; font-weight: 400; } }</style>section · index.html</span></h2>
+    </div>
+</body>
+</html>

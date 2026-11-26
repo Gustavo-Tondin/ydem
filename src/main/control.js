@@ -35,9 +35,11 @@ function showTarget(root, p, w, current) {
   return { c, frames };
 }
 
-// Read-only tools the MCP server calls over the control socket. Each takes the JSON args
-// and returns JSON; a thrown Error goes back as {error}. `win` null: a folder no window shows
-// (renders only; `selection` has nothing, `show` and `open` never get one).
+// The tools the MCP server calls over the control socket. Each takes the JSON args and returns
+// JSON; a thrown Error goes back as {error}. `win` null: a folder no window shows (renders only;
+// `selection` has nothing, `show` and `open` never get one). They only read, but the commands
+// (breakpoint, component, page): the buttons' edits by name (`project.edit`, src/main/structure.js),
+// one undo step with a window, written straight without one (D6).
 function tools(project, windows) {
   const { win, port } = project;
   const pages = () => pagesOf(project.root);
@@ -194,6 +196,8 @@ function tools(project, windows) {
 
     // The folder the call names is this project's (the control server opened or found its window).
     open: () => ({ folder: project.root, pages: pages() }),
+
+    ...Object.fromEntries(["breakpoint", "component", "page"].map((name) => [name, (input) => project.edit(name, input)])),
   };
 }
 

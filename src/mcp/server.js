@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// MCP stdio server: read-only tools that see and check this session's project through the
-// app's control socket. Every call names the session's folder (this server's, until `open`
+// MCP stdio server: tools that see and check this session's project through the app's control
+// socket, and three commands that change its structure as the app's buttons do (breakpoint,
+// component, page). Every call names the session's folder (this server's, until `open`
 // changes it), so sessions on other folders never see each other's. It never opens a window by
 // itself: a folder no window shows is rendered off screen, and only `open` and `show` open one.
 // Starts the app, with no window, when it is closed.
@@ -244,5 +245,25 @@ tool("open", "Work on another folder: the app shows it in a window of its own (o
   { folder: z.string().describe("project folder, absolute or relative to where this server runs") },
   (r) => ((folder = r.folder), text(`app shows ${r.folder} · pages (${r.pages.length}): ${r.pages.join(", ") || "none"}`)),
   undefined, (input) => ({ folder: resolve(input.folder) }));
+
+// The commands: the app's own edits, by name; with the folder open in the app one Ctrl+Z each.
+const undo = "Only in a folder in the format. With the folder open in the app, one Ctrl+Z undoes it; without, it is written straight.";
+const listed = (r) => `widths ${r.widths.toSorted((a, b) => b - a).join(" ")} · source ${r.source}${r.sense ? ` · ${r.sense === "max" ? "≤" : "≥"}` : ""}`;
+tool("breakpoint", `Add, remove or make the source a breakpoint of a page, as the canvas's right button does: the page's frames and every <style> of it follow (a new width starts with the values of the range it lands in; a removed one takes its values away). \`add\` goes on the canvas the window shows (or would open on) when the page is there, else on the first with it; \`remove\` takes it off every canvas. ${undo}`,
+  { page, width: z.number().int().describe("the breakpoint's width in px (200-3840)"), op: z.enum(["add", "remove", "source"]).describe("add it, remove it, or make it the page's source") },
+  (r) => text(`${r.page}: ${listed(r)}`));
+
+tool("component", `Create component, as the app's button does: the element becomes the main of a new component in its group's page (.ydem/components/<group>.html, on the Components canvas), its own CSS goes to the component's class in components.css, and it stays where it is as the first instance. Name the element by \`selector\` (one match) or \`path\`. ${undo}`,
+  { page, selector: z.string().optional().describe("CSS selector of the one element"),
+    path: z.array(z.number().int()).optional().describe("child indices from <html>, the <style> counted (e.g. [1, 0, 2])"),
+    name: z.string().describe("the component's class: lowercase letters, digits and single hyphens"),
+    group: z.string().optional().describe("its group, a page of the Components canvas (default Components)") },
+  (r) => text(`.${r.name}: main in ${r.main.file} (path ${r.main.path.join(" ")}) · the element is its instance at path ${r.path.join(" ")}`));
+
+tool("page", `A new page, as the dock's Page does: <name>.html at the project's root, in the format (the sheets linked, an empty body), with one frame on a canvas, to the right of what is there. ${undo}`,
+  { name: z.string().describe("the page's name; its file is the name in lowercase with hyphens"),
+    width: z.number().int().optional().describe("the frame's width in px (default 1440)"),
+    canvas: z.string().optional().describe("the canvas's name or file (default the one the window shows, else the first)") },
+  (r) => text(`${r.page} on ${r.canvas} at ${r.x},${r.y}${r.moved ? ` (the canvas moved from ${r.moved.from ?? "the default"} to ${r.moved.created})` : ""}`));
 
 await server.connect(new StdioServerTransport());

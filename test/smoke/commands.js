@@ -1,0 +1,86 @@
+// model · --commands
+import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { parseCanvas } from "../../src/core/canvas.js";
+import { serveProject } from "../../src/main/app.js";
+import { wait } from "./helpers.js";
+
+export default async function commands(t) {
+  const { frames, js, out, root, send, tool } = t;
+  // The MCP's commands (D7) on site-formato: each writes what its button's IPC writes, byte for
+  // byte, and one Ctrl+Z gives the files back as they were. Breakpoint add 600, remove 540 and make
+  // 768 the source of sobre.html (canvas main); remove 360, on both canvases, one step; Create
+  // component "aviso" from the <p> of "Bloco alto" by selector; Page "Contato" 800 wide. With no
+  // window (D6), the same bytes straight to disk; a folder out of the format refuses.
+  const MAIN = ".ydem/canvas/main.html";
+  const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(dir, join(d.parentPath, d.name)));
+  const snap = (dir = root) => new Map(files(dir).toSorted().map((f) => [f, readFileSync(join(dir, f), "utf8")]));
+  const differ = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((f) => a.get(f) !== b.get(f));
+  const lineOf = (src) => parseCanvas(readFileSync(join(root, MAIN), "utf8")).frames.find((f) => f.src === src).line;
+  const undo = async () => {
+    const before = snap();
+    await js("document.activeElement?.blur()");
+    send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
+    for (const t0 = Date.now(); !differ(snap(), before).length && Date.now() - t0 < 5000; ) await wait(20);
+    await wait(300);
+  };
+  const SEL = '[data-name="Bloco alto"] > p';
+  const pathIn = (src, sel) => frames(`(() => { const d = fs.find(({ f }) => f.dataset.src === ${JSON.stringify(src)}).d, e = d.querySelector(${JSON.stringify(sel)}), p = [];
+    for (let x = e; x !== d.documentElement; x = x.parentElement) p.unshift([...x.parentElement.children].indexOf(x));
+    return p; })()`);
+  const cases = [
+    ["breakpoint add 600", "breakpoint", { page: "sobre.html", width: 600, op: "add" }, () => ["editCanvas", { file: MAIN, op: "add", line: lineOf("sobre.html"), src: "sobre.html", width: 600 }]],
+    ["breakpoint remove 540", "breakpoint", { page: "sobre.html", width: 540, op: "remove" }, () => ["editCanvas", { file: MAIN, op: "remove", line: lineOf("sobre.html"), src: "sobre.html", width: 540 }]],
+    ["breakpoint source 768", "breakpoint", { page: "sobre.html", width: 768, op: "source" }, () => ["editCanvas", { file: MAIN, op: "source", line: lineOf("sobre.html"), src: "sobre.html", width: 768 }]],
+    ["component aviso", "component", { page: "index.html", selector: SEL, name: "aviso", group: "Avisos" },
+      async () => ["editComponents", { op: "create", page: "index.html", path: await pathIn("index.html", SEL), el: { tag: "p", classes: [] }, name: "aviso", group: "Avisos", source: 1440 }]],
+    ["page Contato", "page", { name: "Contato", width: 800 }, (r) => ["editCanvases", { op: "page", file: MAIN, name: "Contato", width: 800, x: r.x, y: r.y }]],
+  ];
+  const log = [];
+  let ok = true;
+  const check = (good, line) => (log.push(`  ${line} · ${good ? "ok" : "WRONG"}`), (ok &&= good));
+  const byCommand = new Map();
+  for (const [label, name, input, button] of cases) {
+    await t.fresh();
+    const base = snap();
+    const r = await tool(name, input);
+    const after = snap();
+    byCommand.set(label, after);
+    await undo();
+    const back = differ(snap(), base);
+    await t.fresh();
+    const [fn, arg] = await button(r.result);
+    const b = await js(`window.bridge.${fn}(${JSON.stringify(arg)})`);
+    await wait(300);
+    const off = differ(after, snap());
+    const wrote = differ(after, base);
+    check(!r.error && !b?.error && wrote.length && !off.length && !back.length,
+      `${label}: ${r.error ?? JSON.stringify(r.result).slice(0, 120)} · wrote ${wrote.join(" ") || "NOTHING"} · the button ${b?.error ?? (off.length ? `DIFFERS in ${off.join(" ")}` : "the same bytes")} · Ctrl+Z → ${back.length ? `LEFT ${back.join(" ")}` : "as before"}`);
+  }
+
+  // 360 is on both canvases: the command takes it off both, one Ctrl+Z puts both back.
+  await t.fresh();
+  const base = snap();
+  const r = await tool("breakpoint", { page: "sobre.html", width: 360, op: "remove" });
+  const gone = [MAIN, ".ydem/canvas/fluxo.html"].every((f) => !parseCanvas(readFileSync(join(root, f), "utf8")).frames.some((x) => x.src === "sobre.html" && x.width === 360));
+  await undo();
+  const back = differ(snap(), base);
+  check(!r.error && gone && !back.length, `breakpoint remove 360: ${r.error ?? JSON.stringify(r.result)} · off both canvases ${gone ? "yes" : "NO"} · one Ctrl+Z → ${back.length ? `LEFT ${back.join(" ")}` : "as before"}`);
+  const bad = await Promise.all([tool("breakpoint", { page: "nada.html", width: 600, op: "add" }), tool("breakpoint", { page: "sobre.html", width: 1440, op: "add" }), tool("component", { page: "index.html", selector: "p", name: "x" })]);
+  check(bad.every((x) => x.error), `refused: ${bad.map((x) => x.error).join(" · ")}`);
+
+  // No window (D6): a copy of the fixture served alone; the same bytes, straight to disk.
+  const dir = mkdtempSync(join(out, "commands-served-"));
+  cpSync(t.original, dir, { recursive: true, force: true });
+  const served = await serveProject(dir);
+  const want = byCommand.get("breakpoint add 600");
+  await served.edit("breakpoint", { page: "sobre.html", width: 600, op: "add" });
+  const off = differ(want, snap(dir));
+  writeFileSync(join(dir, "sobre.html"), readFileSync(join(dir, "sobre.html"), "utf8").replace("</body>", "<script></script></body>"));
+  const refused = await served.edit("page", { name: "Outra" }).then(() => null, (e) => e.message);
+  check(!off.length && /^view only/.test(refused ?? ""), `no window: breakpoint add 600 → ${off.length ? `DIFFERS in ${off.join(" ")}` : "the same bytes as with the window"} · out of the format → ${refused ?? "WRITTEN"}`);
+
+  console.log(log.join("\n"));
+  console.log(`commands: ${ok ? "ok" : "FAIL"}`);
+  if (!ok) return 1;
+}

@@ -32,7 +32,7 @@ test("says the format: the three sheets in order, the element's <style>@scope, n
 test("names every tool the server registers", () => {
   const source = readFileSync(new URL("../../src/mcp/server.js", import.meta.url), "utf8");
   const tools = [...source.matchAll(/^tool\("(\w+)"/gm)].map((m) => m[1]);
-  assert.equal(tools.length, 11, tools.join(" "));
+  assert.equal(tools.length, 14, tools.join(" "));
   for (const name of tools) assert.ok(head.includes(`\`${name}\``), `${name} is not in the first 1,800 characters`);
 });
 

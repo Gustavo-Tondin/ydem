@@ -673,11 +673,12 @@ export async function openProject(root, { dev = false, show = true, focus = true
 
   const url = vite?.url ?? `http://127.0.0.1:${port}/`;
   await win.loadURL(url);
+  let commands = Promise.resolve();
   const project = {
     root, win, port,
     canvas: () => shown, // the file of the canvas the window shows
-    // An MCP command (breakpoint, component, page), one undo step however long it takes.
-    edit: async (name, input) => {
+    // An MCP command (breakpoint, component, page), one undo step however long it takes; one at a time.
+    edit: (name, input) => (commands = commands.catch(() => {}).then(async () => {
       if (history.held) throw new Error("a variation is open in place in the window: Done or Cancel it first");
       history.hold();
       try {
@@ -685,7 +686,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
       } finally {
         history.release();
       }
-    },
+    })),
     open: async (dir) => {
       watcher.close();
       project.root = root = dir;
@@ -708,6 +709,7 @@ export async function serveProject(root) {
   tokens.set(String(port), server.token);
   sendTokens();
   const read = (path) => { try { return readFileSync(join(root, path), "utf8"); } catch {} };
-  const s = structure(root, { read, write: (writes) => writeFiles(root, writes), port });
+  // The canvas a window would open on, for what goes "on the canvas on screen".
+  const s = structure(root, { read, write: (writes) => writeFiles(root, writes), port, shown: () => loadCanvas(root).file });
   return { root, port, win: null, edit: async (name, input) => s.command(name, input) };
 }

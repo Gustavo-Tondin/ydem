@@ -53,7 +53,7 @@ try { fixture: {
   });
 
   const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-  await step(`tools: ${tools.join(" ")}`, () => assert.deepEqual(tools, ["check", "compare", "open", "project_info", "rules", "screenshot", "selection", "show", "styles", "tokens", "tree"]));
+  await step(`tools: ${tools.join(" ")}`, () => assert.deepEqual(tools, ["breakpoint", "check", "compare", "component", "open", "page", "project_info", "rules", "screenshot", "selection", "show", "styles", "tokens", "tree"]));
 
   // App closed: the MCP starts it with no window; the tools work on the files, off screen.
   const closed = `${folder} is not open in ydem: worked on the files, rendered off screen, no window. To see it on the canvas, offer the user to open it (show or open).`;
@@ -420,6 +420,40 @@ try { fixture: {
       assert.equal((await call("project_info")).text.match(/^windows .*$/m)[0], windows);
     } finally {
       await third.close();
+    }
+  });
+
+  // The commands (D7) in a session on a copy no window shows (D6): written straight to disk, in
+  // the format still; a bad name comes back as an error and writes nothing.
+  await step("commands on a folder with no window: page, breakpoint, component", async () => {
+    const copy = join(sock, "copia");
+    cpSync(folder, copy, { recursive: true });
+    const fourth = new Client({ name: "mcp-client-test-4", version: "1" });
+    await fourth.connect(new StdioClientTransport({
+      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, copy, "--hidden"],
+      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
+    }));
+    const run = async (name, input) => {
+      const r = await fourth.callTool({ name, arguments: input });
+      return { error: r.isError, text: r.content.map((c) => c.text).join("\n") };
+    };
+    try {
+      const page = await run("page", { name: "Contato", width: 800 });
+      assert.match(page.text, /^contato\.html on \.ydem\/canvas\/main\.html at \d+,0\n.* is not open in ydem/, page.text);
+      const bp = await run("breakpoint", { page: "contato.html", width: 360, op: "add" });
+      assert.equal(bp.text.split("\n")[0], "contato.html: widths 800 360 · source 800", bp.text);
+      const comp = await run("component", { page: "index.html", selector: '[data-name="Bloco alto"] > p', name: "aviso", group: "Avisos" });
+      assert.match(comp.text, /^\.aviso: main in \.ydem\/components\/avisos\.html \(path [\d ]+\) · the element is its instance at path [\d ]+/, comp.text);
+      assert.match(readFileSync(join(copy, "components.css"), "utf8"), /\.aviso \{/);
+      const main = readFileSync(join(copy, ".ydem/canvas/main.html"), "utf8");
+      assert.match(main, /data-src="contato\.html" data-widths="800 360"/, main);
+      const bad = await run("component", { page: "index.html", selector: "p", name: "y" });
+      assert.ok(bad.error && /matches \d+ elements, not one/.test(bad.text), bad.text);
+      const info = (await fourth.callTool({ name: "project_info", arguments: {} })).content[0].text;
+      assert.match(info, /^format: clean$/m, info);
+      return ` · ${page.text.split("\n")[0]} · ${bp.text.split("\n")[0]} · ${comp.text.split("\n")[0]}`;
+    } finally {
+      await fourth.close();
     }
   });
 

@@ -160,14 +160,18 @@ export function lint(root) {
   const modes = new Map(); // collection → its modes (D20)
   const components = new Set(); // the names with a rule of their own (.c)
   const parts = []; // every components.css selector: {classes, line}
-  const componentSelector = (s, line) => {
+  const seen = new Map(); // `@media|selector` → its first line: the app reads only the last rule
+  const componentSelector = (s, line, media) => {
     if (!COMPONENT.some((r) => r.test(s))) return add("components.css", line, "component-selector", `${s}: not a component, variation, state or part selector`);
+    const key = `${media}|${norm(s)}`;
+    if (seen.has(key)) add("components.css", line, "component-repeat", `${s}${media ? ` in @media ${media}` : ""}: already at line ${seen.get(key)}; one rule per selector`);
+    else seen.set(key, line);
     const classes = classesIn(s);
     classes.forEach((c) => defined.add(c));
     if (!/__|--/.test(classes[0])) components.add(classes[0]);
     parts.push({ classes, line });
   };
-  const componentRule = (r, line) => r.selectors.forEach((s) => componentSelector(s, line));
+  const componentRule = (r, line, media = "") => r.selectors.forEach((s) => componentSelector(s, line, media));
   for (const file of SHEETS) {
     const css = read(file);
     if (css === null) {
@@ -195,7 +199,7 @@ export function lint(root) {
         const widths = n.name === "media" && WIDTH.test(n.params.trim()) && n.nodes.every((r) => r.type === "comment" || (r.type === "rule" && r.selector === ":root" && r.nodes.every((d) => d.type === "decl" && d.prop.startsWith("--"))));
         // components.css: a Device value of a component (D30), @media (max-width: Npx) { its rules }.
         const device = file === "components.css" && n.name === "media" && /^\(max-width: \d+px\)$/.test(n.params.trim()) && n.nodes.every((r) => r.type === "comment" || r.type === "rule");
-        if (device) for (const r of n.nodes.filter((r) => r.type === "rule")) componentRule(r, r.source.start.line);
+        if (device) for (const r of n.nodes.filter((r) => r.type === "rule")) componentRule(r, r.source.start.line, norm(n.params));
         else if (!(file === "tokens.css" && (n.name === "font-face" || widths))) add(file, line, "at-rule", `@${n.name} ${n.params}`.trim());
         continue;
       }
@@ -224,7 +228,7 @@ export function lint(root) {
           else add(file, line, "style-selector", `${s}: a Style is one plain class (.name)`);
           continue;
         }
-        componentSelector(s, line);
+        componentSelector(s, line, "");
       }
     }
     if (file === "tokens.css" && !reset) add(file, 1, "reset", `the reset is missing: ${RESET.selectors.join(", ")} { ${RESET.decls.join("; ")} }`);

@@ -116,6 +116,8 @@ test("styles.css: one plain class per rule; components.css: component, variation
   // A Device value (D30): @media (max-width: Npx) with component rules; min-width, other at-rules and other selectors in it are not.
   assert.deepEqual(rules({ "components.css": inLayer(`\n@media (max-width: 768px) {\n    .btn {\n        color: red;\n    }\n}\n`) }), []);
   assert.deepEqual(rules({ "components.css": inLayer(`\n@media (min-width: 768px) {\n    .btn {\n        color: red;\n    }\n}\n\n@media (max-width: 768px) {\n    .card .btn {\n        color: red;\n    }\n}\n`) }), ["components.css:71 at-rule", "components.css:78 component-selector"]);
+  // The same selector twice in the same @media (or both outside one): the app reads only the last.
+  assert.deepEqual(rules({ "components.css": inLayer(`\n.btn--x {\n    color: red;\n}\n\n.btn--x,\n.btn--y {\n    color: blue;\n}\n\n@media (max-width: 768px) {\n    .btn--x {\n        color: red;\n    }\n}\n\n@media (max-width: 768px) {\n    .btn--x  {\n        color: red;\n    }\n}\n`) }), ["components.css:75 component-repeat", "components.css:87 component-repeat"]);
 });
 
 test("text-loose: text beside elements in an element that is not a text element", () => {

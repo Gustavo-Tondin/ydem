@@ -1,6 +1,6 @@
 import { parse } from "parse5";
 import { posix } from "node:path";
-import { NONE, newStyle, parse as parseValue, scopeStyle, setAt, widthRules } from "./width-value.js";
+import { NONE, newStyle, ownerAt, parse as parseValue, scopeStyle, setAt, widthRules } from "./width-value.js";
 import { RESET, SHEETS, layered, looseText } from "./format.js";
 export { rulesText, scopeStyle, widthRules } from "./width-value.js";
 import { encode } from "./canvas.js";
@@ -36,18 +36,30 @@ export function cuts(medias) {
   return { cuts: [...out].filter((c) => c > 0).sort((a, b) => a - b), frozen };
 }
 
-// The widths to render for a page whose frames are `widths` with source `source`: one per
-// interval between cuts (a frame's width when one falls in it). `key` is the width the branch is
-// written for: an interval below the source is `max-width` its top, above it `min-width` its
-// bottom; the source's interval is `else`.
-export function samples(cutList, widths, source) {
-  const bounds = [1, ...cutList.map((c) => c + 1)];
-  const spans = bounds.map((a, i) => [a, i + 1 < bounds.length ? bounds[i + 1] - 1 : Infinity]);
-  const inside = ([a, b], w) => w >= a && w <= b;
-  return spans.map((s) => {
-    if (inside(s, source)) return { width: source, key: source };
-    const key = s[1] < source ? s[1] : s[0];
-    return { width: widths.find((w) => inside(s, w)) ?? key, key };
+// The widths to render for a page: each of its list, measured at the width itself (inside its own
+// range, `key` the branch it is written for); a cut inside one range changes nothing in the copy.
+export const samples = (widths) => widths.map((width) => ({ width, key: width }));
+
+// The cuts of `cutList` that fall inside one range of the page's `spec` {widths, source, sense}:
+// the copy has a single value on both sides of them.
+export const hiddenCuts = (cutList, spec) => cutList.filter((c) => ownerAt(c, spec) === ownerAt(c + 1, spec));
+
+// The sense the migrator gives a page: max with every breakpoint below the source, min with every
+// one above, none with both sides (or only the source).
+export const senseOf = ({ widths, source }) => {
+  const [below, above] = [widths.some((w) => w < source), widths.some((w) => w > source)];
+  return below === above ? null : below ? "max" : "min";
+};
+
+// A canvas's text with `data-source` and `data-range` on the frames of each page of `specs`
+// (page → {widths, source, sense}) that has breakpoints.
+export function isolateCanvas(html, specs) {
+  const set = (tag, name, v) => (tag.includes(` ${name}="`) ? tag.replace(new RegExp(`( ${name}=")[^"]*`), `$1${v}`) : tag.replace(/(\sdata-(?:widths|source)="[^"]*")(?![\s\S]*\sdata-(?:widths|source)=")/, `$1 ${name}="${v}"`));
+  return html.replace(/<section\b[^>]*>/gi, (tag) => {
+    const spec = /\bclass="[^"]*\bframe\b/.test(tag) && specs.get(tag.match(/\sdata-src="([^"]*)"/)?.[1]);
+    if (!spec || spec.widths.length < 2) return tag;
+    const out = tag.match(/\sdata-widths="([^"]*)"/)?.[1].trim().split(/\s+/).map(Number).includes(spec.source) ? set(tag, "data-source", spec.source) : tag;
+    return spec.sense ? set(out, "data-range", spec.sense) : out;
   });
 }
 
@@ -86,12 +98,14 @@ export function lostToReset({ margins, boxSizing, fontSize }, covered) {
 }
 
 // The declarations of every sample merged into one list, each value one canonical if() (or plain
-// when equal at every width). `byKey` Map key → the winners at that width (`fromReset` ones
+// when equal at every width): the source's value, and a branch for each width whose value differs
+// from it (no pruning by neighbour: no width follows another). `byKey` Map key → the winners at that width (`fromReset` ones
 // included: they still count when a value is derived); `fill(list, name)` → the value the browser
 // gives `name` after `list` (a longhand of a shorthand, say): the merged list repeats it at a
 // width where `name` has no declaration but one written before it there covers its longhands.
 // → {decls: [{name, value}], notes: [text]}.
-export async function merge(byKey, { source, longhands, fill }) {
+export async function merge(byKey, { spec, longhands, fill }) {
+  const { source } = spec;
   const notes = [];
   const keys = [...byKey.keys()];
   const own = new Map(keys.map((k) => [k, byKey.get(k).filter((d) => !fromReset(d))]));
@@ -109,8 +123,6 @@ export async function merge(byKey, { source, longhands, fill }) {
     own.get(k).forEach((a, i, list) => {
       for (const b of list.slice(i + 1)) if (overlap(a.name, b.name) && order.indexOf(a.name) > order.indexOf(b.name)) notes.push(`${b.name} before ${a.name} at ${k}px, after it at the source: ${k}px may differ`);
     });
-  // Nearest to the source first: setAt drops a branch equal to its neighbour toward the source.
-  const away = keys.filter((k) => k !== source).sort((a, b) => Math.abs(a - source) - Math.abs(b - source));
   const decls = [];
   for (const name of order) {
     const at = new Map();
@@ -125,7 +137,7 @@ export async function merge(byKey, { source, longhands, fill }) {
     }
     let text = "";
     try {
-      for (const k of [source, ...away]) text = setAt(text, k, at.get(k), { source }) ?? "";
+      for (const k of [source, ...keys.filter((k) => k !== source && at.get(k) !== at.get(source))]) text = setAt(text, k, at.get(k) === NONE && k === source ? null : at.get(k), spec) ?? "";
     } catch (e) {
       notes.push(`${name}: ${e.message}; kept the source's`);
       text = at.get(source) === NONE ? "" : at.get(source);
@@ -241,7 +253,9 @@ export function writePage(html, styles, { dir = "", modes = [] } = {}) {
 
 const block = (selector, decls) => `${selector} {\n${decls.map((d) => `    ${d.name}: ${d.value};\n`).join("")}}\n`;
 // tokens.css: the tokens of :root, the modes, the @font-face rules and the reset (RESET), in its @layer.
-export const tokensCss = ({ root, modes = [], fonts = [] }) =>
-  layered("tokens.css", [`/* tokens */\n\n${block(":root", widthRules(root).base.map(([name, value]) => ({ name, value })))}`,
-    ...widthRules(root).media.map(([c, d]) => `@media ${c} {\n${block(":root", d.map(([name, value]) => ({ name, value }))).replace(/^(?=.)/gm, "    ")}}\n`), ...modes.map((m) => block(`[data-mode="${m.name}"]`, m.decls)),
+export const tokensCss = ({ root, source, modes = [], fonts = [] }) => {
+  const css = widthRules(root, source);
+  return layered("tokens.css", [`/* tokens */\n\n${block(":root", css.base.map(([name, value]) => ({ name, value })))}`,
+    ...css.media.map(([c, d]) => `@media ${c} {\n${block(":root", d.map(([name, value]) => ({ name, value }))).replace(/^(?=.)/gm, "    ")}}\n`), ...modes.map((m) => block(`[data-mode="${m.name}"]`, m.decls)),
     ...fonts.map((f) => `${f}\n`), `/* reset */\n\n${RESET.selectors.join(",\n")} {\n${RESET.decls.map((d) => `    ${d};\n`).join("")}}\n`].join("\n"));
+};

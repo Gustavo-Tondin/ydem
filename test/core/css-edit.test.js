@@ -138,7 +138,7 @@ test("the app writes only tokens: the value of :root or of a theme, and an empty
   assert.equal(read(), css.replace("#fff", "#f00").replace("    --a: #000;\n", ""));
   assert.throws(() => editStylesheet(dir, { where: "css/t.css:10", selector: ".card", prop: "padding", value: "2rem" }), /only tokens/);
   assert.throws(() => editStylesheet(dir, { where: "css/t.css:2", selector: ":root", prop: "color", value: "red" }), /only tokens/); // lint's tokens-decl
-  for (const [value, want] of [["red !important", /no !important/], ["if(media(max-width: 768px): 1rem; else: 2rem)", /no if\(\)/], ['url("</style>")', /no "<\/"/]])
+  for (const [value, want] of [["red !important", /no !important/], ["if(media(width <= 768px): 1rem; else: 2rem)", /no if\(\)/], ['url("</style>")', /no "<\/"/]])
     assert.throws(() => editStylesheet(dir, { where: "css/t.css:2", selector: ":root", prop: "--a", value }), want, value);
   for (const where of ["../site.css:1", "/etc/x.css:1", "index.html:3", "https://cdn.example/x.css:1"])
     assert.throws(() => editStylesheet(dir, { where, selector: ":root", prop: "--a", value: "1rem" }), /not a stylesheet/);
@@ -146,9 +146,9 @@ test("the app writes only tokens: the value of :root or of a theme, and an empty
 });
 
 test("in a sheet's @layer (D24): tokens, a new rule and a font face go inside it, indented as its rules", () => {
-  const css = `@layer tokens {\n    :root {\n        --a: 1rem;\n    }\n\n    @media (max-width: 768px) {\n        :root {\n            --a: 2rem;\n        }\n    }\n}\n`;
+  const css = `@layer tokens {\n    :root {\n        --a: 1rem;\n    }\n\n    @media (width <= 768px) {\n        :root {\n            --a: 2rem;\n        }\n    }\n}\n`;
   assert.deepEqual(changed(css, setDeclaration(css, { selector: ":root", prop: "--a", value: "3rem" })), [[3, "        --a: 3rem;"]]);
-  assert.deepEqual(changed(css, setDeclaration(css, { selector: ":root", media: "(max-width: 768px)", prop: "--a", value: "4rem" })), [[8, "            --a: 4rem;"]]);
+  assert.deepEqual(changed(css, setDeclaration(css, { selector: ":root", media: "(width <= 768px)", prop: "--a", value: "4rem" })), [[8, "            --a: 4rem;"]]);
   const styles = `@layer styles {\n    .a {\n        color: red;\n    }\n}\n`;
   assert.equal(addRule(styles, { selector: ".b", decls: "gap: 1rem; color: blue" }), `@layer styles {\n    .a {\n        color: red;\n    }\n\n    .b {\n        gap: 1rem;\n        color: blue;\n    }\n}\n`);
   assert.equal(addRule("/* styles */\n", { selector: ".b", decls: "gap: 1rem", layer: "styles" }), `/* styles */\n\n@layer styles {\n    .b {\n        gap: 1rem;\n    }\n}\n`);

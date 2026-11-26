@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { parseCanvas } from "../../src/core/canvas.js";
+import { pageSpecs, parseCanvas } from "../../src/core/canvas.js";
 import { lint } from "../../src/core/format.js";
 import { insert, setOwnStyle } from "../../src/core/html-edit.js";
 import { extract, instanceOf, locked, sync, syncAt, syncPage } from "../../src/core/instances.js";
@@ -130,7 +130,7 @@ test("createComponent: the widths' values stay on the instance; the second goes 
   // #cards: a grid at 1440 and one column at 768.
   apply(createComponent(root, { page: "index.html", path: [1, 1, 1], el: { tag: "section" }, name: "grade", group: "Blocos", source: 1440 }));
   const page = read("index.html");
-  assert.ok(page.includes(`@media (max-width: 768px) { :scope { grid-template-columns: 1fr; } }`), "the 768 value stays as the instance's");
+  assert.ok(page.includes(`@media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; } }`), "the 768 value stays as the instance's");
   assert.match(read("components.css"), /\.grade \{\n        display: grid;\n        grid-template-columns: repeat\(3, 1fr\);\n        gap: 1\.5rem;\n    \}/);
   // The cards inside are instances of .card: nested, no part of .grade, their classes as they were.
   assert.ok(page.includes(`<article class="card">`) && !page.includes("grade__article"));
@@ -327,6 +327,9 @@ test("partify: what came into a main becomes a part, its own values in the new r
   assert.deepEqual(lint(root), []);
 });
 
+// The index page's {widths, source, sense} from the canvases.
+const pageSpec = (root) => pageSpecs(root).specs.get("index.html");
+
 test("Device (D30): the property on the row, a frame per width, a write at 768 (or 320) in its @media, read back per width, Apply to all", () => {
   const { root, read, apply } = project();
   const r = apply(createComponent(root, { page: "index.html", path: BLOCK, el, name: "alto", group: "Blocos", source: 1440 }));
@@ -336,14 +339,44 @@ test("Device (D30): the property on the row, a frame per width, a write at 768 (
   assert.ok(read(r.main.file).includes(`<div data-name="alto" data-device="Device: Desktop, Mobile 768">`));
   assert.deepEqual(parseCanvas(read(COMPONENTS)).frames.map((f) => f.width), [1440, 768, 320]);
   apply({ writes: [componentStyle(root, { ...main, prop: "padding", value: "1rem", width: 768, source: 1440 })] });
-  assert.match(read("components.css"), /\n    @media \(max-width: 768px\) \{\n        \.alto \{\n            padding: 1rem;\n        \}\n    \}\n\}/);
+  assert.match(read("components.css"), /\n    @media \(width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;\n        \}\n    \}\n\}/);
   apply({ writes: [componentStyle(root, { ...main, prop: "min-height", value: "60vh", width: 320, source: 1440 })] });
   assert.deepEqual(componentOwn(root, main).decls.map((d) => [d.name, d.value]), [
-    ["min-height", "if(media(max-width: 768px): 60vh; else: 120vh)"], ["background", "var(--color-surface)"], ["padding", "if(media(max-width: 768px): 1rem; else: revert-layer)"]]);
+    ["min-height", "if(media(width <= 768px): 60vh; else: 120vh)"], ["background", "var(--color-surface)"], ["padding", "if(media(width <= 768px): 1rem; else: revert-layer)"]]);
   assert.deepEqual(lint(root), []);
   apply({ writes: [componentStyle(root, { ...main, prop: "min-height", value: "80vh", width: 768, source: 1440, all: true })] });
   assert.ok(read("components.css").includes("min-height: 80vh") && !read("components.css").includes("60vh"));
   assert.throws(() => variantEdit(root, "device", { block: "alto", text: "Device: Desktop 900, Mobile" }), /not a property/);
+});
+
+test("Device with three values: a value in the middle does not reach the narrowest; a value added re-derives the ranges", () => {
+  const { root, read, apply } = project();
+  const r = apply(createComponent(root, { page: "index.html", path: BLOCK, el, name: "alto", group: "Blocos", source: 1440 }));
+  const main = { page: r.main.file, path: r.main.path, el: { tag: "section" } };
+  apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Mobile 768" }));
+  apply({ writes: [componentStyle(root, { ...main, prop: "padding", value: "1rem", width: 768, source: 1440 })] });
+  assert.match(read("components.css"), /@media \(width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;/);
+  // A 412 value arrives: the 768 range now has a floor and the narrowest has no padding.
+  apply(variantEdit(root, "device", { block: "alto", text: "Device: Desktop, Tablet 768, Mobile 412" }));
+  assert.match(read("components.css"), /@media \(412px < width <= 768px\) \{\n        \.alto \{\n            padding: 1rem;/);
+  apply({ writes: [componentStyle(root, { ...main, prop: "min-height", value: "60vh", width: 412, source: 1440 })] });
+  const css = read("components.css");
+  assert.ok(css.indexOf("(412px < width <= 768px)") < css.indexOf("(width <= 412px)"), "widest top first");
+  assert.match(css, /@media \(width <= 412px\) \{\n        \.alto \{\n            min-height: 60vh;\n        \}\n    \}/);
+  assert.deepEqual(componentOwn(root, main).decls.map((d) => [d.name, d.value]), [
+    ["min-height", "if(media(width <= 412px): 60vh; else: 120vh)"], ["background", "var(--color-surface)"], ["padding", "if(media(412px < width <= 768px): 1rem; else: revert-layer)"]]);
+  assert.deepEqual(lint(root), []);
+});
+
+test("writeVariants: components with the same range share one @media, the widest top first", () => {
+  let t = ".a {\n    color: red;\n}\n\n.b {\n    color: blue;\n}\n";
+  const w = (block, media, value) => (t = writeVariants(t, { block, variants: [{ name: "", parts: [block] }], targets: [""], prop: "color", value, media }));
+  w("a", "(width <= 412px)", "gold");
+  w("b", "(width <= 412px)", "gray");
+  w("a", "(412px < width <= 768px)", "pink");
+  assert.match(t, /\n\n@media \(412px < width <= 768px\) \{\n\s+\.a \{[^}]*pink[^}]*\}\s+\}\n\n@media \(width <= 412px\) \{\n\s+\.a \{[^}]*gold[^}]*\}\n\s+\.b \{[^}]*gray/);
+  w("b", "(width <= 412px)", "");
+  assert.ok(!/\.b \{[^}]*gray/.test(t) && t.includes("gold"));
 });
 
 test("states (D23): added to every variation, written per variation in the state, read back, taken off", () => {
@@ -455,7 +488,7 @@ test("instanceEdit reset: texts, own CSS and attributes the main's again; the la
   const before = read("index.html");
   let page = before.replace(">Bloco alto</h2>", ">Outro</h2>");
   page = setOwnStyle(page, at(1), "color", "red", { width: 1440, source: 1440 }).text;
-  page = setOwnStyle(page, BLOCK, "padding", "2rem", { width: 768, source: 1440 }).text;
+  page = setOwnStyle(page, BLOCK, "padding", "2rem", { ...pageSpec(root), width: 768 }).text;
   writeFileSync(join(root, "index.html"), page);
   apply(instanceEdit(root, "reset", { page: "index.html", path: at(1), el: { tag: "p" } }));
   assert.equal(read("index.html"), before);
@@ -501,7 +534,7 @@ test("instanceEdit bake: the variation made in place takes what the instance has
   // Edited in place: a text, a color on the title, an icon that came in.
   let page = read("index.html").replace(">Bloco alto</h2>", ">Novo</h2>");
   page = setOwnStyle(page, at(0), "color", "gold", { width: 1440, source: 1440 }).text;
-  page = setOwnStyle(page, at(0), "color", "red", { width: 768, source: 1440 }).text;
+  page = setOwnStyle(page, at(0), "color", "red", { ...pageSpec(root), width: 768 }).text;
   page = insert(page, BLOCK, 0, `<span data-name="Ícone">★</span>`).text;
   writeFileSync(join(root, "index.html"), page);
   const r = apply(instanceEdit(root, "bake", { page: "index.html", path: BLOCK, el: { tag: "section" }, source: 1440 }));

@@ -8,10 +8,10 @@ import { NAME, SHEETS, layerName, takesStyle } from "./format.js";
 import { readClasses } from "./classes.js";
 import { addClass, insert, locate, ownStyle, remove, renameClassIn, setAttr, setOwnStyle } from "./html-edit.js";
 import { extract, instanceEdits, instanceOf, keyOf, leaf, partsOf, syncAt, syncPage } from "./instances.js";
-import { pagesOf } from "./canvas.js";
-import { copyVariant, readVariant, setState, statesOf, widthsOf, writeVariants } from "./variants.js";
+import { pageSpecs, pagesOf } from "./canvas.js";
+import { conditionsOf, copyVariant, rangeOf, readVariant, rerange, setState, statesOf, widthsOf, writeVariants } from "./variants.js";
 import { resolveInside } from "./paths.js";
-import { NONE, parse as parseValue, serialize } from "./width-value.js";
+import { NONE, condAt, parse as parseValue, ranges, serialize } from "./width-value.js";
 
 // The components of a project (D9, D16; docs/formato.md › Componentes): the rules live in
 // components.css; each group of the Components canvas is a page GROUPS/<group>.html whose body
@@ -294,7 +294,7 @@ function slotAt(root, { page, path, el }) {
 
 // A component's Device property (D30), the row's data-device: "Device: Desktop, Mobile 768" →
 // {name, values: [{name, width}]}: the first value is the default (no width), each other one a
-// @media (max-width: <width>px) of the component's rules. null without one.
+// range of the component's rules (up to <width>px). null without one.
 export function parseDevice(text) {
   const m = String(text ?? "").match(/^\s*([^:]+?)\s*:\s*(.+)$/);
   if (!m) return null;
@@ -303,13 +303,14 @@ export function parseDevice(text) {
   return { name: m[1], values: values.map((v, i) => (i ? v : { name: v.name, width: null })) };
 }
 const deviceText = (d) => `${d.name}: ${d.values.map((v) => (v.width ? `${v.name} ${v.width}` : v.name)).join(", ")}`;
-// The @media a write at frame `width` goes to: none at the source, else the Device value that
-// covers it (the narrowest max-width at or above it).
-function mediaAt(device, width, source) {
+// The @media a write at frame `width` goes to: none at the source, else the range of the Device
+// value that covers it (the narrowest at or above it) in the component's list: the Device's
+// widths and the tops of its rules in `css`.
+function mediaAt(device, width, source, css, block) {
   if (width == null || source == null || width === source) return "";
   const v = device?.values.filter((x) => x.width && x.width >= width).sort((a, b) => a.width - b.width)[0];
   if (!v) throw new Error(device ? `no ${device.name} value covers ${width}` : "a component has one value at every width; give it a Device property for another");
-  return `(max-width: ${v.width}px)`;
+  return rangeOf([...device.values.map((x) => x.width).filter(Boolean), ...widthsOf(css, block)], v.width);
 }
 
 // The main's own CSS, as `ownStyle` gives an element's: {form: "class", cls, decls, variant,
@@ -321,12 +322,12 @@ export function componentOwn(root, { page, path, el, state = "" }) {
   const css = read(root, SHEET) ?? "";
   const r = readVariant(css, { ...s, state });
   // Each Device value's (D30) as a branch of the width-value form the panel reads for a page.
-  const branches = widthsOf(css, s.block).map((w) => [w, readVariant(css, { ...s, state, media: `(max-width: ${w}px)` }).decls]);
+  const branches = conditionsOf(css, s.block).map((c) => [c, readVariant(css, { ...s, state, media: c }).decls]);
   const names = [...new Set([...r.decls, ...branches.flatMap(([, d]) => d)].map((d) => d.name))];
   const decls = names.map((name) => {
     const base = r.decls.find((d) => d.name === name);
-    const below = branches.map(([w, d]) => [w, d.find((x) => x.name === name)?.value]).filter(([, v]) => v);
-    return { name, value: serialize({ base: base?.value ?? NONE, below, above: [] }) ?? NONE, mine: !!base?.mine };
+    const at = branches.map(([c, d]) => [c, d.find((x) => x.name === name)?.value]).filter(([, v]) => v);
+    return { name, value: serialize({ base: base?.value ?? NONE, at }) ?? NONE, mine: !!base?.mine };
   });
   return { form: "class", cls: s.part, decls, variant: s.variant, variants: s.variants.map((v) => v.name), all: r.all, device: s.device };
 }
@@ -338,9 +339,9 @@ export function componentOwn(root, { page, path, el, state = "" }) {
 export function componentStyle(root, { page, path, el, prop, value, width, source, all, css: sheet, multi, state = "" }) {
   const s = slotAt(root, { page, path, el });
   if (value === NONE) value = ""; // "none of its own here": the default value shows
-  const media = all ? "" : mediaAt(s.device, width, source);
-  const targets = multi ? s.variants.filter((v) => v.parts.includes(s.part)).map((v) => v.name) : [s.variant];
   const css = sheet ?? read(root, SHEET);
+  const media = all ? "" : mediaAt(s.device, width, source, css, s.block);
+  const targets = multi ? s.variants.filter((v) => v.parts.includes(s.part)).map((v) => v.name) : [s.variant];
   // ↺ on a variation's own value: back to what the others have, when they agree.
   if (!String(value ?? "").trim() && !multi && s.variant) {
     const others = (readVariant(css, { ...s, state, media }).all[prop] ?? []).filter((x) => x.variant !== s.variant).map((x) => x.value);
@@ -348,7 +349,7 @@ export function componentStyle(root, { page, path, el, prop, value, width, sourc
   }
   let text = writeVariants(css, { block: s.block, variants: s.variants, targets, part: s.part, prop, value, state, media });
   // Apply to all: the value at every width, the Device values' own ones gone.
-  if (all) for (const w of widthsOf(text, s.block)) text = writeVariants(text, { block: s.block, variants: s.variants, targets, part: s.part, prop, value: "", state, media: `(max-width: ${w}px)` });
+  if (all) for (const c of conditionsOf(text, s.block)) text = writeVariants(text, { block: s.block, variants: s.variants, targets, part: s.part, prop, value: "", state, media: c });
   return { file: SHEET, text };
 }
 
@@ -436,6 +437,9 @@ export function variantEdit(root, op, e) {
     // than them all), so each value is seen and edited in its frame.
     const d = String(e.text ?? "").trim() ? parseDevice(e.text) : null;
     const writes = [{ file, text: setAttr(html, row, "data-device", d && deviceText(d)).text }];
+    // Its rules move to the ranges the new list of widths gives them.
+    const moved = rerange(css, block, d ? d.values.map((v) => v.width).filter(Boolean) : []);
+    if (moved !== css) writes.push({ file: SHEET, text: moved });
     if (d) {
       let canvas = read(root, COMPONENTS) ?? "";
       const frame = parseCanvas(canvas).frames.find((f) => f.src === file);
@@ -580,6 +584,7 @@ export function instanceEdit(root, op, e) {
     const node = locate(html, e.path, e.el);
     const part = keyOf(node, block, blocks);
     if (!part || (part !== block && !part.startsWith(`${block}__`))) throw new Error(`<${node.tagName}> is no part of ${block}`);
+    const spec = specOf(root, e.page, e.source);
     const own = ownStyle(html, e.path).decls.filter((d) => !d.name.startsWith("--") && !parseValue(d.value).foreign);
     if (!own.length) throw new Error("no override to make a variable");
     let [css, text] = [s.css, html];
@@ -591,13 +596,12 @@ export function instanceEdit(root, op, e) {
       for (const v of names) css = writeVariants(css, { block, variants: s.variants, targets: [v], part: block, prop: name, value: all.find((x) => x.variant === v)?.value ?? "initial" });
       css = writeVariants(css, { block, variants: s.variants, targets: names, part, prop: d.name, value: `var(${name})` });
       made.push([name, parseValue(d.value)]);
-      text = setOwnStyle(text, e.path, d.name, "", { all: true }).text;
+      text = setOwnStyle(text, e.path, d.name, "", { all: true, source: spec.source }).text;
     }
     // The values on the root, each width's as it was on the element (a <style> the part lost or
     // the root gained shifts only what is inside them).
     for (const [name, v] of made) {
-      const at = [[e.source, v.base], ...v.below, ...v.above].filter(([, x]) => x && x !== NONE);
-      for (const [w, x] of at) text = setOwnStyle(text, i.path, name, x, { width: w, source: e.source }).text;
+      for (const [w, x] of widthsOfValue(spec, v)) text = setOwnStyle(text, i.path, name, x, { ...spec, width: w }).text;
     }
     return { writes: [{ file: SHEET, text: css }, { file: e.page, text }], path: e.path, names: made.map(([n]) => n) };
   }
@@ -605,11 +609,20 @@ export function instanceEdit(root, op, e) {
   throw new Error(`no instance op "${op}"`);
 }
 
+// A page's {widths, source, sense} for a write at a breakpoint: the canvases' list, else just the source.
+const specOf = (root, page, source) => pageSpecs(root).specs.get(page) ?? { widths: [source], source, sense: null };
+// A parsed value's [width, value] per breakpoint of `spec` (the source's base first; NONE left out).
+const widthsOfValue = (spec, v) => {
+  const wide = new Map(ranges(spec.widths, spec).map(([w, c]) => [c, w]));
+  return [[spec.source, v.base], ...v.at.map(([c, x]) => [wide.get(c), x])].filter(([w, x]) => w != null && x && x !== NONE);
+};
+
 // The variations of `block` in group page `html` as it is in memory, its row the parent of `at`.
 const rowIn = (html, at, block, blocks) => rowVariants(html, locate(html, at.slice(0, -1)), at.slice(0, -1), block, blocks);
 
 function bake(root, e, html, i, s) {
   const { block, variant, file, device } = s;
+  const spec = specOf(root, e.page, e.source);
   let [css, group] = [s.css, s.html];
   const lost = [];
   const span = (t, p) => {
@@ -630,11 +643,10 @@ function bake(root, e, html, i, s) {
     const v = parseValue(text);
     if (v.foreign) return void lost.push(`${part} ${prop}`);
     const variants = rowIn(group, variant.path, block, blocksOf(css));
-    for (const [w, x] of [[null, v.base], ...v.below, ...v.above]) {
-      if (!x || x === NONE) continue;
+    for (const [w, x] of widthsOfValue(spec, v)) {
       let media = "";
       try {
-        media = w == null ? "" : mediaAt(device, w, e.source);
+        media = mediaAt(device, w, spec.source, css, block);
       } catch {
         lost.push(`${part} ${prop} at ${w}`);
         continue;
@@ -658,7 +670,7 @@ function bake(root, e, html, i, s) {
     walk(variant.path.reduce((n, k) => kids(n)[k], kids(doc)[0]), variant.path, true);
     const hit = found[0];
     if (!hit) break;
-    for (const d of ownStyle(group, hit.p).decls) into(hit.key, d.name, d.value), (group = setOwnStyle(group, hit.p, d.name, "", { all: true }).text);
+    for (const d of ownStyle(group, hit.p).decls) into(hit.key, d.name, d.value), (group = setOwnStyle(group, hit.p, d.name, "", { all: true, source: WIDTH }).text);
   }
   const blocks = blocksOf(css);
   const done = rowIn(group, variant.path, block, blocks).find((x) => x.path.join() === variant.path.join());

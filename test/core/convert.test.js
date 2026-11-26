@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentText, cuts, lostToReset, merge, rebase, samples, scopeStyle, tokensCss, widthRules, winners, writePage } from "../../src/core/convert.js";
+import { contentText, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokensCss, widthRules, winners, writePage } from "../../src/core/convert.js";
 
 const L = { padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"], "padding-left": ["padding-left"], color: ["color"], margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], display: ["display"] };
 
@@ -10,11 +10,19 @@ test("cuts: width conditions in px, em and ranges; anything else is frozen", () 
   assert.deepEqual(cuts(["(prefers-color-scheme: dark)", "print"]).frozen, ["(prefers-color-scheme: dark)", "print"]);
 });
 
-test("samples: one width per interval, a frame's when one falls in it", () => {
-  assert.deepEqual(samples([360, 519, 1079], [1440, 1080, 920, 380], 1440), [
-    { width: 360, key: 360 }, { width: 380, key: 519 }, { width: 920, key: 1079 }, { width: 1440, key: 1440 },
-  ]);
-  assert.deepEqual(samples([360, 519, 1079], [412], 412), [{ width: 360, key: 360 }, { width: 412, key: 412 }, { width: 520, key: 520 }, { width: 1080, key: 1080 }]);
+test("samples: each width of the page's list, measured at itself; hiddenCuts: the cuts inside one range", () => {
+  assert.deepEqual(samples([1440, 768, 360]), [{ width: 1440, key: 1440 }, { width: 768, key: 768 }, { width: 360, key: 360 }]);
+  const spec = { widths: [360, 768, 1440], source: 1440, sense: "max" };
+  assert.deepEqual(hiddenCuts([360, 500, 767, 768, 1000], spec), [500, 767, 1000]);
+  assert.equal(senseOf({ widths: [360, 768, 1440], source: 1440 }), "max");
+  assert.equal(senseOf({ widths: [360, 768, 1440], source: 360 }), "min");
+  assert.equal(senseOf({ widths: [360, 768, 1440], source: 768 }), null);
+});
+
+test("isolateCanvas: data-source and data-range on the frames of a page with breakpoints", () => {
+  const html = '<section class="frame" data-src="a.html" data-widths="1440 768" data-x="0" data-y="0"></section>\n<section class="frame" data-src="b.html" data-widths="1440" data-x="0" data-y="9"></section>';
+  const specs = new Map([["a.html", { widths: [768, 1440], source: 1440, sense: "max" }], ["b.html", { widths: [1440], source: 1440, sense: null }]]);
+  assert.equal(isolateCanvas(html, specs), html.replace('data-widths="1440 768"', 'data-widths="1440 768" data-source="1440" data-range="max"'));
 });
 
 test("winners: the declarations that still win a longhand, !important last", () => {
@@ -28,7 +36,9 @@ test("lostToReset: the browser's margin in em and content-box where the site doe
   assert.deepEqual(lostToReset({ boxSizing: "border-box", fontSize: 16, margins: [16, 0, 16, 0] }, new Set(["margin-top", "margin-right", "margin-left"])), [{ name: "margin-bottom", value: "1em" }]);
 });
 
-test("merge: one value per property, plain or by width, the longhand repeated where its shorthand comes first", async () => {
+const SPEC = { widths: [360, 768, 1440], source: 1440, sense: "max" };
+
+test("merge: the source's value and a branch where a width differs; the longhand repeated where its shorthand comes first", async () => {
   const at = new Map([
     [1440, [{ name: "padding", value: "2rem" }, { name: "color", value: "red" }]],
     [768, [{ name: "padding", value: "2rem" }, { name: "padding-left", value: "1rem" }, { name: "color", value: "red" }, { name: "margin", value: "0" }]],
@@ -36,26 +46,34 @@ test("merge: one value per property, plain or by width, the longhand repeated wh
   ]);
   const asked = [];
   const fill = async (list, name) => (asked.push(name), list.find((d) => d.name === "padding").value);
-  const { decls, notes } = await merge(at, { source: 1440, longhands: L, fill });
+  const { decls, notes } = await merge(at, { spec: SPEC, longhands: L, fill });
   assert.deepEqual(decls, [
-    { name: "padding", value: "if(media(max-width: 360px): 1rem; else: 2rem)" },
-    { name: "padding-left", value: "if(media(max-width: 768px): 1rem; else: 2rem)" },
+    { name: "padding", value: "if(media(width <= 360px): 1rem; else: 2rem)" },
+    { name: "padding-left", value: "if(media(width <= 360px): 1rem; media(360px < width <= 768px): 1rem; else: 2rem)" },
     { name: "color", value: "red" },
   ]);
   assert.deepEqual(asked, ["padding-left", "padding-left"]); // 1440 and 360: padding comes first there
   assert.deepEqual(notes, []);
 });
 
+test("merge: a value of the middle breakpoint does not reach the narrower one", async () => {
+  const at = new Map([[1440, [{ name: "gap", value: "2rem" }]], [768, [{ name: "gap", value: "1rem" }]], [360, [{ name: "gap", value: "2rem" }]]]);
+  assert.deepEqual((await merge(at, { spec: SPEC, longhands: L, fill: async () => "" })).decls, [{ name: "gap", value: "if(media(360px < width <= 768px): 1rem; else: 2rem)" }]);
+  // no value at the source, one at 768: a base of nothing, the branch alone
+  const only = new Map([[1440, []], [768, [{ name: "gap", value: "1rem" }]], [360, []]]);
+  assert.deepEqual((await merge(only, { spec: SPEC, longhands: L, fill: async () => "" })).decls, [{ name: "gap", value: "if(media(360px < width <= 768px): 1rem; else: revert-layer)" }]);
+});
+
 test("widthRules and scopeStyle: the source in :scope, the narrower widths widest first, the wider narrowest first", () => {
-  const css = widthRules([{ name: "display", value: "if(media(max-width: 360px): block; media(max-width: 768px): none; media(min-width: 1920px): grid; media(min-width: 1600px): flex; else: flex)" }, { name: "gap", value: "1rem" }]);
-  assert.deepEqual(css, { base: [["display", "flex"], ["gap", "1rem"]], media: [["(max-width: 768px)", [["display", "none"]]], ["(max-width: 360px)", [["display", "block"]]], ["(min-width: 1600px)", [["display", "flex"]]], ["(min-width: 1920px)", [["display", "grid"]]]] });
+  const css = widthRules([{ name: "display", value: "if(media(width <= 360px): block; media(360px < width <= 768px): none; media(width >= 1920px): grid; media(1600px <= width < 1920px): flex; else: flex)" }, { name: "gap", value: "1rem" }], 1440);
+  assert.deepEqual(css, { base: [["display", "flex"], ["gap", "1rem"]], media: [["(360px < width <= 768px)", [["display", "none"]]], ["(width <= 360px)", [["display", "block"]]], ["(1600px <= width < 1920px)", [["display", "flex"]]], ["(width >= 1920px)", [["display", "grid"]]]] });
   assert.equal(scopeStyle(widthRules([{ name: "color", value: "red" }])), "<style>@scope { :scope { color: red; } }</style>");
   assert.equal(scopeStyle(css, ["  ", "  "]), `<style>@scope {
     :scope { display: flex; gap: 1rem; }
-    @media (max-width: 768px) { :scope { display: none; } }
-    @media (max-width: 360px) { :scope { display: block; } }
-    @media (min-width: 1600px) { :scope { display: flex; } }
-    @media (min-width: 1920px) { :scope { display: grid; } }
+    @media (360px < width <= 768px) { :scope { display: none; } }
+    @media (width <= 360px) { :scope { display: block; } }
+    @media (1600px <= width < 1920px) { :scope { display: flex; } }
+    @media (width >= 1920px) { :scope { display: grid; } }
   }</style>`);
 });
 
@@ -76,7 +94,7 @@ test("writePage: the format's sheets, data-name from the class, the <style> as f
 </html>
 `;
   const styles = [];
-  styles[5] = { name: "box", css: { base: [["gap", "1rem"]], media: [["(max-width: 768px)", [["gap", "0"]]]] } };
+  styles[5] = { name: "box", css: { base: [["gap", "1rem"]], media: [["(width <= 768px)", [["gap", "0"]]]] } };
   styles[6] = { name: "lead", css: { base: [["margin", "1em 0"]], media: [] } };
   styles[8] = { name: "pic", style: "width: 2rem" };
   assert.equal(writePage(html, styles, { dir: "sub" }).html, `<!DOCTYPE html>
@@ -90,7 +108,7 @@ test("writePage: the format's sheets, data-name from the class, the <style> as f
   <div data-name="box">
     <style>@scope {
       :scope { gap: 1rem; }
-      @media (max-width: 768px) { :scope { gap: 0; } }
+      @media (width <= 768px) { :scope { gap: 0; } }
     }</style>
     <p data-name="lead"><style>@scope { :scope { margin: 1em 0; } }</style>Text <a href="#">link</a></p>
     <img src="a.png" alt="" data-name="pic" style="width: 2rem">
@@ -103,8 +121,8 @@ test("writePage: the format's sheets, data-name from the class, the <style> as f
 test("rebase and tokensCss", () => {
   assert.equal(rebase('url("../icons/x.svg") url(data:a) url(/b.png)', "css", ""), 'url("icons/x.svg") url(data:a) url(/b.png)');
   assert.equal(rebase("url(img/a.png)", "", "sub"), "url(../img/a.png)");
-  const tokens = tokensCss({ root: [{ name: "--pad", value: "if(media(max-width: 768px): 1rem; else: 2rem)" }] });
-  assert.match(tokens, /^@layer tokens \{\n    \/\* tokens \*\/\n\n    :root \{\n        --pad: 2rem;\n    \}\n\n    @media \(max-width: 768px\) \{\n        :root \{\n            --pad: 1rem;\n        \}\n    \}/);
+  const tokens = tokensCss({ root: [{ name: "--pad", value: "if(media(width <= 768px): 1rem; else: 2rem)" }], source: 1440 });
+  assert.match(tokens, /^@layer tokens \{\n    \/\* tokens \*\/\n\n    :root \{\n        --pad: 2rem;\n    \}\n\n    @media \(width <= 768px\) \{\n        :root \{\n            --pad: 1rem;\n        \}\n    \}/);
   assert.match(tokens, /margin: 0;\n    \}\n\}\n$/);
 });
 
@@ -162,19 +180,19 @@ test("writePage: a `</` from the site is written `<\\/`; modes: a converted one 
 </html>
 `;
   const styles = [];
-  styles[4] = { name: "a", css: { base: [["background", 'url("a</style>.png")']], media: [["(max-width: 768px)", [["content", '"</b>"']]]] } };
+  styles[4] = { name: "a", css: { base: [["background", 'url("a</style>.png")']], media: [["(width <= 768px)", [["content", '"</b>"']]]] } };
   const out = writePage(html, styles, { modes: [{ attr: "data-theme", name: "dark" }, { attr: "data-mode", name: "dark" }] }).html;
   assert.equal(out.slice(out.indexOf("<body")), `<body data-mode="dark">
   <div data-name="a">x</div>
   <div data-mode="dark">y</div>
 </body>
 </html>
-`.replace(">x<", '><style>@scope { :scope { background: url("a<\\/style>.png"); } @media (max-width: 768px) { :scope { content: "<\\/b>"; } } }</style>x<'));
+`.replace(">x<", '><style>@scope { :scope { background: url("a<\\/style>.png"); } @media (width <= 768px) { :scope { content: "<\\/b>"; } } }</style>x<'));
 });
 
 test("merge: an if() from the site is dropped with a note; the converter writes no !important", async () => {
   const at = new Map([[1440, [{ name: "color", value: "if(style(--x: 1): red; else: blue)" }, { name: "gap", value: "1rem" }]]]);
-  const { decls, notes } = await merge(at, { source: 1440, longhands: L, fill: async () => "" });
+  const { decls, notes } = await merge(at, { spec: { widths: [1440], source: 1440, sense: null }, longhands: L, fill: async () => "" });
   assert.deepEqual(decls, [{ name: "gap", value: "1rem" }]);
   assert.deepEqual(notes, ["color: if() is not in the format; dropped"]);
   assert.deepEqual(winners([{ name: "color", value: "red", important: true }], L), [{ name: "color", value: "red" }]);
@@ -209,7 +227,7 @@ test("writePage: ::before and ::after become <span>s, after the <style> and befo
 `;
   const styles = [];
   styles[4] = { name: "brand", css: { base: [["font-weight", "700"]], media: [] }, before: { name: "brand::before", text: "★ <", css: { base: [["color", "red"]], media: [] } } };
-  styles[5] = { name: "tag", after: { name: "tag::after", text: "", css: { base: [["height", "2px"]], media: [["(max-width: 768px)", [["display", "none"]]]] } } };
+  styles[5] = { name: "tag", after: { name: "tag::after", text: "", css: { base: [["height", "2px"]], media: [["(width <= 768px)", [["display", "none"]]]] } } };
   styles[7] = { name: "t", after: { name: "t::after", text: " →", css: null } };
   assert.equal(writePage(html, styles).html, `<!DOCTYPE html>
 <html>
@@ -220,7 +238,7 @@ test("writePage: ::before and ::after become <span>s, after the <style> and befo
 </head>
 <body>
   <p data-name="brand"><style>@scope { :scope { font-weight: 700; } }</style><span data-name="brand::before"><style>@scope { :scope { color: red; } }</style>★ &lt;</span>Estúdio</p>
-  <div data-name="tag"><span>Novo &amp;</span> <b>já</b><span data-name="tag::after"><style>@scope { :scope { height: 2px; } @media (max-width: 768px) { :scope { display: none; } } }</style></span></div>
+  <div data-name="tag"><span>Novo &amp;</span> <b>já</b><span data-name="tag::after"><style>@scope { :scope { height: 2px; } @media (width <= 768px) { :scope { display: none; } } }</style></span></div>
   <h1 data-name="t">
     Título
   <span data-name="t::after"> →</span></h1>

@@ -24,7 +24,7 @@ const page = `<!DOCTYPE html>
     <p>
         <style>@scope {
             :scope { font-size: 2rem; line-height: 1.2; color: red; }
-            @media (max-width: 768px) { :scope { font-size: 1.5rem; } }
+            @media (width <= 768px) { :scope { font-size: 1.5rem; } }
         }</style>
         Um
     </p>
@@ -37,6 +37,9 @@ const project = () => {
   const root = join(tmp, String(n++));
   cpSync(fixture, root, { recursive: true });
   writeFileSync(join(root, "t.html"), page);
+  const canvas = join(root, ".ydem/canvas/main.html");
+  writeFileSync(canvas, readFileSync(canvas, "utf8").replace("</body>", `    <section class="frame" data-src="t.html" data-widths="1440 768" data-source="1440" data-x="0" data-y="2200"></section>
+</body>`));
   const read = (f) => readFileSync(join(root, f), "utf8");
   const go = (op) => {
     const r = styleEdit(root, op);
@@ -66,7 +69,7 @@ test("create from the selection: the section's own values at the source go into 
   assert.deepEqual(r.writes.map((w) => w.file), ["styles.css", "t.html"]);
   assert.match(read("styles.css"), /\n    \.big \{\n        font-size: 2rem;\n        line-height: 1\.2;\n    \}\n\}\n$/);
   const t = read("t.html");
-  assert.match(t, /<p class="big">\n        <style>@scope \{\n            :scope \{ color: red; \}\n            @media \(max-width: 768px\) \{ :scope \{ font-size: 1\.5rem; \} \}\n        \}<\/style>/);
+  assert.match(t, /<p class="big">\n        <style>@scope \{\n            :scope \{ color: red; \}\n            @media \(width <= 768px\) \{ :scope \{ font-size: 1\.5rem; \} \}\n        \}<\/style>/);
   assert.deepEqual(lint(root), []);
   assert.deepEqual(readStyles(root).find((s) => s.name === "big"), { name: "big", kind: "Typography", decls: [{ name: "font-size", value: "2rem" }, { name: "line-height", value: "1.2" }], line: 30, used: 1, pages: 1 });
   assert.throws(() => go({ op: "create", ...one, el: { tag: "p", classes: ["big"] }, kind: "Fill", name: "x" }), /no Fill value/);
@@ -106,8 +109,8 @@ test("a value of its own at the source over the Style, none at 768: revert-layer
   const { root, read, go } = project();
   go({ op: "create", ...one, kind: "Typography", name: "big" });
   let t = setOwnStyle(read("t.html"), [1, 0], "font-size", "3rem", { width: 1440, source: 1440 }).text;
-  t = setOwnStyle(t, [1, 0], "font-size", "revert-layer", { width: 768, source: 1440 }).text;
+  t = setOwnStyle(t, [1, 0], "font-size", "revert-layer", { width: 768, source: 1440, widths: [1440, 768] }).text;
   writeFileSync(join(root, "t.html"), t);
-  assert.match(t, /:scope \{ color: red; font-size: 3rem; \}\n            @media \(max-width: 768px\) \{ :scope \{ font-size: revert-layer; \} \}/);
+  assert.match(t, /:scope \{ color: red; font-size: 3rem; \}\n            @media \(width <= 768px\) \{ :scope \{ font-size: revert-layer; \} \}/);
   assert.deepEqual(lint(root), []);
 });

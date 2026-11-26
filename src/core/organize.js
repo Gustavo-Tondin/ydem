@@ -10,7 +10,8 @@ import { collections, modeEdit } from "./modes.js";
 import { listFiles, resolveInside } from "./paths.js";
 import { readStyles, styleEdit } from "./styles.js";
 import { KINDS } from "./style-kinds.js";
-import { NONE, parse as parseValue } from "./width-value.js";
+import { pageSpecs } from "./canvas.js";
+import { NONE, parse as parseValue, ranges } from "./width-value.js";
 
 // Organize (session 16; design/ydem-ui/formato-exportar.html › 4): what was written by hand on the
 // elements, grouped into proposals the user accepts one by one. Deterministic: it groups and
@@ -64,19 +65,11 @@ const linkable = (prop, word, v) =>
 // A value that is no value per width: what each width writes (base and branches), to map one by one.
 const branches = (text) => {
   const v = parseValue(text);
-  return v.foreign ? [] : [["", v.base], ...v.below, ...v.above].filter(([, x]) => x !== NONE);
+  return v.foreign ? [] : [["", v.base], ...v.at].filter(([, x]) => x !== NONE);
 };
-// A width between the element's branches: the base's, for setOwnStyle (the source).
-function pivot(decls) {
-  let below = 0, above = Infinity;
-  for (const d of decls) {
-    const v = parseValue(d.value);
-    if (v.foreign) continue;
-    for (const [w] of v.below) below = Math.max(below, w);
-    for (const [w] of v.above) above = Math.min(above, w);
-  }
-  return below ? below + 1 : above < Infinity ? above - 1 : 1440;
-}
+// The page's {widths, source, sense} for a write at its breakpoints (the canvases' list; a page
+// on no canvas has only its source).
+const specIn = (specs, file) => specs.get(file) ?? { widths: [1440], source: 1440, sense: null };
 // The element's own base values {prop: value} (the source's), NONE left out.
 const baseOf = (decls) => Object.fromEntries(decls.flatMap((d) => ((v) => (v.foreign || v.base === NONE ? [] : [[d.name, v.base]]))(parseValue(d.value))));
 
@@ -224,14 +217,13 @@ export function proposals(root) {
 }
 
 // `prop` of the element at `path` with `fn` on what each width writes (its base and its branches).
-function rewrite(text, path, prop, fn) {
-  const { decls } = ownStyle(text, path);
-  const d = decls.find((x) => x.name === prop);
+function rewrite(text, path, prop, fn, spec) {
+  const d = ownStyle(text, path).decls.find((x) => x.name === prop);
   if (!d) return text;
-  const source = pivot(decls);
-  for (const [w, x] of branches(d.value)) {
-    const y = fn(x);
-    if (y !== x) text = setOwnStyle(text, path, prop, y, w === "" ? { width: source, source } : { width: w, source }).text;
+  const wide = new Map(ranges(spec.widths, spec).map(([w, c]) => [c, w]));
+  for (const [c, x] of branches(d.value)) {
+    const y = fn(x), width = c === "" ? spec.source : wide.get(c);
+    if (y !== x && width != null) text = setOwnStyle(text, path, prop, y, { ...spec, width }).text;
   }
   return text;
 }
@@ -244,7 +236,7 @@ const swap = (prop, value, name) => (x) =>
 export function organizeEdit(root, { id, name }) {
   const p = proposals(root).find((x) => x.id === id);
   if (!p) throw new Error("that proposal is gone: the files changed");
-  const files = new Map();
+  const files = new Map(), { specs } = pageSpecs(root);
   const text = (file) => files.get(file) ?? read(root, file);
   const put = (w) => files.set(w.file, w.text);
   const to = String(name ?? p.name).trim().replace(/^--/, "");
@@ -254,23 +246,22 @@ export function organizeEdit(root, { id, name }) {
       if (!list.length) throw new Error("tokens.css has no :root to hold a variable");
       modeEdit(root, { op: "variable", collection: list[0].name, name: `--${to}`, value: p.raw }).writes.forEach(put);
     }
-    for (const x of p.places) put({ file: x.file, text: rewrite(text(x.file), x.path, x.prop, swap(x.prop, p.value, p.kind === "link" ? p.name : to)) });
+    for (const x of p.places) put({ file: x.file, text: rewrite(text(x.file), x.path, x.prop, swap(x.prop, p.value, p.kind === "link" ? p.name : to), specIn(specs, x.file)) });
   } else if (p.kind === "style") {
     // The last in the files' order first, then backwards: a <style> that goes shifts only what is inside.
     const [first, ...rest] = [...p.places].sort((a, b) => b.file.localeCompare(a.file) || cmp(b.path, a.path));
-    const source = pivot(ownStyle(read(root, first.file), first.path).decls);
+    const { source } = specIn(specs, first.file);
     styleEdit(root, { op: "create", page: first.file, path: first.path, kind: p.section, name: to, source }).writes.forEach(put);
     const props = p.value.split("; ").map((x) => x.split(": ")[0]);
     for (const x of rest) {
       let t = text(x.file);
-      const src = pivot(ownStyle(t, x.path).decls);
+      const { source: src } = specIn(specs, x.file);
       for (const prop of props) t = setOwnStyle(t, x.path, prop, "", { width: src, source: src }).text;
       put({ file: x.file, text: addClass(t, x.path, to).text });
     }
   } else {
     const [first, ...rest] = p.places;
-    const html = read(root, first.file);
-    const source = pivot(ownStyle(html, first.path).decls);
+    const { source } = specIn(specs, first.file);
     const made = createComponent(root, { page: first.file, path: first.path, name: to, source });
     made.writes.forEach(put);
     // The first's parts in order, the others' elements in the same order: same tree (the proposal's key).
@@ -291,7 +282,7 @@ export function organizeEdit(root, { id, name }) {
       // The last first: a <style> that goes shifts only what is inside the element.
       for (const [i, y] of [...order(parse(t), x.path).entries()].reverse()) {
         const decls = ownStyle(t, y.path).decls;
-        const src = pivot(decls);
+        const { source: src } = specIn(specs, x.file);
         for (const prop of Object.keys(baseOf(decls))) t = setOwnStyle(t, y.path, prop, "", { width: src, source: src }).text;
         t = addClass(t, y.path, parts[i]).text;
       }

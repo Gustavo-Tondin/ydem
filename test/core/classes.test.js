@@ -34,7 +34,7 @@ test("readClasses: rules from .css and <style>, use in class=\"\", scripts, clas
 test("classEdit: rename in every .css and class=\"\", drop an unused one, refusals", () => {
   const root = mkdtempSync(join(tmpdir(), "classes-"));
   try {
-    const css = "/* hero */\n.hero__text { color: red; }\n.hero__text-x, .hero__text__b { margin: 0; }\n\n@media (max-width: 768px) {\n    .hero__text { color: blue; }\n}\n\n.old, .card { gap: 0; }\n\n.old:hover { color: red; }\n";
+    const css = "/* hero */\n.hero__text { color: red; }\n.hero__text-x, .hero__text__b { margin: 0; }\n\n@media (width <= 768px) {\n    .hero__text { color: blue; }\n}\n\n.old, .card { gap: 0; }\n\n.old:hover { color: red; }\n";
     writeFileSync(join(root, "a.css"), css);
     writeFileSync(join(root, "b.css"), ".x { }\n");
     writeFileSync(join(root, "index.html"), '<!-- <p class="hero__text"> -->\n<p class="hero__text hero__text-x">a</p>\n<p  class = \'b hero__text\' >b</p>\n<template><i class="hero__text"></i></template>\n<p class="card">c</p>\n');
@@ -45,7 +45,7 @@ test("classEdit: rename in every .css and class=\"\", drop an unused one, refusa
     assert.deepEqual(Object.keys(by), ["a.css", "index.html"], "files that do not change are not written");
     assert.equal(by["a.css"], css.replaceAll(".hero__text {", ".hero__lead {"), "only the exact name, in @media too");
     assert.equal(by["index.html"], '<!-- <p class="hero__text"> -->\n<p class="hero__lead hero__text-x">a</p>\n<p  class = \'b hero__lead\' >b</p>\n<template><i class="hero__lead"></i></template>\n<p class="card">c</p>\n', "class attributes only, byte for byte; comments stay");
-    assert.deepEqual(classEdit(root, { op: "drop", name: "old" }), [{ file: "a.css", text: "/* hero */\n.hero__text { color: red; }\n.hero__text-x, .hero__text__b { margin: 0; }\n\n@media (max-width: 768px) {\n    .hero__text { color: blue; }\n}\n\n.card { gap: 0; }\n" }], "a list keeps its other selectors; a rule of it alone goes");
+    assert.deepEqual(classEdit(root, { op: "drop", name: "old" }), [{ file: "a.css", text: "/* hero */\n.hero__text { color: red; }\n.hero__text-x, .hero__text__b { margin: 0; }\n\n@media (width <= 768px) {\n    .hero__text { color: blue; }\n}\n\n.card { gap: 0; }\n" }], "a list keeps its other selectors; a rule of it alone goes");
     assert.throws(() => classEdit(root, { op: "drop", name: "card" }), /used on 1 element/);
     assert.throws(() => classEdit(root, { op: "rename", name: "is-open", to: "is-shut" }), /script of app\.js/);
     assert.throws(() => classEdit(root, { op: "drop", name: "is-open" }), /script of app\.js/);

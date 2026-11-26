@@ -3,58 +3,44 @@ import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:f
 import { basename, join, posix } from "node:path";
 import { elementsOf, rebase } from "./convert.js";
 import { SHEETS, scopeDecls, takesStyle } from "./format.js";
-import { NONE, parse as parseValue, widthRules } from "./width-value.js";
+import { NONE, parse as parseValue, parseRange } from "./width-value.js";
 import { encode, pagesOf } from "./canvas.js";
 
 // The format → a plain site (Export, Copy HTML/CSS; docs/formato.md): each element's own CSS (its
 // <style>@scope or style="") becomes a class, equal ones one class, in `local.css`, unlayered and
-// linked after the three sheets, so it beats them as the <style> did; each width an
-// `@media (width <= Npx)`; a `revert-layer` branch becomes ranges where the value holds. The sheets
+// linked after the three sheets, so it beats them as the <style> did; each
+// breakpoint an `@media` range as written; a `revert-layer` branch leaves the base out of its range. The sheets
 // keep their `@layer` (CSS of every browser since 2022): Styles, components and tokens keep their
 // names, and who wins stays the same. `data-name` goes; `.ydem/` is not copied.
 
 export const LOCAL = "local.css";
 
-// widthRules's condition → the range form the export writes.
-const range = (c) => c.replace(/^\(max-width: (\d+)px\)$/, "(width <= $1px)").replace(/^\(min-width: (\d+)px\)$/, "(width >= $1px)");
-
-// A value with a revert-layer branch as the widths where it holds: [[condition | null, value]].
-function segments(v) {
-  const below = v.below, above = v.above.toReversed(); // both narrowest first
-  const segs = [];
-  let low = null;
-  for (const [w, x] of below) segs.push([low, w, x]), (low = [">", w]);
-  segs.push([low, above.length ? ["<", above[0][0]] : null, v.base]);
-  above.forEach(([w, x], i) => segs.push([[">=", w], above[i + 1] ? ["<", above[i + 1][0]] : null, x]));
-  // Neighbours with the same value join.
-  const runs = [];
-  for (const [lo, hi, x] of segs) {
-    const last = runs.at(-1);
-    if (last && last.x === x) last.hi = hi;
-    else runs.push({ lo, hi, x });
+// The conditions of an element's value are ranges already; a property with a revert-layer branch
+// (nothing of its own there) puts its base only in the widths no branch holds: the gaps.
+function gaps(conds) {
+  const rs = conds.map(parseRange).sort((a, b) => (a.lo?.[0] ?? -Infinity) - (b.lo?.[0] ?? -Infinity));
+  const out = [];
+  for (let i = 0; i <= rs.length; i++) {
+    const [from, to] = [i ? rs[i - 1].hi : null, i < rs.length ? rs[i].lo : null];
+    if ((i && !from) || (i < rs.length && !to) || (from && to && from[0] === to[0] && from[1] !== to[1])) continue;
+    const [lo, hi] = [from && [from[0], !from[1]], to && [to[0], !to[1]]];
+    out.push(!lo ? `(width ${hi[1] ? "<=" : "<"} ${hi[0]}px)` : !hi ? `(width ${lo[1] ? ">=" : ">"} ${lo[0]}px)` : `(${lo[0]}px ${lo[1] ? "<=" : "<"} width ${hi[1] ? "<=" : "<"} ${hi[0]}px)`);
   }
-  const to = (hi) => (hi[0] === "<" ? "<" : "<="), at = (hi) => (Array.isArray(hi) ? hi : ["<=", hi]);
-  return runs.filter((r) => r.x !== NONE).map(({ lo, hi, x }) => {
-    const h = hi == null ? null : at(hi);
-    const cond = !lo && !h ? null : !lo ? `(width ${to(h)} ${h[1]}px)` : !h ? `(width ${lo[0]} ${lo[1]}px)` : `(${lo[1]}px ${lo[0] === ">" ? "<" : "<="} width ${to(h)} ${h[1]}px)`;
-    return [cond, x];
-  });
+  return out;
 }
 
-// An element's own declarations → [[condition | null, [[name, value]]]]: the base first, then the
-// @media in cascade order (widthRules's); a property with a revert-layer branch in ranges, which
-// never overlap, so their place does not matter.
+// An element's own declarations → [[condition | null, [[name, value]]]]: the base first, then one
+// @media per range, as written (ranges never overlap, so their place does not matter).
 export function localRules(decls) {
-  const plain = [], ranged = [];
-  for (const d of decls) (parseValue(d.value).below.concat(parseValue(d.value).above).some(([, x]) => x === NONE) ? ranged : plain).push(d);
-  const css = widthRules(plain);
-  const out = [[null, css.base], ...css.media.map(([c, d]) => [range(c), d])];
-  for (const { name, value } of ranged)
-    for (const [cond, x] of segments(parseValue(value))) {
-      const hit = out.find(([c]) => c === cond);
-      if (hit) hit[1].push([name, x]);
-      else out.push([cond, [[name, x]]]);
-    }
+  const out = [[null, []]];
+  const put = (cond, d) => (out.find(([c]) => c === cond) ?? out[out.push([cond, []]) - 1])[1].push(d);
+  for (const { name, value } of decls) {
+    const v = parseValue(value);
+    if (v.foreign) throw new Error(`${name}: not a value the app writes: ${v.foreign}`);
+    const cut = v.at.some(([, x]) => x === NONE);
+    if (v.base !== NONE) for (const c of cut ? gaps(v.at.map(([c]) => c)) : [null]) put(c, [name, v.base]);
+    for (const [c, x] of v.at) if (x !== NONE) put(c, [name, x]);
+  }
   return out.filter(([, d]) => d.length);
 }
 

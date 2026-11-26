@@ -1,6 +1,7 @@
 import postcss from "postcss";
 import { declaration } from "./css-edit.js";
 import { NAME } from "./format.js";
+import { parseRange } from "./width-value.js";
 
 // A component's rules by slot (D16, D23, D30; docs/formato.md › Componentes): a slot is
 // {variant, state, part, media}, its selector `.c` / `.c--v` / `.c__p` / `.c--v .c__p`, a state
@@ -29,11 +30,20 @@ export function slotOf(block, selector) {
   return p ? { variant: "", state: "", part: p[1] } : null;
 }
 
-// Whether a top-level node belongs to `block`: a rule of its, or a @media holding only those.
+// Whether a top-level node belongs to `block`: a rule of its, or a @media holding some (components
+// with the same range share one @media).
 const own = (block) => (n) => {
   if (n.type === "rule") return n.selectors.every((s) => slotOf(block, s));
-  return n.type === "atrule" && n.name === "media" && n.nodes.length > 0 && n.nodes.every((r) => r.type === "rule" && r.selectors.every((s) => slotOf(block, s)));
+  return n.type === "atrule" && n.name === "media" && n.nodes.some((r) => r.type === "rule" && r.selectors.every((s) => slotOf(block, s)));
 };
+const isMedia = (n) => n.type === "atrule" && n.name === "media";
+// Where a range's @media goes: by its top, widest first, and at one top the range with a floor
+// before the one without. Not a range of a component: null.
+const order = (cond) => {
+  const r = parseRange(cond);
+  return r?.hi ? [-r.hi[0], r.lo ? 0 : 1] : null;
+};
+const before = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 
 // The sheet held parsed while a write goes through it.
 class Sheet {
@@ -51,11 +61,12 @@ class Sheet {
     return this.root.toString();
   }
   media(m, make) {
-    const found = this.body.nodes.find((n) => n.type === "atrule" && n.name === "media" && norm(n.params) === norm(m) && own(this.block)(n));
+    const found = this.body.nodes.find((n) => isMedia(n) && norm(n.params) === norm(m));
     if (found || !make) return found;
     const at = postcss.atRule({ name: "media", params: m, nodes: [], raws: { before: `\n\n${this.at}`, between: " ", after: `\n${this.at}` } });
-    const last = this.body.nodes.findLast(own(this.block));
-    last ? this.body.insertAfter(last, at) : this.body.append(at);
+    const key = order(m), medias = this.body.nodes.filter(isMedia);
+    const next = key && medias.find((n) => order(n.params) && before(key, order(n.params)));
+    next ? this.body.insertBefore(next, at) : medias.length ? this.body.insertAfter(medias.at(-1), at) : this.body.append(at);
     return at;
   }
   rule(selector, media, make) {
@@ -69,7 +80,7 @@ class Sheet {
     else {
       // After the block's last rule, before its @media (a width wins over the base by order).
       const last = this.body.nodes.findLast((n) => n.type === "rule" && own(this.block)(n));
-      const first = this.body.nodes.find((n) => n.type === "atrule" && own(this.block)(n));
+      const first = this.body.nodes.find(isMedia);
       last ? this.body.insertAfter(last, rule) : first ? (this.body.insertBefore(first, rule), ([rule.raws.before, first.raws.before] = [first.raws.before, rule.raws.before])) : this.body.append(rule);
     }
     return rule;
@@ -133,8 +144,8 @@ function settle(sheet, { block, variants, part, prop, state = "", media = "", fo
   names.forEach((v, i) => (eff[i] === undefined ? sheet.drop(sel(v), media, prop) : sheet.set(sel(v), media, prop, eff[i])));
 }
 
-// The @media params a component's rules use, in the sheet's order.
-const mediasOf = (sheet) => sheet.body.nodes.filter((n) => n.type === "atrule" && n.name === "media" && own(sheet.block)(n)).map((n) => n.params);
+// The @media params that hold rules of the component, in the sheet's order.
+const mediasOf = (sheet) => sheet.body.nodes.filter((n) => isMedia(n) && own(sheet.block)(n)).map((n) => n.params);
 
 // Writes `prop: value` ("" takes it off) for `part` of `block` in the variations `targets` (one:
 // that variation; all of them: Multi-edit, D16), in `state` and `media` → the sheet's text. The
@@ -178,7 +189,7 @@ export function copyVariant(css, { block, from, to }) {
     if (s?.variant === from) copies.push({ media, selector: selectorOf(block, { ...s, variant: to }), decls: n.nodes.filter((d) => d.type === "decl").map((d) => [d.prop, d.value]) });
   });
   each(sheet.body, "");
-  for (const m of sheet.body.nodes.filter((n) => n.type === "atrule" && n.name === "media" && own(block)(n))) each(m, m.params);
+  for (const m of sheet.body.nodes.filter((n) => isMedia(n) && own(block)(n))) each(m, m.params);
   if (!copies.some((c) => !c.media && c.selector === selectorOf(block, { variant: to }))) copies.unshift({ media: "", selector: selectorOf(block, { variant: to }), decls: [] });
   for (const c of copies) {
     sheet.rule(c.selector, c.media, true);
@@ -187,10 +198,39 @@ export function copyVariant(css, { block, from, to }) {
   return sheet.toString();
 }
 
-// The widths of the @media (max-width: Npx) that hold `block`'s rules (its Device values, D30), narrowest first.
-export function widthsOf(css, block) {
-  const sheet = new Sheet(css, block);
-  return mediasOf(sheet).map((m) => m.match(/^\(max-width: (\d+)px\)$/)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
+// The @media conditions that hold `block`'s rules (its Device values, D30), narrowest first.
+export function conditionsOf(css, block) {
+  return mediasOf(new Sheet(css, block)).filter((m) => parseRange(m)?.hi).sort((a, b) => parseRange(a).hi[0] - parseRange(b).hi[0]);
+}
+
+// The tops of those ranges: the widths the component's rules are written at.
+export const widthsOf = (css, block) => conditionsOf(css, block).map((m) => parseRange(m).hi[0]);
+
+// The range of the value at top `w` in the component's list `widths` (its Device widths and the
+// tops of its rules): (width <= w) for the narrowest, else (floor < width <= w).
+export function rangeOf(widths, w) {
+  const floor = [...new Set(widths)].filter((x) => x < w).sort((a, b) => a - b).at(-1);
+  return floor == null ? `(width <= ${w}px)` : `(${floor}px < width <= ${w}px)`;
+}
+
+// The component's rules moved to the ranges its list `widths` (a Device's) gives them (a Device
+// value added or taken off): a @media left empty goes.
+export function rerange(css, block, widths) {
+  const sheet = new Sheet(css, block), list = [...widths, ...widthsOf(css, block)];
+  for (const m of mediasOf(sheet)) {
+    const top = parseRange(m)?.hi?.[0], to = top == null ? m : rangeOf(list, top);
+    if (norm(to) === norm(m)) continue;
+    const from = sheet.media(m);
+    for (const r of from.nodes.filter((n) => n.type === "rule" && n.selectors.every((s) => slotOf(block, s)))) {
+      const box = sheet.media(to, true), last = r.prev() ? null : r.next();
+      if (last) last.raws.before = r.raws.before;
+      r.remove();
+      box.append(r);
+      r.raws.before = `${box.nodes.length > 1 ? "\n" : ""}\n${sheet.at + sheet.step}`;
+    }
+    if (!from.nodes.length) from.remove();
+  }
+  return sheet.toString();
 }
 
 // The states of `block` (D23): ":hover", ".is-open"…, as its rules have them, in order.

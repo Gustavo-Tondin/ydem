@@ -6,10 +6,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, serializeOuter } from "parse5";
 import { render } from "./render.js";
 import { startServer } from "./server.js";
-import { loadCanvases, pagesOf } from "../core/canvas.js";
+import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas.js";
 import { diffBitmaps } from "../core/pixel-diff.js";
 import { NAME, lint, takesStyle } from "../core/format.js";
-import { contentText, cuts, elementsOf, lostToReset, merge, rebase, samples, styleText, tokensCss, widthRules, winners, writePage } from "../core/convert.js";
+import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokensCss, widthRules, winners, writePage } from "../core/convert.js";
 
 // A site → a copy in the format (docs/formato.md), checked by pixels. A page with scripts is run
 // once, in a session of its own with no network (`withScripts`), and its DOM as they left it is
@@ -138,12 +138,8 @@ async function collect(root, page, width, styled, html) {
   }, { html });
 }
 
-// The widths of `page` on the canvases of `root` and its source (the first section's).
-function framesOf(root, page) {
-  const frames = loadCanvases(root).flatMap((c) => c.frames).filter((f) => f.src === page);
-  if (!frames.length) return { widths: [1440], source: 1440 };
-  return { widths: [...new Set(frames.map((f) => f.width))], source: frames.find((f) => f.source).width };
-}
+// The page's list, source and sense on the canvases of `root` (the migrator's sense); a page on none: 1440.
+const specOf = (specs, page) => ({ widths: [1440], source: 1440, ...specs.get(page), sense: senseOf(specs.get(page) ?? { widths: [1440], source: 1440 }) });
 
 // `from` → `to` (a new folder). → {pages: [{page, samples, elements}], losses: [{kind, what,
 // why, where}], notes, lint, bytes: [before, after], dom: page → its HTML as its scripts left it
@@ -152,8 +148,10 @@ export async function convert(from, to) {
   if (statSync(to, { throwIfNoEntry: false })) throw new Error(`${to} exists: the copy goes into a new folder`);
   // Everything but git, the old sheets and the scripts; the pages are written over below.
   cpSync(from, to, { recursive: true, verbatimSymlinks: true, filter: (f) => basename(f) !== ".git" && !/\.(css|m?js)$/i.test(f) });
+  const specs = pageSpecs(from).specs;
   const notes = [], losses = new Map(), tokens = new Map(), modes = new Map(), fonts = new Set(), out = [];
   const bytes = [0, 0];
+  let tokenSource = null;
   const longhands = {};
   const lose = (kind, what, where, why = WHY[kind]) => {
     const key = `${kind} ${what}`;
@@ -168,7 +166,7 @@ export async function convert(from, to) {
   if (scripted.length)
     await withScripts(from, async (open, blocked) => {
       for (const [page, html] of scripted) {
-        const after = await open(page, framesOf(from, page).source, ({ dbg }) => evaluate(dbg, SNAPSHOT));
+        const after = await open(page, specOf(specs, page).source, ({ dbg }) => evaluate(dbg, SNAPSHOT));
         const doc = parse(html, { sourceCodeLocationInfo: true }).childNodes.find((n) => n.tagName === "html");
         const changed = after !== serializeOuter(doc);
         const dir = posix.dirname(page).replace(/^\.$/, "");
@@ -205,7 +203,7 @@ export async function convert(from, to) {
       const html = dom.get(page) ?? file;
       const els = elementsOf(html);
       const styled = els.map((e) => e.styled);
-      const { widths, source } = framesOf(from, page);
+      const spec = specOf(specs, page), { source } = spec;
       // A first render at the source reads the @media; then one per interval.
       const first = await collect(from, page, source, styled, dom.get(page));
       if (first.count !== els.length || first.tags.some((t, i) => t !== els[i].tag)) {
@@ -214,7 +212,8 @@ export async function convert(from, to) {
       }
       const { cuts: cutList, frozen } = cuts(first.medias);
       for (const f of frozen) notes.push(`${page}: @media ${f} frozen at each width`);
-      const plan = samples(cutList, widths, source);
+      for (const c of hiddenCuts(cutList, spec)) notes.push(`${page}: the site's @media at ${c}px falls inside one range of the page's widths; the copy has one value there`);
+      const plan = samples(spec.widths);
       const byWidth = new Map([[source, first]]);
       for (const s of plan) if (!byWidth.has(s.width)) byWidth.set(s.width, await collect(from, page, s.width, styled, dom.get(page)));
       for (const [kind, what, href] of first.losses) lose(kind, what, [where(href)]);
@@ -242,11 +241,11 @@ export async function convert(from, to) {
           own.set(s.key, [...lostToReset(r.boxes[i], covered), ...all.filter((d) => !(isRoot && d.name.startsWith("--")))]);
           root.set(s.key, all.filter((d) => isRoot && d.name.startsWith("--")));
         }
-        const m = await merge(own, { source, longhands, fill });
+        const m = await merge(own, { spec, longhands, fill });
         notes.push(...m.notes.map((n) => `${page} <${el.tag}> #${i}: ${n}`));
         const name = el.el.attrs.find((a) => a.name === "class")?.value.trim().replace(/\s+/g, " ");
         // The element's own CSS in a <style>@scope (D3); style="" only where a <style> cannot go.
-        const css = widthRules(m.decls);
+        const css = widthRules(m.decls, source);
         if (takesStyle(el.el)) styles[i] = { name, css: css.base.length || css.media.length ? css : null };
         else {
           if (css.media.length) notes.push(`${page} <${el.tag}> #${i}: changes with the width and cannot hold a <style>; kept the source's values`);
@@ -279,16 +278,26 @@ export async function convert(from, to) {
               if (![...covered].some((l) => l.startsWith("padding") || /^border-.+-width$/.test(l))) covered.add("box-sizing");
               own.set(s.key, [...lostToReset(p, covered), ...all]);
             }
-            const pm = await merge(own, { source, longhands, fill });
+            const pm = await merge(own, { spec, longhands, fill });
             notes.push(...pm.notes.map((n) => `${page} ${label}: ${n}`));
-            const pcss = widthRules(pm.decls);
+            const pcss = widthRules(pm.decls, source);
             const has = pcss.base.length || pcss.media.length;
             if (text || has) styles[i][kind] = { name: `${name?.split(" ")[0] ?? el.tag}::${kind}`, text, css: has ? pcss : null };
           }
         if (el.tag === "html") {
-          for (const d of (await merge(root, { source, longhands, fill })).decls) {
+          // Tokens are page-wide: ranges as the contract's tokens.css has them (no sense), one source for the sheet.
+          const tspec = { ...spec, sense: null };
+          tokenSource ??= source;
+          for (const d of (await merge(root, { spec: tspec, longhands, fill })).decls) {
             if (tokens.has(d.name) && tokens.get(d.name) !== d.value) notes.push(`${page}: token ${d.name} differs from another page's; kept the first`);
-            else tokens.set(d.name, d.value);
+            else if (!tokens.has(d.name)) {
+              try {
+                widthRules([d], tokenSource);
+                tokens.set(d.name, d.value);
+              } catch (e) {
+                notes.push(`${page}: token ${d.name}: ${e.message}; dropped`);
+              }
+            }
           }
         }
       }
@@ -300,7 +309,9 @@ export async function convert(from, to) {
     }
   });
   const list = (m) => [...m].map(([name, value]) => ({ name, value }));
-  writeFileSync(join(to, "tokens.css"), tokensCss({ root: list(tokens), modes: [...modes.values()].map((m) => ({ name: m.name, decls: list(m.decls) })), fonts: [...fonts] }));
+  writeFileSync(join(to, "tokens.css"), tokensCss({ root: list(tokens), source: tokenSource, modes: [...modes.values()].map((m) => ({ name: m.name, decls: list(m.decls) })), fonts: [...fonts] }));
+  const withSense = new Map([...specs].map(([page, s]) => [page, { ...s, sense: senseOf(s) }]));
+  for (const { file } of loadCanvases(from)) writeFileSync(join(to, file), isolateCanvas(readFileSync(join(from, file), "utf8"), withSense));
   writeFileSync(join(to, "components.css"), "/* components */\n");
   writeFileSync(join(to, "styles.css"), "/* styles */\n");
   return { pages: out, losses: [...losses.values()], notes, lint: lint(to), bytes, dom };

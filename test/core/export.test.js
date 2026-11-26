@@ -8,26 +8,30 @@ import { lint } from "../../src/core/format.js";
 
 const d = (name, value) => ({ name, value });
 
-test("localRules: the base, then each width an @media in the range form, in cascade order", () => {
-  assert.deepEqual(localRules([d("display", "grid"), d("gap", "if(media(max-width: 360px): 0.5rem; media(max-width: 768px): 1rem; else: 2rem)"), d("color", "if(media(min-width: 1920px): red; else: blue)")]), [
+test("localRules: the base first, then each breakpoint's range as written", () => {
+  assert.deepEqual(localRules([d("display", "grid"), d("gap", "if(media(width <= 360px): 0.5rem; media(360px < width <= 768px): 1rem; else: 2rem)"), d("color", "if(media(width >= 1920px): red; else: blue)")]), [
     [null, [["display", "grid"], ["gap", "2rem"], ["color", "blue"]]],
-    ["(width <= 768px)", [["gap", "1rem"]]],
     ["(width <= 360px)", [["gap", "0.5rem"]]],
+    ["(360px < width <= 768px)", [["gap", "1rem"]]],
     ["(width >= 1920px)", [["color", "red"]]],
   ]);
 });
 
-test("localRules: a revert-layer branch becomes the ranges where the value holds", () => {
-  // source 1440: red; ≤ 768 nothing of its own; ≤ 360 blue
-  assert.deepEqual(localRules([d("color", "if(media(max-width: 360px): blue; media(max-width: 768px): revert-layer; else: red)"), d("gap", "if(media(max-width: 768px): 1rem; else: 2rem)")]), [
+test("localRules: a value in the middle breakpoint does not reach the narrower one", () => {
+  assert.deepEqual(localRules([d("gap", "if(media(360px < width <= 768px): 1rem; else: 2rem)")]), [[null, [["gap", "2rem"]]], ["(360px < width <= 768px)", [["gap", "1rem"]]]]);
+});
+
+test("localRules: a revert-layer branch leaves the base out of its range", () => {
+  // source 1440: red; <= 768 nothing of its own, except <= 360 blue
+  assert.deepEqual(localRules([d("color", "if(media(width <= 360px): blue; media(360px < width <= 768px): revert-layer; else: red)"), d("gap", "if(media(360px < width <= 768px): 1rem; else: 2rem)")]), [
     [null, [["gap", "2rem"]]],
-    ["(width <= 768px)", [["gap", "1rem"]]],
-    ["(width <= 360px)", [["color", "blue"]]],
     ["(width > 768px)", [["color", "red"]]],
+    ["(width <= 360px)", [["color", "blue"]]],
+    ["(360px < width <= 768px)", [["gap", "1rem"]]],
   ]);
-  // only the 768 band has a value; above the source a min-width step
-  assert.deepEqual(localRules([d("display", "if(media(max-width: 360px): revert-layer; media(max-width: 768px): flex; else: revert-layer)")]), [["(360px < width <= 768px)", [["display", "flex"]]]]);
-  assert.deepEqual(localRules([d("color", "if(media(max-width: 768px): revert-layer; media(min-width: 1920px): revert-layer; else: red)")]), [["(768px < width < 1920px)", [["color", "red"]]]]);
+  // only the 768 band has a value; above the source a >= step
+  assert.deepEqual(localRules([d("display", "if(media(width <= 360px): revert-layer; media(360px < width <= 768px): flex; else: revert-layer)")]), [["(360px < width <= 768px)", [["display", "flex"]]]]);
+  assert.deepEqual(localRules([d("color", "if(media(width <= 768px): revert-layer; media(width >= 1920px): revert-layer; else: red)")]), [["(768px < width < 1920px)", [["color", "red"]]]]);
 });
 
 test("rulesCss: one class, its @media below it", () => {
@@ -54,7 +58,7 @@ const PAGE = `<!DOCTYPE html>
     <section class="section" data-name="Hero">
         <style>@scope {
             :scope { display: grid; background: url("img/a.png"); }
-            @media (max-width: 768px) { :scope { display: block; } }
+            @media (width <= 768px) { :scope { display: block; } }
         }</style>
         <p data-name="Lead"><style>@scope { :scope { color: red; } }</style>Texto</p>
         <img src="img/a.png" alt="" style="width: 2rem">
@@ -111,7 +115,7 @@ test("exportFolder: the fixture as a plain site, no <style>@scope, style=\"\" or
     const page = readFileSync(join(to, "index.html"), "utf8");
     assert.doesNotMatch(page, /<style|style="|data-name/);
     assert.match(page, /<link rel="stylesheet" href="styles.css">\n    <link rel="stylesheet" href="local.css">/);
-    assert.match(readFileSync(join(to, "local.css"), "utf8"), /@media \(width <= 768px\) \{\n    \.cards \{/);
+    assert.match(readFileSync(join(to, "local.css"), "utf8"), /@media \(540px < width <= 768px\) \{\n    \.cards \{/);
     assert.equal(readFileSync("test/fixtures/site-formato/index.html", "utf8"), before);
     assert.throws(() => exportFolder("test/fixtures/site-formato", to), /exists/);
     // Not in the format any more (a fourth sheet, classes on no Style): a plain site.

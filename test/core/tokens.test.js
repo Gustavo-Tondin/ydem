@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseTokens } from "../../src/core/tokens.js";
+import { parseTokens, tokenAt } from "../../src/core/tokens.js";
 
 test("reads :root tokens of the fixture with their line", () => {
   const css = readFileSync(new URL("../fixtures/site-exemplo/styles.css", import.meta.url), "utf8");
@@ -42,6 +42,11 @@ test("kind of a token's value, var() followed", async () => {
 });
 
 test("a token in a sheet's @layer: its @media, not the layer", () => {
-  const t = parseTokens(`@layer tokens {\n    :root { --a: 1rem; }\n    @media (max-width: 768px) { :root { --a: 2rem; } }\n}\n`);
-  assert.deepEqual(t.map((x) => x.media), ["", "@media (max-width: 768px)"]);
+  const t = parseTokens(`@layer tokens {\n    :root { --a: 1rem; }\n    @media (width <= 768px) { :root { --a: 2rem; } }\n}\n`);
+  assert.deepEqual(t.map((x) => x.media), ["", "@media (width <= 768px)"]);
+});
+
+test("tokenAt: the range that holds the width, else :root", () => {
+  const t = parseTokens(`:root { --a: 6rem; }\n@media (768px < width <= 1024px) { :root { --a: 4rem; } }\n@media (width <= 768px) { :root { --a: 2rem; } }\n@media (width >= 1920px) { :root { --a: 8rem; } }\n`);
+  assert.deepEqual([360, 768, 769, 1024, 1440, 1920].map((w) => tokenAt(t, "--a", w)), ["2rem", "2rem", "4rem", "4rem", "6rem", "8rem"]);
 });

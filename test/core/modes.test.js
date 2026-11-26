@@ -56,7 +56,7 @@ test("collections: the default first, a mode's own values, the :root of no colle
         --acento: blue;
     }
 
-    @media (max-width: 768px) {
+    @media (width <= 768px) {
         :root {
             --font: sans-serif;
         }

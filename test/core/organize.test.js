@@ -14,7 +14,7 @@ let n = 0;
 const card = (title, text) => `        <article data-name="Card">
             <style>@scope {
                 :scope { display: grid; gap: 0.75rem; padding: 1.25rem; background-color: #FFF; }
-                @media (max-width: 768px) { :scope { padding: 1.25rem 1rem; } }
+                @media (width <= 768px) { :scope { padding: 1.25rem 1rem; } }
             }</style>
             <h3><style>@scope { :scope { font-size: 1.25rem; font-weight: 600; color: #f74b2a; } }</style>${title}</h3>
             <p><style>@scope { :scope { font-size: 0.875rem; line-height: 1.5; color: rgb(27, 26, 28); } }</style>${text}</p>
@@ -41,6 +41,9 @@ const project = () => {
   const root = join(tmp, String(n++));
   cpSync(fixture, root, { recursive: true });
   writeFileSync(join(root, "t.html"), page);
+  const canvas = join(root, ".ydem/canvas/main.html");
+  writeFileSync(canvas, readFileSync(canvas, "utf8").replace("</body>", `    <section class="frame" data-src="t.html" data-widths="1440 768" data-source="1440" data-x="0" data-y="2200"></section>
+</body>`));
   const read = (f) => readFileSync(join(root, f), "utf8");
   const go = (id, name) => {
     const { writes } = organizeEdit(root, { id, name });
@@ -128,7 +131,7 @@ test("component: one created, the others its instances, the checks clean", () =>
   assert.equal((html.match(/<h3 class="card-2__/g) ?? []).length, 3);
   // What each instance holds stays: its text, and its value at 768.
   for (const x of ["Um", "Dois", "Três", "Segundo"]) assert.ok(html.includes(x));
-  assert.equal((html.match(/@media \(max-width: 768px\) \{ :scope \{ padding: 1.25rem 1rem; \} \}/g) ?? []).length, 3);
+  assert.equal((html.match(/@media \(width <= 768px\) \{ :scope \{ padding: 1.25rem 1rem; \} \}/g) ?? []).length, 3);
   assert.deepEqual(lint(t.root), []);
   assert.deepEqual(componentProblems(t.root), []);
   assert.ok(!t.find("component"));

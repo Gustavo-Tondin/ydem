@@ -1,6 +1,7 @@
 import postcss from "postcss";
 import { readFileSync } from "node:fs";
 import { listFiles, resolveInside } from "./paths.js";
+import { inRange } from "./width-value.js";
 
 // The rules of tokens.css that hold variables (D20, src/core/modes.js): `:root`, a collection's
 // default `:root, [data-c="m"]`, another of its modes `[data-c="m"]`.
@@ -32,6 +33,14 @@ export function parseTokens(css) {
     tokens.push({ name: decl.prop, value: decl.value, selector: rule.selector, media: at, line: decl.source.start.line });
   });
   return tokens;
+}
+
+// The value of token `name` at viewport width `w` on the `selector` rule (default `:root`) of `tokens`
+// (parseTokens' list): the @media range that holds `w`, else the rule outside @media.
+export function tokenAt(tokens, name, w, selector = ":root") {
+  const own = tokens.filter((t) => t.name === name && t.selector === selector);
+  const hit = own.findLast((t) => t.media && inRange(t.media.replace(/^@media\s*/, ""), w));
+  return (hit ?? own.findLast((t) => !t.media))?.value;
 }
 
 // The tokens of every .css of the project, each with its `file`, `kind` and `used` (how many

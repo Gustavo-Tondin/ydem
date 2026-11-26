@@ -136,3 +136,143 @@ test("scopeText: the <style>'s text on one line, empty without declarations; new
   assert.equal(newStyle(h, 2, 7, css, "  "), "\n    <style>@scope {\n      :scope { gap: 1rem; }\n    }</style>");
   assert.equal(newStyle("  <p>a</p>", 2, 5, css, "  "), "<style>@scope { :scope { gap: 1rem; } }</style>");
 });
+
+// ---- isolated breakpoints (docs/pendências/uxui-1-isolado-contrato.md)
+import { inRange, isoDecls, isoOwnAt, isoParse, isoRules, isoSerialize, isoSetAt, isoSetOwn, isoValueAt, isolate, ownerAt, parseRange, ranges, rebreak, rulesText } from "../../src/core/width-value.js";
+
+test("ranges: each width's condition, by sense, nearest to the source first", () => {
+  assert.deepEqual(ranges([1440, 1080, 720], { source: 1440 }), [[1080, "(720px < width <= 1080px)"], [720, "(width <= 720px)"]]);
+  assert.deepEqual(ranges([1440, 1080, 720], { source: 1440, sense: "max" }), ranges([1440, 1080, 720], { source: 1440 }));
+  assert.deepEqual(ranges([360, 768, 1440], { source: 360 }), [[768, "(768px <= width < 1440px)"], [1440, "(width >= 1440px)"]]);
+  assert.deepEqual(ranges([1200, 810, 390], { source: 1200, sense: "min" }), [[810, "(810px <= width < 1200px)"], [390, "(width < 810px)"]]);
+  assert.deepEqual(ranges([390, 810, 1200], { source: 390, sense: "max" }), [[810, "(390px < width <= 810px)"], [1200, "(width > 810px)"]]);
+  assert.deepEqual(ranges([768, 360, 1440], { source: 768 }), [[360, "(width <= 360px)"], [1440, "(width >= 1440px)"]]);
+  assert.throws(() => ranges([768], { source: 1440 }), /not one of/);
+});
+
+test("ranges never cross, and each width of the list falls in its own", () => {
+  const lists = [[1440, 1024, 768, 540, 360], [360, 768, 1440], [768, 360, 1440, 1920], [412, 1440]];
+  for (const widths of lists)
+    for (const source of widths)
+      for (const sense of [null, "max", "min"]) {
+        const spec = { widths, source, sense }, list = ranges(widths, spec);
+        for (let x = 200; x <= 2400; x += 0.5) assert.ok(list.filter(([, c]) => inRange(c, x)).length <= 1, `${widths} ${source} ${sense} at ${x}`);
+        for (const w of widths) assert.equal(ownerAt(w, spec), w);
+      }
+});
+
+test("parseRange reads the six forms and nothing else", () => {
+  assert.deepEqual(parseRange("(width <= 360px)"), { lo: null, hi: [360, true] });
+  assert.deepEqual(parseRange("(width < 810px)"), { lo: null, hi: [810, false] });
+  assert.deepEqual(parseRange("(width > 768px)"), { lo: [768, false], hi: null });
+  assert.deepEqual(parseRange("(width >= 1440px)"), { lo: [1440, true], hi: null });
+  assert.deepEqual(parseRange("(360px < width <= 768px)"), { lo: [360, false], hi: [768, true] });
+  assert.deepEqual(parseRange("(768px <= width < 1440px)"), { lo: [768, true], hi: [1440, false] });
+  for (const bad of ["(max-width: 768px)", "(768px < width <= 360px)", "(width<=360px)", "(360px <= width <= 768px) and (x)"]) assert.equal(parseRange(bad), null, bad);
+});
+
+test("an isolated value comes back byte for byte; each width is its own or the source's", () => {
+  for (const t of ["1rem", "if(media(width: 360px): 0; media(width: 768px): 1rem; else: 2rem)", "if(media(width: 768px): revert-layer; else: red)"]) assert.equal(isoSerialize(isoParse(t)), t);
+  assert.ok(isoParse("if(media(max-width: 768px): 1px; else: 2px)").foreign);
+  const t = "if(media(width: 360px): 0; media(width: 1080px): 1rem; else: 2rem)";
+  assert.equal(isoValueAt(t, 720), "2rem"); // no branch: the source's, never 1080's
+  assert.equal(isoValueAt(t, 360), "0");
+  assert.equal(isoValueAt("if(media(width: 768px): revert-layer; else: red)", 768), null);
+  assert.equal(isoOwnAt(t, 720, desk), false);
+  assert.equal(isoOwnAt(t, 1080, desk), true);
+});
+
+test("isoSetAt touches only its width and keeps a value equal to the source's", () => {
+  const t = "if(media(width: 720px): 1rem; media(width: 1080px): 1rem; else: 2rem)";
+  assert.equal(isoSetAt(t, 1080, "3rem", desk), "if(media(width: 720px): 1rem; media(width: 1080px): 3rem; else: 2rem)");
+  assert.equal(isoSetAt(t, 1080, "", desk), "if(media(width: 720px): 1rem; else: 2rem)");
+  assert.equal(isoSetAt("2rem", 768, "2rem", desk), "if(media(width: 768px): 2rem; else: 2rem)");
+  assert.equal(isoSetAt(t, 1440, "4rem", desk), "if(media(width: 720px): 1rem; media(width: 1080px): 1rem; else: 4rem)");
+  assert.equal(isoSetAt("if(media(width: 768px): 0; else: 1px)", 768, null, desk), "1px");
+  assert.equal(isoSetAt("1px", 1440, "", desk), null);
+  assert.deepEqual(isoSetOwn([{ name: "gap", value: t }], "gap", "5px", { all: true }), [{ name: "gap", value: "5px" }]);
+  assert.deepEqual(isoSetOwn([], "gap", "5px", { width: 768, source: 1440 }), [{ name: "gap", value: "if(media(width: 768px): 5px; else: revert-layer)" }]);
+});
+
+test("isoRules writes one @media per breakpoint, in the ranges' order, and isoDecls reads it back", () => {
+  const list = ranges([1440, 1080, 720, 360], desk);
+  const decls = [
+    { name: "gap", value: "if(media(width: 360px): 0; media(width: 1080px): 1rem; else: 2rem)" },
+    { name: "display", value: "if(media(width: 720px): none; else: flex)" },
+  ];
+  const css = isoRules(decls, list);
+  assert.equal(rulesText(css, ":scope"), ":scope { gap: 2rem; display: flex; } @media (720px < width <= 1080px) { :scope { gap: 1rem; } } @media (360px < width <= 720px) { :scope { display: none; } } @media (width <= 360px) { :scope { gap: 0; } }");
+  assert.deepEqual(isoDecls([["", css.base], ...css.media], list), decls);
+  assert.throws(() => isoDecls([["(width <= 500px)", [["gap", "0"]]]], list), /not a range/);
+  assert.throws(() => isoRules([{ name: "gap", value: "if(media(width: 500px): 0; else: 1px)" }], list), /not a breakpoint/);
+});
+
+// What the cascade (parse's text) and the isolated value give at viewport width x.
+const cascadeAtX = (text, x) => {
+  const v = parse(text);
+  return v.below.find(([b]) => x <= b)?.[1] ?? v.above.find(([a]) => x >= a)?.[1] ?? v.base;
+};
+const isoAtX = (text, x, spec) => {
+  const v = isoParse(text ?? ""), w = ownerAt(x, spec);
+  return v.at.find(([y]) => y === w)?.[1] ?? v.base;
+};
+const sweep = (fn) => { for (let x = 200; x <= 2400; x += 0.5) fn(x); };
+
+test("isolate: the isolated value shows what the cascade showed at every width, not only the frames'", () => {
+  const cases = [
+    [[1440, 1024, 768, 540, 360], 1440, ["if(media(max-width: 768px): 1rem; else: 2rem)", "if(media(max-width: 360px): 0; media(max-width: 1024px): 1rem; else: 2rem)", "if(media(max-width: 768px): revert-layer; else: red)", "if(media(max-width: 540px): blue; else: revert-layer)", "if(media(max-width: 360px): red; media(max-width: 768px): blue; else: red)"]],
+    [[360, 768, 1440], 360, ["if(media(min-width: 768px): 3rem; else: 1rem)", "if(media(min-width: 1440px): 2; media(min-width: 768px): 1; else: 0)"]],
+    [[360, 768, 1440], 768, ["if(media(max-width: 360px): 1px; media(min-width: 1440px): 3px; else: 2px)", "if(media(min-width: 1440px): wide; else: revert-layer)"]],
+  ];
+  for (const [widths, source, texts] of cases)
+    for (const text of texts) {
+      const [out] = isolate([{ name: "x", value: text }], { widths, source });
+      const below = widths.some((w) => w < source), above = widths.some((w) => w > source);
+      const spec = { widths, source, sense: below && above ? null : below ? "max" : "min" };
+      sweep((x) => assert.equal(isoAtX(out?.value, x, spec), cascadeAtX(text, x), `${text} at ${x}`));
+    }
+  assert.deepEqual(isolate([{ name: "gap", value: "if(media(max-width: 768px): 1rem; else: 2rem)" }], { widths: [1440, 1024, 768, 360], source: 1440 }), [{ name: "gap", value: "if(media(width: 360px): 1rem; media(width: 768px): 1rem; else: 2rem)" }]);
+  // A branch the cascade wrote, equal to the source's value, stays its own.
+  assert.deepEqual(isolate([{ name: "c", value: "if(media(max-width: 360px): red; media(max-width: 768px): blue; else: red)" }], { widths: [1440, 768, 360], source: 1440 }), [{ name: "c", value: "if(media(width: 360px): red; media(width: 768px): blue; else: red)" }]);
+  assert.throws(() => isolate([{ name: "gap", value: "if(media(max-width: 500px): 0; else: 1px)" }], { widths: [1440, 768], source: 1440 }), /no frame has/);
+});
+
+test("rebreak: a new width copies its range's values (C3b) and nothing shows different", () => {
+  const spec = { widths: [1440, 1080], source: 1440, sense: "max" };
+  const decls = [{ name: "gap", value: "if(media(width: 1080px): 1rem; else: 2rem)" }, { name: "color", value: "red" }];
+  const r = rebreak(decls, { add: 720 }, spec);
+  assert.deepEqual(r.spec.widths, [1080, 1440, 720]);
+  assert.deepEqual(r.decls, [{ name: "gap", value: "if(media(width: 720px): 1rem; media(width: 1080px): 1rem; else: 2rem)" }, { name: "color", value: "red" }]);
+  sweep((x) => assert.equal(isoAtX(r.decls[0].value, x, r.spec), isoAtX(decls[0].value, x, spec)));
+  // From then on each one is edited on its own.
+  assert.equal(isoSetAt(r.decls[0].value, 1080, "3rem", spec), "if(media(width: 720px): 1rem; media(width: 1080px): 3rem; else: 2rem)");
+  // Born in the source's range: nothing copied.
+  assert.deepEqual(rebreak(decls, { add: 1200 }, spec).decls, decls);
+  assert.throws(() => rebreak(decls, { add: 1080 }, spec), /already/);
+});
+
+test("rebreak: remove, move (never across a neighbour) and sense", () => {
+  const spec = { widths: [1440, 1080, 720], source: 1440, sense: "max" };
+  const decls = [{ name: "gap", value: "if(media(width: 720px): 0; media(width: 1080px): 1rem; else: 2rem)" }];
+  assert.deepEqual(rebreak(decls, { remove: 1080 }, spec), { spec: { ...spec, widths: [720, 1440] }, decls: [{ name: "gap", value: "if(media(width: 720px): 0; else: 2rem)" }] });
+  assert.throws(() => rebreak(decls, { remove: 1440 }, spec), /source/);
+  assert.deepEqual(rebreak(decls, { move: [1080, 1024] }, spec).decls, [{ name: "gap", value: "if(media(width: 720px): 0; media(width: 1024px): 1rem; else: 2rem)" }]);
+  assert.throws(() => rebreak(decls, { move: [1080, 600] }, spec), /crosses/);
+  assert.throws(() => rebreak(decls, { move: [1080, 1440] }, spec), /crosses/);
+  const s = rebreak(decls, { sense: "min" }, spec);
+  assert.deepEqual(s.decls, decls);
+  for (const w of spec.widths) assert.equal(isoAtX(s.decls[0].value, w, s.spec), isoAtX(decls[0].value, w, spec));
+});
+
+test("rebreak: a new source keeps what every width showed, between the frames too with a sense", () => {
+  const spec = { widths: [1440, 1024, 768, 360], source: 1440, sense: "max" };
+  const decls = [
+    { name: "gap", value: "if(media(width: 360px): 0; media(width: 768px): 1rem; else: 2rem)" },
+    { name: "color", value: "if(media(width: 768px): revert-layer; else: red)" },
+    { name: "width", value: "if(media(width: 768px): 50%; else: revert-layer)" },
+  ];
+  const r = rebreak(decls, { source: 768 }, spec);
+  assert.equal(r.spec.source, 768);
+  assert.deepEqual(r.decls[0], { name: "gap", value: "if(media(width: 360px): 0; media(width: 1024px): 2rem; media(width: 1440px): 2rem; else: 1rem)" });
+  for (const [i, d] of decls.entries()) sweep((x) => assert.equal(isoAtX(r.decls[i]?.value, x, r.spec), isoAtX(d.value, x, spec), `${d.name} at ${x}`));
+});

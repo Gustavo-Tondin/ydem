@@ -23,6 +23,9 @@ const folder = (files) => {
 // A sheet's text with `more` (rules) added at the end of its @layer.
 const inLayer = (more) => (t) => t.replace(/\}\n$/, `${more.replace(/^(?=.)/gm, "    ")}}\n`);
 const rules = (files) => lint(folder(files)).map(({ file, line, rule }) => `${file}:${line} ${rule}`);
+// a.html on a canvas of its own: 1440 (the source) 768 360, ≤.
+const frame = (src, widths, more = "") => `<section class="frame" data-src="${src}" data-widths="${widths}"${more} data-x="0" data-y="0"></section>\n`;
+const onCanvas = { ".ydem/canvas/t.html": frame("a.html", "1440 768 360", ' data-source="1440" data-range="max"') };
 const page = (body, head = "") => `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -56,14 +59,20 @@ test("no JavaScript, no <style>, the three sheets in order", () => {
   assert.deepEqual(rules({ "d.html": page("").replace("tokens.css", "styles.css") }), ["d.html:1 html-sheets"]);
 });
 
-test("an element's own CSS: one @scope as its first child; no if(), no !important", () => {
-  const p = (body) => rules({ "a.html": page(body) });
+test("an element's own CSS: one @scope as its first child, a range per breakpoint; no if(), no !important", () => {
+  const p = (body, more = onCanvas) => rules({ ...more, "a.html": page(body) });
   const own = (css) => `<p><style>@scope { ${css} }</style>a</p>`;
-  assert.deepEqual(p(own(":scope { padding: 2rem; } @media (max-width: 768px) { :scope { padding: 1rem; } } @media (max-width: 360px) { :scope { padding: 0; } } @media (min-width: 1440px) { :scope { padding: 3rem; } }")), []);
-  assert.deepEqual(p(own("@media (max-width: 360px) { :scope { padding: 0; } } @media (max-width: 768px) { :scope { padding: 1rem; } }")), ["a.html:11 scope-style"]);
-  assert.deepEqual(p(own("@media (width <= 768px) { :scope { padding: 1rem; } }")), ["a.html:11 scope-style"]);
+  assert.deepEqual(p(own(":scope { padding: 2rem; } @media (360px < width <= 768px) { :scope { padding: 1rem; } } @media (width <= 360px) { :scope { padding: 0; } }")), []);
+  assert.deepEqual(p(own("@media (width <= 360px) { :scope { padding: 0; } } @media (360px < width <= 768px) { :scope { padding: 1rem; } }")), ["a.html:11 scope-style"]);
+  assert.deepEqual(p(own(":scope { padding: 2rem; } @media (max-width: 768px) { :scope { padding: 1rem; } }")), ["a.html:11 width-cascade"]);
+  assert.deepEqual(p(own(":scope { padding: 2rem; } @media (min-width: 1440px) { :scope { padding: 1rem; } }")), ["a.html:11 width-cascade"]);
+  // a range of another list, and a page with no breakpoint (on no canvas, or with one width)
+  assert.deepEqual(p(own("@media (width <= 768px) { :scope { padding: 1rem; } }")), ["a.html:11 scope-range"]);
+  assert.deepEqual(p(own("@media (width <= 360px) { :scope { padding: 1rem; } }"), {}), ["a.html:11 scope-range"]);
+  assert.deepEqual(p(own("@media (width <= 360px) { :scope { padding: 1rem; } }"), { ".ydem/canvas/t.html": frame("a.html", "360") }), ["a.html:11 scope-range"]);
+  assert.deepEqual(p(own(":scope { padding: 1rem; }"), {}), []);
   assert.deepEqual(p(own(":scope:hover { color: red; }")), ["a.html:11 scope-style"]);
-  assert.deepEqual(p(own(":scope { color: red !important; padding: if(media(max-width: 768px): 1rem; else: 2rem); }")), ["a.html:11 scope-style", "a.html:11 important", "a.html:11 width-if"]);
+  assert.deepEqual(p(own(":scope { color: red !important; padding: if(media(width <= 768px): 1rem; else: 2rem); }")), ["a.html:11 scope-style", "a.html:11 important", "a.html:11 width-if"]);
   assert.deepEqual(p("<p><style>.x { color: red; }</style>a</p>"), ["a.html:11 scope-style"]);
   assert.deepEqual(p("<p><b>a</b><style>@scope { :scope { color: red; } }</style></p>"), ["a.html:11 html-style"]);
   assert.deepEqual(p("<ul><li>a</li><style>@scope { :scope { color: red; } }</style></ul>"), ["a.html:11 html-style"]);
@@ -72,8 +81,8 @@ test("an element's own CSS: one @scope as its first child; no if(), no !importan
   assert.deepEqual(q("width: 2rem"), []);
   assert.deepEqual(q("color: red; {"), ["a.html:11 style-attr"]);
   assert.deepEqual(rules({ "styles.css": inLayer(`\n.wide {\n    gap: if(media(min-width: 1440px): 1rem);\n}\n`) }), ["styles.css:31 width-if"]);
-  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (max-width: 768px) {\n    :root { --pad: 1rem; }\n}\n`) }), []);
-  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (max-width: 768px) {\n    .x { --pad: 1rem; }\n}\n`) }), ["tokens.css:38 at-rule"]);
+  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (width <= 768px) {\n    :root { --pad: 1rem; }\n}\n`) }), []);
+  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (width <= 768px) {\n    .x { --pad: 1rem; }\n}\n`) }), ["tokens.css:38 at-rule"]);
 });
 
 test("classes: a Style or a component's; modes: one tokens.css has", () => {
@@ -92,7 +101,7 @@ test("tokens.css: tokens, modes, @font-face and the reset only", () => {
   assert.deepEqual(t(inLayer(`\nbody {\n    margin: 0;\n}\n`)), ["tokens.css:38 tokens-rule"]);
   assert.deepEqual(t((s) => s.replace("        margin: 0;\n", "")), ["tokens.css:31 reset"]);
   assert.deepEqual(t((s) => `${s.slice(0, s.indexOf("    /* reset */"))}}\n`), ["tokens.css:1 reset"]);
-  assert.deepEqual(t(inLayer(`\n@media (max-width: 768px) {\n    :root {\n        color: red;\n    }\n}\n`)), ["tokens.css:38 at-rule"]);
+  assert.deepEqual(t(inLayer(`\n@media (width <= 768px) {\n    :root {\n        color: red;\n    }\n}\n`)), ["tokens.css:38 at-rule"]);
 });
 
 test("every rule of a sheet in one @layer named as the file (D24)", () => {
@@ -113,11 +122,11 @@ test("styles.css: one plain class per rule; components.css: component, variation
     "components.css:71 component-selector", "components.css:75 component-selector", "components.css:79 component-orphan", "components.css:83 component-orphan", "components.css:83 class-clash",
   ]);
   assert.deepEqual(rules({ "components.css": inLayer(`\n.lead {\n    color: red;\n}\n`) }), ["components.css:71 class-clash"]);
-  // A Device value (D30): @media (max-width: Npx) with component rules; min-width, other at-rules and other selectors in it are not.
-  assert.deepEqual(rules({ "components.css": inLayer(`\n@media (max-width: 768px) {\n    .btn {\n        color: red;\n    }\n}\n`) }), []);
-  assert.deepEqual(rules({ "components.css": inLayer(`\n@media (min-width: 768px) {\n    .btn {\n        color: red;\n    }\n}\n\n@media (max-width: 768px) {\n    .card .btn {\n        color: red;\n    }\n}\n`) }), ["components.css:71 at-rule", "components.css:78 component-selector"]);
+  // A Device value (D30): @media <≤ range> with component rules; other at-rules and other selectors in it are not.
+  assert.deepEqual(rules({ "components.css": inLayer(`\n@media (width <= 768px) {\n    .btn {\n        color: red;\n    }\n}\n`) }), []);
+  assert.deepEqual(rules({ "components.css": inLayer(`\n@supports (display: grid) {\n    .btn {\n        color: red;\n    }\n}\n\n@media (width <= 768px) {\n    .card .btn {\n        color: red;\n    }\n}\n`) }), ["components.css:71 at-rule", "components.css:78 component-selector"]);
   // The same selector twice in the same @media (or both outside one): the app reads only the last.
-  assert.deepEqual(rules({ "components.css": inLayer(`\n.btn--x {\n    color: red;\n}\n\n.btn--x,\n.btn--y {\n    color: blue;\n}\n\n@media (max-width: 768px) {\n    .btn--x {\n        color: red;\n    }\n}\n\n@media (max-width: 768px) {\n    .btn--x  {\n        color: red;\n    }\n}\n`) }), ["components.css:75 component-repeat", "components.css:87 component-repeat"]);
+  assert.deepEqual(rules({ "components.css": inLayer(`\n.btn--x {\n    color: red;\n}\n\n.btn--x,\n.btn--y {\n    color: blue;\n}\n\n@media (width <= 768px) {\n    .btn--x {\n        color: red;\n    }\n}\n\n@media (width <= 768px) {\n    .btn--x  {\n        color: red;\n    }\n}\n`) }), ["components.css:75 component-repeat", "components.css:87 component-repeat"]);
 });
 
 test("text-loose: text beside elements in an element that is not a text element", () => {
@@ -131,34 +140,81 @@ test("text-loose: text beside elements in an element that is not a text element"
   assert.equal(lint(folder({ "a.html": page("<div>Texto  solto <b>x</b></div>") })).find((e) => e.rule === "text-loose").text, '"Texto solto" in <div>: loose text goes in a <span>');
 });
 
-test("an element's <style>: no comment, one declaration per property, no revert-layer in the base, max-width below min-width, a block after each at-rule", () => {
-  const p = (css) => lint(folder({ "a.html": page(`<div><style>${css}</style><b>x</b></div>`) })).map((e) => `${e.rule}: ${e.text}`);
+test("an element's <style>: no comment, one declaration per property, no revert-layer in the base, ranges that never cross, a block after each at-rule", () => {
+  const p = (css) => lint(folder({ ...onCanvas, "a.html": page(`<div><style>${css}</style><b>x</b></div>`) })).map((e) => `${e.rule}: ${e.text}`);
   const comment = ["scope-style: a comment: an element's <style> holds none"];
+  const mid = "(360px < width <= 768px)";
   assert.deepEqual(p("/* x */@scope { :scope { padding: 1rem; } }"), comment);
   assert.deepEqual(p("@scope { /* x */ :scope { padding: 1rem; } }"), comment);
-  assert.deepEqual(p("@scope { :scope { padding: 1rem; } @media (max-width: 768px) { /* x */ :scope { padding: 0; } } }"), comment);
+  assert.deepEqual(p(`@scope { :scope { padding: 1rem; } @media ${mid} { /* x */ :scope { padding: 0; } } }`), comment);
   assert.deepEqual(p("@scope { :scope { padding: 1rem; /* x */ } }"), comment);
   assert.deepEqual(p("@scope { :scope { width: 100%; width: stretch; } }"), ["scope-style: width twice in :scope: one declaration per property"]);
-  assert.deepEqual(p("@scope { :scope { color: red; } @media (max-width: 768px) { :scope { color: blue; color: green; } } }"), ["scope-style: color twice in @media (max-width: 768px): one declaration per property"]);
+  assert.deepEqual(p(`@scope { :scope { color: red; } @media ${mid} { :scope { color: blue; color: green; } } }`), [`scope-style: color twice in @media ${mid}: one declaration per property`]);
   assert.deepEqual(p("@scope { :scope { color: revert-layer; } }"), ["scope-style: color: revert-layer in the base :scope: leave the declaration out"]);
-  assert.deepEqual(p("@scope { :scope { color: red; } @media (max-width: 768px) { :scope { color: revert-layer; } } }"), []);
-  assert.deepEqual(p("@scope { :scope { gap: 2rem; } @media (max-width: 768px) { :scope { gap: 1rem; } } @media (min-width: 360px) { :scope { gap: 3rem; } } }"),
-    ["scope-style: @media (max-width: 768px) and (min-width: 360px) overlap: every max-width goes below every min-width"]);
+  assert.deepEqual(p(`@scope { :scope { color: red; } @media ${mid} { :scope { color: revert-layer; } } }`), []);
+  assert.deepEqual(p("@scope { :scope { gap: 2rem; } @media (width <= 768px) { :scope { gap: 1rem; } } @media (width <= 360px) { :scope { gap: 3rem; } } }"),
+    ["scope-style: @media (width <= 360px) crosses @media (width <= 768px): the ranges of a <style> never cross"]);
+  assert.deepEqual(p(`@scope { @media ${mid} { :scope { gap: 1rem; } } @media ${mid} { :scope { color: red; } } }`), [`scope-style: @media ${mid} twice: one per breakpoint`]);
+  assert.deepEqual(p("@scope { @media (360px <= width <= 768px) { :scope { gap: 1rem; } } }"), ["scope-style: @media (360px <= width <= 768px): not a range; a breakpoint is (width <= Bpx), (Apx < width <= Bpx), (width > Apx), (Apx <= width < Bpx), (width >= Apx) or (width < Bpx)"]);
   assert.deepEqual(p("@scope;"), ["scope-style: one @scope { … } with no selector"]);
-  assert.deepEqual(p("@scope { :scope { color: red; } @media (max-width: 768px); }"), ["scope-style: @media (max-width: 768px): only :scope { … } first, then @media (max-width: Npx) or (min-width: Npx) { :scope { … } }"]);
+  assert.deepEqual(p(`@scope { :scope { color: red; } @media ${mid}; }`), [`scope-style: @media ${mid}: only :scope { … } first, then @media <range> { :scope { … } }`]);
+  assert.deepEqual(p("@scope { @media (width <= 768px) { :scope { gap: 0; } } }"), ["scope-range: @media (width <= 768px): not a range of this page's breakpoints, 768 (360px < width <= 768px), 360 (width <= 360px)"]);
 });
 
 test("an element's <style> comes back the same through the app's own read and write, or the lint gives the form to write", () => {
-  const p = (css) => lint(folder({ "a.html": page(`<div><style>${css}</style><b>x</b></div>`) })).map((e) => `${e.rule}: ${e.text}`);
+  const p = (css) => lint(folder({ ...onCanvas, "a.html": page(`<div><style>${css}</style><b>x</b></div>`) })).map((e) => `${e.rule}: ${e.text}`);
+  const mid = "(360px < width <= 768px)";
   // the @media in another order than the base: a write elsewhere would put padding last, and the top would change
-  assert.deepEqual(p("@scope { :scope { padding: 1rem; padding-top: 2rem; } @media (max-width: 768px) { :scope { padding-top: 0; padding: 3rem; } } }"), [
-    "scope-style: not as the app writes it, which is: @scope { :scope { padding: 1rem; padding-top: 2rem; } @media (max-width: 768px) { :scope { padding: 3rem; padding-top: 0; } } }",
+  assert.deepEqual(p(`@scope { :scope { padding: 1rem; padding-top: 2rem; } @media ${mid} { :scope { padding-top: 0; padding: 3rem; } } }`), [
+    `scope-style: not as the app writes it, which is: @scope { :scope { padding: 1rem; padding-top: 2rem; } @media ${mid} { :scope { padding: 3rem; padding-top: 0; } } }`,
   ]);
-  assert.deepEqual(p("@scope { :scope { padding: 1rem; padding-top: 2rem; } @media (max-width: 768px) { :scope { padding: 3rem; padding-top: 0; } } }"), []);
+  assert.deepEqual(p(`@scope { :scope { padding: 1rem; padding-top: 2rem; } @media ${mid} { :scope { padding: 3rem; padding-top: 0; } } }`), []);
   assert.deepEqual(p("@scope { :scope { } }"), ["scope-style: not as the app writes it, which is: no <style>"]);
-  assert.deepEqual(p("@scope { @media (max-width: 0768px) { :scope { gap: 0; } } }"), ["scope-style: not as the app writes it, which is: @scope { @media (max-width: 768px) { :scope { gap: 0; } } }"]);
+  // the ranges in another order than below the source nearest first
+  assert.deepEqual(p(`@scope { @media (width <= 360px) { :scope { gap: 0; } } @media ${mid} { :scope { gap: 1rem; } } }`), [`scope-style: not as the app writes it, which is: @scope { @media ${mid} { :scope { gap: 1rem; } } @media (width <= 360px) { :scope { gap: 0; } } }`]);
   // spaces and line breaks are free
-  assert.deepEqual(p("@scope {\n  :scope {\n    gap: 1rem;\n  }\n  @media (max-width: 768px) {\n    :scope { gap: 0 }\n  }\n}"), []);
+  assert.deepEqual(p(`@scope {\n  :scope {\n    gap: 1rem;\n  }\n  @media ${mid} {\n    :scope { gap: 0 }\n  }\n}`), []);
+});
+
+test("the cascade of before is width-cascade (View only), in a <style>, components.css and tokens.css", () => {
+  assert.deepEqual(rules({ ...onCanvas, "a.html": page("<p><style>@scope { :scope { gap: 0; } @media (max-width: 768px) { :scope { gap: 1rem; } } }</style>a</p>") }), ["a.html:11 width-cascade"]);
+  assert.deepEqual(rules({ "components.css": inLayer(`\n@media (max-width: 768px) {\n    .btn {\n        color: red;\n    }\n}\n`) }), ["components.css:71 width-cascade"]);
+  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (min-width: 1920px) {\n    :root { --pad: 1rem; }\n}\n`) }), ["tokens.css:38 width-cascade"]);
+});
+
+test("page-source and page-range: the frames of a page agree on every canvas, reported on the canvas line", () => {
+  assert.deepEqual(rules({ ".ydem/canvas/t.html": `\n${frame("index.html", "1440 768", ' data-source="768" data-range="max"')}` }).filter((r) => !r.includes("scope-")), [".ydem/canvas/t.html:2 page-source"]);
+  assert.deepEqual(rules({ ".ydem/canvas/t.html": frame("index.html", "1440 360", ' data-source="1440" data-range="min"') }).filter((r) => !r.includes("scope-")), [".ydem/canvas/t.html:1 page-range"]);
+  // case 4: two canvases, one list: the ranges hold on both
+  assert.deepEqual(rules({ ".ydem/canvas/t.html": frame("a.html", "1440 768", ' data-source="1440" data-range="max"') + frame("a.html", "1440 360", ' data-source="1440" data-range="max"').replace('data-y="0"', 'data-y="900"'),
+    "a.html": page("<p><style>@scope { :scope { gap: 0; } @media (360px < width <= 768px) { :scope { gap: 1rem; } } @media (width <= 360px) { :scope { gap: 2rem; } } }</style>a</p>") }), []);
+});
+
+test("tokens.css: ≤ ranges below the source, ≥ above, as their widths give them, none crossing", () => {
+  const t = (more) => rules({ "tokens.css": inLayer(more.map((c) => `\n@media ${c} {\n    :root { --pad: 1rem; }\n}\n`).join("")) });
+  assert.deepEqual(t(["(768px < width <= 1024px)", "(width <= 768px)", "(width >= 1920px)"]), []);
+  assert.deepEqual(t(["(1440px <= width < 1920px)", "(width >= 1920px)"]), []);
+  assert.deepEqual(t(["(width <= 1024px)", "(width <= 768px)"]), ["tokens.css:38 at-rule"]); // 1024's floor is 768
+  assert.deepEqual(t(["(width <= 768px)", "(width <= 768px)"]), ["tokens.css:42 at-rule"]);
+  assert.deepEqual(t(["(width <= 1440px)", "(width >= 768px)"]), ["tokens.css:38 at-rule", "tokens.css:42 at-rule"]);
+  assert.deepEqual(t(["(width < 768px)"]), ["tokens.css:38 at-rule"]);
+});
+
+test("component-range: each component's ranges ≤, each floor the width before its top in its list (Device ∪ tops)", () => {
+  const c = (blocks) => rules({ "components.css": inLayer(blocks.map(([cond, sel]) => `\n@media ${cond} {\n    ${sel} {\n        color: red;\n    }\n}\n`).join("")) });
+  assert.deepEqual(c([["(412px < width <= 768px)", ".btn"], ["(width <= 412px)", ".btn"], ["(width <= 768px)", ".card"]]), []);
+  assert.deepEqual(c([["(width <= 768px)", ".btn"], ["(width <= 412px)", ".btn"]]), ["components.css:71 component-range"]);
+  assert.deepEqual(c([["(width >= 768px)", ".btn"]]), ["components.css:71 component-range"]);
+  // the main's Device widths join the list: card's 768 range floors at 412
+  const device = {
+    ".ydem/canvas/components.html": frame(".ydem/components/blocos.html", "1440 768 412"),
+    ".ydem/components/blocos.html": page('<div data-name="card" data-device="Device: Desktop, Tablet 768, Mobile 412"><article class="card"><p class="card__text">a</p></article></div>'),
+  };
+  const lines = (list) => rules({ ...device, "components.css": inLayer(list.map(([cond, sel]) => `\n@media ${cond} {\n    ${sel} {\n        color: red;\n    }\n}\n`).join("")) });
+  assert.deepEqual(lines([["(width <= 768px)", ".card__text"]]), ["components.css:71 component-range"]);
+  assert.deepEqual(lines([["(412px < width <= 768px)", ".card__text"], ["(width <= 412px)", ".card"]]), []);
+  assert.equal(lint(folder({ ...device, "components.css": inLayer("\n@media (width <= 768px) {\n    .card {\n        color: red;\n    }\n}\n") })).find((e) => e.rule === "component-range").text,
+    "@media (width <= 768px): .card's range up to 768 is (412px < width <= 768px) (its widths 412 768)");
 });
 
 test("where a <style> goes: holdsStyle by tag and namespace; the parser's and the content's limits", () => {

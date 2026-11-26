@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setSource } from "../../src/core/canvas-edit.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource } from "../../src/core/canvas-edit.js";
 import { GAP, parseCanvas } from "../../src/core/canvas.js";
 
 const FILE = `<!DOCTYPE html>
@@ -201,4 +201,18 @@ test("setHeld: an instance held in a state on the canvas only (D23), then let go
   assert.match(setHeld(two, { line: 1, src: "index.html" }, [1, 1, 2], ":focus-visible"), /data-states="1\.1\.4\.is-open, 1\.1\.2:focus-visible"/);
   assert.equal(setHeld(setHeld(two, { line: 1, src: "index.html" }, [1, 1, 2], ""), { line: 1, src: "index.html" }, [1, 1, 4], ""), html);
   assert.throws(() => setHeld(html, { line: 1, src: "index.html" }, [1], "hover"), /not a state/);
+});
+
+test("setRange: the section's data-range, max or min, null takes it off; widths change and it stays", () => {
+  const index = { line: 4, src: "index.html" };
+  const max = setRange(FILE, index, "max");
+  assert.match(max, /data-x="0" data-y="0" data-range="max">/);
+  assert.equal(setRange(max, index, "max"), max);
+  assert.match(setRange(max, index, "min"), /data-y="0" data-range="min">/);
+  assert.equal(setRange(max, index, null), FILE);
+  assert.equal(setRange(FILE, index, null), FILE);
+  assert.throws(() => setRange(FILE, index, "up"), /bad range/);
+  const more = addWidth(max, index, 1920);
+  assert.deepEqual(parseCanvas(more).frames.filter((f) => f.src === "index.html").map((f) => `${f.width}:${f.range}`), ["1920:max", "1440:max", "1024:max", "768:max", "540:max", "360:max"]);
+  assert.match(removeWidth(more, index, 540), /data-widths="1920 1440 1024 768 360" data-x="0" data-y="0" data-range="max">/);
 });

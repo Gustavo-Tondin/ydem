@@ -37,11 +37,12 @@ export const encode = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&qu
 
 const num = (v) => (v === undefined ? 0 : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN);
 
-// `.canvas.html` → frames [{src, width, x, y, line, section, source}] and refs [{src, x, y, line}].
+// `.canvas.html` → frames [{src, width, x, y, line, section, source, range}] and refs [{src, x, y, line}].
 // Each <section class="frame"> becomes one frame per width in `data-widths`, side by side
 // with GAP between them; `section` counts the sections, `source` marks the width in
-// `data-source` (the widest without it). Each <figure class="ref"> is a reference image at its
-// real size. Bad entries are skipped and reported in `warnings` ("line N: …").
+// `data-source` (the widest without it; `marked` when data-source names it), `range` the
+// section's data-range ("max", "min" or null). Each <figure class="ref"> is a reference image at
+// its real size. Bad entries are skipped and reported in `warnings` ("line N: …").
 export function parseCanvas(html) {
   const frames = [];
   const refs = [];
@@ -65,11 +66,13 @@ export function parseCanvas(html) {
     const own = [];
     let left = x;
     // Instances held in a state on this canvas (D23): data-states="1.1.2:hover, 1.1.4.is-open".
+    const range = a["data-range"]?.trim() ?? null;
+    if (range !== null && range !== "max" && range !== "min") warn(`data-range "${range}" is not max or min`);
     const states = (a["data-states"] ?? "").split(",").map((t) => t.trim().match(/^(\d+(?:\.\d+)*)(:[a-z-]+|\.is-[a-z0-9-]+)$/)).filter(Boolean).map(([, p, state]) => ({ path: p.split(".").map(Number), state }));
     for (const w of (a["data-widths"] ?? "1440").trim().split(/\s+/)) {
       const width = /^\d+$/.test(w) ? Number(w) : 0;
       if (width < 200 || width > 3840) { warn(`bad width "${w}" (200-3840)`); continue; }
-      own.push({ src: a["data-src"], width, x: left, y, line, section, source: false, ...(states.length && { states }) });
+      own.push({ src: a["data-src"], width, x: left, y, line, section, source: false, range: range === "max" || range === "min" ? range : null, ...(states.length && { states }) });
       left += width + GAP;
     }
     if (!own.length) continue;
@@ -77,6 +80,7 @@ export function parseCanvas(html) {
     const source = own.find((f) => String(f.width) === want);
     if (want !== undefined && !source) warn(`data-source "${want}" is not one of data-widths`);
     (source ?? own.reduce((m, f) => (f.width > m.width ? f : m))).source = true;
+    if (source) source.marked = true;
     frames.push(...own);
     section++;
   }
@@ -85,7 +89,7 @@ export function parseCanvas(html) {
 
 // Without `.canvas.html`: one 1440 frame per page, in a row (heights are unknown until render).
 export const defaultCanvas = (pages) => ({
-  frames: pages.map((src, i) => ({ src, width: 1440, x: i * (1440 + GAP), y: 0, section: i, source: true })),
+  frames: pages.map((src, i) => ({ src, width: 1440, x: i * (1440 + GAP), y: 0, section: i, source: true, range: null })),
   refs: [],
   warnings: [],
 });
@@ -137,6 +141,37 @@ export function loadCanvas(root, file) {
   const c = all.find((c) => c.file === file);
   if (!c) throw new Error(`no canvas ${file}; canvases: ${all.map((c) => c.file).join(", ")}`);
   return c;
+}
+
+// Each page's breakpoints from the frames of `canvases` [{file, html}] (every canvas of the
+// project, the Components one included): the union of its frames' widths, the width a data-source
+// marks (else the widest) and its frames' data-range. → {specs: Map(page → {widths (rising),
+// source, sense}), problems: [{file, line, rule, text}]}: frames of one page that disagree on
+// data-source (page-source) or data-range (page-range), each against the first one.
+export function specsFrom(canvases) {
+  const pages = new Map(), problems = [];
+  for (const { file, html } of canvases)
+    for (const f of parseCanvas(html).frames) {
+      const p = pages.get(f.src) ?? pages.set(f.src, { widths: new Set(), marks: [], senses: [] }).get(f.src);
+      p.widths.add(f.width);
+      if (f.marked) p.marks.push({ v: f.width, file, line: f.line });
+      if (!p.senses.some((s) => s.file === file && s.line === f.line)) p.senses.push({ v: f.range, file, line: f.line });
+    }
+  const specs = new Map();
+  for (const [page, p] of pages) {
+    for (const [rule, list, name] of [["page-source", p.marks, "data-source"], ["page-range", p.senses, "data-range"]])
+      for (const s of list.filter((s) => s.v !== list[0].v))
+        problems.push({ file: s.file, line: s.line, rule, text: `${page}: ${name} ${s.v ?? "none"} here, ${list[0].v ?? "none"} at ${list[0].file}:${list[0].line}; the frames of a page agree` });
+    const widths = [...p.widths].sort((a, b) => a - b);
+    specs.set(page, { widths, source: p.marks[0]?.v ?? widths.at(-1), sense: p.senses[0].v });
+  }
+  return { specs, problems };
+}
+
+// specsFrom over the project's canvas files (`loadCanvases`'s that exist, and COMPONENTS).
+export function pageSpecs(root) {
+  const files = [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])].filter((f) => resolveInside(root, f) && existsSync(join(root, f)));
+  return specsFrom(files.map((file) => ({ file, html: readFileSync(join(root, file), "utf8") })));
 }
 
 // The canvases as a list [{name, file, pages}] (pages once each, in canvas order) and the

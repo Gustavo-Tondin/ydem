@@ -33,6 +33,13 @@ function write(html, s, name, value) {
   return `${html.slice(0, at)} ${name}="${value}"${html.slice(at)}`;
 }
 
+// Takes attribute `name` off the tag, with the space before it.
+function drop(html, s, name) {
+  const old = s.attrs.find((a) => a[0] === name);
+  if (!old) return html;
+  return html.slice(0, old[2] - html.slice(0, old[2]).match(new RegExp(`\\s+${name}\\s*=\\s*$`, "i"))[0].length) + html.slice(old[3]);
+}
+
 // A section or a reference (`ref`) put at `x`, `y` (dragged on the canvas): its data-x and
 // data-y alone.
 export function moveTo(html, { line, src, ref = false }, x, y) {
@@ -85,6 +92,16 @@ export function setSource(html, { line, src }, width) {
   return width === s.source ? html : write(html, s, "data-source", width);
 }
 
+// The page's sense on this section (D4): data-range "max" (≤, each width tops its range) or
+// "min" (≥, it floors it); null takes it off (≤ below the source, ≥ above). The app writes the
+// same on every frame of the page.
+export function setRange(html, { line, src }, range) {
+  if (range != null && range !== "max" && range !== "min") throw new Error(`bad range "${range}" (max or min)`);
+  const s = tagAt(html, line, src);
+  if (range == null) return drop(html, s, "data-range");
+  return s.attrs.find((a) => a[0] === "data-range")?.[1] === range ? html : write(html, s, "data-range", range);
+}
+
 // The instance at `path` of the section's page held in `state` on this canvas only (D23,
 // State in the panel), "" lets it go: data-states, gone when empty.
 export function setHeld(html, { line, src }, path, state) {
@@ -94,11 +111,7 @@ export function setHeld(html, { line, src }, path, state) {
   const at = path.join(".");
   const list = (s.own[0].states ?? []).filter((h) => h.path.join(".") !== at).map((h) => `${h.path.join(".")}${h.state}`);
   if (state) list.push(`${at}${state}`);
-  const old = s.attrs.find((a) => a[0] === "data-states");
-  if (list.length) return write(html, s, "data-states", list.join(", "));
-  if (!old) return html;
-  const from = old[2] - html.slice(0, old[2]).match(/\s+data-states\s*=\s*$/)[0].length;
-  return html.slice(0, from) + html.slice(old[3]);
+  return list.length ? write(html, s, "data-states", list.join(", ")) : drop(html, s, "data-states");
 }
 
 // The canvases themselves (D13): a canvas's file name from what one types (kebab-case, letters

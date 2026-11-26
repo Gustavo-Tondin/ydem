@@ -8,35 +8,96 @@
 import postcss from "postcss";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { CANVAS_DIR, COMPONENTS, loadCanvases, pagesOf } from "../src/core/canvas.js";
+import { CANVAS_DIR, COMPONENTS, loadCanvases, pageSpecs as specsOf, pagesOf } from "../src/core/canvas.js";
 import { elementsOf } from "../src/core/convert.js";
-import { scopeDecls, takesStyle } from "../src/core/format.js";
-import { GROUPS, isGroup, readComponents } from "../src/core/library.js";
-import { isoRules, isolate, parseRange, ranges, scopeStyle } from "../src/core/width-value.js";
+import { componentDevices, takesStyle } from "../src/core/format.js";
+import { GROUPS, isGroup } from "../src/core/library.js";
+import { NONE, parseRange, ranges, scopeStyle, serialize, split, widthRules } from "../src/core/width-value.js";
 
 const read = (root, f) => readFileSync(join(root, f), "utf8");
 const attrsOf = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)\s*=\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]));
 const isFrame = (a) => a.class?.split(/\s+/).includes("frame") && a["data-src"];
-const canvasFiles = (root) => [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])].filter((f) => existsSync(join(root, f)));
 
-// Each page on a canvas (the Components one included) → {widths, source, sense}: the union of its
-// frames' widths, the data-source one of them marks (else the widest), and the sense the cascade
-// had: max with every breakpoint below the source, min with every one above, null with both.
-export function pageSpecs(root) {
-  const seen = new Map();
-  for (const file of canvasFiles(root))
-    for (const [tag] of read(root, file).replace(/<!--[\s\S]*?-->/g, "").matchAll(/<section\b[^>]*>/gi)) {
-      const a = attrsOf(tag);
-      if (!isFrame(a)) continue;
-      const p = seen.get(a["data-src"]) ?? seen.set(a["data-src"], { widths: new Set(), marks: new Set() }).get(a["data-src"]);
-      (a["data-widths"] ?? "1440").trim().split(/\s+/).forEach((w) => p.widths.add(Number(w)));
-      if (a["data-source"]) p.marks.add(Number(a["data-source"]));
+// ---- the cascade of before: a value per width as an if() whose first true branch wins:
+//   if(media(max-width: 360px): a; media(max-width: 768px): b; media(min-width: 1440px): c; else: base)
+// max-width branches narrowest first, min-width ones widest first; a width without a branch
+// follows the nearest one beyond it toward the source.
+const COND = /^media\(\s*(max|min)-width\s*:\s*(\d+)px\s*\)$/i;
+const IF = /(^|[^\w-])if\(/i;
+// Cascade text → {base, below: [[width, value]], above: [[width, value]]} or {foreign: text}.
+export function parseCascade(text) {
+  const t = String(text ?? "").trim();
+  if (!IF.test(t)) return { base: t || NONE, below: [], above: [] };
+  const inner = /^if\(/i.test(t) && t.endsWith(")") && split(t.slice(3, -1), ";");
+  const v = { base: null, below: [], above: [] };
+  for (const [i, piece] of (inner || [null]).entries()) {
+    const [cond, ...rest] = piece ? split(piece, ":") : [];
+    const value = rest.join(":").trim();
+    if (!value || IF.test(value)) return { foreign: t };
+    if (cond.trim() === "else" && i === inner.length - 1) v.base = value;
+    else if (cond.trim().match(COND)) (cond.trim().match(COND)[1].toLowerCase() === "max" ? v.below : v.above).push([+cond.trim().match(COND)[2], value]);
+    else return { foreign: t };
+  }
+  return v.base === null ? { foreign: t } : v;
+}
+// A cascade value at viewport width `w`, NONE kept.
+export const cascadeAt = (v, w) => v.below.find(([b]) => w <= b)?.[1] ?? v.above.find(([a]) => w >= a)?.[1] ?? v.base;
+
+// The cascade <style>@scope of an element → [{name, value}], each a cascade text; names in the
+// order of every rule.
+export function cascadeDecls(css) {
+  const at = postcss.parse(css).nodes.find((n) => n.type === "atrule" && n.name === "scope");
+  if (!at) throw new Error("not an element's <style>@scope");
+  const values = new Map(), order = [];
+  for (const n of at.nodes.filter((n) => n.type !== "comment")) {
+    const m = n.type === "atrule" && n.params.trim().match(/^\((max|min)-width: (\d+)px\)$/);
+    const rule = m ? n.nodes.find((r) => r.type === "rule") : n;
+    if ((n.type === "atrule" && !m) || rule?.selector !== ":scope") throw new Error(`not a rule of the cascade: ${n.toString().slice(0, 60)}`);
+    const list = rule.nodes.filter((d) => d.type === "decl");
+    for (const [i, d] of list.entries()) {
+      if (!values.has(d.prop)) {
+        // A name first seen here goes after the one before it in this rule (else before the one after it).
+        const [before, after] = [list.slice(0, i).findLast((x) => order.includes(x.prop)), list.slice(i + 1).find((x) => order.includes(x.prop))];
+        order.splice(before ? order.indexOf(before.prop) + 1 : after ? order.indexOf(after.prop) : order.length, 0, d.prop);
+      }
+      const v = values.get(d.prop) ?? values.set(d.prop, { base: NONE, below: [], above: [] }).get(d.prop);
+      if (!m) v.base = d.value;
+      else (m[1] === "max" ? v.below : v.above).push([+m[2], d.value]);
     }
-  return new Map([...seen].map(([page, p]) => {
-    if (p.marks.size > 1) throw new Error(`${page}: its frames mark data-source ${[...p.marks].join(" and ")}`);
-    const widths = [...p.widths].sort((a, b) => a - b), source = [...p.marks][0] ?? widths.at(-1);
-    const [below, above] = [widths.some((w) => w < source), widths.some((w) => w > source)];
-    return [page, { widths, source, sense: below && above ? null : below ? "max" : above ? "min" : null }];
+  }
+  const text = (v) => {
+    const b = [...v.below.sort((x, y) => x[0] - y[0]).map(([w, x]) => `media(max-width: ${w}px): ${x}`), ...v.above.sort((x, y) => y[0] - x[0]).map(([w, x]) => `media(min-width: ${w}px): ${x}`)];
+    return b.length ? `if(${b.join("; ")}; else: ${v.base})` : v.base;
+  };
+  return order.map((name) => ({ name, value: text(values.get(name)) }));
+}
+
+// Cascade declarations → isolated ones on the page's `spec` {widths, source, sense}: each
+// breakpoint gets what the cascade gave there, written where it differs from the source or was
+// its own there.
+export function isolate(decls, spec) {
+  const conds = new Map(ranges(spec.widths, spec));
+  return decls.flatMap(({ name, value }) => {
+    const v = parseCascade(value);
+    if (v.foreign) throw new Error(`${name}: not a value of the cascade: ${v.foreign}`);
+    const own = new Set([...v.below, ...v.above].map(([w]) => w));
+    for (const w of own) if (!spec.widths.includes(w)) throw new Error(`${name}: a value at ${w}, a width no frame has`);
+    if (v.below.some(([w]) => w >= spec.source) || v.above.some(([w]) => w <= spec.source)) throw new Error(`${name}: the branches of "${value}" do not fit source ${spec.source}`);
+    const at = [...conds].map(([w, c]) => [w, c, cascadeAt(v, w)]).filter(([w, , x]) => own.has(w) || x !== v.base).map(([, c, x]) => [c, x]);
+    const text = serialize({ base: v.base, at });
+    return text == null ? [] : [{ name, value: text }];
+  });
+}
+
+// Each page on a canvas (the Components one included) → {widths, source, sense}: the canvas's
+// list and source, and the sense the cascade had: max with every breakpoint below the source,
+// min with every one above, null with both.
+export function pageSpecs(root) {
+  const { specs, problems } = specsOf(root);
+  if (problems.length) throw new Error(problems.map((p) => `${p.file}:${p.line} ${p.text}`).join("; "));
+  return new Map([...specs].map(([page, s]) => {
+    const [below, above] = [s.widths.some((w) => w < s.source), s.widths.some((w) => w > s.source)];
+    return [page, { ...s, sense: below && above ? null : below ? "max" : above ? "min" : null }];
   }));
 }
 
@@ -61,10 +122,10 @@ function isolatePage(html, spec, page) {
     const first = (el.childNodes ?? []).find((c) => c.tagName);
     if (!takesStyle(el) || first?.tagName !== "style") continue;
     const l = first.sourceCodeLocation;
-    const decls = scopeDecls(html.slice(l.startTag.endOffset, l.endTag?.startOffset ?? l.endOffset));
-    if (!decls.some((d) => /(^|[^\w-])if\(/i.test(d.value))) continue;
+    const decls = cascadeDecls(html.slice(l.startTag.endOffset, l.endTag?.startOffset ?? l.endOffset));
+    if (!decls.some((d) => IF.test(d.value))) continue;
     if (!spec || spec.widths.length < 2) throw new Error(`${page}: an element with a value per width on a page with no breakpoint`);
-    const css = isoRules(isolate(decls, spec), ranges(spec.widths, spec));
+    const css = widthRules(isolate(decls, spec), spec.source);
     const now = html.slice(l.startOffset, l.endOffset).split("\n");
     const [own, pad] = [now.at(-1).match(/^[ \t]*/)[0], now[1]?.match(/^[ \t]*/)[0]];
     edits.push([l.startOffset, l.endOffset, now.length < 2 ? scopeStyle(css) : scopeStyle(css, [own, pad.slice(own.length)])]);
@@ -125,6 +186,9 @@ function isolateSheet(text, keyOf, specOf, byTop) {
   return { text: root.toString(), blocks: order.length };
 }
 
+// The canvas files: loadCanvases's and the Components one, those that exist.
+const canvasFiles = (root) => [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])].filter((f) => existsSync(join(root, f)));
+
 // The component a selector belongs to: its first class, without __part, --variant or a state.
 const blockOf = (sel) => sel.match(/^\.([a-z0-9]+(?:-[a-z0-9]+)*)/)?.[1] ?? sel;
 
@@ -132,7 +196,7 @@ const blockOf = (sel) => sel.match(/^\.([a-z0-9]+(?:-[a-z0-9]+)*)/)?.[1] ?? sel;
 export function isolateFolder(from, to) {
   if (statSync(to, { throwIfNoEntry: false })) throw new Error(`${to} exists: the copy goes into a new folder`);
   const specs = pageSpecs(from);
-  const devices = new Map(readComponents(from).groups.flatMap((g) => g.components).filter((c) => c.device).map((c) => [c.name, c.device.values.map((v) => v.width).filter(Boolean)]));
+  const devices = componentDevices(from);
   const groups = existsSync(join(from, GROUPS)) ? readdirSync(join(from, GROUPS)).map((f) => `${GROUPS}/${f}`).filter(isGroup) : [];
   const out = { pages: [], elements: 0, canvases: 0, sheets: {} };
   const writes = [];
@@ -178,7 +242,7 @@ export function probeCanvas(specs, sheets = []) {
   return `<!DOCTYPE html>\n<title>isolate probe</title>\n${rows.join("\n")}\n`;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${resolve(process.argv[1] ?? "")}`) {
   const args = process.argv.slice(2);
   const opt = (name) => (args.includes(name) ? resolve(args.splice(args.indexOf(name), 2)[1]) : null);
   const [to, probe] = [opt("--out"), opt("--probe")];

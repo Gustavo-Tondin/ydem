@@ -19,7 +19,8 @@ test("the cycle and the clean check stand in the first 1,800 characters", () => 
 
 test("says the format: the three sheets in order, the element's <style>@scope, no JavaScript, view only outside it", () => {
   assert.match(instructions, /`tokens\.css`, `components\.css`, `styles\.css`, in this order/);
-  assert.match(instructions, /<style>@scope \{ :scope \{ … \} @media \(max-width: 768px\)/);
+  assert.match(instructions, /<style>@scope \{ :scope \{ … \} @media \(360px < width <= 768px\)/);
+  assert.doesNotMatch(instructions, /\(max-width: Npx\)/);
   assert.match(instructions, /`style=""` only where a `<style>` cannot go/);
   assert.match(instructions, /`data-name="Hero"`/);
   assert.match(instructions, /Forbidden: JavaScript/);

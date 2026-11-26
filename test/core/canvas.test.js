@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { APP_DIR, CANVAS_DIR, GAP, decode, encode, hasCanvases, parseCanvas, canvasList, loadCanvas, loadCanvases, migrate, pagesOf, refFrames, spans } from "../../src/core/canvas.js";
+import { APP_DIR, CANVAS_DIR, COMPONENTS, GAP, decode, encode, hasCanvases, parseCanvas, canvasList, loadCanvas, loadCanvases, migrate, pageSpecs, pagesOf, refFrames, spans, specsFrom } from "../../src/core/canvas.js";
 import { productName } from "../../src/core/socket.js";
 
 const tmp = mkdtempSync(join(tmpdir(), "canvas-"));
@@ -17,10 +17,10 @@ test("one frame per width, side by side", () => {
 </main>`);
   assert.deepEqual(warnings, []);
   assert.deepEqual(frames, [
-    { src: "index.html", width: 1440, x: 0, y: 0, line: 2, section: 0, source: true },
-    { src: "index.html", width: 768, x: 1440 + GAP, y: 0, line: 2, section: 0, source: false },
-    { src: "index.html", width: 360, x: 1440 + 768 + 2 * GAP, y: 0, line: 2, section: 0, source: false },
-    { src: "sobre.html", width: 1440, x: -100, y: 3000.5, line: 3, section: 1, source: true },
+    { src: "index.html", width: 1440, x: 0, y: 0, line: 2, section: 0, source: true, range: null },
+    { src: "index.html", width: 768, x: 1440 + GAP, y: 0, line: 2, section: 0, source: false, range: null },
+    { src: "index.html", width: 360, x: 1440 + 768 + 2 * GAP, y: 0, line: 2, section: 0, source: false, range: null },
+    { src: "sobre.html", width: 1440, x: -100, y: 3000.5, line: 3, section: 1, source: true, range: null },
   ]);
 });
 
@@ -30,7 +30,7 @@ test("bad entries are skipped and reported with their line", () => {
 <section class="frame"></section>
 <section class="frame" data-src="a.html" data-x="left"></section>
 <section class="frame" data-src="b.html" data-widths="1440 wide 50"></section>`);
-  assert.deepEqual(frames, [{ src: "b.html", width: 1440, x: 0, y: 0, line: 5, section: 0, source: true }]);
+  assert.deepEqual(frames, [{ src: "b.html", width: 1440, x: 0, y: 0, line: 5, section: 0, source: true, range: null }]);
   assert.deepEqual(warnings, [
     "line 3: missing data-src",
     'line 4: data-x and data-y must be numbers',
@@ -50,12 +50,47 @@ test("data-source picks the source width; a width not in data-widths falls back 
   assert.deepEqual(warnings, ['line 3: data-source "540" is not one of data-widths', 'line 4: bad width "wide" (200-3840)']);
 });
 
-test("spans: what each width covers, desktop or mobile source", () => {
-  assert.deepEqual(spans([1440, 1024, 768, 540, 360], 1440),
+test("spans: what each width covers, from its real range", () => {
+  assert.deepEqual(spans([1440, 1024, 768, 540, 360], { source: 1440 }),
     { 1440: "1025 and up", 1024: "769–1024", 768: "541–768", 540: "361–540", 360: "up to 360" });
-  assert.deepEqual(spans([360, 768, 1440], 360), { 360: "up to 767", 768: "768–1439", 1440: "1440 and up" });
-  assert.deepEqual(spans([1440, 768, 360], 768), { 768: "361–1439", 360: "up to 360", 1440: "1440 and up" });
-  assert.deepEqual(spans([1440], 1440), { 1440: "any width" });
+  assert.deepEqual(spans([360, 768, 1440], { source: 360 }), { 360: "up to 767", 768: "768–1439", 1440: "1440 and up" });
+  assert.deepEqual(spans([1440, 768, 360], { source: 768 }), { 768: "361–1439", 360: "up to 360", 1440: "1440 and up" });
+  assert.deepEqual(spans([1440], { source: 1440 }), { 1440: "any width" });
+  // a sense of its own: Framer's (≥ with a desktop source) and ≤ with a mobile one
+  assert.deepEqual(spans([1200, 810, 390], { source: 1200, sense: "min" }), { 1200: "1200 and up", 810: "810–1199", 390: "up to 809" });
+  assert.deepEqual(spans([390, 810, 1200], { source: 390, sense: "max" }), { 390: "up to 390", 810: "391–810", 1200: "811 and up" });
+});
+
+test("data-range: the section's sense, max or min; another value is a warning", () => {
+  const { frames, warnings } = parseCanvas(`<section class="frame" data-src="a.html" data-widths="1440 768" data-source="1440" data-range="max"></section>
+<section class="frame" data-src="b.html" data-widths="360 768" data-range="min"></section>
+<section class="frame" data-src="c.html" data-widths="1440 768" data-range="up"></section>`);
+  assert.deepEqual(frames.map((f) => `${f.src}@${f.width}:${f.range}${f.marked ? "!" : ""}`), ["a.html@1440:max!", "a.html@768:max", "b.html@360:min", "b.html@768:min", "c.html@1440:null", "c.html@768:null"]);
+  assert.deepEqual(warnings, ['line 3: data-range "up" is not max or min']);
+});
+
+test("pageSpecs: a page's list is the union of its frames on every canvas, Components included; disagreements are problems with the line", () => {
+  const f = (src, widths, more = "") => `<section class="frame" data-src="${src}" data-widths="${widths}"${more} data-x="0" data-y="0"></section>`;
+  // case 4: two canvases, one list
+  const { specs, problems } = specsFrom([
+    { file: "a.html", html: `${f("outra.html", "1440 1024", ' data-source="1440" data-range="max"')}\n${f("x.html", "768 360")}` },
+    { file: "b.html", html: `\n${f("outra.html", "1440 600", ' data-source="1440" data-range="max"')}\n${f("x.html", "1440 768")}` },
+  ]);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(Object.fromEntries(specs), { "outra.html": { widths: [600, 1024, 1440], source: 1440, sense: "max" }, "x.html": { widths: [360, 768, 1440], source: 1440, sense: null } });
+  const bad = specsFrom([
+    { file: "a.html", html: f("p.html", "1440 768", ' data-source="1440" data-range="max"') },
+    { file: "b.html", html: `\n\n${f("p.html", "768 360", ' data-source="768" data-range="min"')}\n${f("p.html", "540")}` },
+  ]);
+  assert.deepEqual(bad.problems.map((p) => `${p.file}:${p.line} ${p.rule}`), ["b.html:3 page-source", "b.html:3 page-range", "b.html:4 page-range"]);
+  assert.equal(bad.problems[0].text, "p.html: data-source 768 here, 1440 at a.html:1; the frames of a page agree");
+  assert.deepEqual(bad.specs.get("p.html"), { widths: [360, 540, 768, 1440], source: 1440, sense: "max" });
+  // from the folder: the canvases and the Components one
+  const root = join(tmp, "specs");
+  mkdirSync(join(root, CANVAS_DIR), { recursive: true });
+  writeFileSync(join(root, `${CANVAS_DIR}/main.html`), f("index.html", "1440 768", ' data-range="max"'));
+  writeFileSync(join(root, COMPONENTS), f(`${APP_DIR}/components/a.html`, "1440 412"));
+  assert.deepEqual(Object.fromEntries(pageSpecs(root).specs), { "index.html": { widths: [768, 1440], source: 1440, sense: "max" }, [`${APP_DIR}/components/a.html`]: { widths: [412, 1440], source: 1440, sense: null } });
 });
 
 test("without .canvas.html: one 1440 frame per root page, in a row", () => {
@@ -66,8 +101,8 @@ test("without .canvas.html: one 1440 frame per root page, in a row", () => {
     name: "main",
     file: ".canvas.html",
     frames: [
-      { src: "index.html", width: 1440, x: 0, y: 0, section: 0, source: true },
-      { src: "sobre.html", width: 1440, x: 1440 + GAP, y: 0, section: 1, source: true },
+      { src: "index.html", width: 1440, x: 0, y: 0, section: 0, source: true, range: null },
+      { src: "sobre.html", width: 1440, x: 1440 + GAP, y: 0, section: 1, source: true, range: null },
     ],
     refs: [],
     warnings: [],

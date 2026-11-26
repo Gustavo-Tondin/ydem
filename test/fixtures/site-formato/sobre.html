@@ -23,7 +23,9 @@
         <section class="section" data-name="Cards">
             <style>@scope {
                 :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
-                @media (max-width: 768px) { :scope { grid-template-columns: 1fr; } }
+                @media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; } }
+                @media (360px < width <= 540px) { :scope { grid-template-columns: 1fr; } }
+                @media (width <= 360px) { :scope { grid-template-columns: 1fr; } }
             }</style>
             <article class="card">
                 <h2 class="h4">Disco</h2>

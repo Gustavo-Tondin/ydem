@@ -1,12 +1,13 @@
 import postcss from "postcss";
 import { parse } from "parse5";
-import { existsSync, readFileSync } from "node:fs";
-import { posix } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, posix } from "node:path";
 import { resolveInside } from "./paths.js";
 import { ruleMode } from "./tokens.js";
-import { pagesOf } from "./canvas.js";
+import { GROUPS, parseDevice } from "./library.js";
+import { pageSpecs, pagesOf } from "./canvas.js";
 import { TEXT, holdsStyle } from "./layout.js";
-import { NONE, scopeText, serialize, widthRules } from "./width-value.js";
+import { NONE, crosses, parseRange, ranges, scopeText, serialize, widthRules } from "./width-value.js";
 
 // The app's format (docs/formato.md) as a check. lint(root) → [{file, line, rule, text}], by file
 // and line; empty = the folder is in the format.
@@ -32,7 +33,9 @@ const COMPONENT = [
   new RegExp(`^\\.(${NAME})__${NAME}(?:--${NAME})?${STATE}*$`),
 ];
 const IF = /(^|[^\w-])if\(/i;
-const WIDTH = /^\((max|min)-width: (\d+)px\)$/;
+// A width of the cascade of before (each breakpoint inheriting from the next): width-cascade.
+const CASCADE = /\((?:max|min)-width\s*:/i;
+const FORMS = "(width <= Bpx), (Apx < width <= Bpx), (width > Apx), (Apx <= width < Bpx), (width >= Apx) or (width < Bpx)";
 
 const NS = "http://www.w3.org/1999/xhtml";
 // A parse5 element: holdsStyle by its tag and namespace.
@@ -57,75 +60,84 @@ const decls = (rule) => rule.nodes.filter((d) => d.type === "decl");
 function readScope(rules) {
   const values = new Map(), order = [];
   for (const [cond, r] of rules) {
-    const m = cond.match(WIDTH), list = decls(r);
+    const list = decls(r);
     list.forEach((d, i) => {
       if (IF.test(d.value)) throw new Error(`${d.prop}: if() in the element's <style>`);
       if (!values.has(d.prop)) {
-        values.set(d.prop, { base: NONE, below: [], above: [] });
+        values.set(d.prop, { base: NONE, at: [] });
         const [before, after] = [list.slice(0, i).findLast((x) => order.includes(x.prop)), list.slice(i + 1).find((x) => order.includes(x.prop))];
         order.splice(before ? order.indexOf(before.prop) + 1 : after ? order.indexOf(after.prop) : order.length, 0, d.prop);
       }
       const v = values.get(d.prop);
-      if (!m) v.base = valueOf(d);
-      else (m[1] === "max" ? v.below : v.above).push([+m[2], valueOf(d)]);
+      if (!cond) v.base = valueOf(d);
+      else v.at.push([cond, valueOf(d)]);
     });
   }
-  for (const v of values.values()) v.below.sort((a, b) => a[0] - b[0]), v.above.sort((a, b) => b[0] - a[0]);
   return order.map((name) => ({ name, value: serialize(values.get(name)) }));
 }
 
-// An element's own CSS (D3): one @scope with no selector; in it `:scope { … }` first, then one
-// @media (max-width: Npx) { :scope { … } } per narrower width, widest first, then one
-// (min-width: Npx) per wider one, narrowest first; no comment, one declaration per property and
-// rule, no revert-layer in the base, every max-width below every min-width; and read and written
-// back by the app (readScope, widthRules) it comes back rule by rule the same. → {problems, decls}.
+// An element's own CSS (contract, docs/pendências/uxui-1-isolado-contrato.md): one @scope with no
+// selector; in it `:scope { … }` first, then one @media <range> { :scope { … } } per breakpoint,
+// ranges that never cross; no comment, one declaration per property and rule, no revert-layer in
+// the base. With the page's `page` {widths, source, sense} (null: a page with no breakpoint), each
+// condition one of its ranges (scope-range), and read and written back by the app (readScope,
+// widthRules) it comes back rule by rule the same; `page` undefined checks the form alone.
+// → {problems: [{rule, text}], decls}.
 const COMMENT = "a comment: an element's <style> holds none";
-function scope(tree) {
+function scope(tree, page) {
   const out = [], rules = [];
+  const bad = (text, rule = "scope-style") => out.some((p) => p.text === text) || out.push({ rule, text });
   const bare = (list) => (list ?? []).filter((n) => n.type !== "comment");
-  tree.walkComments(() => void (out.includes(COMMENT) || out.push(COMMENT)));
+  tree.walkComments(() => bad(COMMENT));
   const nodes = bare(tree.nodes);
-  if (nodes.length !== 1 || nodes[0].type !== "atrule" || nodes[0].name !== "scope" || nodes[0].params.trim() || !nodes[0].nodes) return { problems: [...out, "one @scope { … } with no selector"] };
+  if (nodes.length !== 1 || nodes[0].type !== "atrule" || nodes[0].name !== "scope" || nodes[0].params.trim() || !nodes[0].nodes) return bad("one @scope { … } with no selector"), { problems: out };
   const own = (r) => r?.type === "rule" && r.selector === ":scope" && bare(r.nodes).every((d) => d.type === "decl");
-  let last = null, max = -Infinity, min = Infinity;
   for (const [i, n] of bare(nodes[0].nodes).entries()) {
     if (i === 0 && own(n)) {
       rules.push(["", n]);
       continue;
     }
-    const m = n.type === "atrule" && n.name === "media" && n.params.trim().match(WIDTH);
+    const cond = n.type === "atrule" && n.name === "media" ? n.params.trim() : null;
     const inner = bare(n.nodes);
-    if (!m || !n.nodes || inner.length !== 1 || !own(inner[0])) {
-      out.push(`${n.type === "atrule" ? `@${n.name} ${n.params}` : n.selector ?? n.prop}: only :scope { … } first, then @media (max-width: Npx) or (min-width: Npx) { :scope { … } }`);
+    if (cond === null || !n.nodes || inner.length !== 1 || !own(inner[0])) {
+      bad(`${n.type === "atrule" ? `@${n.name} ${n.params}` : n.selector ?? n.prop}: only :scope { … } first, then @media <range> { :scope { … } }`);
       continue;
     }
-    rules.push([n.params.trim(), inner[0]]);
-    const key = m[1] === "max" ? -m[2] : +m[2];
-    if (last !== null && key <= last) out.push(`@media ${n.params}: out of order (max-width widest first, then min-width narrowest first)`);
-    last = key;
-    if (m[1] === "max") max = Math.max(max, +m[2]);
-    else min = Math.min(min, +m[2]);
+    if (CASCADE.test(cond)) bad(`@media ${cond}: a width of the cascade; a breakpoint is a range, ${FORMS}`, "width-cascade");
+    else if (!parseRange(cond)) bad(`@media ${cond}: not a range; a breakpoint is ${FORMS}`);
+    else {
+      const hit = rules.find(([c]) => c && crosses(c, cond))?.[0];
+      if (hit) bad(hit === cond ? `@media ${cond} twice: one per breakpoint` : `@media ${cond} crosses @media ${hit}: the ranges of a <style> never cross`);
+      else rules.push([cond, inner[0]]);
+    }
   }
-  if (max >= min) out.push(`@media (max-width: ${max}px) and (min-width: ${min}px) overlap: every max-width goes below every min-width`);
   for (const [cond, r] of rules) {
     const names = decls(r).map((d) => d.prop);
-    for (const p of new Set(names.filter((p, i) => names.indexOf(p) !== i))) out.push(`${p} twice in ${cond ? `@media ${cond}` : ":scope"}: one declaration per property`);
-    if (!cond) for (const d of decls(r)) if (d.value.trim().toLowerCase() === NONE) out.push(`${d.prop}: revert-layer in the base :scope: leave the declaration out`);
+    for (const p of new Set(names.filter((p, i) => names.indexOf(p) !== i))) bad(`${p} twice in ${cond ? `@media ${cond}` : ":scope"}: one declaration per property`);
+    if (!cond) for (const d of decls(r)) if (d.value.trim().toLowerCase() === NONE) bad(`${d.prop}: revert-layer in the base :scope: leave the declaration out`);
   }
+  if (out.length || page === undefined) return out.length ? { problems: out } : { problems: [], decls: readScope(rules) };
+  const media = rules.filter(([c]) => c).map(([c]) => c);
+  const list = page && page.widths.length > 1 ? ranges(page.widths, page) : [];
+  for (const c of media.filter((c) => !list.some(([, x]) => x === c)))
+    bad(list.length ? `@media ${c}: not a range of this page's breakpoints, ${list.map(([w, x]) => `${w} ${x}`).join(", ")}` : `@media ${c}: a page on no canvas or with one width has no breakpoint`, "scope-range");
   if (out.length) return { problems: out };
   try {
-    const list = readScope(rules), back = widthRules(list);
-    const got = [...(back.base.length ? [["", back.base]] : []), ...back.media];
-    if (JSON.stringify(got) !== JSON.stringify(rules.map(([c, r]) => [c, decls(r).map((d) => [d.prop, valueOf(d)])]))) return { problems: [`not as the app writes it, which is: ${scopeText(list) || "no <style>"}`] };
-    return { problems: [], decls: list };
+    const got = readScope(rules), back = widthRules(got, page?.source);
+    const now = [...(back.base.length ? [["", back.base]] : []), ...back.media];
+    if (JSON.stringify(now) !== JSON.stringify(rules.map(([c, r]) => [c, decls(r).map((d) => [d.prop, valueOf(d)])]))) bad(`not as the app writes it, which is: ${scopeText(got, page?.source) || "no <style>"}`);
+    return { problems: out, decls: got };
   } catch (err) {
-    return { problems: [err.message] };
+    return bad(err.message), { problems: out };
   }
 }
-export const scopeProblems = (tree) => scope(tree).problems;
+// The problems of an element's <style> on a page whose breakpoints are `page` (pageSpecs's; null
+// for a page with none) → [{rule, text}].
+export const scopeProblems = (tree, page = null) => scope(tree, page).problems;
 
 // The text of an element's <style> → its declarations [{name, value}], each value the width-value
-// text; out of the format → an error that says why.
+// text; out of the format → an error that says why. No page list is needed: the form, each
+// condition a range, none crossing.
 export function scopeDecls(css) {
   let tree;
   try {
@@ -134,12 +146,32 @@ export function scopeDecls(css) {
     throw new Error(`the element's <style> is not CSS: ${err.reason ?? err.message}`);
   }
   const got = scope(tree);
-  if (got.problems.length) throw new Error(`the element's <style> is out of the format: ${got.problems[0]}`);
+  if (got.problems.length) throw new Error(`the element's <style> is out of the format: ${got.problems[0].text}`);
   return got.decls;
 }
 
 const norm = (s) => s.replace(/\s+/g, " ").trim();
 const classesIn = (selector) => [...selector.matchAll(/\.(-?[a-z_][\w-]*)/gi)].map((m) => m[1]);
+
+// The component a selector belongs to: its first class, without __part, --variant or a state.
+const blockOf = (sel) => sel.trim().match(/^\.([a-z0-9]+(?:-[a-z0-9]+)*)/)?.[1] ?? sel;
+
+// Each component's Device widths (D30): the data-device of the row that holds its main on a page
+// of the Components canvas (parseDevice). → Map(component → widths); one out of the form is left out.
+export function componentDevices(root) {
+  const out = new Map(), dir = resolveInside(root, GROUPS);
+  const walk = (n) => (n.childNodes ?? []).filter((k) => k.tagName).forEach((k) => {
+    const text = k.attrs.find((a) => a.name === "data-device")?.value;
+    let widths = null;
+    try {
+      widths = text && parseDevice(text)?.values.map((v) => v.width).filter(Boolean);
+    } catch {} // written by hand out of the form: no Device
+    if (widths) for (const c of (k.childNodes ?? []).filter((x) => x.tagName).flatMap((x) => (x.attrs.find((a) => a.name === "class")?.value ?? "").split(/\s+/))) if (c && !/__|--/.test(c) && !out.has(c)) out.set(c, widths);
+    walk(k);
+  });
+  if (dir && existsSync(dir)) for (const f of readdirSync(dir).filter((f) => f.endsWith(".html")).sort()) walk(parse(readFileSync(join(dir, f), "utf8")));
+  return out;
+}
 
 export function lint(root) {
   const out = [];
@@ -172,6 +204,7 @@ export function lint(root) {
     parts.push({ classes, line });
   };
   const componentRule = (r, line, media = "") => r.selectors.forEach((s) => componentSelector(s, line, media));
+  const tokenMedia = [], deviceMedia = []; // [{cond, line, rules}] of tokens.css and components.css
   for (const file of SHEETS) {
     const css = read(file);
     if (css === null) {
@@ -195,12 +228,16 @@ export function lint(root) {
       const line = n.source.start.line;
       if (n.type === "comment") continue;
       if (n.type === "atrule") {
-        // tokens.css: @font-face, and a token's value per width as @media (…-width: Npx) { :root { … } }.
-        const widths = n.name === "media" && WIDTH.test(n.params.trim()) && n.nodes.every((r) => r.type === "comment" || (r.type === "rule" && r.selector === ":root" && r.nodes.every((d) => d.type === "decl" && d.prop.startsWith("--"))));
-        // components.css: a Device value of a component (D30), @media (max-width: Npx) { its rules }.
-        const device = file === "components.css" && n.name === "media" && /^\(max-width: \d+px\)$/.test(n.params.trim()) && n.nodes.every((r) => r.type === "comment" || r.type === "rule");
-        if (device) for (const r of n.nodes.filter((r) => r.type === "rule")) componentRule(r, r.source.start.line, norm(n.params));
-        else if (!(file === "tokens.css" && (n.name === "font-face" || widths))) add(file, line, "at-rule", `@${n.name} ${n.params}`.trim());
+        const cond = n.name === "media" ? n.params.trim() : "";
+        const inner = (n.nodes ?? []).filter((r) => r.type !== "comment");
+        // tokens.css: @font-face, and a token's value per breakpoint as @media <range> { :root { … } }.
+        const roots = n.nodes && inner.every((r) => r.type === "rule" && r.selector === ":root" && r.nodes.every((d) => d.type === "decl" && d.prop.startsWith("--")));
+        // components.css: a Device value of a component (D30), @media <range> { its rules }.
+        const rules = file === "components.css" && n.name === "media" && n.nodes && inner.every((r) => r.type === "rule");
+        if (rules) for (const r of inner) componentRule(r, r.source.start.line, norm(cond));
+        if (cond && CASCADE.test(cond) && (roots || rules)) add(file, line, "width-cascade", `@media ${cond}: a width of the cascade; a breakpoint is a range, ${FORMS}`);
+        else if (cond && parseRange(cond) && (file === "tokens.css" ? roots : rules)) (file === "tokens.css" ? tokenMedia : deviceMedia).push({ cond, line, rules: inner });
+        else if (!(file === "tokens.css" && n.name === "font-face")) add(file, line, "at-rule", `@${n.name} ${n.params}`.trim());
         continue;
       }
       const decls = n.nodes.filter((d) => d.type === "decl");
@@ -240,7 +277,35 @@ export function lint(root) {
       if (styles.has(base)) add("components.css", line, "class-clash", `.${base} is a Style and a component`);
     }
 
-  // The pages.
+  // tokens.css: the ranges of the "no data-range" sense around a source between them (≤ below,
+  // ≥ above), as ranges gives them for the widths of the conditions; none crossing.
+  const side = ({ lo, hi }) => (hi?.[1] && !lo?.[1] ? ["max", hi[0]] : lo?.[1] && !(hi?.[1] ?? false) ? ["min", lo[0]] : null);
+  if (tokenMedia.length) {
+    const kinds = tokenMedia.map((m) => side(parseRange(m.cond)));
+    const [max, min] = ["max", "min"].map((k) => kinds.filter((x) => x?.[0] === k).map((x) => x[1]));
+    const source = !min.length ? Infinity : !max.length ? -Infinity : (Math.max(...max) + Math.min(...min)) / 2;
+    const want = Math.max(...max) < Math.min(...min) ? ranges([...max, ...min, source], { source }).map(([, c]) => c) : [];
+    tokenMedia.forEach((m, i) => {
+      if (!want.includes(m.cond) || tokenMedia.findIndex((x) => x.cond === m.cond) !== i) add("tokens.css", m.line, "at-rule", `@media ${m.cond}: the tokens' ranges are ${want.join(", ") || `≤ ones below ≥ ones`}, one each`);
+    });
+  }
+  // components.css: each component's list = its main's Device widths and the tops of the ranges
+  // that hold its rules; each range ≤, its floor the width before its top in that list.
+  const devices = componentDevices(root), lists = new Map();
+  for (const m of deviceMedia) for (const r of m.rules) for (const c of new Set(r.selectors.map(blockOf))) (lists.get(c) ?? lists.set(c, []).get(c)).push(m);
+  for (const [c, media] of lists) {
+    const tops = media.map((m) => parseRange(m.cond)).filter((r) => r.hi?.[1] && !r.lo?.[1]).map((r) => r.hi[0]);
+    const list = [...new Set([...(devices.get(c) ?? []), ...tops])].sort((a, b) => a - b);
+    for (const m of new Set(media)) {
+      const r = parseRange(m.cond), prev = r.hi && list.filter((w) => w < r.hi[0]).at(-1);
+      const want = r.hi?.[1] && !r.lo?.[1] && (prev ? `(${prev}px < width <= ${r.hi[0]}px)` : `(width <= ${r.hi[0]}px)`);
+      if (m.cond !== want) add("components.css", m.line, "component-range", want ? `@media ${m.cond}: .${c}'s range up to ${r.hi[0]} is ${want} (its widths ${list.join(" ")})` : `@media ${m.cond}: a component's range is (width <= Bpx) or (Apx < width <= Bpx)`);
+    }
+  }
+
+  // The pages, with their breakpoints from the canvases.
+  const { specs, problems } = pageSpecs(root);
+  for (const p of problems) add(p.file, p.line, p.rule, p.text);
   for (const file of pagesOf(root)) {
     const html = read(file);
     const sheets = [];
@@ -263,7 +328,7 @@ export function lint(root) {
               add(file, line(), "css-parse", err.reason ?? err.message);
             }
             if (tree) {
-              for (const p of scopeProblems(tree)) add(file, line(), "scope-style", p);
+              for (const p of scopeProblems(tree, specs.get(file) ?? null)) add(file, line(), p.rule, p.text);
               tree.walkDecls((d) => value(file, line(), d.prop, d.value, d.important));
             }
           }

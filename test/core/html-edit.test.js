@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse } from "parse5";
-import { addClass, copy, insert, instance, locate, move, ownStyle, remove, removeClass, setAttr, setOwnStyle, setStyleProp, setTag, slot, source, stylesheets } from "../../src/core/html-edit.js";
-import { scopeStyle, widthRules } from "../../src/core/width-value.js";
+import { addClass, copy, insert, instance, locate, move, ownStyle, rebreakPage, remove, removeClass, setAttr, setOwnStyle, setStyleProp, setTag, slot, source, stylesheets } from "../../src/core/html-edit.js";
+import { NONE, scopeStyle, valueAt, widthRules } from "../../src/core/width-value.js";
 
 const page = readFileSync(new URL("../fixtures/html-edit/page.html", import.meta.url), "utf8");
 const lines = (s) => s.split("\n");
@@ -237,23 +237,26 @@ test("a copy goes right after the element, its lines as in the file", () => {
 // (only its <style>, on its own line), div.inline [1,7] (only its <style>, on the tag's line).
 const own = readFileSync(new URL("../fixtures/html-edit/own.html", import.meta.url), "utf8");
 const [grid, article, styled, lead, bare, emptyDiv, img, only, inline] = [[1, 0], [1, 0, 1], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7]];
-const desk = { width: 1440, source: 1440 };
+// own.html's page: 1440 (the source) 768 360, ≤.
+const spec = { widths: [1440, 768, 360], source: 1440, sense: "max" };
+const at = (width) => ({ width, ...spec });
+const desk = at(1440);
 const set = (html, path, prop, value, opts = desk) => setOwnStyle(html, path, prop, value, opts);
 
 test("ownStyle reads the <style>@scope as one value per property, or the style=\"\"", () => {
-  assert.deepEqual(ownStyle(own, grid), { form: "scope", decls: [{ name: "display", value: "grid" }, { name: "gap", value: "if(media(max-width: 768px): 1rem; else: 1.5rem)" }] });
+  assert.deepEqual(ownStyle(own, grid), { form: "scope", decls: [{ name: "display", value: "grid" }, { name: "gap", value: "if(media(360px < width <= 768px): 1rem; else: 1.5rem)" }] });
   assert.deepEqual(ownStyle(own, lead), { form: "scope", decls: [{ name: "color", value: "red" }] });
   assert.deepEqual(ownStyle(own, styled), { form: "attr", decls: [{ name: "color", value: "red" }, { name: "gap", value: "1rem" }] });
   assert.deepEqual(ownStyle(own, img), { form: "attr", decls: [{ name: "width", value: "2rem" }] });
   assert.deepEqual(ownStyle(own, bare), { form: "none", decls: [] });
   // a property only some widths have: revert-layer at the source, in the order of the rules
-  const h = "<div><style>@scope { :scope { b: 1; } @media (max-width: 768px) { :scope { a: 2; b: 3; } } @media (min-width: 1920px) { :scope { c: 4; } } }</style></div>";
+  const h = "<div><style>@scope { :scope { b: 1; } @media (width <= 768px) { :scope { a: 2; b: 3; } } @media (width >= 1920px) { :scope { c: 4; } } }</style></div>";
   assert.deepEqual(ownStyle(h, [1, 0]).decls, [
-    { name: "a", value: "if(media(max-width: 768px): 2; else: revert-layer)" },
-    { name: "b", value: "if(media(max-width: 768px): 3; else: 1)" },
-    { name: "c", value: "if(media(min-width: 1920px): 4; else: revert-layer)" },
+    { name: "a", value: "if(media(width <= 768px): 2; else: revert-layer)" },
+    { name: "b", value: "if(media(width <= 768px): 3; else: 1)" },
+    { name: "c", value: "if(media(width >= 1920px): 4; else: revert-layer)" },
   ]);
-  for (const css of [".x { color: red; }", ":scope:hover { color: red; }", "@media (width <= 768px) { :scope { color: red; } }"])
+  for (const css of [".x { color: red; }", ":scope:hover { color: red; }", "@media (max-width: 768px) { :scope { color: red; } }", "@media (width <= 768px) { :scope { color: red; } } @media (width <= 360px) { :scope { color: blue; } }"])
     assert.throws(() => ownStyle(`<div><style>@scope { ${css} }</style></div>`, [1, 0]), /out of the format/, css);
 });
 
@@ -263,48 +266,55 @@ test("the canonical form comes back byte for byte, one line or several", () => {
     assert.equal(set(own, path, name, value.replace(/^if\(.*else: (.*)\)$/, "$1")).text, own, JSON.stringify(path));
   }
   // what scopeStyle writes, ownStyle reads back to the same text
-  const css = widthRules([{ name: "gap", value: "if(media(max-width: 360px): 0; media(max-width: 768px): 1rem; else: 2rem)" }, { name: "color", value: "red" }]);
+  const css = widthRules([{ name: "gap", value: "if(media(width <= 360px): 0; media(360px < width <= 768px): 1rem; else: 2rem)" }, { name: "color", value: "red" }], 1440);
   for (const indent of [null, ["  ", "  "]]) {
     const h = `<body>\n  <div>\n  ${scopeStyle(css, indent)}\n  </div>\n</body>`;
     assert.equal(set(h, [1, 0], "color", "red").text, h);
   }
 });
 
-test("several lines: a base value = one line changed; a new width = one line more; ↺ = one line less", () => {
+test("several lines: a base value = one line changed; a new width = one line more; ↺ = one line less; no other width moves", () => {
   const r = set(own, grid, "gap", "2rem");
   assert.deepEqual(changed(own, r.text), [[10, "      :scope { display: grid; gap: 2rem; }"]]);
   assert.equal(r.shift, 0);
-  assert.deepEqual(changed(own, set(own, grid, "gap", "0.75rem", { width: 768, source: 1440 }).text), [[11, "      @media (max-width: 768px) { :scope { gap: 0.75rem; } }"]]);
-  const narrow = set(own, grid, "gap", "0.5rem", { width: 360, source: 1440 }).text;
+  assert.deepEqual(changed(own, set(own, grid, "gap", "0.75rem", at(768)).text), [[11, "      @media (360px < width <= 768px) { :scope { gap: 0.75rem; } }"]]);
+  const narrow = set(own, grid, "gap", "0.5rem", at(360)).text;
   inserted(own, narrow, [12]);
-  assert.equal(lines(narrow)[11], "      @media (max-width: 360px) { :scope { gap: 0.5rem; } }");
-  // ↺ at 768: its line goes, 360 follows the source again
-  assert.deepEqual(lines(set(own, grid, "gap", "", { width: 768, source: 1440 }).text), lines(own).toSpliced(10, 1));
+  assert.equal(lines(narrow)[11], "      @media (width <= 360px) { :scope { gap: 0.5rem; } }");
+  // ↺ at 768: its line goes; 360 never followed it
+  assert.deepEqual(lines(set(own, grid, "gap", "", at(768)).text), lines(own).toSpliced(10, 1));
+  assert.equal(set(narrow, grid, "gap", "", at(768)).text.includes("@media (width <= 360px) { :scope { gap: 0.5rem; } }"), true);
   // a width with no value of its own: nothing to drop
-  assert.equal(set(own, grid, "gap", "", { width: 540, source: 1440 }).text, own);
-  // a value equal to the one the width follows leaves no branch
-  assert.deepEqual(lines(set(own, grid, "gap", "1.5rem", { width: 768, source: 1440 }).text), lines(own).toSpliced(10, 1));  // site-formato's own <style>, four spaces a step
+  assert.equal(set(own, grid, "gap", "", at(360)).text, own);
+  // a value equal to the source's stays written (no pruning)
+  assert.deepEqual(changed(own, set(own, grid, "gap", "1.5rem", at(768)).text), [[11, "      @media (360px < width <= 768px) { :scope { gap: 1.5rem; } }"]]);
+  assert.throws(() => set(own, grid, "gap", "1rem", { width: 768, source: 1440 }), /a breakpoint needs the page's widths/);
+  // site-formato's own <style>, four spaces a step: 1024 is the nearest below the source, first
   const site = readFileSync(new URL("../fixtures/site-formato/index.html", import.meta.url), "utf8");
-  assert.deepEqual(changed(site, set(site, [1, 1, 1], "gap", "2rem").text), [[27, "                :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }"]]);
-  inserted(site, set(site, [1, 1, 1], "gap", "1rem", { width: 360, source: 1440 }).text, [29]);
+  const page = { widths: [1440, 1024, 768, 540, 360], source: 1440, sense: "max" };
+  assert.deepEqual(changed(site, set(site, [1, 1, 1], "gap", "2rem", { source: 1440 }).text), [[27, "                :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }"]]);
+  const wide = set(site, [1, 1, 1], "gap", "1rem", { width: 1024, ...page }).text;
+  inserted(site, wide, [28]);
+  assert.equal(lines(wide)[27], "                @media (768px < width <= 1024px) { :scope { gap: 1rem; } }");
+  assert.deepEqual(changed(site, set(site, [1, 1, 1], "gap", "0", { width: 360, ...page }).text), [[30, "                @media (width <= 360px) { :scope { grid-template-columns: 1fr; gap: 0; } }"]]);
 });
 
 test("Apply to all: one plain value; empty takes the declaration out", () => {
-  const all = set(own, grid, "gap", "1rem", { width: 768, source: 1440, all: true }).text;
+  const all = set(own, grid, "gap", "1rem", { ...at(768), all: true }).text;
   assert.deepEqual(lines(all), lines(own).toSpliced(9, 2, "      :scope { display: grid; gap: 1rem; }"));
-  assert.deepEqual(lines(set(own, grid, "gap", "", { all: true }).text), lines(own).toSpliced(9, 2, "      :scope { display: grid; }"));
+  assert.deepEqual(lines(set(own, grid, "gap", "", { all: true, source: 1440 }).text), lines(own).toSpliced(9, 2, "      :scope { display: grid; }"));
 });
 
-test("source 360: the wider widths go as min-width, narrowest first", () => {
+test("source 360 with data-range min: the wider widths go as ≥ ranges, nearest first", () => {
   const h = "<body>\n  <div>\n    <p>a</p>\n  </div>\n</body>\n";
-  const phone = (width) => ({ width, source: 360 });
+  const phone = (width) => ({ width, widths: [360, 768, 1440], source: 360, sense: "min" });
   let r = set(h, [1, 0], "gap", "1rem", phone(360));
   r = set(r.text, [1, 0], "gap", "3rem", phone(1440));
   r = set(r.text, [1, 0], "gap", "2rem", phone(768));
-  assert.equal(r.text, "<body>\n  <div>\n    <style>@scope {\n      :scope { gap: 1rem; }\n      @media (min-width: 768px) { :scope { gap: 2rem; } }\n      @media (min-width: 1440px) { :scope { gap: 3rem; } }\n    }</style>\n    <p>a</p>\n  </div>\n</body>\n");
-  assert.equal(ownStyle(r.text, [1, 0]).decls[0].value, "if(media(min-width: 1440px): 3rem; media(min-width: 768px): 2rem; else: 1rem)");
-  // a width with a value of its own above the source with no base: revert-layer at the source
-  assert.equal(set(h, [1, 0], "gap", "2rem", phone(768)).text, "<body>\n  <div>\n    <style>@scope {\n      @media (min-width: 768px) { :scope { gap: 2rem; } }\n    }</style>\n    <p>a</p>\n  </div>\n</body>\n");
+  assert.equal(r.text, "<body>\n  <div>\n    <style>@scope {\n      :scope { gap: 1rem; }\n      @media (768px <= width < 1440px) { :scope { gap: 2rem; } }\n      @media (width >= 1440px) { :scope { gap: 3rem; } }\n    }</style>\n    <p>a</p>\n  </div>\n</body>\n");
+  assert.equal(ownStyle(r.text, [1, 0]).decls[0].value, "if(media(768px <= width < 1440px): 2rem; media(width >= 1440px): 3rem; else: 1rem)");
+  // a width with a value of its own and no base: revert-layer at the source
+  assert.equal(set(h, [1, 0], "gap", "2rem", phone(768)).text, "<body>\n  <div>\n    <style>@scope {\n      @media (768px <= width < 1440px) { :scope { gap: 2rem; } }\n    }</style>\n    <p>a</p>\n  </div>\n</body>\n");
 });
 
 test("a new <style>: on its own line when the content starts on the next one, else on the tag's line; the last value out takes it", () => {
@@ -331,8 +341,8 @@ test("a style=\"\" moves into the <style> in the same edit, its values winning t
   assert.equal(r.shift, 1);
   assert.deepEqual(lines(r.text), lines(own).toSpliced(16, 1, '  <div class="box">', "    <style>@scope {", "      :scope { color: red; gap: 1rem; padding: 1rem; }", "    }</style>"));
   // a value at another width goes into its @media; the attribute's values are the source's
-  const w = set(own, styled, "gap", "0", { width: 768, source: 1440 }).text;
-  assert.deepEqual(lines(w).slice(16, 21), ['  <div class="box">', "    <style>@scope {", "      :scope { color: red; gap: 1rem; }", "      @media (max-width: 768px) { :scope { gap: 0; } }", "    }</style>"]);
+  const w = set(own, styled, "gap", "0", at(768)).text;
+  assert.deepEqual(lines(w).slice(16, 21), ['  <div class="box">', "    <style>@scope {", "      :scope { color: red; gap: 1rem; }", "      @media (360px < width <= 768px) { :scope { gap: 0; } }", "    }</style>"]);
   // both (out of the format): the attribute wins over the base of the same name
   const both = '<body>\n  <p style="color: blue"><style>@scope { :scope { color: red; padding: 0; } }</style>a</p>\n</body>';
   assert.deepEqual(set(both, [1, 0], "gap", "1rem"), { text: "<body>\n  <p><style>@scope { :scope { color: blue; padding: 0; gap: 1rem; } }</style>a</p>\n</body>", path: [1, 0], shift: 0 });
@@ -344,7 +354,7 @@ test("an element that takes no <style> keeps its style=\"\", with no value per w
   const r = set(own, img, "width", "3rem");
   assert.deepEqual([changed(own, r.text), r.shift], [[[23, '  <img src="a.png" alt="" style="width: 3rem">']], 0]);
   assert.deepEqual(changed(own, set(own, img, "height", "1rem", {}).text), [[23, '  <img src="a.png" alt="" style="width: 2rem; height: 1rem">']]);
-  assert.throws(() => set(own, img, "width", "1rem", { width: 768, source: 1440 }), /<img> takes no value per width/);
+  assert.throws(() => set(own, img, "width", "1rem", at(768)), /<img> takes no value per width/);
   const svg = "<body>\n  <svg><circle r=\"1\"></circle></svg>\n</body>";
   assert.equal(set(svg, [1, 0, 0], "fill", "red").text, '<body>\n  <svg><circle r="1" style="fill: red"></circle></svg>\n</body>');
 });
@@ -390,7 +400,7 @@ test("the app never writes if(), !important or </ into an element's style", () =
     assert.throws(() => setOwnStyle(h, [1, 1], "color", value), want, value);
   }
   // a branch the model cannot read is never copied into :scope: the write is refused
-  assert.throws(() => widthRules([{ name: "gap", value: "if(media(max-width: 768px): 0; media(max-width: 768px): 1rem; else: 2rem)" }]), /^Error: gap: not a value the app writes/);
+  assert.throws(() => widthRules([{ name: "gap", value: "if(media(width <= 768px): 0; media(width <= 768px): 1rem; else: 2rem)" }], 1440), /^Error: gap: not a value the app writes/);
 });
 
 test("move and insert put nothing beside loose text: <div> holds text", () => {
@@ -414,17 +424,17 @@ const withStyle = (html) => {
 };
 test("the invariant: each <style> of site-formato and site-formato-mobile is read, and a write elsewhere changes no other value at any width", () => {
   let n = 0;
-  for (const site of ["site-formato", "site-formato-mobile"])
+  for (const [site, source] of [["site-formato", 1440], ["site-formato-mobile", 360]])
     for (const file of ["index.html", "sobre.html"]) {
       const url = new URL(`../fixtures/${site}/${file}`, import.meta.url);
       let html;
       try { html = readFileSync(url, "utf8"); } catch { continue; }
       for (const path of withStyle(html)) {
         const before = ownStyle(html, path).decls;
-        const probe = setOwnStyle(html, path, "--probe", "1");
+        const probe = setOwnStyle(html, path, "--probe", "1", { source });
         const byName = (list) => list.toSorted((a, b) => a.name.localeCompare(b.name));
         assert.deepEqual(byName(ownStyle(probe.text, path).decls), byName([...before, { name: "--probe", value: "1" }]), `${site}/${file} [${path}]`);
-        const back = setOwnStyle(probe.text, path, "--probe", "").text;
+        const back = setOwnStyle(probe.text, path, "--probe", "", { source }).text;
         assert.equal(back.replace(/\s+/g, " "), html.replace(/\s+/g, " "), `${site}/${file} [${path}]`);
         n++;
       }
@@ -445,4 +455,40 @@ test("setTag: Paragraph ↔ Heading, only the names in the tags; what the browse
   assert.throws(() => setTag(block, [1, 1], "p"), /does not keep/);
   const deep = html.replace("<h2>Título</h2>", '<h2><a href="#"><ul><li>x</li></ul></a></h2>');
   assert.throws(() => setTag(deep, [1, 1], "p"), /does not keep/);
+});
+
+// The <style>s of a page, in order.
+const stylesOf = (html) => [...html.matchAll(/<style>@scope[\s\S]*?<\/style>/g)].map((m) => m[0]);
+test("rebreakPage: every <style> of the page to the new list; only those whose rules change, the rest byte for byte", () => {
+  const site = readFileSync(new URL("../fixtures/site-formato/index.html", import.meta.url), "utf8");
+  const spec = { widths: [1440, 1024, 768, 540, 360], source: 1440, sense: "max" };
+  const outside = (a, b) => assert.equal(a.replace(/<style>@scope[\s\S]*?<\/style>/g, "<style>"), b.replace(/<style>@scope[\s\S]*?<\/style>/g, "<style>"));
+  // remove 540: 768's range reaches down to 360; one line less in the one <style> with breakpoints
+  const r = rebreakPage(site, { remove: 540 }, spec);
+  assert.equal(r.changed, 1);
+  assert.deepEqual(lines(r.text), lines(site).toSpliced(27, 2, "                @media (360px < width <= 768px) { :scope { grid-template-columns: 1fr; } }"));
+  outside(site, r.text);
+  assert.deepEqual(stylesOf(r.text).filter((t, i) => t !== stylesOf(site)[i]).length, 1);
+  // add 600 inside 768's range: a copy, the same at every width
+  const a = rebreakPage(site, { add: 600 }, spec), next = { ...spec, widths: [...spec.widths, 600] };
+  assert.equal(a.changed, 1);
+  outside(site, a.text);
+  const gtc = (html) => ownStyle(html, [1, 1, 1]).decls.find((d) => d.name === "grid-template-columns").value;
+  assert.equal(gtc(a.text), "if(media(width <= 360px): 1fr; media(360px < width <= 540px): 1fr; media(540px < width <= 600px): 1fr; media(600px < width <= 768px): 1fr; else: repeat(3, 1fr))");
+  for (let x = 200; x <= 1600; x += 0.5) assert.equal(valueAt(gtc(a.text), x), valueAt(gtc(site), x), `at ${x}`);
+  assert.equal(setOwnStyle(a.text, [1, 1, 1], "gap", "0", { width: 600, ...next }).text.includes("@media (540px < width <= 600px) { :scope { grid-template-columns: 1fr; gap: 0; } }"), true);
+  // born in the source's range, or a sense change on a page with no branch there: nothing written
+  assert.deepEqual(rebreakPage(site, { add: 1200 }, spec), { text: site, changed: 0 });
+  assert.throws(() => rebreakPage(site, { remove: 1440 }, spec), /source/);
+  // an element whose only value was at the width removed loses its <style>, and its line
+  const h = "<body>\n  <div>\n    <style>@scope { @media (width <= 360px) { :scope { gap: 0; } } }</style>\n    <p><style>@scope { :scope { color: red; } }</style>a</p>\n  </div>\n</body>\n";
+  const gone = rebreakPage(h, { remove: 360 }, { widths: [1440, 360], source: 1440, sense: "max" });
+  assert.deepEqual(gone, { text: "<body>\n  <div>\n    <p><style>@scope { :scope { color: red; } }</style>a</p>\n  </div>\n</body>\n", changed: 1 });
+  // a new source (case 7) on the mobile fixture: every frame shows the same
+  const mob = readFileSync(new URL("../fixtures/site-formato-mobile/index.html", import.meta.url), "utf8");
+  const ms = { widths: [360, 768, 1440], source: 360, sense: "min" };
+  const s = rebreakPage(mob, { source: 768 }, ms);
+  outside(mob, s.text);
+  for (const path of withStyle(mob)) for (const d of ownStyle(mob, path).decls) for (const w of ms.widths)
+    assert.equal(valueAt(ownStyle(s.text, path).decls.find((x) => x.name === d.name)?.value ?? NONE, w), valueAt(d.value, w), `[${path}] ${d.name} at ${w}`);
 });

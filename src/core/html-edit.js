@@ -4,7 +4,7 @@ import { declaration } from "./css-edit.js";
 import { movedPath } from "./selectors.js";
 import { TEXT, VOID } from "./layout.js";
 import { looseText, scopeDecls, takesStyle } from "./format.js";
-import { newStyle, scopeStyle, setOwn, widthRules } from "./width-value.js";
+import { newStyle, rebreak, scopeStyle, setOwn, widthRules } from "./width-value.js";
 
 // Edits a page's HTML by slices of the original text: only the touched element's lines
 // change; comments, blank lines and the rest of the formatting come back byte for byte.
@@ -362,13 +362,26 @@ export function ownStyle(html, path) {
   return attr === undefined ? { form: "none", decls: [] } : { form: "attr", decls: attrDecls(attr) };
 }
 
-// Sets `prop` of the element's own CSS at `width` (setOwn), rewriting only its <style>: one that
-// exists keeps its form (one line or several) and indentation; a new one goes as newStyle puts it;
-// with nothing left the <style> goes, and its line when it was alone on it. A style="" on an
-// element that holds a <style> moves into the base, in the same edit. An element that takes no
+// The edit [from, to, text] that rewrites the element's <style> with `css` (widthRules's): it keeps
+// its form (one line or several) and indentation; with nothing left it goes, and its line when it
+// was alone on it.
+function restyle(html, style, css) {
+  const [s, e] = [loc(style).startOffset, loc(style).endOffset];
+  if (!css.base.length && !css.media.length) {
+    const ind = indentAt(html, s), tail = html.slice(e).match(/^[ \t]*\n/)?.[0];
+    return ind != null && tail ? [s - ind.length, e + tail.length, ""] : [s, e, ""];
+  }
+  const now = html.slice(s, e).split("\n");
+  const own = now.at(-1).match(/^[ \t]*/)[0], pad = now[1]?.match(/^[ \t]*/)[0];
+  return [s, e, now.length < 2 ? scopeStyle(css) : scopeStyle(css, [own, pad.startsWith(own) && pad.length > own.length ? pad.slice(own.length) : unit(html)])];
+}
+
+// Sets `prop` of the element's own CSS at `width` (setOwn, with the page's {source, widths,
+// sense}), rewriting only its <style> (restyle); a new one goes as newStyle puts it. A style="" on
+// an element that holds a <style> moves into the base, in the same edit. An element that takes no
 // <style> (<img>, SVG) keeps the attribute, with no value per width.
 // → {text, path, shift}: shift +1 the element gained its <style>, −1 lost it, 0.
-export function setOwnStyle(html, path, prop, value, { width, source, all } = {}) {
+export function setOwnStyle(html, path, prop, value, { width, source, widths, sense, all } = {}) {
   if (width != null && source == null) throw new Error("a width needs its source");
   const x = String(value ?? "").trim();
   if (x) declaration(prop, x);
@@ -381,26 +394,37 @@ export function setOwnStyle(html, path, prop, value, { width, source, all } = {}
   let decls = style ? scopeDecls(styleCss(html, style)) : [];
   const attr = l.startTag.attrs?.style;
   if (attr) {
-    for (const d of attrDecls(el.attrs.find((a) => a.name === "style").value)) decls = setOwn(decls, d.name, d.value, { width: source, source });
+    for (const d of attrDecls(el.attrs.find((a) => a.name === "style").value)) decls = setOwn(decls, d.name, d.value, {});
     edits.push([attr.startOffset - html.slice(0, attr.startOffset).match(/\s*$/)[0].length, attr.endOffset, ""]);
   }
-  const css = widthRules(setOwn(decls, prop, x, { width, source, all }));
+  const css = widthRules(setOwn(decls, prop, x, { width, source, widths, sense, all }), source);
   const empty = !css.base.length && !css.media.length;
   let shift = 0;
   if (style) {
-    const [s, e] = [loc(style).startOffset, loc(style).endOffset];
-    const ind = indentAt(html, s), tail = html.slice(e).match(/^[ \t]*\n/)?.[0];
-    if (empty) {
-      edits.push(ind != null && tail ? [s - ind.length, e + tail.length, ""] : [s, e, ""]);
-      shift = -1;
-    } else {
-      const now = html.slice(s, e).split("\n");
-      const own = now.at(-1).match(/^[ \t]*/)[0], pad = now[1]?.match(/^[ \t]*/)[0];
-      edits.push([s, e, now.length < 2 ? scopeStyle(css) : scopeStyle(css, [own, pad.startsWith(own) && pad.length > own.length ? pad.slice(own.length) : unit(html)])]);
-    }
+    edits.push(restyle(html, style, css));
+    shift = empty ? -1 : 0;
   } else if (!empty) {
     edits.push([l.startTag.endOffset, l.startTag.endOffset, newStyle(html, l.startOffset, l.startTag.endOffset, css, unit(html))]);
     shift = 1;
   }
   return { text: splice(html, edits), path, shift };
+}
+
+// Every element's <style>@scope of the page through `rebreak` (Add/Remove breakpoint, a new
+// source or sense: the page's list `spec` {widths, source, sense} before), each one whose rules
+// change rewritten as setOwnStyle does (restyle); the rest of the file byte for byte.
+// → {text, changed: how many <style>s were rewritten}.
+export function rebreakPage(html, op, spec) {
+  const next = rebreak([], op, spec).spec, edits = [];
+  const walk = (n) => kids(n).forEach((k) => {
+    const style = ownTag(k);
+    if (style) {
+      const decls = scopeDecls(styleCss(html, style));
+      const [was, now] = [widthRules(decls, spec.source), widthRules(rebreak(decls, op, spec).decls, next.source)];
+      if (JSON.stringify(was) !== JSON.stringify(now)) edits.push(restyle(html, style, now));
+    }
+    walk(k.tagName === "template" ? k.content : k);
+  });
+  walk(tree(html));
+  return { text: splice(html, edits), changed: edits.length };
 }

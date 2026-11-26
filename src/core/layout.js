@@ -1,4 +1,5 @@
 // Canvas layout with no Node import, for the editor too.
+import { parseRange, ranges } from "./width-value.js";
 
 export const GAP = 80; // between the frames of a section
 
@@ -27,17 +28,18 @@ export function dropAt(rects, point, axis, reverse = false) {
   return i < 0 ? rects.length : i;
 }
 
-// What each width of a section covers, by `widths` and the source's width: a width below the
-// source is a max-width variation (from the next one below + 1 up to it), one above a min-width
-// variation (from it to the next one above − 1); the source covers what is left between them.
-// → {width: "1025 and up" | "769–1024" | "up to 360" | "any width"}.
-export function spans(widths, source) {
-  const [below, above] = [widths.filter((w) => w < source).sort((a, b) => b - a), widths.filter((w) => w > source).sort((a, b) => a - b)];
-  const span = (lo, hi) => (lo === null ? (hi === null ? "any width" : `up to ${hi}`) : hi === null ? `${lo} and up` : `${lo}–${hi}`);
+// What each width of a page covers (its frame's label), from its real range (`ranges`) for the
+// page's `widths`, `source` and `sense`: the source covers what no range does.
+// → {width: "1025 and up" | "769–1024" | "up to 360" | "any width"}, in whole px.
+export function spans(widths, { source, sense = null }) {
+  const list = ranges(widths, { source, sense }).map(([w, c]) => [w, parseRange(c)]);
+  const lo = (r) => r.lo && (r.lo[1] ? r.lo[0] : r.lo[0] + 1), hi = (r) => r.hi && (r.hi[1] ? r.hi[0] : r.hi[0] - 1);
+  const span = (a, b) => (a == null ? (b == null ? "any width" : `up to ${b}`) : b == null ? `${a} and up` : `${a}–${b}`);
+  const below = list.filter(([, r]) => r.hi && r.hi[0] <= source).map(([, r]) => hi(r));
+  const above = list.filter(([, r]) => !(r.hi && r.hi[0] <= source)).map(([, r]) => lo(r));
   return Object.fromEntries([
-    [source, span(below.length ? below[0] + 1 : null, above.length ? above[0] - 1 : null)],
-    ...below.map((w, i) => [w, span(i + 1 < below.length ? below[i + 1] + 1 : null, w)]),
-    ...above.map((w, i) => [w, span(w, i + 1 < above.length ? above[i + 1] - 1 : null)]),
+    [source, span(below.length ? Math.max(...below) + 1 : null, above.length ? Math.min(...above) - 1 : null)],
+    ...list.map(([w, r]) => [w, span(lo(r), hi(r))]),
   ]);
 }
 

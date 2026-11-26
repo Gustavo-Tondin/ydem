@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <base href="../../">
+    <title>Left</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <style>@scope { :scope { display: flex; flex-direction: column; gap: 2rem; padding: 2rem; font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); -webkit-font-smoothing: antialiased; background: var(--tela); } }</style>
+    <div data-name="section-head"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
+        <h2 class="section-head section-head--default">Canvases<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+        <h2 class="section-head section-head--actions"><b class="section-head__mark">Desktop</b><span class="section-head__weak">sobre.html</span><span data-name="icon-btn" class="icon-button"><style>@scope { :scope { margin-left: auto; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/code.svg'); } }</style></span></span></h2>
+    </div>
+    <div data-name="layer"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
+        <li class="layer layer--canvas"><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">main</span></li>
+        <li class="layer layer--page-end"><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="icon layer__type" class="icon layer__type"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/file.svg'); } }</style></span><span class="layer__text">index.html</span><span class="layer__end"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrows-in-line-horizontal.svg'); } }</style></span></span></li>
+        <li class="layer layer--page"><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-acento); } }</style></span><span data-name="icon layer__type" class="icon layer__type"><style>@scope { :scope { color: var(--sobre-acento); --icon: url('icons/file.svg'); } }</style></span><span class="layer__text">sobre.html</span></li>
+        <li class="layer layer--end"><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); } }</style></span><span data-name="icon layer__type layer__type--box" class="icon layer__type layer__type--box"><style>@scope { :scope { --icon: url('icons/monitor.svg'); } }</style></span><span class="layer__text">Desktop</span><span class="layer__end">1440</span></li>
+        <li class="layer layer--default"><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="icon layer__type layer__type--box" class="icon layer__type layer__type--box"><style>@scope { :scope { --icon: url('icons/columns.svg'); } }</style></span><span class="layer__text">Header</span></li>
+    </div>
+    <div data-name="tree-row"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
+        <li class="tree-row tree-row--tag"><span class="tree-row__before"></span><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/file.svg'); } }</style></span><span class="tree-row__tag">index.html</span></li>
+        <li class="tree-row tree-row--text"><span class="tree-row__before"></span><span data-name="icon weak" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/file.svg'); } }</style></span><span class="tree-row__text">sobre.html</span></li>
+        <li class="tree-row tree-row--class"><span class="tree-row__before"></span><span data-name="icon weak" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/caret-right.svg'); } }</style></span><span class="tree-row__tag">header</span><span class="tree-row__class">.header</span></li>
+        <li class="tree-row tree-row--blank"><span class="tree-row__before"></span><span class="tree-row__blank"></span><span class="tree-row__tag">h1</span><span class="tree-row__class">.hero__title</span></li>
+        <li class="tree-row tree-row--end"><span class="tree-row__before"></span><span data-name="icon weak" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/dots-six-vertical.svg'); } }</style></span><span class="tree-row__tag">div</span><span class="tree-row__class">.card</span><span class="tree-row__end">order -1 · 768</span></li>
+    </div>
+    <div data-name="drop-line"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
+        <li class="drop-line"></li>
+    </div>
+</body>
+</html>

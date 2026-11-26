@@ -10,30 +10,41 @@
 </head>
 <body>
     <style>@scope { :scope { display: flex; flex-direction: column; gap: 2rem; padding: 2rem; font-family: var(--fonte-ui); font-size: 0.8125rem; color: var(--sobre-chrome); -webkit-font-smoothing: antialiased; background: var(--tela); } }</style>
-    <div data-name="icon"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="icon"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span class="icon"></span>
     </div>
-    <div data-name="icon-button"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="icon-button"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span title="Open projects (2)" class="icon-button titlebar__projects"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/tabs.svg'); } }</style></span></span>
     </div>
-    <div data-name="button"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="button"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span class="button button--default">Cancelar</span>
         <span class="button button--primary">Criar variação de .hero</span>
     </div>
-    <div data-name="add"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="add"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span class="add"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/plus.svg'); } }</style></span></span>
     </div>
-    <div data-name="key"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="key"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span class="key">Alt</span>
     </div>
-    <div data-name="swatch"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="swatch"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span class="swatch"></span>
     </div>
-    <div data-name="chip"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; } }</style>
+    <div data-name="chip"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
         <span class="chip">Ordem <span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/arrow-counter-clockwise.svg'); --icon-size: 0.5625rem; } }</style></span></span>
     </div>
-    <div data-name="divider"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; flex-direction: column; width: 12rem; } }</style>
+    <div data-name="divider"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; list-style: none; flex-direction: column; width: 12rem; } }</style>
         <div class="divider"></div>
+    </div>
+    <div data-name="notice"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; } }</style>
+        <div class="notice notice--default">
+            <p class="notice__title notice__title--refused"><span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sinal-erro); --icon: url('icons/prohibit.svg'); } }</style></span>Não é possível reordenar somente em 768px</p>
+            <p class="notice__text"><span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>.hero</span> não é flex nem grid: para mudar a ordem só nesta largura, crie uma variação.</p>
+            <div class="notice__actions"><span data-name="button" class="button button--default"><style>@scope { :scope { --icon-size: 0.625rem; } }</style>Cancelar</span><span data-name="button button--primary" class="button button--primary"><style>@scope { :scope { --icon-size: 0.625rem; } }</style>Criar variação de .hero</span></div>
+        </div>
+        <div class="notice notice--plain">
+            <p class="notice__title notice__title--refused"><span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sinal-erro); --icon: url('icons/prohibit.svg'); } }</style></span>Não é possível reordenar somente em 768px</p>
+            <p class="notice__text"><span data-name="mono"><style>@scope { :scope { font-family: var(--fonte-mono); font-size: 0.6875rem; } }</style>.hero</span> não é flex nem grid: para mudar a ordem só nesta largura, crie uma variação.</p>
+        </div>
     </div>
 </body>
 </html>

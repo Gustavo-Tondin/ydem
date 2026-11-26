@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.96.2 · 2026-11-26
+
+### Fixed
+- **Reset** de uma instância devolve o `<style>` do principal às partes e às instâncias dentro dela: os ícones não viram mais quadrados nem o botão perde o tamanho. O fechamento de uma instância aninhada sai na indentação certa.
+- **Duplo clique** entra na camada que ocupa a mesma área do pai (o `icon-btn` dentro do `top-bar__more`); cada clique a mais da série desce um elemento, e um clique nela a mantém. Antes só o Ctrl+clique chegava nela.
+- **`check`** acusa o mesmo seletor duas vezes no `components.css` (no mesmo `@media`): o app lia só a última regra (`component-repeat`).
+
 ## 0.96.1 · 2026-11-26
 
 ### Changed

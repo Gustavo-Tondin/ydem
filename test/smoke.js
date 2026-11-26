@@ -32,6 +32,7 @@
 //   --styles       creates a Style from the selection, applies, edits, detaches it, Fluid (D17, D24)
 //   --modes        the table of the variables, a container in a mode and its children (D20)
 //   --components   Create component, insert an instance, Go to component, the main's style in its class (D16)
+//   --enter        a fast series of clicks goes into a child with its parent's box; a click keeps it, Esc goes up (P7)
 //   --instances    an instance locked: refusals, Delete hides, ↺, Reset, Make component variable, a new part on 2 pages, a variation made in place (D6, D13)
 //   --variants     New variant, rename, a variation's own value, Multi-edit, an instance's Variant, a new part (D16), the Device property (D30), a state held on the canvas and an instance's State (D23)
 //   --handles      the gap and padding handles on the canvas
@@ -45,7 +46,7 @@
 // test/smoke/<flag>.js (--undo is in panel.js), marked `gesture` or `model`; what they share is in
 // test/smoke/helpers.js, and every check of what a step wrote goes through its `wrote`.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--panel] [--undo] [--move] [--insert] [--page] [--tag] [--image] [--code] [--bp] [--source] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--panel] [--undo] [--enter] [--move] [--insert] [--page] [--tag] [--image] [--code] [--bp] [--source] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
 import { app, nativeTheme } from "electron";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -61,7 +62,7 @@ const out = resolve(cwd, opt("--out") ?? ".");
 const edit = opt("--edit");
 // The modules in the order they run: --read before the selection checks, --edit last.
 const early = ["--read"];
-const late = ["--canvases", "--screens", "--variant", "--arrange", "--panel", "--move", "--insert", "--page", "--tag", "--image", "--code", "--bp", "--source", "--hide", "--order", "--drag", "--multi",
+const late = ["--canvases", "--screens", "--variant", "--arrange", "--panel", "--enter", "--move", "--insert", "--page", "--tag", "--image", "--code", "--bp", "--source", "--hide", "--order", "--drag", "--multi",
   "--tokens", "--layout", "--fill", "--library", "--token-field", "--colors", "--styles", "--modes", "--components", "--variants", "--instances", "--export", "--organize", "--handles", "--resize", "--guides", "--nudge", "--panels", "--fps"];
 // These only look (--read makes copies of its own); the others write, on a copy of the folder.
 const looking = ["--read", "--screens", "--code", "--panels", "--fps"];

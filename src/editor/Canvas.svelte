@@ -637,8 +637,10 @@
   // Selection in Figma's order, over the stops of `pick` (wrappers with their parent's box
   // skipped): the frame's label selects the page's <body>; a click on the page selects the
   // first stop below it, or, with a selection in that frame, the stop under the pointer at the
-  // same depth; each further click of a fast series (mousedown `detail` 2, 3…) goes one stop in
-  // toward the pointer; Ctrl + click goes straight to the deepest element. Off a page: nothing.
+  // same depth; each further click of a fast series (mousedown `detail` 2, 3…) on the selection
+  // goes one element in toward the pointer, a child with its parent's box too (nothing else
+  // reaches it but Ctrl), and a click on it keeps it; Ctrl + click goes straight to the deepest
+  // element. Off a page: nothing.
   // Shift + click adds the element the click would select to the selection of that frame, or
   // takes it out (in another frame it selects alone). On press, not on release.
   function select(e) {
@@ -650,8 +652,8 @@
     const { path, levels } = hit;
     const cur = selection?.key === frame.dataset.key ? selection.path : null;
     const inside = cur?.every((v, i) => v === path[i]);
-    const at = cur ? levels.findLastIndex((n) => n <= cur.length) + (e.detail > 1 && inside ? 1 : 0) : 1;
-    const depth = e.ctrlKey || e.metaKey ? path.length : label ? levels[0] : levels[Math.min(at, levels.length - 1)];
+    const at = cur ? levels.findLastIndex((n) => n <= cur.length) : 1;
+    const depth = e.ctrlKey || e.metaKey ? path.length : label ? levels[0] : inside ? Math.min(cur.length + (e.detail > 1), path.length) : levels[Math.min(at, levels.length - 1)];
     // A variation made in place (D13): only the instance and what is in it take a click.
     if (placing.at && !(pageOf(frame.dataset.key) === placing.at.page && depth >= placing.at.path.length && placing.at.path.every((v, i) => v === path[i]))) return;
     if (e.shiftKey && cur && !label) {

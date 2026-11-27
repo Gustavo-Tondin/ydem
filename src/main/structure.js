@@ -254,7 +254,7 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
       const pick = c === undefined ? list.find((x) => x.file === shown()) ?? list[0] : list.find((x) => x.name === c || x.file === c);
       if (c !== undefined && !pick) throw new Error(`no canvas ${c}; canvases: ${list.map((x) => x.name).join(", ") || "none"}`);
       const { frames } = pick ?? loadCanvas(root);
-      const x = frames.length ? Math.max(...frames.map((f) => f.x + f.width)) + 160 : 0;
+      const x = frames.length ? Math.max(...frames.map((f) => Math.max(f.x + f.width, f.ox + (f.size?.[0] ?? 0)))) + 160 : 0;
       const y = frames.length ? Math.min(...frames.map((f) => f.y)) : 0;
       const r = canvases({ op: "page", file: pick?.file ?? ".canvas.html", name, width, x, y });
       return { page: r.file, canvas: pick?.file ?? r.moved?.created, x, y, ...(r.moved && { moved: r.moved }) };

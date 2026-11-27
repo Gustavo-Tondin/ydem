@@ -48,17 +48,25 @@ export function moveTo(html, { line, src, ref = false }, x, y) {
   return html;
 }
 
-// Nothing lands on anything: a section that grows by `dx` (shrinks, negative) takes with it the
-// sections and references of its row (`sameRow`) that start at its right edge or beyond, `own`
-// being its frames before the change: the data-x of each, by exactly `dx`, in the same text (one
-// undo step). What already stood over it stays.
-function shiftRow(html, own, dx) {
-  const { frames, refs } = parseCanvas(html);
-  const edge = Math.max(...own.map((f) => f.x + f.width));
-  const heads = frames.filter((f, i) => f.section !== own[0].section && frames.findIndex((g) => g.section === f.section) === i);
-  for (const [list, ref] of [[heads, false], [refs, true]])
-    for (const f of list) if (sameRow(f, own[0]) && (f.ox ?? f.x) >= edge) html = write(html, tagAt(html, f.line, f.src, ref), "data-x", (f.ox ?? f.x) + dx);
-  return html;
+// A section's place in its row: its right edge (its frames where they are, and its background,
+// data-size) and its data-y; `head` the section's first frame.
+const edgeOf = (own) => Math.max(...own.map((f) => f.x + f.width), own[0].ox + (own[0].size?.[0] ?? -Infinity));
+const headsOf = (frames) => frames.filter((f, i) => frames.findIndex((g) => g.section === f.section) === i);
+
+// Nothing lands on anything: when the section at `line`/`src` gets wider (narrower) from `before`
+// to `after`, the sections and references of its row (`sameRow` by data-y) that start at its right
+// edge or beyond go right (left) by as much, in the same text (one undo step). A loose page (B1)
+// that keeps its extent moves nothing. What already stood over it stays.
+function shiftRow(before, after, { line, src }) {
+  const mine = (h) => parseCanvas(h).frames.filter((f) => f.line === line && f.src === src);
+  const [a, b] = [mine(before), mine(after)];
+  const [edge, dx] = [edgeOf(a), edgeOf(b) - edgeOf(a)];
+  if (!dx) return after;
+  const { frames, refs } = parseCanvas(after);
+  const row = { y: a[0].oy };
+  for (const f of headsOf(frames)) if (f.section !== b[0].section && sameRow({ y: f.oy }, row) && f.ox >= edge) after = write(after, tagAt(after, f.line, f.src), "data-x", f.ox + dx);
+  for (const r of refs) if (sameRow(r, row) && r.x >= edge) after = write(after, tagAt(after, r.line, r.src, true), "data-x", r.x + dx);
+  return after;
 }
 
 const raw = (s) => (s.attrs.find((a) => a[0] === "data-widths")?.[1] ?? "1440").trim().split(/\s+/);
@@ -82,7 +90,7 @@ export function addWidth(html, { line, src }, width) {
   const down = s.widths.length < 2 || s.widths[0] > s.widths.at(-1);
   const i = list.findIndex((w) => (down ? Number(w) < width : Number(w) > width));
   list.splice(i < 0 ? list.length : i, 0, String(width));
-  return shiftRow(write(html, s, "data-widths", list.join(" ")), s.own, width + GAP);
+  return shiftRow(html, write(html, s, "data-widths", list.join(" ")), { line, src });
 }
 
 // Width `width` taken off; the source and the only width stay. What adding it would push comes
@@ -91,7 +99,7 @@ export function removeWidth(html, { line, src }, width) {
   const s = tagAt(html, line, src);
   if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
   if (width === s.source) throw new Error(`${width} is the source of ${src}`);
-  return shiftRow(rePlace(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), line, src, width, null), s.own, -(width + GAP));
+  return shiftRow(html, rePlace(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), line, src, width, null), { line, src });
 }
 
 // Width `width` becomes `to` (its border dragged, C2): in place in data-widths, and in data-source
@@ -105,7 +113,7 @@ export function setWidth(html, { line, src }, width, to) {
   if (s.widths.includes(to)) throw new Error(`${src} has ${to} already`);
   let out = write(html, s, "data-widths", raw(s).map((w) => (Number(w) === width ? String(to) : w)).join(" "));
   if (Number(s.attrs.find((a) => a[0] === "data-source")?.[1]?.trim() || NaN) === width) out = write(out, tagAt(out, line, src), "data-source", to);
-  return shiftRow(rePlace(out, line, src, width, to), s.own, to - width);
+  return shiftRow(html, rePlace(out, line, src, width, to), { line, src });
 }
 
 // The page's frames let loose on its background (B1): `places` [[width, x, y]] put those widths
@@ -219,8 +227,10 @@ export function addPage(html, src, refWidth, widths = "1440", at = null) {
   if (all.some((s) => s.src === src)) throw new Error(`${src} is on this canvas already`);
   const last = all.at(-1);
   const { frames, refs } = parseCanvas(html);
-  const end = last && frames.at(-1);
-  const [x, y] = at ? [at.x, at.y] : end ? [Math.max(...frames.filter((f) => sameRow(f, end)).map((f) => f.x + f.width), ...refs.filter((r) => sameRow(r, end)).map((r) => r.x + refWidth(r.src))) + GAP, end.y] : [0, 0];
+  // The row of the last section by its data-y; a loose page (B1) ends at its frames and background.
+  const end = last && frames.length && { y: frames.at(-1).oy };
+  const row = headsOf(frames).filter((f) => sameRow({ y: f.oy }, end)).map((f) => edgeOf(frames.filter((g) => g.section === f.section)));
+  const [x, y] = at ? [at.x, at.y] : end ? [Math.max(...row, ...refs.filter((r) => sameRow(r, end)).map((r) => r.x + refWidth(r.src))) + GAP, end.y] : [0, 0];
   const tag = `<section class="frame" data-src="${encode(src)}" data-widths="${widths}" data-x="${x}" data-y="${y}"></section>`;
   if (last) {
     const at = last.alone ? last.lineEnd : last.end;

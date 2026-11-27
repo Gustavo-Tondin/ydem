@@ -741,7 +741,7 @@
     const one = { key: frame.dataset.key, path: path.slice(0, depth), levels, ...keepAlso(frame.dataset.key) };
     const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.key === frame.dataset.key && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
     if (!held) selection = one;
-    if (loose && label) carry(e, { frame: frame.dataset.key });
+    if (loose && label && !e.target.closest(".frame__add")) carry(e, { frame: frame.dataset.key });
     else if (editing) lift(e, held ? { one, under: path } : null);
   }
 

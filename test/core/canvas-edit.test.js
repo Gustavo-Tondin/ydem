@@ -293,3 +293,38 @@ test("a loose page: removing or renaming a width takes its place with it; its ro
   const b = parseCanvas(far).frames.find((f) => f.src === "b.html");
   assert.match(addWidth(far, a, 1024), new RegExp(`data-src="b.html" data-widths="1440" data-x="${b.x + 1024 + GAP}"`));
 });
+
+test("a loose page's neighbours: removing a width that keeps its extent moves nothing; one growing pushes a loose neighbour by its data-y", () => {
+  const H = `<!DOCTYPE html>
+<body>
+    <section class="frame" data-src="a.html" data-widths="1440 768 360" data-x="0" data-y="0"></section>
+    <section class="frame" data-src="b.html" data-widths="1440" data-x="2808" data-y="0"></section>
+</body>
+`;
+  const a = { line: 3, src: "a.html" };
+  const L = placeFrames(H, a, [[768, 0, 1200]]); // 360 stays at 1440 + GAP: a ends at 2368 + 360
+  const x = (h, src) => parseCanvas(h).frames.find((f) => f.src === src).x;
+  assert.equal(x(removeWidth(L, a, 768), "b.html"), 2808);
+  assert.equal(x(setWidth(L, a, 768, 1000), "b.html"), 2808);
+  assert.equal(x(removeWidth(L, a, 360), "b.html"), 1440 + GAP, "the 360 was its right edge: the row comes back to the 1440's");
+  // b loose, its 1440 dropped 1200 down: a growing still pushes it (its row is its data-y)
+  const B = `<!DOCTYPE html>
+<body>
+    <section class="frame" data-src="a.html" data-widths="1440" data-x="0" data-y="0"></section>
+    <section class="frame" data-src="b.html" data-widths="1440 768" data-x="1520" data-y="0"></section>
+</body>
+`;
+  const lb = placeFrames(B, { line: 4, src: "b.html" }, [[1440, 1520, 1200]]);
+  assert.match(addWidth(lb, { line: 3, src: "a.html" }, 768), new RegExp(`data-src="b.html" data-widths="1440 768" data-x="${1520 + 768 + GAP}" data-y="0"`));
+});
+
+test("addPage beside a loose page: right of its frames and its background, at its data-y", () => {
+  const H = `<!DOCTYPE html>
+<body>
+    <section class="frame" data-src="a.html" data-widths="1440 768 360" data-x="0" data-y="0"></section>
+</body>
+`;
+  const L = placeFrames(H, { line: 3, src: "a.html" }, [[360, 0, 1000]], [0, 0, 2728, 1900]);
+  const c = parseCanvas(addPage(L, "c.html", () => 0)).frames.find((f) => f.src === "c.html");
+  assert.deepEqual([c.x, c.y], [2728 + GAP, 0]);
+});

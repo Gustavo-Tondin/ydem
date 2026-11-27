@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.0 · 2026-11-27
+
+### Added
+- **Página como fundo:** cada página do canvas é um fundo com os quadros dos breakpoints dentro. Arraste um quadro pela barra (ou pela página, segurando Alt) e ele fica onde você soltou; o fundo cresce para caber e não encolhe sozinho. As bordas direita e de baixo do fundo, e o canto entre elas, se arrastam; o fundo para nos quadros. **Tidy up**, no botão direito da cabeça da página, volta os quadros para a fileira e o fundo ao tamanho deles. Cada gesto é um Ctrl+Z.
+- **No arquivo do canvas:** `data-at="768 1540 200, 360 2400 0"` (largura, x, y a partir do `data-x`/`data-y` da página) e `data-size="4000 1400"` (o fundo). Sem os dois, a fileira de sempre; a IA só os grava a pedido.
+
 ## 0.102.2 · 2026-11-27
 
 ### Fixed

@@ -108,8 +108,17 @@
   // from where the file has it: drawn there, written on the release.
   let held = $state(null);
   const live = (f) => (held && (f.width ? f.section === held.section : f.key === held.ref) ? { ...f, x: f.x + held.dx, y: f.y + held.dy } : f);
+  // A width's border in the hand (C2, `size`): {key, from, width, x, y} (x, y: the pointer in the
+  // canvas's px, for its label); that frame drawn at `width` and its page's list with it.
+  let sizing = $state(null);
+  let sized = null; // released: `sizing` goes when the canvas is read again
+  const sizedTo = (f) => {
+    if (f.key !== sizing?.key) return f;
+    const swap = (w) => (w === sizing.from ? sizing.width : w);
+    return { ...f, width: sizing.width, spec: { ...f.spec, widths: f.spec.widths.map(swap), source: swap(f.spec.source) } };
+  };
   const plates = $derived.by(() => {
-    const groups = Object.values(Object.groupBy(frames.map(live), (f) => f.section));
+    const groups = Object.values(Object.groupBy(frames.map((f) => live(sizedTo(f))), (f) => f.section));
     const [cols, rows] = [runs(groups.map((g) => [g[0].x, g.at(-1).x + g.at(-1).width])), runs(groups.map((g) => [g[0].y, g[0].y + VIEWPORT]))];
     const shift = ({ x, y }) => ({ x: x + cols(x) * 2 * SIDE * CAP, y: y + rows(y) * (TOP + BOTTOM) * CAP });
     // Back from the plane to the file (a page drawn with Page, D26): the run count that maps to it.
@@ -168,6 +177,7 @@
     refs = canvas.refs.map((r) => ({ ...r, key: `${r.src}|${r.line}` }));
     heldStates.list = canvas.frames.filter((f) => f.source).flatMap((f) => (f.states ?? []).map((h) => ({ src: f.src, ...h })));
     if (dropped) held = dropped = null;
+    if (sized) sizing = sized = null;
   }
   // State in the panel (D23): the instance at `path` of page `src` held in `state` on this canvas
   // only ("" lets it go), in the canvas file; one undo step.
@@ -663,7 +673,7 @@
   // Shift + click adds the element the click would select to the selection of that frame, or
   // takes it out (in another frame it selects alone). On press, not on release.
   function select(e) {
-    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .sel__grip, .sel__size, .draw")) return;
+    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .sel__grip, .sel__size, .draw, .frame__edge")) return;
     const frame = e.target.closest?.(".frame");
     const label = e.target.closest?.(".frame__bar");
     const hit = frame && (label || e.target.closest(".frame__hit")) && frameRefs[frame.dataset.key]?.pick(label ? undefined : e.clientX, e.clientY);
@@ -769,6 +779,40 @@
     addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
   }
 
+  // A frame's right border dragged (C2, D13 as Figma's): the frame goes with the pointer (screen px
+  // ÷ zoom), its label near it, between the page's neighbouring widths and within 200-3840; the
+  // release writes the new value (`edit-canvas` "width": the canvases and the page's <style>s, one
+  // undo step), the selection kept in the frame it becomes; Esc puts it back.
+  function size(e, f) {
+    const [x0, list] = [e.clientX, f.spec.widths.toSorted((a, b) => a - b)];
+    const i = list.indexOf(f.width), [lo, hi] = [(list[i - 1] ?? 199) + 1, (list[i + 1] ?? 3841) - 1];
+    const box = el.getBoundingClientRect();
+    const move = (m) => {
+      const width = Math.min(hi, Math.max(lo, Math.round(f.width + (m.clientX - x0) / view.z)));
+      sizing = { key: f.key, from: f.width, width, x: m.clientX - box.left, y: m.clientY - box.top };
+    };
+    const stop = () => [["pointermove", move], ["pointerup", up], ["keydown", esc, true]].forEach(([n, g, c]) => removeEventListener(n, g, c));
+    const up = async () => {
+      stop();
+      if (!sizing || sizing.width === f.width) return (sizing = null);
+      const to = sizing.width, kept = selection?.key === f.key && selection.path;
+      const r = await window.bridge.editCanvas({ file: canvasFile, op: "width", line: f.line, src: f.src, width: f.width, to });
+      if (r.error) return (sizing = null), say(refusal(r.error));
+      sized = true;
+      const now = `${f.src}|${to}|${f.section}`;
+      if (last === f.key) last = now;
+      if (picked[f.section] === f.width) picked[f.section] = to;
+      await refresh();
+      if (!kept) return;
+      for (let t = 0; t < 200 && !frameRefs[now]?.layers(); t++) await new Promise((r) => setTimeout(r, 25)); // its page loads first
+      selectPath(now, kept);
+    };
+    const esc = (k) => k.key === "Escape" && (stop(), k.stopPropagation(), (sizing = null));
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
+  }
+
   // Page (D26): a drag on the canvas draws the new page's frame, in plane px; on the release its
   // name field opens on it (a click alone: a 1440 one), Enter makes the page there, Esc drops it.
   // Its width is the frame's; its height, as any page's, the content's.
@@ -817,8 +861,9 @@
       e.currentTarget.setPointerCapture(e.pointerId);
       drag = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
     } else if (editing && mode !== "use" && e.button === 0 && !e.target.closest?.(".plate__fold")) {
-      const [head, image] = [e.target.closest?.(".plate__head"), e.target.closest?.(".ref img")];
-      if (head) carry(e, { section: +head.closest(".plate").dataset.section });
+      const [head, image, border] = [e.target.closest?.(".plate__head"), e.target.closest?.(".ref img"), e.target.closest?.(".frame__edge")];
+      if (border) e.preventDefault(), size(e, shown.find((f) => f.key === border.closest(".frame").dataset.key));
+      else if (head) carry(e, { section: +head.closest(".plate").dataset.section });
       else if (image) carry(e, { ref: image.closest(".ref").dataset.key });
     }
   }
@@ -835,6 +880,7 @@
   class:is-space={panning}
   class:is-dragging={drag}
   class:is-refused={refused}
+  class:is-sizing={sizing}
   data-fitted={fitted}
   data-canvas={canvasFile}
   data-mode={mode}
@@ -884,7 +930,7 @@
     {/each}
     {#each plates.list as p (p.section)}
       {#each p.shown as f (f.key)}
-      <Frame {...f} span={p.spans[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key}
+      <Frame {...f} span={p.spans[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode !== "use"}
         selected={selection?.key === f.key ? selection.path : null} others={selection?.key === f.key ? selection.others ?? NONE : NONE} hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} {grip} alt={alt && selection?.key === f.key} />
       {/each}
     {/each}
@@ -900,6 +946,7 @@
       <i class="line" class:is-v={l.x1 === l.x2} style:left="{l.x1}px" style:top="{l.y1}px" style:width="{l.x2 - l.x1}px" style:height="{l.y2 - l.y1}px"></i>
     {/each}
   </div>
+  {#if sizing?.x != null}<output class="canvas__width" style:left="{sizing.x}px" style:top="{sizing.y}px">{sizing.width}</output>{/if}
 </div>
 
 {#if notice}<p class="notice" role="status">{notice}</p>{/if}
@@ -1059,6 +1106,25 @@
   .canvas.is-refused,
   .canvas.is-refused :global(*) {
     cursor: not-allowed;
+  }
+
+  .canvas.is-sizing,
+  .canvas.is-sizing :global(*) {
+    cursor: ew-resize;
+  }
+
+  /* The width in the hand, by the pointer (D13) */
+  .canvas__width {
+    position: absolute;
+    z-index: 1;
+    margin: 1rem 0 0 1rem;
+    padding: 0.1875rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 600 0.625rem / 1.2 var(--font-ui);
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .canvas[data-mode="page"] {

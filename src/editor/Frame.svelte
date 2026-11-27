@@ -20,8 +20,9 @@
   // `alt`: Alt held, the distances from the selection shown (D8, D14).
   // `others`: the paths of the other selected elements, `selected` being the one clicked last; with
   // any, each shows its outline alone (no handles, no label, no distances).
+  // `edge`: the right border takes the pointer (C2: the canvas drags this width's value).
   let { src, width, x, y, key, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
-    source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false } = $props();
+    source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
   const covers = $derived(mark(width, spec)); // ≤ 768, ≥ 768, the source's width alone (D3)
@@ -759,6 +760,7 @@
     <i class="line" class:is-v={l.x1 === l.x2} class:is-dashed={dashed} style:left="{Math.min(l.x1, l.x2)}px" style:top="{Math.min(l.y1, l.y2)}px"
       style:width="{Math.abs(l.x2 - l.x1)}px" style:height="{Math.abs(l.y2 - l.y1)}px"></i>
   {/snippet}
+  {#if edge && !library.groups.some((g) => g.file === src)}<div class="frame__edge" style:height="{height ?? VIEWPORT}px" title="Drag to change {width}"></div>{/if}
   {#if waving}
     <div class="frame__wave" style:height="{height ?? VIEWPORT}px" style:--w={width} style:--h={height ?? VIEWPORT} style:--x={x}>
       <i class="frame__band" onanimationiteration={() => busy || (waving = false)}></i>
@@ -914,6 +916,15 @@
     left: 0;
     width: 100%;
     overflow: hidden;
+  }
+
+  /* The right border (C2): a strip just outside it, so the page's own handles keep theirs. */
+  .frame__edge {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    width: calc(0.5 * var(--u));
+    cursor: ew-resize;
   }
 
   .frame__hit.is-off {

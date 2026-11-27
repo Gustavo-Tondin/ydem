@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.0 · 2026-11-27
+
+### Added
+- **Arrastar a borda do quadro muda o valor do breakpoint** (`1080` vira `1024`): cursor de redimensionar na borda direita; durante o arrasto só aquele quadro muda de largura, com a página já no tamanho novo e a largura numa etiqueta junto do ponteiro; para um pixel antes do breakpoint vizinho e em 200–3840. Ao soltar, os quadros da página em todos os canvases, o que está à direita na fileira e os `@media` da página acompanham num Ctrl+Z; cada largura guarda os valores dela. A fonte também se arrasta; a seleção fica no quadro. Esc cancela.
+- **MCP:** `breakpoint` com `op: "move"` e `to` (o valor novo, entre os vizinhos).
+
 ## 0.99.0 · 2026-11-27
 
 ### Added

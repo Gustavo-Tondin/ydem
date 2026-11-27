@@ -8,6 +8,7 @@
 //   --screens      the plates: one per page, the bars, Single and Side by side
 //   --variant      a plate's widths by the right button: remove, add, other width, make source
 //   --arrange      drags a plate and a reference on the canvas
+//   --edge         drags a frame's right border: the breakpoint's value, the canvases and the page's <style>s, Esc, Ctrl+Z (C2)
 //   --panel        types into the style panel (--undo: Ctrl+Z and Ctrl+Shift+Z over it)
 //   --move         drags a layer in the Layers
 //   --insert       inserts from the dock (Text, Frame)
@@ -47,7 +48,7 @@
 // test/smoke/<flag>.js (--undo is in panel.js), marked `gesture` or `model`; what they share is in
 // test/smoke/helpers.js, and every check of what a step wrote goes through its `wrote`.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--panel] [--undo] [--enter] [--move] [--insert] [--page] [--commands] [--tag] [--image] [--code] [--bp] [--source] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--page] [--commands] [--tag] [--image] [--code] [--bp] [--source] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
 import { app, nativeTheme } from "electron";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -63,7 +64,7 @@ const out = resolve(cwd, opt("--out") ?? ".");
 const edit = opt("--edit");
 // The modules in the order they run: --read before the selection checks, --edit last.
 const early = ["--read"];
-const late = ["--canvases", "--screens", "--variant", "--arrange", "--panel", "--enter", "--move", "--insert", "--page", "--commands", "--tag", "--image", "--code", "--bp", "--source", "--hide", "--order", "--drag", "--multi",
+const late = ["--canvases", "--screens", "--variant", "--arrange", "--edge", "--panel", "--enter", "--move", "--insert", "--page", "--commands", "--tag", "--image", "--code", "--bp", "--source", "--hide", "--order", "--drag", "--multi",
   "--tokens", "--layout", "--fill", "--library", "--token-field", "--colors", "--styles", "--modes", "--components", "--variants", "--instances", "--export", "--organize", "--handles", "--resize", "--guides", "--nudge", "--panels", "--fps"];
 // These only look (--read makes copies of its own); the others write, on a copy of the folder.
 const looking = ["--read", "--screens", "--code", "--panels", "--fps"];

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.1 · 2026-11-27
+
+### Fixed
+- **Quadro selecionado (clique na barra):** a borda direita passa a ser a do breakpoint. Antes, a alça de largura do `<body>` ficava por cima dela, e arrastar mudava a largura do `body` em vez do breakpoint, parando no mínimo dele. O `<body>` selecionado não tem mais alças laterais.
+- **Arrasto da borda mais leve:** o quadro não remede a altura enquanto a borda está segura, as faixas da prévia são reescritas uma vez por arrasto e o movimento é desenhado uma vez por quadro de tela.
+
 ## 0.100.0 · 2026-11-27
 
 ### Added

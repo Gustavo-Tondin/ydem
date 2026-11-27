@@ -22,11 +22,14 @@
   // any, each shows its outline alone (no handles, no label, no distances).
   // `edge`: the right border takes the pointer (C2: the canvas drags this width's value).
   let { src, width, x, y, key, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
-    source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false } = $props();
+    source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false, sizing = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
   const covers = $derived(mark(width, spec)); // ≤ 768, ≥ 768, the source's width alone (D3)
   const alone = $derived(source && !(spec?.widths.length > 1)); // the source with no breakpoint: Primary
+  // The frame itself selected (its <body>, as a click on its bar does) or nothing in it: its right
+  // border is the breakpoint's (C2), the <body> has no side handles there.
+  const whole = $derived(!selected || sel?.node.tag === "body");
 
   let frame = $state(); // the iframe on screen
   let docs = $state([0]); // iframe ids; a reload loads a new one first in order, so behind
@@ -58,7 +61,8 @@
   });
   // While its border is dragged (C2): each @media range of the page's <style>s as the list with
   // `from` become `to` would write it, on screen only, so the frame shows its own values at the
-  // new width; no `to` puts back what was loaded. `spec`: the page's list before the drag.
+  // new width (`to` the far end the drag can reach: one rewrite holds for the whole drag); no `to`
+  // puts back what was loaded. `spec`: the page's list before the drag.
   let ranged = []; // [rule, its media as loaded]
   export function rerange(spec, from, to) {
     for (const [r, t] of ranged) r.media.mediaText = t;
@@ -75,6 +79,7 @@
     for (const st of d.querySelectorAll("style")) walk(st.sheet?.cssRules ?? []);
     version++;
   }
+  $effect(() => void (!sizing && frame && untrack(() => (measure(frame), layout++)))); // let go (Esc): its height again
   const HTML = "http://www.w3.org/1999/xhtml";
   const urlOf = (path) => new URL(`/project/${path}`, location.href).pathname;
 
@@ -103,7 +108,7 @@
     w.addEventListener("keyup", onkey);
     w.addEventListener("scroll", () => layout++);
     // The page's own ResizeObserver: the editor's, on a body of another document, reports a loop error at each measure.
-    const resized = () => el === frame && (measure(el), layout++);
+    const resized = () => el === frame && !sizing && (measure(el), layout++); // the height stays while its border is held
     if (el === frame || !frame) {
       frame = el;
       new w.ResizeObserver(resized).observe(w.document.body);
@@ -753,7 +758,7 @@
         {#if sel.computed.display !== "inline"}
           {@const [gw, gh] = [grip?.("width"), grip?.("height")]}
           {#each SIZES as [ax, ay] (`${ax} ${ay}`)}
-            {#if (!ax || gw) && (!ay || gh)}
+            {#if (!ax || (gw && !whole)) && (!ay || gh)}
               <!-- svelte-ignore a11y_no_static_element_interactions (pointer only: the keys are the panel's Width and Height fields) -->
               <i class="sel__size" class:is-corner={ax && ay} data-size="{ax} {ay}" style:left="{(ax + 1) * 50}%" style:top="{(ay + 1) * 50}%"
                 style:cursor={ax && ay ? (ax === ay ? "nwse-resize" : "nesw-resize") : ax ? "ew-resize" : "ns-resize"}
@@ -779,7 +784,7 @@
     <i class="line" class:is-v={l.x1 === l.x2} class:is-dashed={dashed} style:left="{Math.min(l.x1, l.x2)}px" style:top="{Math.min(l.y1, l.y2)}px"
       style:width="{Math.abs(l.x2 - l.x1)}px" style:height="{Math.abs(l.y2 - l.y1)}px"></i>
   {/snippet}
-  {#if edge && !library.groups.some((g) => g.file === src)}<div class="frame__edge" style:height="{height ?? VIEWPORT}px" title="Drag to change {width}"></div>{/if}
+  {#if edge && !library.groups.some((g) => g.file === src)}<div class="frame__edge" class:is-over={whole} style:height="{height ?? VIEWPORT}px" title="Drag to change {width}"></div>{/if}
   {#if waving}
     <div class="frame__wave" style:height="{height ?? VIEWPORT}px" style:--w={width} style:--h={height ?? VIEWPORT} style:--x={x}>
       <i class="frame__band" onanimationiteration={() => busy || (waving = false)}></i>
@@ -944,6 +949,10 @@
     left: 100%;
     width: calc(0.5 * var(--u));
     cursor: ew-resize;
+  }
+
+  .frame__edge.is-over {
+    left: calc(100% - 0.25 * var(--u));
   }
 
   .frame__hit.is-off {

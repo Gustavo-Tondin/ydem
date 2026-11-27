@@ -21,16 +21,33 @@ export default async function edge(t) {
   const diff = (a, b) => a.split("\n").map((l, i) => [l, b.split("\n")[i]]).filter(([x, y]) => x !== y).map(([, y]) => y.trim());
   const changed = async (before, f = canvas) => { for (const t0 = Date.now(); read(f) === before; await wait(5)) if (Date.now() - t0 > 3000) throw new Error(`${f} did not change`); };
   const frameOf = (src, w) => `[...document.querySelectorAll(".frame")].find((f) => f.querySelector('iframe[data-src="${src}"][data-width="${w}"]'))`;
-  const edgeAt = (src, w) => js(`(() => { const r = ${frameOf(src, w)}.querySelector(".frame__edge").getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+  // The border's strip; `inside`: a point of it left of the border (only there when the frame is selected).
+  const edgeAt = (src, w, inside = false) => js(`(() => { const f = ${frameOf(src, w)}, r = f.querySelector(".frame__edge").getBoundingClientRect(), b = f.getBoundingClientRect();
+    return { x: Math.round(${inside} ? (r.left + b.right) / 2 - 0.5 : r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+  // 2 s of the border held and moved every 4 ms (±100 plane px), then Esc: the editor's frames a
+  // second and its gaps between two frames (95th percentile and worst, ms): what a stutter is.
+  const smooth = async (src, w) => {
+    const p = await edgeAt(src, w);
+    await js(`(() => { const g = (window.__gaps = []); let t = performance.now(); window.__stop = false;
+      const f = (n) => (g.push(n - t), (t = n), window.__stop || requestAnimationFrame(f)); requestAnimationFrame(f); })()`);
+    send({ type: "mouseDown", ...p, button: "left", clickCount: 1 });
+    const t0 = performance.now();
+    for (let i = 0; performance.now() - t0 < 2000; i++) send({ type: "mouseMove", x: p.x + Math.round(Math.sin(i / 25) * 100 * z), y: p.y, button: "left" }), await wait(4);
+    const g = await js("(window.__stop = true), window.__gaps.slice(1).sort((a, b) => a - b)");
+    send({ type: "keyDown", keyCode: "Escape" });
+    send({ type: "mouseUp", ...p, button: "left", clickCount: 1 });
+    await wait(300);
+    return `${Math.round((g.length * 1000) / (performance.now() - t0))} frames/s, gap p95 ${Math.round(g[Math.floor(g.length * 0.95)])} ms, worst ${Math.round(g.at(-1))} ms`;
+  };
   // The frame of `src` at `w` loaded, not the one held at that width (its key has the width).
   const loaded = (src, w) => until(`fs.some(({ f, d }) => f.dataset.src === "${src}" && f.dataset.width === "${w}" && f.closest(".frame").dataset.key.includes("|${w}|") && d?.readyState === "complete" && d.body)`);
   // Press on the border of `src` at `w`, go dx screen px, release (Esc before it with `esc`) → what
   // `look` saw of that frame (by its key: the width it shows changes) while held.
-  const drag = async (src, w, dx, { esc = false, shot = null } = {}) => {
-    const [p, before, key] = [await edgeAt(src, w), read(), await js(`${frameOf(src, w)}.dataset.key`)];
+  const drag = async (src, w, dx, { esc = false, shot = null, inside = false } = {}) => {
+    const [p, before, key] = [await edgeAt(src, w, inside), read(), await js(`${frameOf(src, w)}.dataset.key`)];
     const probe = () => look(key);
     send({ type: "mouseDown", ...p, button: "left", clickCount: 1 });
-    for (let i = 1; i <= 8; i++) send({ type: "mouseMove", x: p.x + Math.round((dx * i) / 8), y: p.y, button: "left" }), await wait(10);
+    for (let i = 1; i <= 8; i++) send({ type: "mouseMove", x: p.x + Math.round((dx * i) / 8), y: p.y, button: "left" }), await wait(20);
     await painted();
     const held = { ...(await probe()), file: read() === before ? "untouched" : "WRITTEN" };
     if (shot) await png(shot);
@@ -63,13 +80,14 @@ export default async function edge(t) {
       const i = [...document.querySelectorAll(".frame")].filter((f) => !f.querySelector(".frame__bar.is-source") && f.querySelector(".frame__edge")).sort((a, b) => n(b) - n(a))[0]?.querySelector("iframe");
       return i && [i.dataset.src, +i.dataset.width]; })()`);
     const at = Math.round(f[1] + dx / z);
+    const fluid = await smooth(f[0], f[1]);
     const was = read(join(root, f[0])), r = { ...(await drag(f[0], f[1], dx)), page: was };
     await loaded(f[0], at);
     const ms = Date.now() - r.t0;
     await wait(1100);
     const [p0, c1, p1] = [r.page, read(), read(join(root, f[0]))];
     await undo([canvas]);
-    console.log(`edge (timing): ${f[0]} ${f[1]} → ${at} · the frame loaded ${ms} ms after the release · ${diff(c0, c1).length} canvas line(s), ${diff(p0, p1).length} page line(s) · Ctrl+Z ${read() === c0 ? "back" : "NOT BACK"}`);
+    console.log(`edge (timing): ${f[0]} ${f[1]} → ${at} · held 2 s: ${fluid} · the frame loaded ${ms} ms after the release · ${diff(c0, c1).length} canvas line(s), ${diff(p0, p1).length} page line(s) · Ctrl+Z ${read() === c0 ? "back" : "NOT BACK"}`);
     return read() === c0 ? undefined : 1;
   }
   const [p0, f0, s0] = [read(page), read(fluxo), read(sobre)];
@@ -111,6 +129,23 @@ export default async function edge(t) {
   await undo([canvas, page]);
   check(read() === c0 && read(page) === p0, `Ctrl+Z → the canvas ${read() === c0 ? "back" : "NOT BACK"}, index.html ${read(page) === p0 ? "back" : "NOT BACK"}`);
   await loaded("index.html", 768);
+
+  // The frame selected by its bar (the <body>): no side handle of the <body>; a press just inside
+  // the border drags 1024 (→ 984), the <body> untouched; Ctrl+Z. Then 2 s held: paints a second.
+  const fluid = await smooth("index.html", 768);
+  click(await js(`(() => { const r = ${frameOf("index.html", 1024)}.querySelector(".frame__bar").getBoundingClientRect(); return { x: Math.round(r.left + 6), y: Math.round(r.top + r.height / 2) }; })()`));
+  await wait(150);
+  const body = await selected(), sides = await js('document.querySelectorAll(\'[data-selection] .sel__size[data-size^="1 "], [data-selection] .sel__size[data-size^="-1 "]\').length');
+  const w4 = Math.round(1024 + Math.round(-40 * z) / z);
+  await drag("index.html", 1024, Math.round(-40 * z), { inside: true });
+  await loaded("index.html", w4);
+  await wait(1100);
+  const [c4, p4] = [read(), read(page)];
+  check(body?.label?.startsWith("body") && sides === 0 && diff(c0, c4).join().includes(`data-widths="1440 ${w4} 768 540 360"`) && p4 === p0,
+    `the frame selected (${body?.label}, ${sides} side handles) · pressed inside its border, -40 px → ${diff(c0, c4)[0]} · index.html ${p4 === p0 ? "as it was (no range at 1024, no width on the <body>)" : "CHANGED"} · held 2 s: ${fluid}`);
+  await undo([canvas]);
+  check(read() === c0, `Ctrl+Z → ${read() === c0 ? "back" : "NOT BACK"}`);
+  await loaded("index.html", 1024);
 
   // sobre.html's 360 → 380, on both canvases; the source 1440 → 1500, the selection in it kept
   const s = await drag("sobre.html", 360, Math.round(20 * z));

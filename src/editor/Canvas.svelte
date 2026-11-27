@@ -788,15 +788,24 @@
     const [x0, list] = [e.clientX, f.spec.widths.toSorted((a, b) => a - b)];
     const i = list.indexOf(f.width), [lo, hi] = [(list[i - 1] ?? 199) + 1, (list[i + 1] ?? 3841) - 1];
     const box = el.getBoundingClientRect();
+    // The range the width tops (≤) holds up to `hi`, one it floors (≥) from `lo`: rewritten once.
+    const far = (f.spec.sense ?? (f.width < f.spec.source ? "max" : "min")) === "max" ? hi : lo;
+    let next = null; // the pointer's last move, drawn at the next frame
     const move = (m) => {
-      const width = Math.min(hi, Math.max(lo, Math.round(f.width + (m.clientX - x0) / view.z)));
-      if (width !== sizing?.width) frameRefs[f.key]?.rerange(f.spec, f.width, width);
-      sizing = { key: f.key, from: f.width, width, x: m.clientX - box.left, y: m.clientY - box.top };
+      if (!next) requestAnimationFrame(() => {
+        if (!next) return;
+        const width = Math.min(hi, Math.max(lo, Math.round(f.width + (next.clientX - x0) / view.z)));
+        if (!sizing && f.width !== f.spec.source) frameRefs[f.key]?.rerange(f.spec, f.width, far);
+        sizing = { key: f.key, from: f.width, width, x: next.clientX - box.left, y: next.clientY - box.top };
+        next = null;
+      });
+      next = m;
     };
-    const back = () => (frameRefs[f.key]?.rerange(), (sizing = null));
+    const back = () => ((next = null), frameRefs[f.key]?.rerange(), (sizing = null));
     const stop = () => [["pointermove", move], ["pointerup", up], ["keydown", esc, true]].forEach(([n, g, c]) => removeEventListener(n, g, c));
     const up = async () => {
       stop();
+      if (next) sizing = { key: f.key, from: f.width, width: Math.min(hi, Math.max(lo, Math.round(f.width + (next.clientX - x0) / view.z))) }, (next = null); // a move not drawn yet
       if (!sizing || sizing.width === f.width) return back();
       const to = sizing.width, renamed = (k) => k?.startsWith(`${f.src}|${f.width}|`) ? `${f.src}|${to}|${k.split("|")[2]}` : null;
       const kept = renamed(selection?.key) && { key: renamed(selection.key), path: selection.path };
@@ -933,7 +942,7 @@
     {/each}
     {#each plates.list as p (p.section)}
       {#each p.shown as f (f.key)}
-      <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select"}
+      <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select"} sizing={sizing?.key === f.key}
         selected={selection?.key === f.key ? selection.path : null} others={selection?.key === f.key ? selection.others ?? NONE : NONE} hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} {grip} alt={alt && selection?.key === f.key} />
       {/each}
     {/each}

@@ -442,6 +442,20 @@ test("the invariant: each <style> of site-formato and site-formato-mobile is rea
   assert.ok(n >= 13, `${n} <style>s`);
 });
 
+test("rebreakPage move (C2): the ranges re-derived around the new value, each width keeps its values; back byte for byte", () => {
+  const site = readFileSync(new URL("../fixtures/site-formato/index.html", import.meta.url), "utf8");
+  const spec = { widths: [1440, 1024, 768, 540, 360], source: 1440, sense: "max" };
+  const r = rebreakPage(site, { move: [768, 800] }, spec);
+  assert.equal(r.changed, 1);
+  assert.deepEqual(lines(r.text), lines(site).toSpliced(27, 2, "                @media (540px < width <= 800px) { :scope { grid-template-columns: 1fr; } }", "                @media (360px < width <= 540px) { :scope { grid-template-columns: 1fr; } }"));
+  assert.equal(rebreakPage(r.text, { move: [800, 768] }, { ...spec, widths: [1440, 1024, 800, 540, 360] }).text, site);
+  // 1024 has no value of its own here: nothing to write; the source moves its mark, not its values
+  assert.deepEqual(rebreakPage(site, { move: [1024, 1080] }, spec), { text: site, changed: 0 });
+  assert.deepEqual(rebreakPage(site, { move: [1440, 1600] }, spec), { text: site, changed: 0 });
+  assert.throws(() => rebreakPage(site, { move: [768, 1024] }, spec), /crosses/);
+  assert.throws(() => rebreakPage(site, { move: [768, 540] }, spec), /crosses/);
+});
+
 test("setTag: Paragraph ↔ Heading, only the names in the tags; what the browser would not keep is refused", () => {
   const html = '<!DOCTYPE html>\n<html>\n<body>\n    <p class="lead" data-name="Intro"><style>@scope { :scope { color: red; } }</style>Olá <em>mundo</em></p>\n    <h2>Título</h2>\n</body>\n</html>\n';
   const r = setTag(html, [1, 0], "h1");

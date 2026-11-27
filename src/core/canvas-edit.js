@@ -85,6 +85,20 @@ export function removeWidth(html, { line, src }, width) {
   return shiftRow(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), s.own, -(width + GAP));
 }
 
+// Width `width` becomes `to` (its border dragged, C2): in place in data-widths, and in data-source
+// when it marks it; what stands to its right in the row follows it (`shiftRow`). The page's
+// neighbours are checked by its caller (`rebreak` refuses a crossing).
+export function setWidth(html, { line, src }, width, to) {
+  if (!Number.isInteger(to) || to < 200 || to > 3840) throw new Error(`bad width "${to}" (200-3840)`);
+  const s = tagAt(html, line, src);
+  if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
+  if (to === width) return html;
+  if (s.widths.includes(to)) throw new Error(`${src} has ${to} already`);
+  let out = write(html, s, "data-widths", raw(s).map((w) => (w === String(width) ? String(to) : w)).join(" "));
+  if (s.attrs.find((a) => a[0] === "data-source")?.[1] === String(width)) out = write(out, tagAt(out, line, src), "data-source", to);
+  return shiftRow(out, s.own, to - width);
+}
+
 // Width `width` (one of the section's) marked the source, in data-source (a mark there already
 // writes nothing); null takes the mark off (a section that does not show the page's source).
 export function setSource(html, { line, src }, width) {

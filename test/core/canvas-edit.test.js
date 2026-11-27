@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource } from "../../src/core/canvas-edit.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource, setWidth } from "../../src/core/canvas-edit.js";
 import { GAP, parseCanvas } from "../../src/core/canvas.js";
 
 const FILE = `<!DOCTYPE html>
@@ -114,6 +114,28 @@ test("refusals", () => {
   assert.throws(() => setSource(FILE, index, 600), /has no 600/);
   assert.throws(() => addWidth(FILE, { line: 3, src: "index.html" }, 600), /no frame of index.html at line 3/);
   assert.throws(() => addWidth(FILE, { line: 4, src: "sobre.html" }, 600), /no frame of sobre.html at line 4/);
+});
+
+test("setWidth: the value in place, the source's mark with it, the row follows by the difference; back gives the file", () => {
+  const a = { line: 2, src: "a.html" };
+  const out = setWidth(ROW, a, 1440, 1280);
+  assert.deepEqual(diff(ROW, out).map(([, b]) => b.trim()), [
+    '<section class="frame" data-src="a.html" data-widths="1280 360" data-x="0" data-y="0"></section>',
+    `<figure class="ref" data-src="a-360.png" data-x="${1960 - 160}" data-y="40"></figure>`,
+    `<section class="frame" data-src="b.html" data-widths="1440 768" data-x="${2400.5 - 160}" data-y="-200"></section>`,
+  ]);
+  assert.equal(setWidth(out, a, 1280, 1440), ROW);
+  assert.equal(setWidth(ROW, a, 360, 360), ROW);
+  // a marked source moves with its width; a section without data-widths gets one
+  const marked = setSource(FILE, index, 768);
+  assert.match(setWidth(marked, index, 768, 800), /data-widths="1440 1024 800 540 360" data-x="0" data-y="0" data-source="800"/);
+  assert.match(setWidth(marked, index, 1024, 1080), /data-widths="1440 1080 768 540 360" data-x="0" data-y="0" data-source="768"/);
+  assert.match(setWidth(FILE, sobre, 1440, 1200), /data-src=sobre.html data-x="0" data-y="1100" data-widths="1200"/);
+  assert.throws(() => setWidth(FILE, index, 600, 620), /has no 600/);
+  assert.throws(() => setWidth(FILE, index, 1024, 768), /has 768 already/);
+  assert.throws(() => setWidth(FILE, index, 360, 199), /bad width/);
+  assert.throws(() => setWidth(FILE, index, 1440, 3841), /bad width/);
+  assert.throws(() => setWidth(FILE, index, 1440, 1440.5), /bad width/);
 });
 
 const CANVAS = `<!DOCTYPE html>

@@ -7,7 +7,7 @@ import { nativeImage } from "electron";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom } from "../core/canvas.js";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource } from "../core/canvas-edit.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource, setWidth } from "../core/canvas-edit.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/library.js";
 import { createPage, pageFile } from "../core/page.js";
 import { lint } from "../core/format.js";
@@ -42,7 +42,8 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // would take an unmarked one) every section that shows it marks it and no other marks one; its
   // <style>s go through `rebreakPage` one change at a time: the sense, each new width (a copy of the range
   // that held it: nothing changes on screen), the source, each width gone (a page left on no
-  // canvas keeps its source alone). A group's page keeps its Device's breakpoints.
+  // canvas keeps its source alone); `want.move` [w, to]: w became `to` on every section (its border
+  // dragged), the one change. A group's page keeps its Device's breakpoints.
   // → [[file, text]] that differ from the disk, for one undo step.
   const relist = (next, want = {}) => {
     const all = new Map(canvasTexts().map((c) => [c.file, c.html]));
@@ -63,7 +64,7 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
         for (const s of sections()) s.own.some((x) => x.width === to) ? set(s, setSource, to) : s.own.some((x) => x.marked) && set(s, setSource, null);
       const now = specsNow().specs.get(src) ?? { widths: [was.source], source: was.source };
       if (pick && now.source !== to) throw new Error(`${src}: ${to} did not become its source`);
-      const ops = [...(sense !== was.sense ? [{ sense }] : []), ...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
+      const ops = want.src === src && want.move ? [{ move: want.move }] : [...(sense !== was.sense ? [{ sense }] : []), ...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
         ...was.widths.filter((w) => !now.widths.includes(w)).map((w) => ({ remove: w }))];
       const page = ops.length ? read(src) : undefined;
       if (page === undefined) continue;
@@ -82,12 +83,14 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // an instance held in a state (D23); {op: "sense", sense}: the page's sense switched ("max" ≤,
   // "min" ≥), every <style> of it with it; `sense` with "add": the first breakpoint's, or the page's.
   const canvasOps = { add: addWidth, remove: removeWidth, source: setSource, sense: (html, at, _, sense) => setRange(html, at, sense) };
-  const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense }) => {
+  // {op: "width", width, to}: a width's value changed on every section of the page (C2).
+  const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense, to }) => {
     writable();
     ({ file } = loadCanvas(root, file));
     const html = read(file);
     if (html === undefined) throw new Error(`the project has no ${file}`);
-    if (op !== "move" && op !== "held" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
+    if (op !== "move" && op !== "held" && op !== "width" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
+    if (op === "width") return moveWidth(src, width, to);
     if (sense !== undefined || op === "sense") {
       if (op !== "add" && op !== "sense") throw new Error(`no sense with "${op}"`);
       if (sense !== "max" && sense !== "min") throw new Error(`sense is max (≤) or min (≥), not ${JSON.stringify(sense)}`);
@@ -98,6 +101,26 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
     }
     const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width, sense);
     write(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : sense !== undefined ? { src, sense } : {}));
+    return {};
+  };
+
+  // Width `width` of page `src` becomes `to` on every section that has it, in every canvas, the
+  // page's <style>s with it (`rebreak` move), one undo step. It stays between its neighbours.
+  const moveWidth = (src, width, to) => {
+    writable();
+    if (!Number.isInteger(to)) throw new Error(`bad width "${to}" (200-3840)`);
+    if (isGroup(src)) throw new Error(`${src} keeps its Device's breakpoints`);
+    const { widths = [] } = specOf(src), list = widths.toSorted((a, b) => a - b), i = list.indexOf(width);
+    if (i < 0) throw new Error(`${src} has no ${width}`);
+    if (!(to > (list[i - 1] ?? 199) && to < (list[i + 1] ?? 3841))) throw new Error(`${to} is not between ${list[i - 1] ?? 200} and ${list[i + 1] ?? 3840}: ${width}'s neighbours`);
+    const next = new Map();
+    for (const { file, html } of canvasTexts()) {
+      let text = html;
+      for (const own of Object.values(Object.groupBy(parseCanvas(html).frames.filter((f) => f.src === src), (f) => f.line)))
+        if (own.some((f) => f.width === width)) text = setWidth(text, { line: own[0].line, src }, width, to);
+      if (text !== html) next.set(file, text);
+    }
+    if (next.size) write(relist(next, { src, move: [width, to] }));
     return {};
   };
 
@@ -186,16 +209,18 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   const commands = {
     // A breakpoint of the page (its widths on every canvas): `add` on the first section that shows
     // it (`sense`: the first one's), `remove` from every section that has it, `source` on one that
-    // has it; `sense` the page's, switched (no width).
-    breakpoint: ({ page, width, op, sense }) => {
+    // has it; `sense` the page's, switched (no width); `move` its value to `to` everywhere.
+    breakpoint: ({ page, width, op, sense, to }) => {
       named(page);
-      if (!["add", "remove", "source", "sense"].includes(op)) throw new Error(`op is add, remove, source or sense, not ${JSON.stringify(op)}`);
+      if (!["add", "remove", "source", "sense", "move"].includes(op)) throw new Error(`op is add, remove, source, sense or move, not ${JSON.stringify(op)}`);
       const all = sections(page);
       if (!all.length) throw new Error(`${page} is on no canvas: put it on one first`);
       const has = () => sections(page).find((s) => s.widths.includes(width));
       const go = (s) => canvas({ file: s.file, op, line: s.line, src: page, width, sense });
       if (op !== "sense" && !Number.isInteger(width)) throw new Error(`op ${op} takes a width`);
+      if (op === "move" && !Number.isInteger(to)) throw new Error("op move takes the new width in `to`");
       if (op === "sense") go(all[0]);
+      else if (op === "move") moveWidth(page, width, to);
       else if (op === "add") {
         if (has()) throw new Error(`${page} has ${width} already`);
         go(all[0]);

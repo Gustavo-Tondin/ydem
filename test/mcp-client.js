@@ -447,16 +447,21 @@ try { fixture: {
       assert.equal(sw.text.split("\n")[0], "contato.html: widths 800 360 · source 800 · ≤", sw.text);
       const off = await run("breakpoint", { page: "contato.html", width: 540, op: "add", sense: "min" });
       assert.ok(off.error && /has its breakpoints ≤: switch its sense first/.test(off.text), off.text);
+      // a width's value moved (a frame's border dragged): between its neighbours, the canvas with it
+      const mv = await run("breakpoint", { page: "contato.html", width: 360, op: "move", to: 390 });
+      assert.equal(mv.text.split("\n")[0], "contato.html: widths 800 390 · source 800 · ≤", mv.text);
+      const cross = await run("breakpoint", { page: "contato.html", width: 390, op: "move", to: 900 });
+      assert.ok(cross.error && /not between 200 and 800/.test(cross.text), cross.text);
       const comp = await run("component", { page: "index.html", selector: '[data-name="Bloco alto"] > p', name: "aviso", group: "Avisos" });
       assert.match(comp.text, /^\.aviso: main in \.ydem\/components\/avisos\.html \(path [\d ]+\) · the element is its instance at path [\d ]+/, comp.text);
       assert.match(readFileSync(join(copy, "components.css"), "utf8"), /\.aviso \{/);
       const main = readFileSync(join(copy, ".ydem/canvas/main.html"), "utf8");
-      assert.match(main, /data-src="contato\.html" data-widths="800 360" data-x="\d+" data-y="0" data-range="max"/, main);
+      assert.match(main, /data-src="contato\.html" data-widths="800 390" data-x="\d+" data-y="0" data-range="max"/, main);
       const bad = await run("component", { page: "index.html", selector: "p", name: "y" });
       assert.ok(bad.error && /matches \d+ elements, not one/.test(bad.text), bad.text);
       const info = (await fourth.callTool({ name: "project_info", arguments: {} })).content[0].text;
       assert.match(info, /^format: clean$/m, info);
-      return ` · ${page.text.split("\n")[0]} · ${bp.text.split("\n")[0]} · ${sw.text.split("\n")[0]} · ${comp.text.split("\n")[0]}`;
+      return ` · ${page.text.split("\n")[0]} · ${bp.text.split("\n")[0]} · ${sw.text.split("\n")[0]} · ${mv.text.split("\n")[0]} · ${comp.text.split("\n")[0]}`;
     } finally {
       await fourth.close();
     }

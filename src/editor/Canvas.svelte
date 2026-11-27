@@ -108,10 +108,19 @@
   let folded = $state({}); // section → collapsed to its source (Side by side)
   let picked = $state({}); // section → width shown in Single
   let last = $state(null); // key of the frame selected last: its bar and plate stay active
-  // The plate or the reference in the hand ({section} or {ref: key}; `carry`), `dx`, `dy` plane px
-  // from where the file has it: drawn there, written on the release.
+  // The plate, a frame of one or the reference in the hand ({section}, {frame: key} or {ref: key};
+  // `carry`), `dx`, `dy` plane px from where the file has it: drawn there, written on the release.
   let held = $state(null);
-  const live = (f) => (held && (f.width ? f.section === held.section : f.key === held.ref) ? { ...f, x: f.x + held.dx, y: f.y + held.dy } : f);
+  const live = (f) => {
+    if (!held) return f;
+    const [x, y] = [f.x + held.dx, f.y + held.dy];
+    if (f.width ? f.section === held.section : f.key === held.ref) return { ...f, x, y, ...(f.width && { ox: f.ox + held.dx, oy: f.oy + held.dy }) };
+    return f.width && f.key === held.frame ? { ...f, x, y } : f;
+  };
+  // A page's background with its border in the hand (B1, `stretch`): {section, w, h} plane px from
+  // the plate's corner; written on the release.
+  let stretching = $state(null);
+  let stretched = null;
   // A width's border in the hand (C2, `size`): {key, from, width, x, y} (x, y: the pointer in the
   // canvas's px, for its label); that frame drawn at `width` and its page's list with it.
   let sizing = $state(null);
@@ -121,9 +130,13 @@
     const swap = (w) => (w === sizing.from ? sizing.width : w);
     return { ...f, width: sizing.width, spec: { ...f.spec, widths: f.spec.widths.map(swap), source: swap(f.spec.source) } };
   };
+  // A page let loose (B1, data-at): its frames where the file has them, from the corner of them and
+  // its background (data-size, as large as the frames at least); else in a row as written.
+  const corner = (g) => (g[0].loose ? [Math.min(g[0].ox, ...g.map((f) => f.x)), Math.min(g[0].oy, ...g.map((f) => f.y))] : [g[0].ox, g[0].oy]);
   const plates = $derived.by(() => {
     const groups = Object.values(Object.groupBy(frames.map((f) => live(sizedTo(f))), (f) => f.section));
-    const [cols, rows] = [runs(groups.map((g) => [g[0].x, g.at(-1).x + g.at(-1).width])), runs(groups.map((g) => [g[0].y, g[0].y + VIEWPORT]))];
+    const across = (g) => [corner(g)[0], Math.max(...g.map((f) => f.x + f.width), g[0].ox + (g[0].size?.[0] ?? 0))];
+    const [cols, rows] = [runs(groups.map(across)), runs(groups.map((g) => [corner(g)[1], corner(g)[1] + VIEWPORT]))];
     const shift = ({ x, y }) => ({ x: x + cols(x) * 2 * SIDE * CAP, y: y + rows(y) * (TOP + BOTTOM) * CAP });
     // Back from the plane to the file (a page drawn with Page, D26): the run count that maps to it.
     const back = (v, at, c) => { for (let k = 0; k <= groups.length; k++) if (at(v - k * c) === k) return v - k * c; return v; };
@@ -134,15 +147,21 @@
         const source = all.find((f) => f.source) ?? all[0];
         const s = source.section;
         const one = !side ? all.find((f) => f.width === picked[s]) ?? source : folded[s] && source;
-        const { x, y } = shift(all[0]);
+        const free = !one && all[0].loose;
+        const [bx, by] = one ? [all[0].ox, all[0].oy] : corner(all);
+        const { x, y } = shift({ x: bx, y: by });
         let left = x;
         const shown = (one ? [one] : all).map((f) => {
+          if (free) return { ...f, x: x + f.x - bx, y: y + f.y - by };
           const at = left;
           left += f.width + GAP;
           return { ...f, x: at, y };
         });
-        return { section: s, src: source.src, all, shown, x, y, width: left - GAP - x, height: Math.max(...shown.map((f) => heights[f.key] ?? VIEWPORT)),
-          spans: spans(source.spec.widths, source.spec) };
+        // The background: what the file says (or the border in the hand), never smaller than the frames.
+        const bg = one ? null : stretching?.section === s ? [stretching.w, stretching.h] : all[0].size && [all[0].ox - bx + all[0].size[0], all[0].oy - by + all[0].size[1]];
+        const [fw, fh] = [Math.max(...shown.map((f) => f.x + f.width)) - x, Math.max(...shown.map((f) => f.y + (heights[f.key] ?? VIEWPORT))) - y];
+        return { section: s, src: source.src, all, shown, x, y, base: [bx, by], fits: [fw, fh], width: Math.max(fw, bg?.[0] ?? 0), height: Math.max(fh, bg?.[1] ?? 0),
+          loose: !!(all[0].loose || all[0].size), whole: !one, spans: spans(source.spec.widths, source.spec) };
       }),
     };
   });
@@ -198,6 +217,7 @@
     heldStates.list = canvas.frames.filter((f) => f.source).flatMap((f) => (f.states ?? []).map((h) => ({ src: f.src, ...h })));
     if (dropped) held = dropped = null;
     if (sized) sizing = sized = null;
+    if (stretched) stretching = stretched = null;
   }
   // State in the panel (D23): the instance at `path` of page `src` held in `state` on this canvas
   // only ("" lets it go), in the canvas file; one undo step.
@@ -696,9 +716,12 @@
   // Shift + click on the bar of another frame of the plate's page adds that breakpoint (C4): the same
   // selection there too; again, it goes (the one clicked last, the next one picked takes its place).
   function select(e) {
-    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .sel__grip, .sel__size, .draw, .frame__edge")) return;
+    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge")) return;
     const frame = e.target.closest?.(".frame");
     const label = e.target.closest?.(".frame__bar");
+    // The page with Alt (B1): its frame goes, nothing selected.
+    const loose = editing && frame && !e.shiftKey && plates.list.find((p) => p.shown.some((f) => f.key === frame.dataset.key))?.whole;
+    if (loose && e.altKey && mode === "select" && !label) return void carry(e, { frame: frame.dataset.key });
     const hit = frame && (label || e.target.closest(".frame__hit")) && frameRefs[frame.dataset.key]?.pick(label ? undefined : e.clientX, e.clientY);
     if (!hit) return (selection = null);
     const { path, levels } = hit;
@@ -718,7 +741,8 @@
     const one = { key: frame.dataset.key, path: path.slice(0, depth), levels, ...keepAlso(frame.dataset.key) };
     const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.key === frame.dataset.key && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
     if (!held) selection = one;
-    if (editing) lift(e, held ? { one, under: path } : null);
+    if (loose && label) carry(e, { frame: frame.dataset.key });
+    else if (editing) lift(e, held ? { one, under: path } : null);
   }
 
   // The frames picked together (C4) stay so while what is selected changes in any of them: a click
@@ -783,21 +807,34 @@
   // step); Esc puts it back.
   let guides = $state([]); // the magnet's lines while one is held, in plane px
   let dropped = null; // released: `held` goes when the canvas is read again
-  const boxes = () => [...plates.list.map((p) => [{ section: p.section }, p.x, p.y, p.width, p.height]), ...placed.map((r) => [{ ref: r.key }, r.x, r.y, ...(sizes[r.key] ?? [0, 0])])]
+  // A frame of a plate that shows them all (B1: its bar pressed, or the page with Alt) goes the same
+  // way inside its plate, its siblings' sides too in the magnet (not its plate's: that grows with
+  // it); the release writes every width of the page from the corner (`edit-canvas` "place"), the
+  // background grown to hold the frame where it lands, never shrunk.
+  const boxes = (frame) => [...plates.list.filter((p) => !frame || frames.find((f) => f.key === frame)?.section !== p.section).map((p) => [{ section: p.section }, p.x, p.y, p.width, p.height]),
+    ...placed.map((r) => [{ ref: r.key }, r.x, r.y, ...(sizes[r.key] ?? [0, 0])]),
+    ...(frame ? shown.filter((f) => f.section === frames.find((g) => g.key === frame)?.section).map((f) => [{ frame: f.key }, f.x, f.y, f.width, heights[f.key] ?? VIEWPORT]) : [])]
     .map(([id, x, y, w, h]) => ({ ...id, left: x, top: y, right: x + w, bottom: y + h }));
+  // The page's background in the file's px [x, y, w, h]: its frames, its data-size and `extra` boxes.
+  function background(section, ...extra) {
+    const own = frames.filter((f) => f.section === section);
+    const rects = [...own.map((f) => [f.x, f.y, f.x + f.width, f.y + (heights[f.key] ?? VIEWPORT)]), ...(own[0].size ? [[own[0].ox, own[0].oy, own[0].ox + own[0].size[0], own[0].oy + own[0].size[1]]] : []), ...extra];
+    const [l, t, r, b] = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...rects.map((q) => q[i])));
+    return [l, t, r - l, b - t];
+  }
   function carry(e, id) {
     const [x0, y0] = [e.clientX, e.clientY];
-    const own = (b) => b.section === id.section && b.ref === id.ref;
+    const own = (b) => b.section === id.section && b.ref === id.ref && b.frame === id.frame;
     const move = (e) => {
       if (!held && Math.hypot(e.clientX - x0, e.clientY - y0) < 3) return;
       held = { ...id, dx: Math.round((e.clientX - x0) / view.z), dy: Math.round((e.clientY - y0) / view.z) };
-      const [all, me] = [boxes(), boxes().find(own)];
+      const [all, me] = [boxes(id.frame), boxes(id.frame).find(own)];
       const hits = e.ctrlKey ? [] : [["left", "right", "top", "bottom"], ["top", "bottom", "left", "right"]].map(([lo, hi, a, b]) => {
         const lines = all.filter((o) => !own(o)).flatMap((o) => [o[lo], o[hi], (o[lo] + o[hi]) / 2].map((at) => ({ at, lo: o[a], hi: o[b] })));
         return [me[lo], me[hi], (me[lo] + me[hi]) / 2].map((v) => ({ v, ...snap(v, lines, 4 / view.z) })).filter((m) => m.guide).sort((p, q) => Math.abs(p.value - p.v) - Math.abs(q.value - q.v))[0];
       });
       hits.forEach((m, i) => m && (held[i ? "dy" : "dx"] += m.value - m.v));
-      const b = boxes().find(own);
+      const b = boxes(id.frame).find(own);
       guides = hits.flatMap((m, i) => (!m ? [] : i ? [{ y1: m.value, y2: m.value, x1: Math.min(b.left, m.guide.lo), x2: Math.max(b.right, m.guide.hi) }]
         : [{ x1: m.value, x2: m.value, y1: Math.min(b.top, m.guide.lo), y2: Math.max(b.bottom, m.guide.hi) }]));
     };
@@ -805,8 +842,15 @@
     const up = async () => {
       stop();
       if (!held) return;
-      const f = id.ref ? refs.find((r) => r.key === id.ref) : frames.find((g) => g.section === id.section);
-      const r = await window.bridge.editCanvas({ file: canvasFile, op: "move", line: f.line, src: f.src, ref: !!id.ref, x: Math.round(f.x + held.dx), y: Math.round(f.y + held.dy) });
+      let r;
+      if (id.frame) {
+        const f = frames.find((g) => g.key === id.frame);
+        const [x, y] = [Math.round(f.x + held.dx), Math.round(f.y + held.dy)];
+        r = await window.bridge.editCanvas({ file: canvasFile, op: "place", line: f.line, src: f.src, places: [[f.width, x, y]], box: background(f.section, [x, y, x + f.width, y + (heights[f.key] ?? VIEWPORT)]) });
+      } else {
+        const f = id.ref ? refs.find((r) => r.key === id.ref) : frames.find((g) => g.section === id.section);
+        r = await window.bridge.editCanvas({ file: canvasFile, op: "move", line: f.line, src: f.src, ref: !!id.ref, x: Math.round((f.ox ?? f.x) + held.dx), y: Math.round((f.oy ?? f.y) + held.dy) });
+      }
       if (r.error) return (held = null), say(refusal(r.error));
       dropped = true;
       await refresh();
@@ -815,6 +859,32 @@
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
+  }
+
+  // A page's background dragged by its right or bottom border, or its corner (B1, D4): it goes with
+  // the pointer, never smaller than its frames; the release writes it (`edit-canvas` "place": the
+  // page's widths from the corner and data-size, one undo step); Esc puts it back.
+  function stretch(e, section, axis) {
+    const p = plates.list.find((q) => q.section === section);
+    const [x0, y0, w0, h0] = [e.clientX, e.clientY, p.width, p.height];
+    const move = (e) => {
+      const [w, h] = [axis !== "y" ? w0 + (e.clientX - x0) / view.z : w0, axis !== "x" ? h0 + (e.clientY - y0) / view.z : h0];
+      stretching = { section, w: Math.round(Math.max(p.fits[0], w)), h: Math.round(Math.max(p.fits[1], h)) };
+    };
+    const stop = () => [["pointermove", move], ["pointerup", up], ["keydown", esc, true]].forEach(([n, f, c]) => removeEventListener(n, f, c));
+    const up = async () => {
+      stop();
+      if (!stretching) return;
+      const f = frames.find((g) => g.section === section);
+      const r = await window.bridge.editCanvas({ file: canvasFile, op: "place", line: f.line, src: f.src, places: [], box: [...p.base, stretching.w, stretching.h] });
+      if (r.error) return (stretching = null), say(refusal(r.error));
+      stretched = true;
+      await refresh();
+    };
+    const esc = (e) => e.key === "Escape" && (stop(), stretching && (e.stopPropagation(), (stretching = null)));
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("keydown", esc, true);
   }
 
   // A frame's right border dragged (C2, D13 as Figma's): the frame goes with the pointer (screen px
@@ -907,8 +977,9 @@
       e.currentTarget.setPointerCapture(e.pointerId);
       drag = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
     } else if (editing && mode !== "use" && e.button === 0 && !e.target.closest?.(".plate__fold")) {
-      const [head, image, border] = [e.target.closest?.(".plate__head"), e.target.closest?.(".ref img"), e.target.closest?.(".frame__edge")];
+      const [head, image, border, back] = [e.target.closest?.(".plate__head"), e.target.closest?.(".ref img"), e.target.closest?.(".frame__edge"), e.target.closest?.(".plate__edge")];
       if (border) e.preventDefault(), size(e, shown.find((f) => f.key === border.closest(".frame").dataset.key));
+      else if (back) e.preventDefault(), stretch(e, +back.closest(".plate").dataset.section, back.dataset.axis);
       else if (head) carry(e, { section: +head.closest(".plate").dataset.section });
       else if (image) carry(e, { ref: image.closest(".ref").dataset.key });
     }
@@ -947,7 +1018,7 @@
   >
     {#each plates.list as p (p.section)}
       {@const more = p.all.length - p.shown.length}
-      <div class="plate" class:is-active={p.section === activeSection} data-section={p.section}
+      <div class="plate" class:is-active={p.section === activeSection} class:is-stretched={stretching?.section === p.section} data-section={p.section}
         style:left="calc({p.x}px - {SIDE} * var(--u))" style:top="calc({p.y}px - {TOP} * var(--u))"
         style:width="calc({p.width}px + {2 * SIDE} * var(--u))" style:height="calc({p.height}px + {TOP + BOTTOM} * var(--u))">
         <p class="plate__head">
@@ -960,6 +1031,10 @@
             </button>
           {/if}
         </p>
+        <!-- the background's right and bottom borders and their corner (B1): dragged, it grows or shrinks to its frames -->
+        {#if editing && mode === "select" && p.whole}
+          {#each ["x", "y", "xy"] as axis (axis)}<i class="plate__edge plate__edge--{axis}" data-axis={axis}></i>{/each}
+        {/if}
       </div>
     {/each}
     {#each placed as r (r.key)}
@@ -1095,6 +1170,13 @@
             <span></span><Icon name="arrows-left-right" /><span class="dock__name">Switch to {to === "max" ? "≤" : "≥"}</span>
           </button>
         {/each}
+        <!-- a page let loose (B1): back in a row, the background as large as its frames -->
+        {#if !ctxFrame && (ctxFrames[0]?.loose || ctxFrames[0]?.size)}
+          <span class="ctx__divider"></span>
+          <button class="dock__item" role="menuitem" onclick={() => editCanvas("tidy")} onpointerenter={() => (ctx.sub = false)}>
+            <span></span><Icon name="grid-four" /><span class="dock__name">Tidy up</span>
+          </button>
+        {/if}
         {#if ctxFrame}
           <span class="ctx__divider"></span>
           <button class="dock__item ctx__danger" role="menuitem" disabled={ctxFrame.source} title={ctxFrame.source ? "The primary stays: make another width primary first" : ""}
@@ -1231,6 +1313,60 @@
   .plate.is-active {
     background: var(--chrome);
     box-shadow: 0 calc(0.25 * var(--u)) calc(1 * var(--u)) rgb(0 0 0 / 8%), 0 0 0 calc(1px / var(--z)) rgb(0 0 0 / 6%);
+  }
+
+  /* The background's borders (B1): strips across its right and bottom edges and their corner; the
+     edge in the accent under the pointer or held, as the frame's (C2) */
+  /* above the plates after it: a background grown over another page keeps its border */
+  .plate__edge {
+    position: absolute;
+    z-index: 1;
+    right: calc(-0.25 * var(--u));
+    bottom: calc(-0.25 * var(--u));
+    width: calc(0.5 * var(--u));
+    height: calc(0.5 * var(--u));
+  }
+
+  .plate__edge--x {
+    top: 0;
+    cursor: ew-resize;
+  }
+
+  .plate__edge--y {
+    left: 0;
+    cursor: ns-resize;
+  }
+
+  .plate__edge--xy {
+    width: calc(0.75 * var(--u));
+    height: calc(0.75 * var(--u));
+    cursor: nwse-resize;
+  }
+
+  .plate__edge--x::after,
+  .plate__edge--y::after {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    content: "";
+  }
+
+  .plate__edge--x::after {
+    left: 50%;
+    width: calc(2px / var(--z));
+    transform: translateX(-50%);
+  }
+
+  .plate__edge--y::after {
+    top: 50%;
+    height: calc(2px / var(--z));
+    transform: translateY(-50%);
+  }
+
+  .plate__edge:hover::after,
+  .plate.is-stretched .plate__edge::after {
+    opacity: 1;
   }
 
   .plate__head {

@@ -2,7 +2,7 @@
 import { nativeImage } from "electron";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadCanvas } from "../../src/core/canvas.js";
+import { GAP, loadCanvas } from "../../src/core/canvas.js";
 import { lint } from "../../src/core/format.js";
 import { wait } from "./helpers.js";
 
@@ -16,6 +16,11 @@ export default async function arrange(t) {
   // by its image (5 px down: the MCP's compare still pairs it with index.html 360); Ctrl+Z × 4.
   // Then "Other width…" 600 on index.html: its line and the reference 680 to the right in one
   // write, Remove breakpoint brings both back, Ctrl+Z × 2 walks through the two.
+  // Then the page as a background (B1): index.html's 768 dragged 60 px down by its bar → every
+  // width in data-at from the corner, data-size around the frames, the others where they were;
+  // the background's right border 50 px out → data-size that much wider; the 360 dragged by its page
+  // with Alt → its place alone changes, the selection kept; the border 3000 px in → the background
+  // stops at the frames; Tidy up in the head's menu → the original line; Ctrl+Z × 5 walks back.
   const file = join(root, loadCanvas(root).file);
   if (!readFileSync(file, "utf8").includes('data-src="img/ref/index-360.png" data-x="4532" data-y="0"')) throw new Error("--arrange needs site-formato's reference");
   const read = () => readFileSync(file, "utf8");
@@ -25,8 +30,8 @@ export default async function arrange(t) {
   const [head, image] = ['document.querySelector(\'.plate[data-section="1"] .plate__head\')', 'document.querySelector(".ref img")'];
   const changed = async (before) => { for (const t0 = Date.now(); read() === before; await wait(10)) if (Date.now() - t0 > 3000) throw new Error("the canvas file did not change"); };
   // Press on `q`, drag by dx, dy screen px, release (Esc before it with `esc`). → what `probe` saw while held.
-  const drag = async (q, dx, dy, probe, { ctrl = false, esc = false } = {}) => {
-    const [p, modifiers, before] = [await at(q), ctrl ? ["control"] : [], read()];
+  const drag = async (q, dx, dy, probe, { ctrl = false, esc = false, alt = false } = {}) => {
+    const [p, modifiers, before] = [await at(q), [...(ctrl ? ["control"] : []), ...(alt ? ["alt"] : [])], read()];
     send({ type: "mouseDown", ...p, button: "left", clickCount: 1, modifiers });
     for (let i = 1; i <= 8; i++) send({ type: "mouseMove", x: p.x + Math.round((dx * i) / 8), y: p.y + Math.round((dy * i) / 8), button: "left", modifiers }), await wait(10);
     await painted();
@@ -147,6 +152,54 @@ export default async function arrange(t) {
   const cut = nativeImage.createFromBuffer(png0).crop({ x: 0, y: 0, width: 360, height: 200 }).toPNG();
   const [n1, n2] = [await shownAs(cut, "360×200"), await shownAs(png0, n0)];
   check(n0.startsWith("360×") && n1 === "360×200" && n2 === n0, `the reference's file rewritten (${n0} → 360×200) → the canvas shows ${n1 || "nothing"} · the old file back → ${n2 || "nothing"}`);
+  // The page as a background (B1).
+  const row = [1440, 1024, 768, 540, 360];
+  const xs = row.map((w, i) => row.slice(0, i).reduce((a, v) => a + v + GAP, 0));
+  const W = xs.at(-1) + 360;
+  const frameEl = (w) => `[...document.querySelectorAll(".frame")].find((f) => f.querySelector('iframe[data-src="index.html"][data-width="${w}"]'))`;
+  const spot = (w) => js(`(() => { const r = ${frameEl(w)}.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })()`);
+  const line = () => read().split("\n").find((l) => l.includes('data-src="index.html"')).trim();
+  const b0 = await Promise.all(row.map(spot));
+  const before0 = read();
+  await drag(`${frameEl(768)}.querySelector(".frame__bar")`, 0, 60, () => null, { ctrl: true });
+  const [l1, b1] = [line(), await Promise.all(row.map(spot))];
+  const at1 = row.map((w, i) => `${w} ${xs[i]} ${w === 768 ? px(60) : 0}`).join(", ");
+  check(l1.includes(`data-x="0" data-y="0" data-at="${at1}" data-size="${W} `) && diff(before0, read()).length === 1
+    && b1.every((b, i) => (row[i] === 768 ? b[0] === b0[i][0] && b[1] === b0[i][1] + 60 : b.join() === b0[i].join())),
+    `the 768 dragged 60 px down by its bar → ${l1} · on screen ${row.map((w, i) => `${w} ${b1[i][1] - b0[i][1]}`).join(", ")}`);
+  const hb = +l1.match(/data-size="\d+ (\d+)"/)[1];
+  const edge = (axis) => `document.querySelector('.plate[data-section="0"] .plate__edge--${axis}')`;
+  const s1 = read();
+  await drag(edge("x"), 50, 0, () => null);
+  const l2 = line();
+  check(l2.endsWith(`data-at="${at1}" data-size="${W + px(50)} ${hb}"></section>`), `the background's right border 50 px out → ${l2}`);
+  const s2 = read(), sel2 = await selected();
+  await drag(`${frameEl(360)}.querySelector(".frame__hit")`, 30, 0, () => null, { ctrl: true, alt: true });
+  const [l3, sel3] = [line(), await selected()];
+  const at3 = row.map((w, i) => `${w} ${xs[i] + (w === 360 ? px(30) : 0)} ${w === 768 ? px(60) : 0}`).join(", ");
+  check(l3.endsWith(`data-at="${at3}" data-size="${W + px(50)} ${hb}"></section>`) && sel3?.selector === sel2?.selector && sel3?.page === sel2?.page,
+    `the 360 dragged 30 px by its page with Alt → ${l3} · selection ${sel3?.label ?? "none"} ${sel3?.selector === sel2?.selector ? "kept" : "CHANGED"}`);
+  await png("smoke-arrange-solto.png");
+  const s3 = read();
+  await drag(edge("xy"), -3000, -3000, () => null);
+  const l4 = line();
+  check(l4.endsWith(`data-at="${at3}" data-size="${W + px(30)} ${hb}"></section>`), `the corner 3000 px in → the background at its frames: ${l4}`);
+  const s4 = read();
+  await right(`document.querySelector('.plate[data-section="0"] .plate__head')`);
+  await item("Tidy up");
+  await changed(s4);
+  await wait(1100);
+  const b5 = await Promise.all(row.map(spot));
+  check(read() === before0 && b5.every((b, i) => b.join() === b0[i].join()), `Tidy up → ${read() === before0 ? "the original line" : line()} · the frames ${b5.every((b, i) => b.join() === b0[i].join()) ? "back in the row" : "ELSEWHERE"}`);
+  const back = [];
+  for (const want of [s4, s3, s2, s1, before0]) {
+    const now = read();
+    send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
+    await changed(now);
+    back.push(read() === want);
+    await wait(300);
+  }
+  check(back.every(Boolean), `Ctrl+Z × 5 → ${back.map((u) => (u ? "ok" : "WRONG")).join(" ")}`);
   const problems = lint(root);
   check(!problems.length, `end → lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"}`);
   console.log(`arrange:\n${log.join("\n")}\n  ${ok ? "ok" : "FAIL"}`);

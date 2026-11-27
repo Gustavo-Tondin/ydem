@@ -246,14 +246,14 @@
   export async function selectPath(k, path) {
     await reveal(k);
     const hit = frameRefs[k]?.at(path ?? frameRefs[k]?.layers()?.path);
-    if (hit) selection = { key: k, ...hit };
+    if (hit) selection = { key: k, ...hit, ...keepAlso(k) };
   }
   // Several layers of one frame (the Layers' Ctrl and Shift), the last of `paths` as the one clicked last; none selects nothing.
   export async function selectPaths(k, paths) {
     await reveal(k);
     paths = paths.filter((p, i) => paths.findLastIndex((q) => q.join() === p.join()) === i); // a path twice (the same element in another frame) once, at its last place
     const hit = paths.length && frameRefs[k]?.at(paths.at(-1));
-    selection = hit ? { key: k, ...hit, others: paths.slice(0, -1), ...(selection?.key === k && selection.also && { also: selection.also }) } : null;
+    selection = hit ? { key: k, ...hit, others: paths.slice(0, -1), ...keepAlso(k) } : null;
   }
   export const hover = (k, path) => (hovered = path && { key: k, path });
   // A place of the Organize list: the element at `path` in page `src`'s source frame, selected
@@ -703,7 +703,7 @@
     if (!hit) return (selection = null);
     const { path, levels } = hit;
     if (e.shiftKey && label && selection && pickFrame(frame.dataset.key)) return;
-    const cur = selection?.key === frame.dataset.key ? selection.path : null;
+    const cur = picks(frame.dataset.key) ? selection.path : null;
     const inside = cur?.every((v, i) => v === path[i]);
     const at = cur ? levels.findLastIndex((n) => n <= cur.length) : 1;
     const depth = e.ctrlKey || e.metaKey ? path.length : label ? levels[0] : inside ? Math.min(cur.length + (e.detail > 1), path.length) : levels[Math.min(at, levels.length - 1)];
@@ -715,12 +715,17 @@
       return selectPaths(frame.dataset.key, rest.length < all.length ? rest : [...all, hit]);
     }
     // A press on one of several selected keeps them all for the drag; released where it was, it selects alone.
-    const one = { key: frame.dataset.key, path: path.slice(0, depth), levels };
-    const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
+    const one = { key: frame.dataset.key, path: path.slice(0, depth), levels, ...keepAlso(frame.dataset.key) };
+    const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.key === frame.dataset.key && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
     if (!held) selection = one;
     if (editing) lift(e, held ? { one, under: path } : null);
   }
 
+  // The frames picked together (C4) stay so while what is selected changes in any of them: a click
+  // (or the Layers) in one makes it the selection's frame, the others its `also`; only a click off the
+  // pages, or in a frame not picked, ends them.
+  const picks = (k) => !!selection && (selection.key === k || !!selection.also?.includes(k));
+  const keepAlso = (k) => (selection?.also?.length && picks(k) ? { also: [selection.key, ...selection.also].filter((x) => x !== k) } : null);
   // The frames picked together (C4): `k` added to the selection's, or taken out → whether it was one of its plate's.
   function pickFrame(k) {
     const [a, b, also] = [frames.find((f) => f.key === selection.key), frames.find((f) => f.key === k), selection.also ?? NONE];

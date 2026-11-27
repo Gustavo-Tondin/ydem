@@ -10,7 +10,8 @@ export default async function breakpoints(t) {
   // at 768, Shift + click on the 360 bar picks it too: both bars black, its outline in both frames, the
   // panel's title its name; gap "2rem" typed → one write, in the 768 and 360 @media of its <style>,
   // the other widths as they were; Shift + click on the 540 bar → its gap the source's: the field
-  // Mixed, its hover each one's value; Shift + click on 540 again → gone. Ctrl+Z → the fixture's
+  // Mixed, its hover each one's value; Shift + click on 540 again → gone; Ctrl + click on a card at 360 → the card in both;
+  // a click off the pages → none. Ctrl+Z → the fixture's
   // file. The chip at 768, alone: Apply to… lists the other breakpoints and All; ≤ 360 → its range
   // gets 768's values, one write; Ctrl+Z. The lint empty at the end.
   let ok = true;
@@ -118,6 +119,15 @@ export default async function breakpoints(t) {
   await expect("Shift + click on the 540 bar again", { bars: "768 · 360", picked: "360" });
   gf = await gapField();
   check(gf.hint !== "Mixed" && gf.value === "2rem", `gap field without 540 → "${gf.value}"`);
+  // Picked, they stay so while the selection changes in them: Ctrl + click on a card in the 360 frame
+  // selects it in both; a click off the pages ends them.
+  await choose(360, cards, "article");
+  await expect("Ctrl + click on a card at 360", { bars: "768 · 360", picked: "768", title: "article.card" });
+  const off = await js(`(() => { const r = ${frameOf(1440)}.getBoundingClientRect(); return { x: Math.round(r.left - 40), y: Math.round(r.top + 40) }; })()`);
+  click(off);
+  await wait(300);
+  await expect("a click off the pages", { picked: "", title: "" });
+  check(!(await selected()), "nothing selected");
   check((await undo()) && read() === orig, "Ctrl+Z → the fixture's file (one step)");
 
   // The chip at 768 alone: Apply to… → ≤ 360.

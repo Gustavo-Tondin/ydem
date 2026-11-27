@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.102.1 · 2026-11-27
+
+### Changed
+- **Breakpoints escolhidos ficam escolhidos:** com dois ou mais quadros somados, um clique em outro elemento dentro de qualquer um deles (no canvas ou nas Layers) seleciona esse elemento em todos. Para sair, clique fora das páginas; um clique num quadro que não está no conjunto seleciona só ali.
+
 ## 0.102.0 · 2026-11-27
 
 ### Added

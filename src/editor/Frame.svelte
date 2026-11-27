@@ -773,8 +773,9 @@
 
   /* bar over the frame, in --u (a rem of chrome, set by the canvas); .is-active in black, with
      what it covers and "Breakpoint +". It never widens the frame: the bar is the container, its
-     em the bar's font (so the steps hold at any zoom); what it covers goes first, then the name and
-     the word Breakpoint; the mark keeps its icon and ends in … */
+     em the bar's font (so the steps hold at any zoom). The mark never gives way to the rest: what it
+     covers and the word Breakpoint go first, then the overrides, then the name, then the + (Add
+     breakpoint stays on the right button); only then the mark ends in … */
   .frame__bar {
     position: absolute;
     bottom: 100%;
@@ -805,6 +806,7 @@
   }
 
   .frame__bar b {
+    flex: none;
     overflow: hidden;
     min-width: 0;
     font: 500 calc(0.6875 * var(--u)) / 1 var(--font-mono);
@@ -830,8 +832,24 @@
     }
   }
 
-  @container (width < 12em) {
+  @container (width < 16em) {
+    .frame__overrides {
+      display: none;
+    }
+  }
+
+  @container (width < 11em) {
     .frame__kind {
+      display: none;
+    }
+  }
+
+  @container (width < 7em) {
+    .frame__bar b {
+      flex: 0 1 auto;
+    }
+
+    .frame__add {
       display: none;
     }
   }

@@ -1361,7 +1361,11 @@
 
   .ctx__sense-option {
     flex: 1;
+    min-width: 0;
     height: 1.5rem;
+    padding: 0 0.375rem;
+    text-align: center;
+    white-space: nowrap;
     border-radius: 0.375rem;
     color: var(--on-island-weak);
     font-size: 0.75rem;

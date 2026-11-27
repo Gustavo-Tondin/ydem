@@ -81,6 +81,7 @@ export default async function page(t) {
   await tap('.ctx__sense-option:not([aria-pressed="true"])');
   await wait(50);
   const ge = await items(".ctx__widths .dock__item");
+  await png("smoke-primeiro-breakpoint.png");
   await tap('.ctx__widths .dock__item:nth-of-type(5)'); // 360
   for (const t0 = Date.now(); readFileSync(canvasFile, "utf8") === canvas1 && Date.now() - t0 < 5000; ) await wait(10);
   const line = readFileSync(canvasFile, "utf8").split("\n").find((l) => l.includes('data-src="contato.html"'));

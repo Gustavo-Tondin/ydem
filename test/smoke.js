@@ -192,6 +192,9 @@ async function main() {
   click(label);
   await wait(100);
   const byLabel = (await selected())?.label;
+  // <body>'s size label may sit over the target (a heading at the top of the page): Esc first.
+  send({ type: "keyDown", keyCode: "Escape" });
+  await wait(50);
   click(target, 1, ["control"]);
   await wait(100);
   sel = await selected();

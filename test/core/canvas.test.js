@@ -17,10 +17,28 @@ test("one frame per width, side by side", () => {
 </main>`);
   assert.deepEqual(warnings, []);
   assert.deepEqual(frames, [
-    { src: "index.html", width: 1440, x: 0, y: 0, line: 2, section: 0, source: true, range: null },
-    { src: "index.html", width: 768, x: 1440 + GAP, y: 0, line: 2, section: 0, source: false, range: null },
-    { src: "index.html", width: 360, x: 1440 + 768 + 2 * GAP, y: 0, line: 2, section: 0, source: false, range: null },
-    { src: "sobre.html", width: 1440, x: -100, y: 3000.5, line: 3, section: 1, source: true, range: null },
+    { src: "index.html", width: 1440, x: 0, y: 0, ox: 0, oy: 0, line: 2, section: 0, source: true, range: null },
+    { src: "index.html", width: 768, x: 1440 + GAP, y: 0, ox: 0, oy: 0, line: 2, section: 0, source: false, range: null },
+    { src: "index.html", width: 360, x: 1440 + 768 + 2 * GAP, y: 0, ox: 0, oy: 0, line: 2, section: 0, source: false, range: null },
+    { src: "sobre.html", width: 1440, x: -100, y: 3000.5, ox: -100, oy: 3000.5, line: 3, section: 1, source: true, range: null },
+  ]);
+});
+
+test("data-at: a width at x, y from the section's corner; the rest in a row right of the placed; data-size the background", () => {
+  const { frames, warnings } = parseCanvas(`<section class="frame" data-src="a.html" data-widths="1440 768 360" data-x="100" data-y="50" data-at="768 0 900, 1440 0 0" data-size="3000 2000"></section>
+<section class="frame" data-src="b.html" data-widths="1440" data-x="0" data-y="4000" data-at="1440 x 0, 800 0 0, 1440" data-size="12"></section>`);
+  const pick = (f) => [f.src, f.width, f.x, f.y, f.ox, f.oy, f.loose, f.size];
+  assert.deepEqual(frames.map(pick), [
+    ["a.html", 1440, 100, 50, 100, 50, true, [3000, 2000]],
+    ["a.html", 768, 100, 950, 100, 50, true, [3000, 2000]],
+    ["a.html", 360, 100 + 1440 + GAP, 50, 100, 50, true, [3000, 2000]],
+    ["b.html", 1440, 0, 4000, 0, 4000, undefined, undefined],
+  ]);
+  assert.deepEqual(warnings, [
+    'line 2: data-at "1440 x 0" is not "width x y"',
+    'line 2: data-at "1440" is not "width x y"',
+    'line 2: data-size "12" is not "width height"',
+    "line 2: data-at 800 is not one of data-widths",
   ]);
 });
 
@@ -30,7 +48,7 @@ test("bad entries are skipped and reported with their line", () => {
 <section class="frame"></section>
 <section class="frame" data-src="a.html" data-x="left"></section>
 <section class="frame" data-src="b.html" data-widths="1440 wide 50"></section>`);
-  assert.deepEqual(frames, [{ src: "b.html", width: 1440, x: 0, y: 0, line: 5, section: 0, source: true, range: null }]);
+  assert.deepEqual(frames, [{ src: "b.html", width: 1440, x: 0, y: 0, ox: 0, oy: 0, line: 5, section: 0, source: true, range: null }]);
   assert.deepEqual(warnings, [
     "line 3: missing data-src",
     'line 4: data-x and data-y must be numbers',
@@ -101,8 +119,8 @@ test("without .canvas.html: one 1440 frame per root page, in a row", () => {
     name: "main",
     file: ".canvas.html",
     frames: [
-      { src: "index.html", width: 1440, x: 0, y: 0, section: 0, source: true, range: null },
-      { src: "sobre.html", width: 1440, x: 1440 + GAP, y: 0, section: 1, source: true, range: null },
+      { src: "index.html", width: 1440, x: 0, y: 0, ox: 0, oy: 0, section: 0, source: true, range: null },
+      { src: "sobre.html", width: 1440, x: 1440 + GAP, y: 0, ox: 1440 + GAP, oy: 0, section: 1, source: true, range: null },
     ],
     refs: [],
     warnings: [],

@@ -57,11 +57,20 @@ function shiftRow(html, own, dx) {
   const edge = Math.max(...own.map((f) => f.x + f.width));
   const heads = frames.filter((f, i) => f.section !== own[0].section && frames.findIndex((g) => g.section === f.section) === i);
   for (const [list, ref] of [[heads, false], [refs, true]])
-    for (const f of list) if (sameRow(f, own[0]) && f.x >= edge) html = write(html, tagAt(html, f.line, f.src, ref), "data-x", f.x + dx);
+    for (const f of list) if (sameRow(f, own[0]) && (f.ox ?? f.x) >= edge) html = write(html, tagAt(html, f.line, f.src, ref), "data-x", (f.ox ?? f.x) + dx);
   return html;
 }
 
 const raw = (s) => (s.attrs.find((a) => a[0] === "data-widths")?.[1] ?? "1440").trim().split(/\s+/);
+
+// data-at with width `width`'s place renamed `to` (null: taken off; the attribute goes when empty).
+function rePlace(html, line, src, width, to) {
+  const s = tagAt(html, line, src);
+  const old = s.attrs.find((a) => a[0] === "data-at")?.[1];
+  if (old === undefined) return html;
+  const list = old.split(",").map((e) => e.trim()).filter(Boolean).flatMap((e) => (Number(e.split(/\s+/)[0]) !== width ? [e] : to == null ? [] : [e.replace(/^\S+/, to)]));
+  return list.length ? write(html, s, "data-at", list.join(", ")) : drop(html, s, "data-at");
+}
 
 // Width `width` added in the order the list keeps (wider first, or narrower first); what stands
 // to its right in the row goes right by it and its gap (`shiftRow`).
@@ -82,7 +91,7 @@ export function removeWidth(html, { line, src }, width) {
   const s = tagAt(html, line, src);
   if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
   if (width === s.source) throw new Error(`${width} is the source of ${src}`);
-  return shiftRow(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), s.own, -(width + GAP));
+  return shiftRow(rePlace(write(html, s, "data-widths", raw(s).filter((w) => w !== String(width)).join(" ")), line, src, width, null), s.own, -(width + GAP));
 }
 
 // Width `width` becomes `to` (its border dragged, C2): in place in data-widths, and in data-source
@@ -96,7 +105,38 @@ export function setWidth(html, { line, src }, width, to) {
   if (s.widths.includes(to)) throw new Error(`${src} has ${to} already`);
   let out = write(html, s, "data-widths", raw(s).map((w) => (Number(w) === width ? String(to) : w)).join(" "));
   if (Number(s.attrs.find((a) => a[0] === "data-source")?.[1]?.trim() || NaN) === width) out = write(out, tagAt(out, line, src), "data-source", to);
-  return shiftRow(out, s.own, to - width);
+  return shiftRow(rePlace(out, line, src, width, to), s.own, to - width);
+}
+
+// The page's frames let loose on its background (B1): `places` [[width, x, y]] put those widths
+// there (plane px), every other width stays where the canvas shows it, and `box` [x, y, w, h] is
+// the background (null: the one written, if any). The section's data-x/data-y become the top-left
+// of the background and the frames, data-at holds every width from there (in data-widths order)
+// and data-size the background; one text, one undo step. Heights are the caller's: it gives a box
+// that holds the frames.
+export function placeFrames(html, { line, src }, places, box = null) {
+  const s = tagAt(html, line, src);
+  const pos = new Map(s.own.map((f) => [f.width, [f.x, f.y]]));
+  for (const [w, x, y] of places) {
+    if (!pos.has(w)) throw new Error(`${src} has no ${w}`);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`bad position "${x} ${y}"`);
+    pos.set(w, [Math.round(x), Math.round(y)]);
+  }
+  const { ox, oy, size } = s.own[0];
+  box ??= size && [ox, oy, ...size];
+  if (box && !(box.every(Number.isFinite) && box[2] > 0 && box[3] > 0)) throw new Error(`bad background "${box.join(" ")}"`);
+  const [x0, y0] = [0, 1].map((i) => Math.min(...[...pos.values()].map((p) => p[i]), ...(box ? [Math.round(box[i])] : [])));
+  html = write(html, s, "data-x", x0);
+  html = write(html, tagAt(html, line, src), "data-y", y0);
+  html = write(html, tagAt(html, line, src), "data-at", s.own.map((f) => `${f.width} ${pos.get(f.width)[0] - x0} ${pos.get(f.width)[1] - y0}`).join(", "));
+  return box ? write(html, tagAt(html, line, src), "data-size", `${Math.round(box[0] + box[2]) - x0} ${Math.round(box[1] + box[3]) - y0}`) : html;
+}
+
+// Tidy up (D4): the page's frames back in a row from data-x/data-y, the background as large as
+// them (data-at and data-size taken off).
+export function tidy(html, { line, src }) {
+  for (const name of ["data-at", "data-size"]) html = drop(html, tagAt(html, line, src), name);
+  return html;
 }
 
 // Width `width` (one of the section's) marked the source, in data-source (a mark there already

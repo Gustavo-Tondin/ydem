@@ -37,7 +37,7 @@ export const encode = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&qu
 
 const num = (v) => (v === undefined ? 0 : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN);
 
-// `.canvas.html` → frames [{src, width, x, y, line, section, source, range}] and refs [{src, x, y, line}].
+// `.canvas.html` → frames [{src, width, x, y, ox, oy, line, section, source, range, loose?, size?}] and refs [{src, x, y, line}].
 // Each <section class="frame"> becomes one frame per width in `data-widths`, side by side
 // with GAP between them; `section` counts the sections, `source` marks the width in
 // `data-source` (the widest without it; `marked` when data-source names it), `range` the
@@ -64,16 +64,33 @@ export function parseCanvas(html) {
     if (Number.isNaN(x + y)) { warn("data-x and data-y must be numbers"); continue; }
     if (ref) { refs.push({ src: a["data-src"], x, y, line }); continue; }
     const own = [];
-    let left = x;
+    // Loose frames (B1): data-at "768 1540 200, 360 2400 0" puts a width at x, y from the section's
+    // data-x/data-y; the widths without one go in a row to the right of those with one.
+    // data-size "w h" is the page's background from there (it grows to its frames).
+    const at = new Map();
+    for (const e of (a["data-at"] ?? "").split(",").map((t) => t.trim()).filter(Boolean)) {
+      const [w, ...xy] = e.split(/\s+/).map(num);
+      if (e.split(/\s+/).length !== 3 || [w, ...xy].some(Number.isNaN)) warn(`data-at "${e}" is not "width x y"`);
+      else at.set(w, xy);
+    }
+    const sz = a["data-size"]?.trim().split(/\s+/).map(num);
+    const size = sz?.length === 2 && sz.every((v) => v > 0) ? sz : null;
+    if (sz && !size) warn(`data-size "${a["data-size"]}" is not "width height"`);
+    const list = (a["data-widths"] ?? "1440").trim().split(/\s+/);
+    const placed = list.filter((w) => at.has(Number(w)));
+    let left = x + Math.max(0, ...placed.map((w) => at.get(Number(w))[0] + Number(w) + GAP));
+    for (const w of at.keys()) if (!list.includes(String(w))) warn(`data-at ${w} is not one of data-widths`);
     // Instances held in a state on this canvas (D23): data-states="1.1.2:hover, 1.1.4.is-open".
     const range = a["data-range"]?.trim() ?? null;
     if (range !== null && range !== "max" && range !== "min") warn(`data-range "${range}" is not max or min`);
     const states = (a["data-states"] ?? "").split(",").map((t) => t.trim().match(/^(\d+(?:\.\d+)*)(:[a-z-]+|\.is-[a-z0-9-]+)$/)).filter(Boolean).map(([, p, state]) => ({ path: p.split(".").map(Number), state }));
-    for (const w of (a["data-widths"] ?? "1440").trim().split(/\s+/)) {
+    for (const w of list) {
       const width = /^\d+$/.test(w) ? Number(w) : 0;
       if (width < 200 || width > 3840) { warn(`bad width "${w}" (200-3840)`); continue; }
-      own.push({ src: a["data-src"], width, x: left, y, line, section, source: false, range: range === "max" || range === "min" ? range : null, ...(states.length && { states }) });
-      left += width + GAP;
+      const place = at.get(width);
+      own.push({ src: a["data-src"], width, x: place ? x + place[0] : left, y: place ? y + place[1] : y, ox: x, oy: y, line, section, source: false, range: range === "max" || range === "min" ? range : null,
+        ...(placed.length && { loose: true }), ...(size && { size }), ...(states.length && { states }) });
+      if (!place) left += width + GAP;
     }
     if (!own.length) continue;
     const want = a["data-source"]?.trim();
@@ -89,7 +106,7 @@ export function parseCanvas(html) {
 
 // Without `.canvas.html`: one 1440 frame per page, in a row (heights are unknown until render).
 export const defaultCanvas = (pages) => ({
-  frames: pages.map((src, i) => ({ src, width: 1440, x: i * (1440 + GAP), y: 0, section: i, source: true, range: null })),
+  frames: pages.map((src, i) => ({ src, width: 1440, x: i * (1440 + GAP), y: 0, ox: i * (1440 + GAP), oy: 0, section: i, source: true, range: null })),
   refs: [],
   warnings: [],
 });

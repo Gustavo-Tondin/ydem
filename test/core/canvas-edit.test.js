@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource, setWidth } from "../../src/core/canvas-edit.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas-edit.js";
 import { GAP, parseCanvas } from "../../src/core/canvas.js";
 
 const FILE = `<!DOCTYPE html>
@@ -243,4 +243,53 @@ test("setRange: the section's data-range, max or min, null takes it off; widths 
   const more = addWidth(max, index, 1920);
   assert.deepEqual(parseCanvas(more).frames.filter((f) => f.src === "index.html").map((f) => `${f.width}:${f.range}`), ["1920:max", "1440:max", "1024:max", "768:max", "540:max", "360:max"]);
   assert.match(removeWidth(more, index, 540), /data-widths="1920 1440 1024 768 360" data-x="0" data-y="0" data-range="max">/);
+});
+
+const LOOSE = `<!DOCTYPE html>
+<body>
+    <section class="frame" data-src="a.html" data-widths="1440 768 360" data-x="100" data-y="0"></section>
+    <section class="frame" data-src="b.html" data-widths="1440" data-x="5000" data-y="200"></section>
+</body>
+`;
+const a = { line: 3, src: "a.html" };
+const at = (html) => parseCanvas(html).frames.filter((f) => f.src === "a.html").map((f) => [f.width, f.x, f.y]);
+
+test("placeFrames: every width written from the corner of the frames and the background, one tag", () => {
+  const before = at(LOOSE);
+  // 768 dragged down; the others stay where they were shown
+  const out = placeFrames(LOOSE, a, [[768, 100, 1200]]);
+  assert.deepEqual(diff(LOOSE, out).map(([, b]) => b.trim()), [
+    `<section class="frame" data-src="a.html" data-widths="1440 768 360" data-x="100" data-y="0" data-at="1440 0 0, 768 0 1200, 360 ${1440 + 768 + 2 * GAP} 0"></section>`,
+  ]);
+  assert.deepEqual(at(out), [before[0], [768, 100, 1200], before[2]]);
+  // up and left of the corner: the corner follows, the frames stay where they were put
+  const up = placeFrames(out, a, [[360, 40, -300]], [60, -300, 4000, 2000]);
+  assert.deepEqual(at(up), [[1440, 100, 0], [768, 100, 1200], [360, 40, -300]]);
+  assert.match(up, /data-x="40" data-y="-300" data-at="1440 60 300, 768 60 1500, 360 0 0" data-size="4020 2000"/);
+  const f = parseCanvas(up).frames[0];
+  assert.deepEqual([f.ox, f.oy, f.size, f.loose], [40, -300, [4020, 2000], true]);
+  // without a box the written background stays where it was: it does not shrink on its own
+  const again = placeFrames(up, a, [[360, 200, 0]]);
+  assert.match(again, /data-x="40" data-y="-300" data-at="1440 60 300, 768 60 1500, 360 160 300" data-size="4020 2000"/);
+  // b.html untouched; refusals
+  assert.equal(diff(LOOSE, up).length, 1);
+  assert.throws(() => placeFrames(LOOSE, a, [[600, 0, 0]]), /has no 600/);
+  assert.throws(() => placeFrames(LOOSE, a, [[768, NaN, 0]]), /bad position/);
+  assert.throws(() => placeFrames(LOOSE, a, [], [0, 0, 0, 10]), /bad background/);
+});
+
+test("tidy: data-at and data-size off, the row back from data-x/data-y; nothing to take off writes nothing", () => {
+  const loose = placeFrames(LOOSE, a, [[768, 100, 1200]], [100, 0, 4000, 3000]);
+  assert.equal(tidy(loose, a), LOOSE);
+  assert.equal(tidy(LOOSE, a), LOOSE);
+});
+
+test("a loose page: removing or renaming a width takes its place with it; its row pushes from data-x", () => {
+  const loose = placeFrames(LOOSE, a, [[768, 100, 1200]]);
+  assert.match(removeWidth(loose, a, 768), /data-widths="1440 360" data-x="100" data-y="0" data-at="1440 0 0, 360 \d+ 0"/);
+  assert.match(setWidth(loose, a, 768, 800), /data-widths="1440 800 360" data-x="100" data-y="0" data-at="1440 0 0, 800 0 1200, 360 \d+ 0"/);
+  // a section of the row starts at its data-x, not at its first frame: one placed right of the rest
+  const far = placeFrames(LOOSE.replace('data-y="200"', 'data-y="0"'), a, [[1440, 3000, 0]]);
+  const b = parseCanvas(far).frames.find((f) => f.src === "b.html");
+  assert.match(addWidth(far, a, 1024), new RegExp(`data-src="b.html" data-widths="1440" data-x="${b.x + 1024 + GAP}"`));
 });

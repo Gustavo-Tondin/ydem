@@ -7,7 +7,7 @@ import { nativeImage } from "electron";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom } from "../core/canvas.js";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWidth, setHeld, setRange, setSource, setWidth } from "../core/canvas-edit.js";
+import { addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeld, setRange, setSource, setWidth, tidy } from "../core/canvas-edit.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/library.js";
 import { createPage, pageFile } from "../core/page.js";
 import { lint } from "../core/format.js";
@@ -82,14 +82,16 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // ref}: a plate, or a reference image (`ref`), dragged on the canvas; {op: "held", path, state}:
   // an instance held in a state (D23); {op: "sense", sense}: the page's sense switched ("max" ≤,
   // "min" ≥), every <style> of it with it; `sense` with "add": the first breakpoint's, or the page's.
-  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource, sense: (html, at, _, sense) => setRange(html, at, sense) };
+  // {op: "place", places, box}: frames of the section let loose on its background (B1,
+  // `placeFrames`); {op: "tidy"}: back in a row.
+  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource, sense: (html, at, _, sense) => setRange(html, at, sense), tidy: (html, at) => tidy(html, at) };
   // {op: "width", width, to}: a width's value changed on every section of the page (C2).
-  const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense, to }) => {
+  const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense, to, places, box }) => {
     writable();
     ({ file } = loadCanvas(root, file));
     const html = read(file);
     if (html === undefined) throw new Error(`the project has no ${file}`);
-    if (op !== "move" && op !== "held" && op !== "width" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
+    if (op !== "move" && op !== "held" && op !== "width" && op !== "place" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
     if (op === "width") return moveWidth(src, width, to);
     if (sense !== undefined || op === "sense") {
       if (op !== "add" && op !== "sense") throw new Error(`no sense with "${op}"`);
@@ -99,7 +101,8 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
       const now = was.widths?.length > 1 && senseIn(was);
       if (op === "add" && now !== false && now !== sense) throw new Error(`${src} has its breakpoints ${now === "min" ? "≥" : now === "max" ? "≤" : "both ways"}: switch its sense first`);
     }
-    const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width, sense);
+    if (op === "place" && !(Array.isArray(places) && places.every((p) => Array.isArray(p) && p.length === 3) && (box == null || (Array.isArray(box) && box.length === 4)))) throw new Error("op place takes places [[width, x, y]] and box [x, y, w, h]");
+    const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "place" ? placeFrames(html, { line, src }, places, box) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width, sense);
     write(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : sense !== undefined ? { src, sense } : {}));
     return {};
   };

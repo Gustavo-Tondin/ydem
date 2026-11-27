@@ -162,6 +162,11 @@
     for (let t = 0; t < 200 && !frameRefs[k]?.layers(); t++) await new Promise((r) => setTimeout(r, 25));
   }
 
+  // Each frame's id for the {#each}: its key's, and kept when only its width changes (a border
+  // dragged: `renames` old key → new, read by the refresh that first has the new one), so the
+  // frame stays and its page reloads behind it instead of a blank one loading.
+  const ids = new Map();
+  let lastId = 0, renames = null;
   async function refresh() {
     const canvas = await window.bridge.getCanvas(canvasFile);
     canvasFile = canvas.file;
@@ -174,6 +179,16 @@
       const spec = canvas.specs?.[f.src] ?? { widths: own(f).map((g) => g.width).sort((a, b) => a - b), source: own(f).find((g) => g.source).width, sense: f.range ?? null };
       return { ...f, spec, source: f.width === spec.source, key: `${f.src}|${f.width}|${f.section}` };
     });
+    const moved = renames && Object.entries(renames).filter(([, b]) => frames.some((f) => f.key === b));
+    if (moved?.length) {
+      for (const [a, b] of moved) ids.set(b, ids.get(a)), ids.delete(a);
+      const to = Object.fromEntries(moved);
+      if (to[selection?.key]) selection = { ...selection, key: to[selection.key] };
+      last = to[last] ?? last;
+      renames = null;
+    }
+    for (const f of frames) ids.has(f.key) || ids.set(f.key, ++lastId);
+    frames = frames.map((f) => ({ ...f, id: ids.get(f.key) }));
     refs = canvas.refs.map((r) => ({ ...r, key: `${r.src}|${r.line}` }));
     heldStates.list = canvas.frames.filter((f) => f.source).flatMap((f) => (f.states ?? []).map((h) => ({ src: f.src, ...h })));
     if (dropped) held = dropped = null;
@@ -807,17 +822,13 @@
       stop();
       if (next) sizing = { key: f.key, from: f.width, width: Math.min(hi, Math.max(lo, Math.round(f.width + (next.clientX - x0) / view.z))) }, (next = null); // a move not drawn yet
       if (!sizing || sizing.width === f.width) return back();
-      const to = sizing.width, renamed = (k) => k?.startsWith(`${f.src}|${f.width}|`) ? `${f.src}|${to}|${k.split("|")[2]}` : null;
-      const kept = renamed(selection?.key) && { key: renamed(selection.key), path: selection.path };
+      const to = sizing.width, same = frames.filter((g) => g.src === f.src && g.width === f.width); // the width on every section of the page
+      renames = Object.fromEntries(same.map((g) => [g.key, `${f.src}|${to}|${g.section}`]));
+      for (const g of same) if (picked[g.section] === f.width) picked[g.section] = to;
       const r = await window.bridge.editCanvas({ file: canvasFile, op: "width", line: f.line, src: f.src, width: f.width, to });
-      if (r.error) return back(), say(refusal(r.error));
+      if (r.error) return (renames = null), back(), say(refusal(r.error));
       sized = true;
-      last = renamed(last) ?? last; // the frame it was, on every section of the page
-      for (const g of frames) if (g.src === f.src && picked[g.section] === f.width) picked[g.section] = to;
       await refresh().catch((err) => (back(), say(err.message)));
-      if (!kept) return;
-      for (let t = 0; t < 200 && !frameRefs[kept.key]?.layers(); t++) await new Promise((r) => setTimeout(r, 25)); // its page loads first
-      if (!selection) selectPath(kept.key, kept.path);
     };
     const esc = (k) => k.key === "Escape" && (stop(), k.stopPropagation(), back());
     addEventListener("pointermove", move);
@@ -941,7 +952,7 @@
       </figure>
     {/each}
     {#each plates.list as p (p.section)}
-      {#each p.shown as f (f.key)}
+      {#each p.shown as f (f.id)}
       <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select"} sizing={sizing?.key === f.key}
         selected={selection?.key === f.key ? selection.path : null} others={selection?.key === f.key ? selection.others ?? NONE : NONE} hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} {grip} alt={alt && selection?.key === f.key} />
       {/each}

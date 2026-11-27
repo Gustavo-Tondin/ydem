@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.100.3 · 2026-11-27
+
+### Fixed
+- **Sem tela branca ao soltar a borda:** o quadro continua o mesmo quando só a largura muda. A página regravada carrega por trás e troca quando está pronta, como em qualquer edição; antes, um quadro novo nascia em branco por até meio segundo.
+
 ## 0.100.2 · 2026-11-27
 
 ### Changed

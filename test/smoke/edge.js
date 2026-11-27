@@ -41,11 +41,14 @@ export default async function edge(t) {
   };
   // The frame of `src` at `w` loaded, not the one held at that width (its key has the width).
   const loaded = (src, w) => until(`fs.some(({ f, d }) => f.dataset.src === "${src}" && f.dataset.width === "${w}" && f.closest(".frame").dataset.key.includes("|${w}|") && d?.readyState === "complete" && d.body)`);
+  // Its page reloaded behind it after the release (the app's write): what the release costs.
+  const reloaded = (src, w) => until(`fs.some(({ f }) => f.dataset.src === "${src}" && f.dataset.width === "${w}" && f.dataset.how === "reload")`);
   // Press on the border of `src` at `w`, go dx screen px, release (Esc before it with `esc`) → what
   // `look` saw of that frame (by its key: the width it shows changes) while held.
   const drag = async (src, w, dx, { esc = false, shot = null, inside = false } = {}) => {
     const [p, before, key] = [await edgeAt(src, w, inside), read(), await js(`${frameOf(src, w)}.dataset.key`)];
     const probe = () => look(key);
+    await js(`document.querySelector('.frame[data-key="${key}"]').__held = true`); // the same element after the release: no blank frame
     send({ type: "mouseDown", ...p, button: "left", clickCount: 1 });
     for (let i = 1; i <= 8; i++) send({ type: "mouseMove", x: p.x + Math.round((dx * i) / 8), y: p.y, button: "left" }), await wait(20);
     await painted();
@@ -82,28 +85,29 @@ export default async function edge(t) {
     const at = Math.round(f[1] + dx / z);
     const fluid = await smooth(f[0], f[1]);
     const was = read(join(root, f[0])), r = { ...(await drag(f[0], f[1], dx)), page: was };
-    await loaded(f[0], at);
+    await reloaded(f[0], at);
     const ms = Date.now() - r.t0;
     await wait(1100);
     const [p0, c1, p1] = [r.page, read(), read(join(root, f[0]))];
     await undo([canvas]);
-    console.log(`edge (timing): ${f[0]} ${f[1]} → ${at} · held 2 s: ${fluid} · the frame loaded ${ms} ms after the release · ${diff(c0, c1).length} canvas line(s), ${diff(p0, p1).length} page line(s) · Ctrl+Z ${read() === c0 ? "back" : "NOT BACK"}`);
+    console.log(`edge (timing): ${f[0]} ${f[1]} → ${at} · held 2 s: ${fluid} · its page reloaded ${ms} ms after the release · ${diff(c0, c1).length} canvas line(s), ${diff(p0, p1).length} page line(s) · Ctrl+Z ${read() === c0 ? "back" : "NOT BACK"}`);
     return read() === c0 ? undefined : 1;
   }
   const [p0, f0, s0] = [read(page), read(fluxo), read(sobre)];
 
   // 768 → want
   const a = await drag("index.html", 768, dx, { shot: "smoke-edge-held.png" });
-  await loaded("index.html", want);
+  await reloaded("index.html", want);
   const ms = Date.now() - a.t0;
+  const kept = await js(`!!document.querySelector('.frame[data-key="index.html|${want}|0"]')?.__held`);
   await wait(1100); // the next write is a step of its own
   const [c1, p1] = [read(), read(page)];
   const rest = (s) => s.replace(/@media \(540px < width <= \d+px\)/, "");
   check(a.held.frame === want && a.held.inner === want && a.held.label === String(want) && a.held.file === "untouched",
     `768's border ${dx} screen px at zoom ${z.toFixed(3)} → held: frame ${a.held.frame}, page laid out at ${a.held.inner}, label ${a.held.label}, the file ${a.held.file}`);
   check(diff(c0, c1).join(" | ") === `<section class="frame" data-src="index.html" data-widths="1440 1024 ${want} 540 360" data-source="1440" data-range="max" data-x="0" data-y="0"></section> | <figure class="ref" data-src="img/ref/index-360.png" data-x="${4532 + want - 768}" data-y="0"></figure>`
-    && diff(p0, p1).join() === `@media (540px < width <= ${want}px) { :scope { grid-template-columns: 1fr; } }` && rest(p1) === rest(p0),
-    `released → canvas: ${diff(c0, c1).join(" | ")} · index.html: ${diff(p0, p1).length} line: ${diff(p0, p1)[0]} · the frame loaded ${ms} ms after the release`);
+    && diff(p0, p1).join() === `@media (540px < width <= ${want}px) { :scope { grid-template-columns: 1fr; } }` && rest(p1) === rest(p0) && kept,
+    `released → canvas: ${diff(c0, c1).join(" | ")} · index.html: ${diff(p0, p1).length} line: ${diff(p0, p1)[0]} · its page reloaded ${ms} ms after the release, ${kept ? "the same frame (its page reloaded behind)" : "A NEW FRAME (blank while it loads)"}`);
   await png("smoke-edge-768.png");
 
   // 741 widened into 1024's range (to 900): while held the Cards keep 741's one column (the

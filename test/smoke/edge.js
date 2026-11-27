@@ -41,7 +41,9 @@ export default async function edge(t) {
     return { held, t0 };
   };
   const look = (key) => js(`(() => { const f = document.querySelector('.frame[data-key="${key}"]'), i = f?.querySelector("iframe"), z = +document.querySelector(".canvas").dataset.view.split(" ")[2];
-    return { frame: f && Math.round(f.getBoundingClientRect().width / z), inner: i?.contentWindow.innerWidth, label: document.querySelector(".canvas__width")?.textContent ?? null }; })()`);
+    const cards = i?.contentDocument.querySelector("#cards");
+    return { frame: f && Math.round(f.getBoundingClientRect().width / z), inner: i?.contentWindow.innerWidth, label: document.querySelector(".canvas__width")?.textContent ?? null,
+      cols: cards && getComputedStyle(cards).gridTemplateColumns.split(" ").length }; })()`);
   const undo = async (files) => {
     const now = files.map((f) => read(f));
     send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
@@ -85,6 +87,20 @@ export default async function edge(t) {
     && diff(p0, p1).join() === `@media (540px < width <= ${want}px) { :scope { grid-template-columns: 1fr; } }` && rest(p1) === rest(p0),
     `released → canvas: ${diff(c0, c1).join(" | ")} · index.html: ${diff(p0, p1).length} line: ${diff(p0, p1)[0]} · the frame loaded ${ms} ms after the release`);
   await png("smoke-edge-768.png");
+
+  // 741 widened into 1024's range (to 900): while held the Cards keep 741's one column (the
+  // page's ranges as the new list writes them), released the same; Ctrl+Z
+  const w9 = Math.round(want + Math.round(159 * z) / z);
+  const g = await drag("index.html", want, Math.round(159 * z));
+  await loaded("index.html", w9);
+  await wait(1100);
+  const [c9, p9] = [read(), read(page)];
+  const after = await look(`index.html|${w9}|0`);
+  check(g.held.frame === w9 && g.held.cols === 1 && after.cols === 1 && diff(p1, p9).join() === `@media (540px < width <= ${w9}px) { :scope { grid-template-columns: 1fr; } }`,
+    `${want}'s border into 1024's range → held at ${g.held.frame}: Cards ${g.held.cols} column(s) · released: ${after.cols} · index.html: ${diff(p1, p9)[0]}`);
+  await undo([canvas, page]);
+  check(read() === c1 && read(page) === p1 && c9 !== c1, `Ctrl+Z → ${want} again`);
+  await loaded("index.html", want);
 
   // 540 past the new value: one px short; Esc
   const b = await drag("index.html", 540, Math.round(400 * z), { esc: true });

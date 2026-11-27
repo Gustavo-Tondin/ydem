@@ -120,7 +120,10 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
         if (own.some((f) => f.width === width)) text = setWidth(text, { line: own[0].line, src }, width, to);
       if (text !== html) next.set(file, text);
     }
-    if (next.size) write(relist(next, { src, move: [width, to] }));
+    // A section the edit could not reach (two of the page on one line) would leave `width` behind.
+    const after = specsFrom(canvasTexts().map((c) => ({ file: c.file, html: next.get(c.file) ?? c.html }))).specs.get(src);
+    if (!after?.widths.includes(to) || after.widths.includes(width)) throw new Error(`${src}: ${width} did not become ${to} on every canvas`);
+    write(relist(next, { src, move: [width, to] }));
     return {};
   };
 

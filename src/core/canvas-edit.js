@@ -94,8 +94,8 @@ export function setWidth(html, { line, src }, width, to) {
   if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
   if (to === width) return html;
   if (s.widths.includes(to)) throw new Error(`${src} has ${to} already`);
-  let out = write(html, s, "data-widths", raw(s).map((w) => (w === String(width) ? String(to) : w)).join(" "));
-  if (s.attrs.find((a) => a[0] === "data-source")?.[1] === String(width)) out = write(out, tagAt(out, line, src), "data-source", to);
+  let out = write(html, s, "data-widths", raw(s).map((w) => (Number(w) === width ? String(to) : w)).join(" "));
+  if (Number(s.attrs.find((a) => a[0] === "data-source")?.[1]?.trim() || NaN) === width) out = write(out, tagAt(out, line, src), "data-source", to);
   return shiftRow(out, s.own, to - width);
 }
 

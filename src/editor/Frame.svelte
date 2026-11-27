@@ -5,7 +5,7 @@
   import Icon from "./Icon.svelte";
   import { kind, mark } from "./breakpoint.js";
   import { TEXT, VOID, distances, dropAt, snap } from "../core/layout.js";
-  import { condAt, parseRange } from "../core/width-value.js";
+  import { condAt, parseRange, ranges } from "../core/width-value.js";
 
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
   // pages get the pointer (Use mode) and the selection is hidden.
@@ -56,6 +56,25 @@
       .filter((r) => r.media && same(r.conditionText, range)).flatMap((m) => [...m.cssRules])
       .reduce((n, r) => n + (r.style?.cssText.split(";").filter((t) => t.trim()).length ?? 0), 0);
   });
+  // While its border is dragged (C2): each @media range of the page's <style>s as the list with
+  // `from` become `to` would write it, on screen only, so the frame shows its own values at the
+  // new width; no `to` puts back what was loaded. `spec`: the page's list before the drag.
+  let ranged = []; // [rule, its media as loaded]
+  export function rerange(spec, from, to) {
+    for (const [r, t] of ranged) r.media.mediaText = t;
+    ranged = [];
+    const d = frame?.contentDocument;
+    if (to == null || !d) return;
+    const swap = (w) => (w === from ? to : w), next = { ...spec, widths: spec.widths.map(swap), source: swap(spec.source) };
+    const [was, now] = [ranges(spec.widths, spec), new Map(ranges(next.widths, next))];
+    const walk = (rules) => [...rules].forEach((r) => {
+      const hit = r.media && was.find(([, c]) => same(r.conditionText, c));
+      if (hit && now.get(swap(hit[0])) !== hit[1]) ranged.push([r, r.media.mediaText]), (r.media.mediaText = now.get(swap(hit[0])));
+      if (r.cssRules) walk(r.cssRules);
+    });
+    for (const st of d.querySelectorAll("style")) walk(st.sheet?.cssRules ?? []);
+    version++;
+  }
   const HTML = "http://www.w3.org/1999/xhtml";
   const urlOf = (path) => new URL(`/project/${path}`, location.href).pathname;
 

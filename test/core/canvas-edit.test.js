@@ -131,6 +131,9 @@ test("setWidth: the value in place, the source's mark with it, the row follows b
   assert.match(setWidth(marked, index, 768, 800), /data-widths="1440 1024 800 540 360" data-x="0" data-y="0" data-source="800"/);
   assert.match(setWidth(marked, index, 1024, 1080), /data-widths="1440 1080 768 540 360" data-x="0" data-y="0" data-source="768"/);
   assert.match(setWidth(FILE, sobre, 1440, 1200), /data-src=sobre.html data-x="0" data-y="1100" data-widths="1200"/);
+  // the value as written (a leading zero, a spaced mark) is still the width
+  const odd = FILE.replace('data-widths="1440 1024 768 540 360"', 'data-widths="1440 1024 0768 540 360" data-source=" 768"');
+  assert.match(setWidth(odd, index, 768, 800), /data-widths="1440 1024 800 540 360" data-source="800"/);
   assert.throws(() => setWidth(FILE, index, 600, 620), /has no 600/);
   assert.throws(() => setWidth(FILE, index, 1024, 768), /has 768 already/);
   assert.throws(() => setWidth(FILE, index, 360, 199), /bad width/);

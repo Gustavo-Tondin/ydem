@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.100.2 · 2026-11-27
+
+### Changed
+- **Borda do quadro à vista:** com o ponteiro sobre ela, ou durante o arrasto, a borda direita ganha uma linha na cor de destaque, como no Figma. A área de pegar tem 0,5 rem centrada na linha quando o quadro está selecionado ou não tem nada selecionado; com um elemento selecionado nele, fica do lado de fora, para não roubar a alça do elemento.
+
 ## 0.100.1 · 2026-11-27
 
 ### Fixed

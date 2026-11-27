@@ -784,7 +784,7 @@
     <i class="line" class:is-v={l.x1 === l.x2} class:is-dashed={dashed} style:left="{Math.min(l.x1, l.x2)}px" style:top="{Math.min(l.y1, l.y2)}px"
       style:width="{Math.abs(l.x2 - l.x1)}px" style:height="{Math.abs(l.y2 - l.y1)}px"></i>
   {/snippet}
-  {#if edge && !library.groups.some((g) => g.file === src)}<div class="frame__edge" class:is-over={whole} style:height="{height ?? VIEWPORT}px" title="Drag to change {width}"></div>{/if}
+  {#if edge && !library.groups.some((g) => g.file === src)}<div class="frame__edge" class:is-over={whole} class:is-held={sizing} style:height="{height ?? VIEWPORT}px" title="Drag to change {width}"></div>{/if}
   {#if waving}
     <div class="frame__wave" style:height="{height ?? VIEWPORT}px" style:--w={width} style:--h={height ?? VIEWPORT} style:--x={x}>
       <i class="frame__band" onanimationiteration={() => busy || (waving = false)}></i>
@@ -953,6 +953,28 @@
 
   .frame__edge.is-over {
     left: calc(100% - 0.25 * var(--u));
+  }
+
+  /* Under the pointer or held: the border itself in the accent, as Figma's */
+  .frame__edge::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(2px / var(--z));
+    background: var(--accent);
+    opacity: 0;
+    transform: translateX(-50%);
+    content: "";
+  }
+
+  .frame__edge.is-over::after {
+    left: 50%;
+  }
+
+  .frame__edge:hover::after,
+  .frame__edge.is-held::after {
+    opacity: 1;
   }
 
   .frame__hit.is-off {

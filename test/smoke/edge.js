@@ -136,6 +136,18 @@ export default async function edge(t) {
   click(await js(`(() => { const r = ${frameOf("index.html", 1024)}.querySelector(".frame__bar").getBoundingClientRect(); return { x: Math.round(r.left + 6), y: Math.round(r.top + r.height / 2) }; })()`));
   await wait(150);
   const body = await selected(), sides = await js('document.querySelectorAll(\'[data-selection] .sel__size[data-size^="1 "], [data-selection] .sel__size[data-size^="-1 "]\').length');
+  // the border under the pointer: its line in the accent (none away from it)
+  const lineOf = () => js(`(() => { const e = ${frameOf("index.html", 1024)}.querySelector(".frame__edge"), a = getComputedStyle(e, "::after"), b = e.closest(".frame").getBoundingClientRect(), r = e.getBoundingClientRect();
+    return [a.opacity, Math.round((r.left + r.width / 2 - b.right) * 10) / 10]; })()`);
+  const pe = await edgeAt("index.html", 1024, true);
+  send({ type: "mouseMove", x: pe.x - 60, y: pe.y });
+  await painted();
+  const away = await lineOf();
+  send({ type: "mouseMove", ...pe });
+  await painted();
+  const over = await lineOf();
+  await png("smoke-edge-hover.png");
+  check(away[0] === "0" && over[0] === "1" && Math.abs(over[1]) <= 0.5, `the border hovered → its line ${over[0] === "1" ? "shown" : "NOT SHOWN"} (away ${away[0] === "0" ? "none" : "SHOWN"}), the strip centred on it (${over[1]} px)`);
   const w4 = Math.round(1024 + Math.round(-40 * z) / z);
   await drag("index.html", 1024, Math.round(-40 * z), { inside: true });
   await loaded("index.html", w4);

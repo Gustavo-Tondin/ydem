@@ -1,6 +1,6 @@
 import { parse } from "parse5";
 import { posix } from "node:path";
-import { NONE, newStyle, ownerAt, parse as parseValue, scopeStyle, setAt, widthRules } from "./width-value.js";
+import { NONE, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules } from "./width-value.js";
 import { RESET, SHEETS, layered, looseText } from "./format.js";
 export { rulesText, scopeStyle, widthRules } from "./width-value.js";
 import { encode } from "./canvas.js";
@@ -46,10 +46,7 @@ export const hiddenCuts = (cutList, spec) => cutList.filter((c) => ownerAt(c, sp
 
 // The sense the migrator gives a page: max with every breakpoint below the source, min with every
 // one above, none with both sides (or only the source).
-export const senseOf = ({ widths, source }) => {
-  const [below, above] = [widths.some((w) => w < source), widths.some((w) => w > source)];
-  return below === above ? null : below ? "max" : "min";
-};
+export const senseOf = ({ widths, source }) => senseIn({ widths, source });
 
 // A canvas's text with `data-source` and `data-range` on the frames of each page of `specs`
 // (page → {widths, source, sense}) that has breakpoints.

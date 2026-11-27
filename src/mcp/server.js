@@ -249,8 +249,10 @@ tool("open", "Work on another folder: the app shows it in a window of its own (o
 // The commands: the app's own edits, by name; with the folder open in the app one Ctrl+Z each.
 const undo = "Only in a folder in the format. With the folder open in the app, one Ctrl+Z undoes it; without, it is written straight.";
 const listed = (r) => `widths ${r.widths.toSorted((a, b) => b - a).join(" ")} · source ${r.source}${r.sense ? ` · ${r.sense === "max" ? "≤" : "≥"}` : ""}`;
-tool("breakpoint", `Add, remove or make the source a breakpoint of a page, as the canvas's right button does: the page's frames and every <style> of it follow (a new width starts with the values of the range it lands in; a removed one takes its values away). \`add\` goes on the canvas the window shows (or would open on) when the page is there, else on the first with it; \`remove\` takes it off every canvas. ${undo}`,
-  { page, width: z.number().int().describe("the breakpoint's width in px (200-3840)"), op: z.enum(["add", "remove", "source"]).describe("add it, remove it, or make it the page's source") },
+tool("breakpoint", `Add, remove or make the source a breakpoint of a page, or switch the page's sense, as the canvas's right button does: the page's frames and every <style> of it follow (a new width starts with the values of the range it lands in; a removed one takes its values away; a switched sense keeps each frame as it is). \`add\` goes on the canvas the window shows (or would open on) when the page is there, else on the first with it; \`remove\` takes it off every canvas. ${undo}`,
+  { page, width: z.number().int().optional().describe("the breakpoint's width in px (200-3840); not with op sense"),
+    op: z.enum(["add", "remove", "source", "sense"]).describe("add it, remove it, make it the page's source, or switch the page's sense"),
+    sense: z.enum(["max", "min"]).optional().describe("max: ≤, each width tops its range; min: ≥, each floors it. With add, the first breakpoint's (later ones follow the page's); with op sense, the new one") },
   (r) => text(`${r.page}: ${listed(r)}`));
 
 tool("component", `Create component, as the app's button does: the element becomes the main of a new component in its group's page (.ydem/components/<group>.html, on the Components canvas), its own CSS goes to the component's class in components.css, and it stays where it is as the first instance. Name the element by \`selector\` (one match) or \`path\`. ${undo}`,

@@ -492,3 +492,19 @@ test("rebreakPage: every <style> of the page to the new list; only those whose r
   for (const path of withStyle(mob)) for (const d of ownStyle(mob, path).decls) for (const w of ms.widths)
     assert.equal(valueAt(ownStyle(s.text, path).decls.find((x) => x.name === d.name)?.value ?? NONE, w), valueAt(d.value, w), `[${path}] ${d.name} at ${w}`);
 });
+
+test("rebreakPage, sense switched (Switch to ≥ / ≤): each frame shows the same, there and back byte for byte", () => {
+  for (const [file, spec, to] of [["site-formato", { widths: [1440, 1024, 768, 540, 360], source: 1440, sense: "max" }, "min"],
+    ["site-formato-mobile", { widths: [360, 768, 1440], source: 360, sense: "min" }, "max"]]) {
+    const page = readFileSync(new URL(`../fixtures/${file}/index.html`, import.meta.url), "utf8");
+    const there = rebreakPage(page, { sense: to }, spec), next = { ...spec, sense: to };
+    assert.ok(there.changed > 0, file);
+    assert.notEqual(there.text, page, file);
+    for (const path of withStyle(page)) for (const d of ownStyle(page, path).decls) for (const w of spec.widths)
+      assert.equal(valueAt(ownStyle(there.text, path).decls.find((x) => x.name === d.name)?.value ?? NONE, w), valueAt(d.value, w), `${file} [${path}] ${d.name} at ${w}`);
+    assert.equal(rebreakPage(there.text, { sense: spec.sense }, next).text, page, `${file}: back`);
+  }
+  // a page with its source alone: the first breakpoint's sense writes nothing
+  const one = "<body>\n  <div><style>@scope { :scope { gap: 0; } }</style>a</div>\n</body>\n";
+  assert.deepEqual(rebreakPage(one, { sense: "min" }, { widths: [1440], source: 1440, sense: null }), { text: one, changed: 0 });
+});

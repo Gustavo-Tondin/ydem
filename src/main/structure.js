@@ -11,7 +11,7 @@ import { addPage, addWidth, canvasName, moveTo, newCanvas, removePage, removeWid
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/library.js";
 import { createPage, pageFile } from "../core/page.js";
 import { lint } from "../core/format.js";
-import { rebreak } from "../core/width-value.js";
+import { rebreak, senseIn } from "../core/width-value.js";
 import { rebreakPage } from "../core/html-edit.js";
 import { resolveInside } from "../core/paths.js";
 import { render } from "./render.js";
@@ -38,9 +38,9 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
 
   // The canvases as `next` leaves them (Map file → text, undefined: gone) with every page whose
   // breakpoints that changes brought along (contract, "rebreak"): its sections keep the page's
-  // data-range; when its source moves (`want` {src, source}: Make source; or a new widest width
+  // data-range, or all take `want.sense` (the first breakpoint's sense, Switch to ≥/≤); when its source moves (`want` {src, source}: Make source; or a new widest width
   // would take an unmarked one) every section that shows it marks it and no other marks one; its
-  // <style>s go through `rebreakPage` one change at a time: each new width (a copy of the range
+  // <style>s go through `rebreakPage` one change at a time: the sense, each new width (a copy of the range
   // that held it: nothing changes on screen), the source, each width gone (a page left on no
   // canvas keeps its source alone). A group's page keeps its Device's breakpoints.
   // → [[file, text]] that differ from the disk, for one undo step.
@@ -54,14 +54,16 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
       if (isGroup(src)) continue;
       const sections = () => [...all].flatMap(([f, html]) => (html === undefined ? [] : Object.values(Object.groupBy(parseCanvas(html).frames.filter((x) => x.src === src), (x) => x.line)).map((own) => ({ f, own }))));
       const set = ({ f, own }, edit, v) => all.set(f, edit(all.get(f), { line: own[0].line, src }, v));
-      for (const s of sections()) if (s.own[0].range !== was.sense) set(s, setRange, was.sense);
+      const sense = want.src === src && "sense" in want ? want.sense : was.sense;
+      for (const s of sections()) if (s.own[0].range !== sense) set(s, setRange, sense);
       const moved = specsNow().specs.get(src);
-      const to = want.src === src ? want.source : was.source;
-      if (want.src === src || (moved && moved.source !== was.source && moved.widths.includes(was.source)))
+      const pick = want.src === src && want.source != null;
+      const to = pick ? want.source : was.source;
+      if (pick || (moved && moved.source !== was.source && moved.widths.includes(was.source)))
         for (const s of sections()) s.own.some((x) => x.width === to) ? set(s, setSource, to) : s.own.some((x) => x.marked) && set(s, setSource, null);
       const now = specsNow().specs.get(src) ?? { widths: [was.source], source: was.source };
-      if (want.src === src && now.source !== to) throw new Error(`${src}: ${to} did not become its source`);
-      const ops = [...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
+      if (pick && now.source !== to) throw new Error(`${src}: ${to} did not become its source`);
+      const ops = [...(sense !== was.sense ? [{ sense }] : []), ...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
         ...was.widths.filter((w) => !now.widths.includes(w)).map((w) => ({ remove: w }))];
       const page = ops.length ? read(src) : undefined;
       if (page === undefined) continue;
@@ -77,16 +79,25 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // The right button on a page of the canvas (D10): a width of its <section> added or taken off,
   // or made the source, through canvas-edit; the watcher redraws the canvas. {op: "move", x, y,
   // ref}: a plate, or a reference image (`ref`), dragged on the canvas; {op: "held", path, state}:
-  // an instance held in a state (D23).
-  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource };
-  const canvas = ({ file, op, line, src, width, x, y, ref, path, state }) => {
+  // an instance held in a state (D23); {op: "sense", sense}: the page's sense switched ("max" ≤,
+  // "min" ≥), every <style> of it with it; `sense` with "add": the first breakpoint's, or the page's.
+  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource, sense: (html) => html };
+  const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense }) => {
     writable();
     ({ file } = loadCanvas(root, file));
     const html = read(file);
     if (html === undefined) throw new Error(`the project has no ${file}`);
     if (op !== "move" && op !== "held" && !Object.hasOwn(canvasOps, op)) throw new Error(`no canvas op "${op}"`);
+    if (sense !== undefined || op === "sense") {
+      if (op !== "add" && op !== "sense") throw new Error(`no sense with "${op}"`);
+      if (sense !== "max" && sense !== "min") throw new Error(`sense is max (≤) or min (≥), not ${JSON.stringify(sense)}`);
+      if (isGroup(src)) throw new Error(`${src} keeps its Device's breakpoints`);
+      const was = specOf(src);
+      const now = was.widths?.length > 1 && senseIn(was);
+      if (op === "add" && now !== false && now !== sense) throw new Error(`${src} has its breakpoints ${now === "min" ? "≥" : now === "max" ? "≤" : "both ways"}: switch its sense first`);
+    }
     const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width);
-    write(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : {}));
+    write(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : sense !== undefined ? { src, sense } : {}));
     return {};
   };
 
@@ -174,15 +185,18 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   });
   const commands = {
     // A breakpoint of the page (its widths on every canvas): `add` on the first section that shows
-    // it, `remove` from every section that has it, `source` on one that has it.
-    breakpoint: ({ page, width, op }) => {
+    // it (`sense`: the first one's), `remove` from every section that has it, `source` on one that
+    // has it; `sense` the page's, switched (no width).
+    breakpoint: ({ page, width, op, sense }) => {
       named(page);
-      if (!["add", "remove", "source"].includes(op)) throw new Error(`op is add, remove or source, not ${JSON.stringify(op)}`);
+      if (!["add", "remove", "source", "sense"].includes(op)) throw new Error(`op is add, remove, source or sense, not ${JSON.stringify(op)}`);
       const all = sections(page);
       if (!all.length) throw new Error(`${page} is on no canvas: put it on one first`);
       const has = () => sections(page).find((s) => s.widths.includes(width));
-      const go = (s) => canvas({ file: s.file, op, line: s.line, src: page, width });
-      if (op === "add") {
+      const go = (s) => canvas({ file: s.file, op, line: s.line, src: page, width, sense });
+      if (op !== "sense" && !Number.isInteger(width)) throw new Error(`op ${op} takes a width`);
+      if (op === "sense") go(all[0]);
+      else if (op === "add") {
         if (has()) throw new Error(`${page} has ${width} already`);
         go(all[0]);
       } else if (!has()) throw new Error(`${page} has no ${width}; its widths: ${[...new Set(all.flatMap((s) => s.widths))].sort((a, b) => b - a).join(" ")}`);

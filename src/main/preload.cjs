@@ -117,7 +117,8 @@ contextBridge.exposeInMainWorld("bridge", {
   // editCanvas({file?, op: "add" | "remove" | "source", line, src, width}) → {} | {error}: a width
   // of the <section> at `line` with data-src `src` of canvas `file` (the default one) added, taken
   // off or made the source; {file?, op: "move", line, src, x, y, ref?}: that <section>, or with
-  // `ref` that <figure>, put at x, y.
+  // `ref` that <figure>, put at x, y; {op: "sense", line, src, sense} (and `sense` with "add"): the
+  // page's sense, "max" (≤) or "min" (≥), its <style>s with it.
   editCanvas: (edit) => ipcRenderer.invoke("edit-canvas", edit),
   // editCanvases({op: "create", name} | {op: "rename", file, name} | {op: "add" | "remove", file,
   // src} | {op: "move", file, to, src} | {op: "page", file, name, width, x, y}) → {file, moved} |

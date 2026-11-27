@@ -50,6 +50,13 @@ export function ranges(widths, { source, sense = null }) {
   return out.sort(([a], [b]) => side(a) - side(b) || Math.abs(a - source) - Math.abs(b - source));
 }
 
+// The page's sense as its breakpoints show it: `sense`, else max with every breakpoint below the
+// source, min with every one above, null with both sides (or the source alone).
+export function senseIn({ widths, source, sense = null }) {
+  const [below, above] = [widths.some((w) => w < source), widths.some((w) => w > source)];
+  return sense ?? (below === above ? null : below ? "max" : "min");
+}
+
 const RANGE = [/^\(width (<=|<|>=|>) (\d+)px\)$/, /^\((\d+)px (<) width (<=) (\d+)px\)$|^\((\d+)px (<=) width (<) (\d+)px\)$/];
 // A range condition, one of the six forms → {lo, hi} (each [width, inclusive] or null), else null.
 export function parseRange(cond) {

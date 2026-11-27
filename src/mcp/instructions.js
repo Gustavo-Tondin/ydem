@@ -22,7 +22,7 @@ When to call each tool:
 - \`styles\`: before giving a class; Styles, components, their use; \`organize\`: what repeats.
 - \`selection\`: what the user selected ("this").
 - \`open\`: to work on another folder.
-- Commands, the app's own edit, one Ctrl+Z: \`breakpoint\` add, remove, source (the \`<style>\`s follow; never by hand), \`component\` (Create component), \`page\` (new page and frame).
+- Commands, the app's own edit, one Ctrl+Z: \`breakpoint\` add, remove, source, sense (\`<style>\`s follow, not by hand), \`component\` (Create component), \`page\` (new page and frame).
 
 The format (\`format: clean\` in \`project_info\`; else it opens only to view):
 1. Every page links \`tokens.css\`, \`components.css\`, \`styles.css\`, in this order, each in \`@layer <name> { }\`.

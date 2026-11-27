@@ -440,18 +440,23 @@ try { fixture: {
     try {
       const page = await run("page", { name: "Contato", width: 800 });
       assert.match(page.text, /^contato\.html on \.ydem\/canvas\/main\.html at \d+,0\n.* is not open in ydem/, page.text);
-      const bp = await run("breakpoint", { page: "contato.html", width: 360, op: "add" });
-      assert.equal(bp.text.split("\n")[0], "contato.html: widths 800 360 · source 800", bp.text);
+      const bp = await run("breakpoint", { page: "contato.html", width: 360, op: "add", sense: "min" });
+      assert.equal(bp.text.split("\n")[0], "contato.html: widths 800 360 · source 800 · ≥", bp.text);
+      // the sense switched, the next breakpoint follows it, another sense is refused
+      const sw = await run("breakpoint", { page: "contato.html", op: "sense", sense: "max" });
+      assert.equal(sw.text.split("\n")[0], "contato.html: widths 800 360 · source 800 · ≤", sw.text);
+      const off = await run("breakpoint", { page: "contato.html", width: 540, op: "add", sense: "min" });
+      assert.ok(off.error && /has its breakpoints ≤: switch its sense first/.test(off.text), off.text);
       const comp = await run("component", { page: "index.html", selector: '[data-name="Bloco alto"] > p', name: "aviso", group: "Avisos" });
       assert.match(comp.text, /^\.aviso: main in \.ydem\/components\/avisos\.html \(path [\d ]+\) · the element is its instance at path [\d ]+/, comp.text);
       assert.match(readFileSync(join(copy, "components.css"), "utf8"), /\.aviso \{/);
       const main = readFileSync(join(copy, ".ydem/canvas/main.html"), "utf8");
-      assert.match(main, /data-src="contato\.html" data-widths="800 360"/, main);
+      assert.match(main, /data-src="contato\.html" data-widths="800 360" data-x="\d+" data-y="0" data-range="max"/, main);
       const bad = await run("component", { page: "index.html", selector: "p", name: "y" });
       assert.ok(bad.error && /matches \d+ elements, not one/.test(bad.text), bad.text);
       const info = (await fourth.callTool({ name: "project_info", arguments: {} })).content[0].text;
       assert.match(info, /^format: clean$/m, info);
-      return ` · ${page.text.split("\n")[0]} · ${bp.text.split("\n")[0]} · ${comp.text.split("\n")[0]}`;
+      return ` · ${page.text.split("\n")[0]} · ${bp.text.split("\n")[0]} · ${sw.text.split("\n")[0]} · ${comp.text.split("\n")[0]}`;
     } finally {
       await fourth.close();
     }

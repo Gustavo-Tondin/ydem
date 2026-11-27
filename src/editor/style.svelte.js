@@ -38,6 +38,9 @@ export function giver(text, width, source) {
   return v.foreign ? null : v.at.some(([c]) => inRange(c, width)) ? width : source;
 }
 const WINS = ["wins", "partly"];
+// Changes shown on several Styles ([[o, changes]]): one element picked in several frames (C4) shows
+// them all, each at its width, on the decls the one before it left.
+const showAll = (list) => Map.groupBy(list, ([o]) => `${o.selected.page}|${o.selected.path.join()}`).forEach((g) => g.reduce((d, [o, c]) => o.show(c, d), undefined));
 const from = (g) => (g.inherited ? `inherited from ${g.from || "an ancestor"}` : `from ${g.selector}`);
 
 export class Style {
@@ -145,6 +148,14 @@ export class Style {
 
   // With several selected: whether a property is not the same in all of them, as each shows or computes it.
   mixed = (name) => this.#rest().some((o) => o.selected && (o.p[name]?.value !== this.p[name]?.value || o.selected.value(name) !== this.selected.value(name)));
+  // What a Mixed field holds, a line each (its hover): "≤ 360 · 1rem" by breakpoint, widest first, for one
+  // element in several frames (C4); several elements, each one's name before.
+  spread(name) {
+    const all = [this, ...this.#rest()].filter((o) => o.selected);
+    const one = new Set(all.map((o) => o.selected.path.join())).size === 1;
+    const line = (o) => `${one ? o.mark : `${o.selected.label} ${o.mark}`} · ${shown(o.p[name]?.value ?? "") || round(o.selected.value(name)) || "none"}`;
+    return (one ? all.toSorted((a, b) => b.width - a.width) : all).map(line).join("\n");
+  }
 
   // What a field's list offers (D8) → {items: [{label, text, group, hint?, swatch?, font?,
   // source?}], note}: the project's tokens of `kind`, once each ("radius" = the --radius-*, left
@@ -222,7 +233,7 @@ export class Style {
     await this.#try(name, async () => {
       if (t) return await window.bridge.setStyle({ where: `${t.file}:${t.line}`, selector: t.selector, prop: t.name, value });
       // Shown at once (the reload the write brings comes ~400 ms later), before the write moves any path; refused, as it was.
-      todo.forEach((o) => o.show([[name, none(o) ? NONE : value]]));
+      showAll(todo.map((o) => [o, [[name, none(o) ? NONE : value]]]));
       await this.#edit(todo.map((o) => ({ o, prop: name, value: none(o) ? NONE : value }))).catch((e) => (todo.forEach((o) => o.unshow()), Promise.reject(e)));
     });
     if ((t || this.failed) && input) input.value = back;
@@ -233,7 +244,7 @@ export class Style {
     const todo = [...this.#rest(), this].filter((o) => o.can).map((o) => [o, changes.filter(([n, v]) => v !== o.p[n]?.value && (v || o.p[n]?.tag === "here"))]).filter(([, c]) => c.length);
     if (!todo.length) return void (input && (input.value = shown(this.p[pairs.at(-1)[0]].value)));
     await this.#try(pairs[0][0], async () => {
-      todo.forEach(([o, c]) => o.show(c));
+      showAll(todo);
       await this.#edit(todo.flatMap(([o, c]) => c.map(([prop, value]) => ({ o, prop, value })))).catch((e) => (todo.forEach(([o]) => o.unshow()), Promise.reject(e)));
     });
     if (this.failed && input) input.value = shown(this.p[pairs.at(-1)[0]].value);
@@ -246,8 +257,8 @@ export class Style {
       this.failed = { prop, message: refusal(clean(e.message)) };
     }
   }
-  // `style` edits [{o, prop, value, all?}] (o: the Style of a selected element), each at its
-  // element's width: one `editHtml` per page (the selection is on one page). An
+  // `style` edits [{o, prop, value, all?, width?}] (o: the Style of a selected element), each at its
+  // element's width (or `width`): one `editHtml` per page (the selection is on one page). An
   // element that gained or lost its <style> moves the paths under it: `onpaths(paths, shifts)`
   // gets the selection's paths after the edits (the others first, then this one; null when none
   // changed) and those {page, at, by}, at once in the frames before the reload.
@@ -255,7 +266,7 @@ export class Style {
     const pages = Map.groupBy(list, (e) => e.o.selected.page);
     const [done, shifts] = [new Map(), []];
     for (const [page, edits] of pages) {
-      const ops = edits.map(({ o, prop, value, all }) => ({ op: "style", path: [...o.selected.path], el: { tag: o.selected.node.tag, classes: [...o.selected.node.classes] }, prop, value, width: o.at, source: o.source, ...(all && { all }), ...(stateOf(o.selected) && { state: stateOf(o.selected) }) }));
+      const ops = edits.map(({ o, prop, value, all, width }) => ({ op: "style", path: [...o.selected.path], el: { tag: o.selected.node.tag, classes: [...o.selected.node.classes] }, prop, value, width: width ?? o.at, source: o.source, ...(all && { all }), ...(stateOf(o.selected) && { state: stateOf(o.selected) }) }));
       const r = await window.bridge.editHtml(ops.length === 1 ? { page, ...ops[0] } : { page, op: "batch", edits: ops });
       if (r.error) throw new Error(r.error);
       (r.all ?? [r]).forEach((a, i) => (done.set(edits[i].o, a.path), a.shift && shifts.push({ page, at: a.path, by: a.shift })));
@@ -287,27 +298,30 @@ export class Style {
     });
     return !this.failed;
   }
-  // The chip: this width's values become every width's (Apply to all), or all go (↺); one step.
-  applyAll = () => this.#try("", () => this.#edit(this.overrides.map((d) => ({ o: this, prop: d.name, value: valueAt(d.value, this.width) ?? "", all: true }))));
+  // The chip: this width's values written at breakpoint `width` too, or with none every width's (Apply to…
+  // All: the source's value, the other breakpoints' own gone), or all go (↺); one step.
+  applyTo = (width) => this.#try("", () => this.#edit(this.overrides.map((d) => ({ o: this, prop: d.name, value: valueAt(d.value, this.width) ?? "", ...(width ? { width } : { all: true }) }))));
   resetWidth = () => this.#try("", () => this.#edit(this.overrides.map((d) => ({ o: this, prop: d.name, value: "" }))));
 
   // Values shown in the frames without writing: the element's own CSS with `changes` [[prop,
   // value]] at this width, as the <style>'s text (or the style="" of one that takes none); with
-  // several selected, on each of them.
+  // several selected, on each of them (`showAll`).
   // A refused write: the frames show the element as the file has it again.
   unshow = () => this.selected && this.#props().previewOwn(this.selected.page, [...this.selected.path], null);
-  live = (prop, value) => [...this.#rest(), this].forEach((o) => o.show([[prop, value]]));
-  show(changes) {
-    if (!this.can) return;
-    let decls = this.own.decls;
+  live = (prop, value) => showAll([...this.#rest(), this].map((o) => [o, [[prop, value]]]));
+  // `from`: the decls to change (another frame's Style of the same element showed its own already) → the decls shown.
+  show(changes, from) {
+    if (!this.can) return from;
+    let decls = from ?? this.own.decls;
     try {
       for (const [prop, value] of changes) decls = setOwn(decls, prop, value, { ...this.spec, width: this.at });
     } catch {
-      return; // a value the app does not write (foreign): the frames keep the file's
+      return from; // a value the app does not write (foreign): the frames keep the file's
     }
     const { page, path } = this.selected;
     // A style="" on one that takes a <style> leaves for it, as the write does.
     this.#props().previewOwn(page, [...path], this.attr ? { attr: decls.map((d) => `${d.name}: ${d.value}`).join("; ") } : { css: scopeText(decls, this.source), ...(this.own.form === "attr" && { attr: "" }) });
+    return decls;
   }
 
   // Padding as ↕ and ↔ (one or two words); the side left empty keeps the computed px.

@@ -7,6 +7,7 @@
   import FloatList from "./FloatList.svelte";
   import StyleList from "./StyleList.svelte";
   import Variants from "./Variants.svelte";
+  import { mark } from "./breakpoint.js";
   import { componentAt, multiEdit } from "./library.svelte.js";
   import { tick, untrack } from "svelte";
   import { gradient, parseGradient, positions } from "../core/gradient.js";
@@ -42,6 +43,8 @@
   const s = new Style(() => props, () => rest); // a closure: the props object as it is now
   let chip = $state(null); // the element whose width chip is open (a click; the hover opens it too)
   const selected = $derived(props.selected);
+  // The elements selected, each once: the same one in several breakpoints (C4) is one.
+  const many = $derived(new Set([selected, ...(props.others ?? [])].filter(Boolean).map((o) => `${o.page}|${o.path.join()}`)).size);
 
   // Display and Direction as segments: the computed value pressed (another one, as inline or
   // contents, presses none and shows as the hint); a click writes it, on the pressed one
@@ -102,7 +105,7 @@
   let added = $state("");
   // The section whose Style list is open (D21); another selection closes it.
   let listOf = $state(null);
-  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (tagFailed = ""), (imageList = null), (imageFailed = "")));
+  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (applyList = false), (tagFailed = ""), (imageList = null), (imageFailed = "")));
   // Modes (D20; formato-modos.html, 3): a row per collection the element sets; + picks a collection,
   // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
   let modeList = $state(null);
@@ -134,6 +137,9 @@
   // changes in the file (html-edit's `setTag`), the page reloads with the selection where it was.
   const TAGS = { p: "Paragraph", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6" };
   let tagList = $state(false);
+  // The chip's Apply to… (C4): its list open, the other breakpoints of the page widest first, then All.
+  let applyList = $state(false);
+  const applyTo = (w) => ((applyList = false), (chip = null), s.applyTo(w));
   let tagFailed = $state("");
   async function retag(tag) {
     tagList = false;
@@ -506,13 +512,13 @@
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
     <div class="style__section">
       <!-- the element's name; off the source, the chip counts this width's own values and opens in place -->
-      <h2 class="style__title">{#if props.others?.length}{props.others.length + 1} selected{:else}<span class="style__name">{selected.label}</span>{/if}
+      <h2 class="style__title">{#if many > 1}{many} selected{:else}<span class="style__name">{selected.label}</span>{/if}
         {#if s.overrides.length}
           {@const n = s.overrides.length}
-          <span class="style__chip" class:is-open={chip === s.el} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (chip = null)}>
+          <span class="style__chip" class:is-open={chip === s.el || applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (chip = null)}>
             <button class="style__chip-count" title="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onclick={() => (chip = s.el)}>{s.mark} · {n}</button>
             <span class="style__chip-open">{n} {n > 1 ? "values" : "value"} at <b>{s.mark}</b>
-              <button class="style__apply" data-apply onclick={() => s.applyAll()}>Apply to all</button>
+              <button class="style__apply" data-apply style:anchor-name="--apply-to" aria-haspopup="dialog" aria-expanded={applyList} onclick={() => (applyList = !applyList)}>Apply to…</button>
               <button class="style__action" data-reset-width aria-label="Reset this width" title="Reset this width" onclick={() => s.resetWidth()}><Icon name="arrow-counter-clockwise" /></button>
             </span>
           </span>
@@ -699,6 +705,14 @@
             </button>
           {/each}
         </div>
+      </FloatList>
+    {/if}
+    {#if applyList && s.overrides.length}
+      <FloatList name="apply-list" anchor="--apply-to" label="Apply to" onclose={() => (applyList = false)}>
+        {#each (props.spec?.widths ?? []).filter((w) => w !== s.width).toSorted((a, b) => b - a) as w (w)}
+          <button class="style__option style__option--pick" data-apply-to={w} onclick={() => applyTo(w)}><span class="style__option-name">{mark(w, props.spec)}</span></button>
+        {/each}
+        <button class="style__option style__option--pick" data-apply-to="all" title="The source's value; no breakpoint keeps its own" onclick={() => applyTo(0)}><span class="style__option-name">All</span></button>
       </FloatList>
     {/if}
     {#if tagList}

@@ -115,6 +115,7 @@
   let view = $state({ x: 0, y: 0, z: 1 });
   let selected = $state(null);
   let selection = $state([]); // every selected element, in the file's order; `selected` the one clicked last
+  let twins = $state([]); // the same in the other breakpoints picked with it (C4)
   // The width of the selection's frame when it is not its plate's source, else 0.
   const variation = $derived(selected && !frames.find((f) => f.key === selected.key)?.source ? selected.width : 0);
   let tab = $state("pages"); // left panel's top: "pages" | "components" | "assets"; the layers stay under it
@@ -343,7 +344,7 @@
   </nav>
 
   <main class="app__canvas" bind:this={main}>
-    <Canvas bind:this={canvas} bind:canvasFile bind:list bind:frames bind:view bind:selected bind:selectedAll={selection} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
+    <Canvas bind:this={canvas} bind:canvasFile bind:list bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
     {#if !open.left}<button class="app__reopen" aria-label="Show left panel" title="Show left panel" onclick={() => toggle("left")}><Icon name="sidebar-simple" /></button>{/if}
     {#if table && editing}<VariablesTable {vars} {tokens} onclose={() => (table = false)} />{/if}
     {#if access?.access === "read"}<ConvertNotice count={access.count} />{/if}
@@ -360,7 +361,7 @@
     </div>
     <!-- The style panel stays mounted under the Code tab: it reads the rules both show and keeps its choice of rule. -->
     <div class="panel__pane" class:is-inert={!editing} inert={!editing} hidden={side !== "style"}>
-    <StylePanel bind:this={design} {selected} others={selection.filter((o) => o.path.join() !== selected?.path.join())} onrules={(r) => (rules = r)}
+    <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
       previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
       onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)} {source} {spec} {tokens} {vars} {styles} />
     {#if !selected && styles.find((st) => st.name === styleOpen)}

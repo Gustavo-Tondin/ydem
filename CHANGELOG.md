@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.101.0 · 2026-11-27
+
+### Added
+- **Editar em vários breakpoints:** com um elemento selecionado, Shift+clique na barra de outro quadro da mesma página soma aquele breakpoint: as barras escolhidas ficam pretas e o elemento aparece marcado em cada quadro. O que se digita no painel grava em todos numa gravação só, um Ctrl+Z, cada um no `@media` dele. Shift+clique de novo tira o breakpoint.
+- **Mixed entre breakpoints:** o campo cujo valor difere entre os quadros escolhidos fica vazio com "Mixed"; o hover lista o valor de cada um (`≤ 768 · 2rem`).
+
+### Changed
+- **Apply to…** no lugar de Apply to all, no chip dos valores de uma largura: abre a lista dos outros breakpoints da página e **All**. Um breakpoint recebe os valores desta largura; All os leva para a fonte e tira os dos outros, como o Apply to all fazia.
+
 ## 0.100.3 · 2026-11-27
 
 ### Fixed

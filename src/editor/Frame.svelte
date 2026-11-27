@@ -20,9 +20,11 @@
   // `alt`: Alt held, the distances from the selection shown (D8, D14).
   // `others`: the paths of the other selected elements, `selected` being the one clicked last; with
   // any, each shows its outline alone (no handles, no label, no distances).
+  // `picked`: the frame is one of the breakpoints picked with the selection's (C4): its bar black, its
+  // selection outlined there (data-picked, not data-selection), no handles.
   // `edge`: the right border takes the pointer (C2: the canvas drags this width's value).
   let { src, width, x, y, key, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
-    source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false, sizing = false } = $props();
+    source = false, span = "", active = false, picked = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false, sizing = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
   const covers = $derived(mark(width, spec)); // ≤ 768, ≥ 768, the source's width alone (D3)
@@ -707,7 +709,7 @@
 <div class="frame" data-key={key} style:left="{x}px" style:top="{y}px" style:width="{width}px">
   <!-- bar (D3): kind icon and ≤ 768 always, the name when it fits, what it covers on the active
        one only (Primary for a source alone); a press on it selects the page's <body> -->
-  <p class="frame__bar" class:is-active={active} class:is-source={source} title="{src} · {kindName} {covers}{source ? " · primary" : ""} · {span}{scrolls ? " · scrolls inside" : ""}">
+  <p class="frame__bar" class:is-active={active || picked} class:is-source={source} title="{src} · {kindName} {covers}{source ? " · primary" : ""} · {span}{scrolls ? " · scrolls inside" : ""}">
     <Icon name={kindIcon} /><span class="frame__kind">{kindName}</span><b>{covers}</b>
     {#if active}<span class="frame__span">{alone ? "Primary" : span}</span>{/if}
     {#if overrides}<span class="frame__overrides" title="values of this breakpoint's own, in its @media">{overrides} override{overrides > 1 ? "s" : ""}</span>{/if}
@@ -744,11 +746,11 @@
     {:else if sel && others.length}
       {#each [sel, ...rest] as s, i (s.data.selector)}
         {@const r = s.rect}
-        <div class="sel" data-selection={i ? undefined : s.info} data-also={i ? s.info : undefined} style:left="{r.left}px" style:top="{r.top}px" style:width="{r.width}px" style:height="{r.height}px"></div>
+        <div class="sel" data-selection={i || picked ? undefined : s.info} data-also={i || picked ? s.info : undefined} style:left="{r.left}px" style:top="{r.top}px" style:width="{r.width}px" style:height="{r.height}px"></div>
       {/each}
     {:else if sel}
       {@const r = sel.rect}
-      <div class="sel" class:is-component={isComponent(sel.node.classes)} data-selection={sel.info} style:left="{r.left}px" style:top="{r.top}px" style:width="{r.width}px" style:height="{r.height}px">
+      <div class="sel" class:is-component={isComponent(sel.node.classes)} data-selection={picked ? undefined : sel.info} data-picked={picked ? sel.info : undefined} style:left="{r.left}px" style:top="{r.top}px" style:width="{r.width}px" style:height="{r.height}px">
         {#each sel.ticks as t, i (i)}
           {@const g = grip?.(t.kind === "gap" ? "gap" : "padding", t.side)}
           <!-- svelte-ignore a11y_no_static_element_interactions (pointer only: the keys are the panel's Gap and Padding fields) -->

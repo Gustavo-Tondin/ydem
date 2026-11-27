@@ -37,7 +37,7 @@
   // the line "Changes x"; Detach, the list's 1st row, writes what the token comes to here.
   // Black = its own value at this width; grey = from the source, a class or an ancestor (`s.p[name].note`).
   // With several selected, a property that is not the same in all of them (`s.mixed`) shows empty
-  // with the hint "Mixed", as Figma's; what is typed goes to all.
+  // with the hint "Mixed", as Figma's, and each one's value on hover (`s.spread`); what is typed goes to all.
   let { s, name, label = "", side = "", extra = "", tokens = "", pick = false, mark = "diamond", ...o } = $props();
   const can = $derived(o.can ?? s.can);
   // Off the source, a value of its own at this width has ↺ on hover: the width follows the source
@@ -152,6 +152,7 @@
     bind:this={input}
     data-prop={name}
     data-side={side || null}
+    title={mixed ? s.spread(name) : undefined}
     {value}
     placeholder="—"
     disabled={!can || s.busy === name}

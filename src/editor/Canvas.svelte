@@ -12,11 +12,13 @@
 
   // `selected`: the selection as the style panel reads it (Frame.selectionInfo), or null; with
   // several selected, the one clicked last, and `selectedAll` every one of them, in the file's order.
+  // `selectedWidths`: the same selection in the other frames of its plate picked with Shift + click on
+  // their bars (C4), each one's infos: the panel writes at their widths too.
   // `editing`: false for a folder out of the format (view only): no tool but Select, no Delete,
   // drag nor right-button menu, nothing written but Ctrl+Z of earlier writes, and no dock (the shell puts its bar there).
   // `canvasFile`: the file of the canvas on screen (D13; the main's choice until `open(file)`); `list`:
   // every canvas {name, file, pages} and the pages on none (`outside`), read again as .html files change.
-  let { canvasFile = $bindable(), list = $bindable({ canvases: [], outside: [] }), frames = $bindable([]), view = $bindable({ x: 0, y: 0, z: 1 }), selected = $bindable(null), selectedAll = $bindable([]), modes = {}, grip, editing = false } = $props(); // modes: Frame's; grip: StylePanel's
+  let { canvasFile = $bindable(), list = $bindable({ canvases: [], outside: [] }), frames = $bindable([]), view = $bindable({ x: 0, y: 0, z: 1 }), selected = $bindable(null), selectedAll = $bindable([]), selectedWidths = $bindable([]), modes = {}, grip, editing = false } = $props(); // modes: Frame's; grip: StylePanel's
   let el;
   let heights = $state({});
   let refs = $state([]); // reference images: [{src, x, y, key}]
@@ -79,7 +81,8 @@
   }
   const panning = $derived(space || mode === "hand"); // space held = the hand for as long as it is held
   // {key, path} of the selected element, only in memory; `others`: the paths of the other ones
-  // selected in that frame (Shift + click, Ctrl or Shift in the Layers), this one clicked last.
+  // selected in that frame (Shift + click, Ctrl or Shift in the Layers), this one clicked last;
+  // `also`: the keys of the other frames of its plate and page holding the same paths (C4).
   let selection = $state(null);
   const NONE = [];
   let zoomEnd;
@@ -88,6 +91,7 @@
     const last = f?.selectionInfo() || null;
     selected = last;
     selectedAll = last ? [...f.selectionInfos(), last].sort((a, b) => byPath(a.path, b.path)) : [];
+    selectedWidths = last ? (selection.also ?? NONE).flatMap((k) => (frameRefs[k] ? [frameRefs[k].selectionInfo(), ...frameRefs[k].selectionInfos()].filter(Boolean) : [])) : [];
   });
 
   // Plates: each <section> of `.canvas.html` one plate holding its widths. Side by side shows
@@ -152,6 +156,7 @@
   });
   // A frame no longer shown (its plate collapsed) drops the selection in it.
   $effect(() => void (selection && !shown.some((f) => f.key === selection.key) && (selection = null)));
+  $effect(() => void (selection?.also?.some((k) => !isShown(k)) && (selection = { ...selection, also: selection.also.filter(isShown) })));
   export const isShown = (k) => shown.some((f) => f.key === k);
   // Shows the frame `k` if hidden (its plate opened in Side by side, picked in Single) and waits for its page.
   async function reveal(k) {
@@ -246,8 +251,9 @@
   // Several layers of one frame (the Layers' Ctrl and Shift), the last of `paths` as the one clicked last; none selects nothing.
   export async function selectPaths(k, paths) {
     await reveal(k);
+    paths = paths.filter((p, i) => paths.findLastIndex((q) => q.join() === p.join()) === i); // a path twice (the same element in another frame) once, at its last place
     const hit = paths.length && frameRefs[k]?.at(paths.at(-1));
-    selection = hit ? { key: k, ...hit, others: paths.slice(0, -1) } : null;
+    selection = hit ? { key: k, ...hit, others: paths.slice(0, -1), ...(selection?.key === k && selection.also && { also: selection.also }) } : null;
   }
   export const hover = (k, path) => (hovered = path && { key: k, path });
   // A place of the Organize list: the element at `path` in page `src`'s source frame, selected
@@ -687,6 +693,8 @@
   // element. Off a page: nothing.
   // Shift + click adds the element the click would select to the selection of that frame, or
   // takes it out (in another frame it selects alone). On press, not on release.
+  // Shift + click on the bar of another frame of the plate's page adds that breakpoint (C4): the same
+  // selection there too; again, it goes (the one clicked last, the next one picked takes its place).
   function select(e) {
     if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .sel__grip, .sel__size, .draw, .frame__edge")) return;
     const frame = e.target.closest?.(".frame");
@@ -694,6 +702,7 @@
     const hit = frame && (label || e.target.closest(".frame__hit")) && frameRefs[frame.dataset.key]?.pick(label ? undefined : e.clientX, e.clientY);
     if (!hit) return (selection = null);
     const { path, levels } = hit;
+    if (e.shiftKey && label && selection && pickFrame(frame.dataset.key)) return;
     const cur = selection?.key === frame.dataset.key ? selection.path : null;
     const inside = cur?.every((v, i) => v === path[i]);
     const at = cur ? levels.findLastIndex((n) => n <= cur.length) : 1;
@@ -710,6 +719,15 @@
     const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
     if (!held) selection = one;
     if (editing) lift(e, held ? { one, under: path } : null);
+  }
+
+  // The frames picked together (C4): `k` added to the selection's, or taken out → whether it was one of its plate's.
+  function pickFrame(k) {
+    const [a, b, also] = [frames.find((f) => f.key === selection.key), frames.find((f) => f.key === k), selection.also ?? NONE];
+    if (k === selection.key) return also.length > 0 && ((selection = { ...selection, key: also.at(-1), also: also.slice(0, -1) }), true);
+    if (!a || !b || a.src !== b.src || a.section !== b.section) return false;
+    selection = { ...selection, also: also.includes(k) ? also.filter((x) => x !== k) : [...also, k] };
+    return true;
   }
 
   // Past 3 px of the press (D10) the selection follows the pointer in its frame (Frame.lift; not
@@ -953,8 +971,11 @@
     {/each}
     {#each plates.list as p (p.section)}
       {#each p.shown as f (f.id)}
+      {@const twin = !!selection?.also?.includes(f.key)}
+      {@const on = selection?.key === f.key || twin}
       <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select"} sizing={sizing?.key === f.key}
-        selected={selection?.key === f.key ? selection.path : null} others={selection?.key === f.key ? selection.others ?? NONE : NONE} hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} {grip} alt={alt && selection?.key === f.key} />
+        selected={on ? selection.path : null} others={on ? selection.others ?? NONE : NONE} picked={twin} grip={twin ? null : grip}
+        hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} alt={alt && selection?.key === f.key} />
       {/each}
     {/each}
     {#if draft}

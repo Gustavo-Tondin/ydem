@@ -130,14 +130,16 @@ export default async function source(t) {
   const f3 = await cs(h1, "font-size");
   check(w1440 === "1440/360" && chip2 === "≥ 1440 · 1" && w4.ok && f3 === "360 32px · 768 48px · 1440 64px" && (await bars()) === bars0 && (await chip()) === "≥ 1440 · 1",
     `h1 at 1440 (${w1440}, chip ${chip2}) "4rem" → ${w4.lines} in its 1440 branch · font-size ${f3} · bars ${await bars()} · chip ${await chip()}`);
-  // The chip's Apply to all: one plain value, the branches of that property gone.
+  // The chip's Apply to… All: one plain value, the branches of that property gone.
   from = snap();
   send({ type: "mouseMove", ...(await at('document.querySelector(".style__chip-count")')) });
   await wait(200);
-  await press('document.querySelector(".style__chip [data-apply]")');
+  click(await at('document.querySelector(".style__chip [data-apply]")'));
+  await wait(150);
+  await press('document.querySelector(\'.apply-list [data-apply-to="all"]\')');
   const w5 = wrote(join(root, page), { from, lines: "1 1", has: "<style>@scope { :scope { margin: 0 0 1rem; font-family: var(--font-titles); font-size: 4rem; font-weight: 400; } }</style>Primeiro", });
   const f4 = await cs(h1, "font-size");
-  check(w5.ok && !own().includes("<= width") && !own().includes(">= 1440") && f4 === "360 64px · 768 64px · 1440 64px" && (await bars()) === "360 ★ · ≥ 768 (2 overrides) · ≥ 1440 (2 overrides)", `Apply to all → ${w5.lines}: "${own()}" · font-size ${f4} · bars ${await bars()}`);
+  check(w5.ok && !own().includes("<= width") && !own().includes(">= 1440") && f4 === "360 64px · 768 64px · 1440 64px" && (await bars()) === "360 ★ · ≥ 768 (2 overrides) · ≥ 1440 (2 overrides)", `Apply to… All → ${w5.lines}: "${own()}" · font-size ${f4} · bars ${await bars()}`);
   check((await undo()) && read() === B1, "Ctrl+Z → the 1440 value back");
   check((await undo()) && read() === orig, "Ctrl+Z → the original");
 

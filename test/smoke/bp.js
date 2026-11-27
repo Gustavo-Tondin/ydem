@@ -124,15 +124,19 @@ export default async function bp(t) {
   const z2 = (await undo(index)) && read(index) === A1;
   check(z1 && z2, `Ctrl+Z → the 540 value ${z1 ? "back" : "NOT back"} · Ctrl+Z → ${z2 ? "the 768 write's file" : "DIFFERENT"}`);
 
-  // The chip at 768: Apply to all makes its values every width's; ↺ takes them away.
+  // The chip at 768: Apply to… All makes its values every width's; ↺ takes them away.
   await choose(index, 768, cards, "section");
   from = snap(index);
-  await chipDo(index, "[data-apply]");
+  send({ type: "mouseMove", ...(await at('document.querySelector(".style__chip-count")')) });
+  await wait(200);
+  click(await at('document.querySelector(".style__chip [data-apply]")'));
+  await wait(150);
+  await press(index, 'document.querySelector(\'.apply-list [data-apply-to="all"]\')');
   const w3 = wrote(join(root, index), { from, lines: "1 4", has: "                :scope { display: grid; grid-template-columns: 1fr; gap: 1rem; }\n            }</style>", lacks: ["@media (540px", "@media (360px", "@media (width <= 360px)"] });
   const g4 = await cs(index, "#cards", "gap");
   const cols = await cs(index, "#cards", "grid-template-columns");
   check(w3.ok && g4 === "1440 16px · 1024 16px · 768 16px · 540 16px · 360 16px" && cols.split(" · ").every((c) => c.split(" ").length === 2) && (await chip()) === "none",
-    `chip Apply to all → ${w3.lines} (plain values, the three branches gone) · gap ${g4} · one column everywhere ${cols.split(" · ").every((c) => c.split(" ").length === 2) ? "yes" : `NO ${cols}`} · chip ${await chip()}`);
+    `chip Apply to… All → ${w3.lines} (plain values, the three branches gone) · gap ${g4} · one column everywhere ${cols.split(" · ").every((c) => c.split(" ").length === 2) ? "yes" : `NO ${cols}`} · chip ${await chip()}`);
   check((await undo(index)) && read(index) === A1, "Ctrl+Z → the 768 write's file");
   from = snap(index);
   await chipDo(index, "[data-reset-width]");

@@ -16,9 +16,9 @@ When to call each tool:
 - \`screenshot\`: a page or one element at a width, or in a state (\`:hover\`, \`.is-open\`).
 - \`check\`: what breaks the format, then layout, accessibility and loading, per width.
 - \`compare\`: against a reference image; the pixels that differ.
-- \`tree\`: the boxes, when a position or size is wrong.
-- \`rules\`: which rule wins on an element and from where, before changing it.
-- \`tokens\`: before writing a colour, font or radius; the variables by collection.
+- \`tree\`: the boxes, when a place or size is wrong.
+- \`rules\`: which rule wins, before changing one.
+- \`tokens\`: before writing a colour, font or radius.
 - \`styles\`: before giving a class; Styles, components, their use; \`organize\`: what repeats.
 - \`selection\`: what the user selected ("this").
 - \`open\`: to work on another folder.
@@ -31,9 +31,10 @@ The format (\`format: clean\` in \`project_info\`; else it opens only to view):
 4. \`style=""\` only where a \`<style>\` cannot go (\`img\`, \`input\`, SVG…), no per-width value; never both.
 5. \`data-name="Hero"\` names a layer. Text goes in a text element.
 6. Forbidden: JavaScript (\`<script>\`, \`on…=\`), a class no sheet defines.
-7. A component's main is in \`.ydem/components/<group>.html\`; an element with its class on a page is an instance. Its own: text, \`src\`/\`alt\`/\`href\`, \`data-*\`, a part's \`<style>\`, a variable \`--c-x\` on its root. Parts, tags, order: the main's; change them there.
+7. A component's main is in \`.ydem/components/<group>.html\`; its class on a page = an instance. Its own: text, \`src\`/\`alt\`/\`href\`, \`data-*\`, a part's \`<style>\`, a variable \`--c-x\` on its root. Parts, tags, order: the main's; change them there.
 
-The canvas is a file you may write, each \`.ydem/canvas/<name>.html\` (else \`.canvas.html\`, else one 1440 frame per page). Ask before creating \`.ydem/\`.
+Canvases you may write: \`.ydem/canvas/<name>.html\` (else \`.canvas.html\`, else one 1440 frame per page). Ask before creating \`.ydem/\`.
 A frame: \`<section class="frame" data-src="index.html" data-widths="1440 768 360" data-x="0" data-y="0">\`; \`data-source="768"\` marks the source, else the widest; \`data-range="max"\` (≤) or \`"min"\` (≥), else ≤ below the source, ≥ above.
-A reference image: \`<figure class="ref" data-src="img/ref/home.png" data-x="1600" data-y="0">\`; \`compare\` takes the frame on its left.
+Loose frames, on request: \`data-at="768 1540 200"\` (x y from data-x/y), \`data-size="w h"\` (background).
+A reference image: \`<figure class="ref" data-src="ref.png" data-x="1600" data-y="0">\`; \`compare\` takes the frame on its left.
 `;

@@ -81,7 +81,7 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // ref}: a plate, or a reference image (`ref`), dragged on the canvas; {op: "held", path, state}:
   // an instance held in a state (D23); {op: "sense", sense}: the page's sense switched ("max" ≤,
   // "min" ≥), every <style> of it with it; `sense` with "add": the first breakpoint's, or the page's.
-  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource, sense: (html) => html };
+  const canvasOps = { add: addWidth, remove: removeWidth, source: setSource, sense: (html, at, _, sense) => setRange(html, at, sense) };
   const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense }) => {
     writable();
     ({ file } = loadCanvas(root, file));
@@ -96,7 +96,7 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
       const now = was.widths?.length > 1 && senseIn(was);
       if (op === "add" && now !== false && now !== sense) throw new Error(`${src} has its breakpoints ${now === "min" ? "≥" : now === "max" ? "≤" : "both ways"}: switch its sense first`);
     }
-    const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width);
+    const text = op === "move" ? moveTo(html, { line, src, ref: !!ref }, x, y) : op === "held" ? setHeld(html, { line, src }, path, state) : canvasOps[op](html, { line, src }, width, sense);
     write(relist(new Map([[file, text]]), op === "source" ? { src, source: width } : sense !== undefined ? { src, sense } : {}));
     return {};
   };

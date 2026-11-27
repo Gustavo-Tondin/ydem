@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.99.0 · 2026-11-27
+
+### Added
+- **Sentido do breakpoint:** a página nasce só com a fonte; o primeiro **Add breakpoint** (ou **Breakpoint +**) pergunta `≤ Max width` ou `≥ Min width`, e cada largura da lista já mostra a faixa que vai cobrir (`≤ 768  0–768`). Os seguintes seguem o sentido da página.
+- **Switch to ≥ / Switch to ≤** no botão direito de um quadro ou da placa: troca o sentido da página, regrava os `@media` dela nos dois sentidos e cada quadro fica igual; um Ctrl+Z.
+- **MCP:** `breakpoint` com `op: "sense"` e `sense` (`max`/`min`); `add` aceita o `sense` do primeiro breakpoint.
+
+### Changed
+- **Rótulo do quadro:** ícone e `≤ 768` (a fonte só a largura) sempre; o nome quando cabe; a faixa (`361–768`, `769+`, `0–360`) só no quadro selecionado, `Primary` na fonte sem breakpoint. A barra nunca alarga o quadro, em qualquer zoom. A estrela da fonte saiu.
+- A fonte se chama **Primary** na interface: `Make primary`, `The primary`. A lista de camadas mostra o breakpoint como a barra (`Desktop  1440`, `Tablet  ≤ 768`).
+
 ## 0.98.0 · 2026-11-26
 
 ### Added

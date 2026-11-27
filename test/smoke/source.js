@@ -37,7 +37,7 @@ export default async function source(t) {
   const chip = () => js('document.querySelector(".style__chip-count")?.textContent ?? "none"');
   // Each frame's bar: what it covers, ★ on the source, its overrides.
   const bars = () => frames(`${of}.map(({ f }) => { const b = f.closest(".frame").querySelector(".frame__bar");
-    return b.querySelector("b").textContent + (b.querySelector(".frame__source") ? " ★" : "") + (b.querySelector(".frame__overrides") ? " (" + b.querySelector(".frame__overrides").textContent + ")" : ""); }).join(" · ")`);
+    return b.querySelector("b").textContent + (b.classList.contains("is-source") ? " ★" : "") + (b.querySelector(".frame__overrides") ? " (" + b.querySelector(".frame__overrides").textContent + ")" : ""); }).join(" · ")`);
   const h1 = 'h1[data-name="hero__title"]';
   const own = () => read().split("\n")[21].trim(); // the h1's line, its <style> in it
   const saved = async (before, v) => {

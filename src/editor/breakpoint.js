@@ -1,12 +1,11 @@
-import { condAt, parseRange } from "../core/width-value.js";
-
 // The kind of a breakpoint by its width, as Framer names them: [name, icon].
 export const kind = (width) => (width >= 1024 ? ["Desktop", "monitor"] : width >= 600 ? ["Tablet", "device-tablet"] : ["Phone", "device-mobile"]);
 
-// A width as its frame's bar marks it in the page's `spec` {widths, source, sense} (D15): "≤ 768"
-// when it tops its range or the range runs down from it, "≥ 768" when it floors it or runs up;
-// the source, or a width the list does not have, its number alone.
+// A width as its frame's bar marks it in the page's `spec` {widths, source, sense} (D3): "≤ 768"
+// in the ≤ sense (Max width: the width tops its range), "≥ 768" in the ≥ one (Min width: it floors
+// it); without a sense, ≤ below the source and ≥ above; the source (Primary), or a width the list
+// does not have, its number alone.
 export function mark(width, spec) {
-  const r = spec?.widths?.includes(width) && width !== spec.source && parseRange(condAt(width, spec));
-  return r ? `${r.hi?.[0] === width || !r.lo ? "≤" : "≥"} ${width}` : `${width}`;
+  if (!spec?.widths?.includes(width) || width === spec.source) return `${width}`;
+  return `${(spec.sense ?? (width < spec.source ? "max" : "min")) === "max" ? "≤" : "≥"} ${width}`;
 }

@@ -14,7 +14,7 @@
   import StyleEdit from "./StyleEdit.svelte";
   import Styles from "./Styles.svelte";
   import Organize from "./Organize.svelte";
-  import { kind } from "./breakpoint.js";
+  import { kind, mark } from "./breakpoint.js";
   import { spans } from "../core/layout.js";
 
   // The tile's corners concentric to the window's, when the compositor says its radius (niri);
@@ -326,8 +326,7 @@
               <button class="panel__frame" data-key={f.key} data-shown={canvas?.isShown(f.key)} aria-expanded={!!opened[f.key]} aria-current={selected?.key === f.key ? "true" : undefined}
                 onclick={() => canvas.selectPath(f.key, tree?.path)} onpointerenter={() => tree && canvas.hover(f.key, tree.path)} onpointerleave={() => canvas.hover(f.key, null)}>
                 <span class="panel__caret" class:is-closed={!opened[f.key]} role="presentation" onclick={(e) => (e.stopPropagation(), (opened[f.key] = !opened[f.key]))}><Icon name="caret-down" /></span>
-                <Icon name={icon} /><span class="panel__frame-page">{name}</span><b>{f.width}</b>{#if f.source}<span class="panel__source" aria-label="source"><Icon name="star" /></span>{/if}
-                <span class="panel__span">{g.spans[f.width]}</span>
+                <Icon name={icon} /><span class="panel__frame-page">{name}</span><b class="panel__at" title={f.source ? "primary" : g.spans[f.width]}>{mark(f.width, f.spec)}</b>
               </button>
               {#if opened[f.key] && tree}
                 <Layers bind:this={trees[f.key]} {tree} collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key ? selected.path : null} paths={selected?.key === f.key ? selection.map((s) => s.path) : []}
@@ -544,27 +543,15 @@
     color: var(--on-chrome-weak);
   }
 
-  .panel__source {
-    display: flex;
-    color: var(--accent);
-    --icon-size: 0.6875rem;
-  }
-
-  .panel__frame[aria-current] .panel__source {
-    color: inherit;
-  }
-
-  .panel__span {
-    flex: 0 999 auto;
-    overflow: hidden;
-    min-width: 0;
+  /* the breakpoint as the frame's bar marks it (≤ 768; the primary its width alone) */
+  .panel__at {
+    flex: none;
     margin-left: auto;
     color: var(--on-chrome-weak);
     font: 400 0.6875rem / 1 var(--font-mono);
-    text-overflow: ellipsis;
   }
 
-  .panel__frame[aria-current] .panel__span {
+  .panel__frame[aria-current] .panel__at {
     color: inherit;
   }
 
@@ -583,10 +570,6 @@
 
   .panel__frame :global(.icon) {
     color: var(--on-chrome-weak);
-  }
-
-  .panel__frame b {
-    font-weight: 600;
   }
 
   .panel__frame-page {

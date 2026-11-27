@@ -12,7 +12,8 @@ export default async function page(t) {
   // "Contato" and Enter: contato.html at the root, in the format (the lint stays empty), and a
   // frame for it on the canvas the drag's width wide (in page px) where the drag began, the Frame
   // button now showing Page. Ctrl+Z takes both away (the page file too), Ctrl+Shift+Z puts them
-  // back. Page again, a click alone and Esc: nothing written.
+  // back. Its first breakpoint (D3): the menu asks the sense, ≥ Min width picked, 360 added with
+  // data-range="min" in one step; Ctrl+Z. Page again, a click alone and Esc: nothing written.
   const canvasFile = join(root, ".ydem/canvas/main.html");
   const canvas0 = readFileSync(canvasFile, "utf8");
   const pageFile = join(root, "contato.html");
@@ -65,6 +66,30 @@ export default async function page(t) {
   const undone = !existsSync(pageFile) && readFileSync(canvasFile, "utf8") === canvas0;
   await key("Z", ["control", "shift"]);
   const redone = existsSync(pageFile) && /contato\.html/.test(readFileSync(canvasFile, "utf8"));
+  // The first breakpoint: right button on the frame, Add breakpoint, ≥ Min width, 360.
+  const canvas1 = readFileSync(canvasFile, "utf8");
+  await until('document.querySelector(\'iframe[data-src="contato.html"]\')');
+  const hit = await js(`(() => { const r = document.querySelector('iframe[data-src="contato.html"]').closest(".frame").querySelector(".frame__hit").getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + Math.min(r.height / 2, 30)) }; })()`);
+  send({ type: "mouseDown", ...hit, button: "right", clickCount: 1 });
+  send({ type: "mouseUp", ...hit, button: "right", clickCount: 1 });
+  await until('document.querySelector(".ctx:popover-open")');
+  const items = (q) => js(`JSON.stringify([...document.querySelectorAll(".ctx:popover-open ${q}")].map((b) => [...b.querySelectorAll(".dock__name, .dock__key")].map((e) => e.textContent.trim()).join(" ") + (b.disabled ? " (off)" : "")))`).then(JSON.parse);
+  const onFrame = await items(".dock__item");
+  await tap('.ctx:popover-open .dock__item[aria-haspopup="menu"]');
+  await until('document.querySelector(".ctx__sense")');
+  const asked = [await js('document.querySelector(".ctx__widths .ctx__note").textContent'), ...(await items(".ctx__widths .dock__item"))];
+  await tap('.ctx__sense-option:not([aria-pressed="true"])');
+  await wait(50);
+  const ge = await items(".ctx__widths .dock__item");
+  await tap('.ctx__widths .dock__item:nth-of-type(5)'); // 360
+  for (const t0 = Date.now(); readFileSync(canvasFile, "utf8") === canvas1 && Date.now() - t0 < 5000; ) await wait(10);
+  const line = readFileSync(canvasFile, "utf8").split("\n").find((l) => l.includes('data-src="contato.html"'));
+  const firstOk = !onFrame.some((i) => i.startsWith("Switch")) && asked[0] === "First breakpoint of contato.html" && asked.some((i) => /^≤ 768 0–768$/.test(i))
+    && ge.some((i) => /^≥ 768 0–\d+$/.test(i)) && /data-widths="\d+ 360"/.test(line) && / data-range="min"/.test(line) && !lint(root).length;
+  console.log(`  first breakpoint: frame menu ${onFrame.join(" / ")} · "${asked[0]}" ${asked.slice(1, 3).join(" / ")}… · ≥ → ${ge.slice(1, 3).join(" / ")}… · 360 → ${line?.trim()} · ${firstOk ? "ok" : "FAIL"}`);
+  await wait(1100);
+  await key("Z", ["control"]);
+  const firstUndone = readFileSync(canvasFile, "utf8") === canvas1;
   await key("Z", ["control"]);
   // A click alone opens the field for a 1440 one; Esc drops it, nothing written.
   await tap('.dock__tool[data-tool="page"]');
@@ -73,7 +98,7 @@ export default async function page(t) {
   send({ type: "keyDown", keyCode: "Escape" });
   await wait(300);
   const dropped = !(await js('!!document.querySelector(".draw")')) && readFileSync(canvasFile, "utf8") === canvas0 && !existsSync(pageFile);
-  const pageOk = drawOk && undone && redone && dropped;
-  console.log(`page: Ctrl+Z → ${undone ? "page and frame gone" : "WRONG"} · Ctrl+Shift+Z → ${redone ? "back" : "WRONG"} · click alone, Esc → ${dropped ? "nothing written" : "WRONG"} · ${pageOk ? "ok" : "FAIL"}`);
+  const pageOk = drawOk && undone && redone && firstOk && firstUndone && dropped;
+  console.log(`page: Ctrl+Z → ${undone ? "page and frame gone" : "WRONG"} · Ctrl+Shift+Z → ${redone ? "back" : "WRONG"} · first breakpoint Ctrl+Z → ${firstUndone ? "one step" : "WRONG"} · click alone, Esc → ${dropped ? "nothing written" : "WRONG"} · ${pageOk ? "ok" : "FAIL"}`);
   if (!pageOk) return 1;
 }

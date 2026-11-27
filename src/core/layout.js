@@ -30,11 +30,11 @@ export function dropAt(rects, point, axis, reverse = false) {
 
 // What each width of a page covers (its frame's label), from its real range (`ranges`) for the
 // page's `widths`, `source` and `sense`: the source covers what no range does.
-// → {width: "1025 and up" | "769–1024" | "up to 360" | "any width"}, in whole px.
+// → {width: "1025+" | "769–1024" | "0–360" | "any width"}, in whole px.
 export function spans(widths, { source, sense = null }) {
   const list = ranges(widths, { source, sense }).map(([w, c]) => [w, parseRange(c)]);
   const lo = (r) => r.lo && (r.lo[1] ? r.lo[0] : r.lo[0] + 1), hi = (r) => r.hi && (r.hi[1] ? r.hi[0] : r.hi[0] - 1);
-  const span = (a, b) => (a == null ? (b == null ? "any width" : `up to ${b}`) : b == null ? `${a} and up` : `${a}–${b}`);
+  const span = (a, b) => (a == null ? (b == null ? "any width" : `0–${b}`) : b == null ? `${a}+` : `${a}–${b}`);
   const below = list.filter(([, r]) => r.hi && r.hi[0] <= source).map(([, r]) => hi(r));
   const above = list.filter(([, r]) => !(r.hi && r.hi[0] <= source)).map(([, r]) => lo(r));
   return Object.fromEntries([

@@ -52,13 +52,13 @@ test("data-source picks the source width; a width not in data-widths falls back 
 
 test("spans: what each width covers, from its real range", () => {
   assert.deepEqual(spans([1440, 1024, 768, 540, 360], { source: 1440 }),
-    { 1440: "1025 and up", 1024: "769–1024", 768: "541–768", 540: "361–540", 360: "up to 360" });
-  assert.deepEqual(spans([360, 768, 1440], { source: 360 }), { 360: "up to 767", 768: "768–1439", 1440: "1440 and up" });
-  assert.deepEqual(spans([1440, 768, 360], { source: 768 }), { 768: "361–1439", 360: "up to 360", 1440: "1440 and up" });
+    { 1440: "1025+", 1024: "769–1024", 768: "541–768", 540: "361–540", 360: "0–360" });
+  assert.deepEqual(spans([360, 768, 1440], { source: 360 }), { 360: "0–767", 768: "768–1439", 1440: "1440+" });
+  assert.deepEqual(spans([1440, 768, 360], { source: 768 }), { 768: "361–1439", 360: "0–360", 1440: "1440+" });
   assert.deepEqual(spans([1440], { source: 1440 }), { 1440: "any width" });
   // a sense of its own: Framer's (≥ with a desktop source) and ≤ with a mobile one
-  assert.deepEqual(spans([1200, 810, 390], { source: 1200, sense: "min" }), { 1200: "1200 and up", 810: "810–1199", 390: "up to 809" });
-  assert.deepEqual(spans([390, 810, 1200], { source: 390, sense: "max" }), { 390: "up to 390", 810: "391–810", 1200: "811 and up" });
+  assert.deepEqual(spans([1200, 810, 390], { source: 1200, sense: "min" }), { 1200: "1200+", 810: "810–1199", 390: "0–809" });
+  assert.deepEqual(spans([390, 810, 1200], { source: 390, sense: "max" }), { 390: "0–390", 810: "391–810", 1200: "811+" });
 });
 
 test("data-range: the section's sense, max or min; another value is a warning", () => {

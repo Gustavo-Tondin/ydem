@@ -10,10 +10,10 @@
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
   // pages get the pointer (Use mode) and the selection is hidden.
   // `hovered`: path of the layer under the pointer in the layers panel, or null.
-  // `source`: this width is its page's source (★); `span`: the widths it covers ("769–1024");
-  // `active`: the frame selected last, its bar in black, with "Breakpoint +" (`onadd(button)`; muted without it).
-  // `spec`: the page's breakpoints {widths, source, sense}; the bar says ≤ when this width tops its
-  // range, ≥ when it floors it (D9). `modes`: {collection: mode}, the
+  // `source`: this width is its page's source (Primary); `span`: the widths it covers ("769–1024");
+  // `active`: the frame selected last, its bar in black, with what it covers and "Breakpoint +"
+  // (`onadd(button)`; muted without it). `spec`: the page's breakpoints {widths, source, sense};
+  // the bar says ≤ or ≥ by the page's sense, the source its width alone (D3). `modes`: {collection: mode}, the
   // data-<collection> the Variables put on the page's <html>, on screen only (D20).
   // `grip(name, side)`: the style panel's handle for "gap" or a "padding" side (Style.grip), "width" or
   // "height" (Style.size) or the "move" of an absolute element (Style.move), or null.
@@ -24,7 +24,8 @@
     source = false, span = "", active = false, onadd, spec = null, modes = {}, grip, alt = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
-  const covers = $derived(mark(width, source ? null : spec)); // what the bar says it covers (D15)
+  const covers = $derived(mark(width, spec)); // ≤ 768, ≥ 768, the source's width alone (D3)
+  const alone = $derived(source && !(spec?.widths.length > 1)); // the source with no breakpoint: Primary
 
   let frame = $state(); // the iframe on screen
   let docs = $state([0]); // iframe ids; a reload loads a new one first in order, so behind
@@ -679,12 +680,12 @@
 </script>
 
 <div class="frame" data-key={key} style:left="{x}px" style:top="{y}px" style:width="{width}px">
-  <!-- bar: kind and width, ★ on the source, what it covers; a press on it selects the page's <body> -->
-  <p class="frame__bar" class:is-active={active} title="{src} · {kindName} {covers}{source ? " · source" : ""} · {span}{scrolls ? " · scrolls inside" : ""}">
+  <!-- bar (D3): kind icon and ≤ 768 always, the name when it fits, what it covers on the active
+       one only (Primary for a source alone); a press on it selects the page's <body> -->
+  <p class="frame__bar" class:is-active={active} class:is-source={source} title="{src} · {kindName} {covers}{source ? " · primary" : ""} · {span}{scrolls ? " · scrolls inside" : ""}">
     <Icon name={kindIcon} /><span class="frame__kind">{kindName}</span><b>{covers}</b>
-    {#if source}<span class="frame__source" aria-label="source"><Icon name="star" /></span>{/if}
+    {#if active}<span class="frame__span">{alone ? "Primary" : span}</span>{/if}
     {#if overrides}<span class="frame__overrides" title="values of this breakpoint's own, in its @media">{overrides} override{overrides > 1 ? "s" : ""}</span>{/if}
-    <span class="frame__span">{span}</span>
     {#if active}<button class="frame__add" class:is-inert={!onadd} inert={!onadd} aria-haspopup="menu" title="Add a breakpoint to {src}" onclick={(e) => onadd?.(e.currentTarget)}><span class="frame__add-name">Breakpoint</span><span class="frame__plus"><Icon name="plus" /></span></button>{/if}
   </p>
   {#each docs as id (id)}
@@ -771,7 +772,9 @@
   }
 
   /* bar over the frame, in --u (a rem of chrome, set by the canvas); .is-active in black, with
-     "Breakpoint +" (it adds one from session 6 on); what it covers gives way first when narrow */
+     what it covers and "Breakpoint +". It never widens the frame: the bar is the container, its
+     em the bar's font (so the steps hold at any zoom); what it covers goes first, then the name and
+     the word Breakpoint; the mark keeps its icon and ends in … */
   .frame__bar {
     position: absolute;
     bottom: 100%;
@@ -788,7 +791,12 @@
     font: 500 calc(0.75 * var(--u)) / 1 var(--font-ui);
     white-space: nowrap;
     overflow: hidden;
+    container-type: inline-size;
     --icon-size: calc(0.875 * var(--u));
+  }
+
+  .frame__bar > :global(.icon) {
+    flex: none;
   }
 
   .frame__bar.is-active {
@@ -797,7 +805,10 @@
   }
 
   .frame__bar b {
+    overflow: hidden;
+    min-width: 0;
     font: 500 calc(0.6875 * var(--u)) / 1 var(--font-mono);
+    text-overflow: ellipsis;
   }
 
   .frame__kind,
@@ -808,15 +819,21 @@
     text-overflow: ellipsis;
   }
 
-  .frame__source {
-    display: flex;
-    flex: none;
-    color: var(--accent);
-    --icon-size: calc(0.6875 * var(--u));
+  .frame__kind {
+    flex: 0 9 auto;
   }
 
-  .frame__bar.is-active .frame__source {
-    color: inherit;
+  @container (width < 22em) {
+    .frame__span,
+    .frame__add-name {
+      display: none;
+    }
+  }
+
+  @container (width < 12em) {
+    .frame__kind {
+      display: none;
+    }
   }
 
   /* a variation's overrides: a pill in the selection blue, as the panel's tags of its own values */
@@ -833,15 +850,15 @@
 
   .frame__span {
     flex: 0 999 auto;
-    margin-left: auto;
     font: 400 calc(0.6875 * var(--u)) / 1 var(--font-mono);
-    opacity: 0.8;
+    opacity: 0.6;
   }
 
   .frame__add {
     display: flex;
     flex: 0 99 auto;
     min-width: 0;
+    margin-left: auto;
     align-items: center;
     gap: calc(0.375 * var(--u));
   }

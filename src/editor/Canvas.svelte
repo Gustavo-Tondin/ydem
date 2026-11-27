@@ -6,8 +6,8 @@
   import { VIEWPORT } from "../core/viewport.js";
   import { GAP, orders, ordersAll, runs, snap, spans } from "../core/layout.js";
   import { byPath, movedPath, movesOf, shiftPath, tops } from "../core/selectors.js";
-  import { kind } from "./breakpoint.js";
-  import { ownAt, setOwn, valueAt } from "../core/width-value.js";
+  import { kind, mark } from "./breakpoint.js";
+  import { ownAt, senseIn, setOwn, valueAt } from "../core/width-value.js";
   import { SHAPES, imageShape, urlFrom } from "../core/shapes.js";
 
   // `selected`: the selection as the style panel reads it (Frame.selectionInfo), or null; with
@@ -412,16 +412,31 @@
   window.bridge.onShow(({ src, width, file }) => (file && file !== canvasFile ? open(file, { src, width }) : show(src, width)));
 
   // Right button on a plate's head or on a frame (not in Use), or the active bar's "Breakpoint +"
-  // (straight to the widths): add a breakpoint, make this one the source, remove it. The
-  // <section> of .canvas.html changes (canvas-edit), the watcher redraws, Ctrl+Z goes back.
+  // (straight to the widths): add a breakpoint (the first one with its sense, ≤ or ≥, D3), make
+  // this one the source (Primary), switch the page's sense, remove it. The <section> of
+  // .canvas.html changes (canvas-edit), the watcher redraws, Ctrl+Z goes back.
   const WIDTHS = [1440, 1024, 768, 540, 360];
-  let ctx = $state(null); // {section, key (null on the head), x, y, sub, other, only}
+  let ctx = $state(null); // {section, key (null on the head), x, y, sub, other, only, sense (the first breakpoint's)}
   let ctxMenu = $state();
   let ctxOpen = $state(false);
   const ctxFrames = $derived(ctx ? frames.filter((f) => f.section === ctx.section) : []);
   const ctxFrame = $derived(ctx?.key && frames.find((f) => f.key === ctx.key));
+  // The page's breakpoints; with its source alone the menu asks the first one's sense (a group's
+  // page keeps its Device's: no sense asked, none switched).
+  const ctxSpec = $derived(ctxFrames[0]?.spec);
+  const ctxGroup = $derived(ctxFrames[0] && library.groups.some((g) => g.file === ctxFrames[0].src));
+  const first = $derived(ctxSpec?.widths.length < 2 && !ctxGroup);
+  // Switch to ≥ / ≤: the other sense of a page with breakpoints (both when they go both ways).
+  const switches = $derived(!ctxSpec || ctxSpec.widths.length < 2 || ctxGroup ? []
+    : { max: ["min"], min: ["max"] }[senseIn(ctxSpec)] ?? ["max", "min"]);
+  // Width `w` in the Add breakpoint list: its mark and what it covers once added, or "added" / "primary".
+  const offer = (w, has) => {
+    if (has) return [mark(w, ctxSpec), w === ctxSpec.source ? "primary" : "added"];
+    const spec = { ...ctxSpec, widths: [...ctxSpec.widths, w], sense: first ? ctx.sense : ctxSpec.sense };
+    return [mark(w, spec), spans(spec.widths, spec)[w]];
+  };
   function openMenu(at) {
-    ctx = { sub: false, other: false, only: false, ...at, x: Math.min(at.x, innerWidth - 400), y: Math.min(at.y, innerHeight - 280) };
+    ctx = { sub: false, other: false, only: false, sense: "max", ...at, x: Math.min(at.x, innerWidth - 400), y: Math.min(at.y, innerHeight - 280) };
     ctxMenu.showPopover();
   }
   function context(e) {
@@ -439,10 +454,10 @@
     const r = button.getBoundingClientRect();
     openMenu({ section: frames.find((f) => f.key === k).section, key: k, x: r.left, y: r.bottom + 4, sub: true, only: true });
   };
-  async function editCanvas(op, width) {
+  async function editCanvas(op, width, sense = op === "add" && first ? ctx.sense : undefined) {
     const { line, src, section } = ctxFrames[0];
     ctxMenu.hidePopover();
-    const r = await window.bridge.editCanvas({ file: canvasFile, op, line, src, width });
+    const r = await window.bridge.editCanvas({ file: canvasFile, op, line, src, width, ...(sense && { sense }) });
     if (r.error) return say(refusal(r.error));
     if (op === "add") [folded[section], picked[section]] = [false, width];
   }
@@ -976,10 +991,17 @@
         </button>
         {#if ctxFrame}
           <button class="dock__item" role="menuitem" disabled={ctxFrame.source} onclick={() => editCanvas("source", ctxFrame.width)} onpointerenter={() => (ctx.sub = false)}>
-            <span></span><Icon name="star" /><span class="dock__name">{ctxFrame.source ? "The source" : "Make source"}</span>
+            <span></span><Icon name="star" /><span class="dock__name">{ctxFrame.source ? "The primary" : "Make primary"}</span>
           </button>
+        {/if}
+        {#each switches as to (to)}
+          <button class="dock__item" role="menuitem" onclick={() => editCanvas("sense", undefined, to)} onpointerenter={() => (ctx.sub = false)}>
+            <span></span><Icon name="arrows-left-right" /><span class="dock__name">Switch to {to === "max" ? "≤" : "≥"}</span>
+          </button>
+        {/each}
+        {#if ctxFrame}
           <span class="ctx__divider"></span>
-          <button class="dock__item ctx__danger" role="menuitem" disabled={ctxFrame.source} title={ctxFrame.source ? "The source stays: make another width the source first" : ""}
+          <button class="dock__item ctx__danger" role="menuitem" disabled={ctxFrame.source} title={ctxFrame.source ? "The primary stays: make another width primary first" : ""}
             onclick={() => editCanvas("remove", ctxFrame.width)} onpointerenter={() => (ctx.sub = false)}>
             <span></span><Icon name="x" /><span class="dock__name">Remove breakpoint</span>
           </button>
@@ -988,10 +1010,19 @@
     {/if}
     {#if ctx.sub}
       <div class="dock__menu ctx__panel ctx__widths" role="menu" aria-label="Add breakpoint">
+        {#if first}
+          <p class="ctx__note">First breakpoint of {ctxFrames[0].src}</p>
+          <div class="ctx__sense" role="group" aria-label="Sense">
+            {#each [["max", "≤ Max width"], ["min", "≥ Min width"]] as [v, name] (v)}
+              <button class="ctx__sense-option" aria-pressed={ctx.sense === v} onclick={() => (ctx.sense = v)}>{name}</button>
+            {/each}
+          </div>
+        {/if}
         {#each WIDTHS as w (w)}
           {@const has = ctxFrames.some((f) => f.width === w)}
-          <button class="dock__item" role="menuitem" disabled={has} onclick={() => editCanvas("add", w)}>
-            <span></span><span></span><span class="dock__name">{w}</span><span class="dock__key">{has ? "added" : kind(w)[0]}</span>
+          {@const [at, covers] = offer(w, has)}
+          <button class="dock__item" role="menuitem" disabled={has} title="{kind(w)[0]} {w}" onclick={() => editCanvas("add", w)}>
+            <span></span><span></span><span class="dock__name ctx__mono">{at}</span><span class="dock__key ctx__mono">{covers}</span>
           </button>
         {/each}
         <span class="ctx__divider"></span>
@@ -1001,6 +1032,7 @@
         {:else}
           <button class="dock__item" role="menuitem" onclick={() => (ctx.other = true)}><span></span><span></span><span class="dock__name">Other width…</span></button>
         {/if}
+        {#if first}<p class="ctx__note ctx__foot">The next breakpoints follow this sense.</p>{/if}
       </div>
     {/if}
   {/if}
@@ -1310,13 +1342,51 @@
   }
 
   .ctx__widths {
-    min-width: 9.5rem;
+    width: 12rem;
+  }
+
+  .ctx__mono {
+    font-family: var(--font-mono);
+  }
+
+  /* the first breakpoint's sense: two segments, the chosen one lit */
+  .ctx__sense {
+    display: flex;
+    gap: 0.125rem;
+    margin: 0 0 0.25rem;
+    padding: 0.125rem;
+    border-radius: 0.5rem;
+    box-shadow: inset 0 0 0 1px var(--veil);
+  }
+
+  .ctx__sense-option {
+    flex: 1;
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    color: var(--on-island-weak);
+    font-size: 0.75rem;
+    transition: background-color var(--transition), color var(--transition);
+  }
+
+  .ctx__sense-option:hover,
+  .ctx__sense-option[aria-pressed="true"] {
+    color: var(--on-island);
+  }
+
+  .ctx__sense-option[aria-pressed="true"] {
+    background: var(--veil);
   }
 
   .ctx__note {
     padding: 0.375rem 0.5rem 0.25rem;
     color: var(--on-island-weak);
     font-size: 0.6875rem;
+  }
+
+  .ctx__foot {
+    padding: 0.25rem 0.5rem;
+    line-height: 1.4;
+    white-space: normal;
   }
 
   .ctx__danger:not(:disabled) {

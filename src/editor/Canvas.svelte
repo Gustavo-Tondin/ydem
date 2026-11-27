@@ -188,7 +188,7 @@
     if (moved?.length) {
       for (const [a, b] of moved) ids.set(b, ids.get(a)), ids.delete(a);
       const to = Object.fromEntries(moved);
-      if (to[selection?.key]) selection = { ...selection, key: to[selection.key] };
+      if (selection && (to[selection.key] || selection.also?.some((x) => to[x]))) selection = { ...selection, key: to[selection.key] ?? selection.key, ...(selection.also && { also: selection.also.map((x) => to[x] ?? x) }) };
       last = to[last] ?? last;
       renames = null;
     }
@@ -765,7 +765,7 @@
       if (nodes && variation) return void ((await orderAll(k, op.parent, op.kids.filter((n) => !among(nodes, n)), op.parent.kids.filter((n) => among(nodes, n)), op.kids.slice(0, op.moved).filter((n) => !among(nodes, n)).length)) !== undefined && held.back());
       if (nodes) return held.back(), void moveAll(k, nodes, op.to, op.index, k); // the pressed one back, then all of them, no frame painted between
       const hit = !variation && frameRefs[k]?.at(op.path);
-      if (hit) selection = { key: k, ...hit };
+      if (hit) selection = { key: k, ...hit, ...keepAlso(k) };
       if ((await (variation ? orderLayers(k, op.parent, op.kids, op.moved) : moveLayer(k, op.from, op.to, op.index, k))) === undefined) return;
       held.back();
       if (!variation) selectPath(k, path);

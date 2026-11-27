@@ -654,7 +654,7 @@
         {#if TAGS[selected.node.tag]}
           <div class="style__group" data-tag-row>
             <span class="style__tag">Tag</span>
-            <button class="style__field style__tag-pick" style:anchor-name="--tag-pick" disabled={!s.can || !!props.others?.length} data-tag={selected.node.tag} onclick={() => (tagList = !tagList)}>
+            <button class="style__field style__tag-pick" style:anchor-name="--tag-pick" disabled={!s.can || many > 1} data-tag={selected.node.tag} onclick={() => (tagList = !tagList)}>
               <Icon name="text-t" /><span class="style__mode-name">{TAGS[selected.node.tag]}</span><Icon name="caret-down" />
             </button>
           </div>

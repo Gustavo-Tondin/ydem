@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.102.2 · 2026-11-27
+
+### Fixed
+- **Breakpoints somados:** arrastar a borda de um quadro somado, ou soltar um elemento arrastado, mantém os quadros escolhidos; o Tag volta a funcionar com um elemento só somado em outro breakpoint; a `selection` do MCP responde pelo quadro clicado por último, não por um somado.
+
 ## 0.102.1 · 2026-11-27
 
 ### Changed

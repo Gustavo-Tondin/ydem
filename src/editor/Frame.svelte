@@ -746,7 +746,7 @@
     {:else if sel && others.length}
       {#each [sel, ...rest] as s, i (s.data.selector)}
         {@const r = s.rect}
-        <div class="sel" data-selection={i || picked ? undefined : s.info} data-also={i || picked ? s.info : undefined} style:left="{r.left}px" style:top="{r.top}px" style:width="{r.width}px" style:height="{r.height}px"></div>
+        <div class="sel" data-selection={i || picked ? undefined : s.info} data-also={i && !picked ? s.info : undefined} data-picked={picked ? s.info : undefined} style:left="{r.left}px" style:top="{r.top}px" style:width="{r.width}px" style:height="{r.height}px"></div>
       {/each}
     {:else if sel}
       {@const r = sel.rect}

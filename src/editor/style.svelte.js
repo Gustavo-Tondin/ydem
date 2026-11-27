@@ -310,7 +310,7 @@ export class Style {
   // several selected, on each of them (`showAll`).
   // A refused write: the frames show the element as the file has it again.
   unshow = () => this.selected && this.#props().previewOwn(this.selected.page, [...this.selected.path], null);
-  live = (prop, value) => showAll([...this.#rest(), this].map((o) => [o, [[prop, value]]]));
+  live = (prop, value) => showAll([...this.#rest(), this].filter((o) => o.can).map((o) => [o, [[prop, value]]]));
   // `from`: the decls to change (another frame's Style of the same element showed its own already) → the decls shown.
   show(changes, from) {
     if (!this.can) return from;

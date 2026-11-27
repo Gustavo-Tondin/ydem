@@ -151,7 +151,8 @@ export default async function variants(t) {
   await setVariant("main > section:nth-of-type(3)");
   const changed = read().split("\n").filter((l, i) => l !== before.split("\n")[i]).length;
   const size = await frames(`getComputedStyle(${F1440}.d.querySelector(".alto--alerta")).fontSize`);
-  check(changed === 1 && uses('class="section alto alto--alerta"') === 1 && size === "24px", `Variant alerta on an instance → ${changed} line, its Size ${size}`);
+  const note = await js('document.querySelector("[data-variant-set]")?.closest(".style__section").querySelector("[data-variant-note]")?.textContent.trim() ?? "none"'); // P11
+  check(changed === 1 && uses('class="section alto alto--alerta"') === 1 && size === "24px" && note === "Applies at every breakpoint", `Variant alerta on an instance → ${changed} line, its Size ${size} · note "${note}"`);
   await png("smoke-variants-instance.png");
 
   // A part of alerta only: the dock's Text after its h2, on the Components canvas.

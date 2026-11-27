@@ -76,6 +76,8 @@
           </select>
         </label>
       </div>
+      <!-- P11: a variant is never a width -->
+      <p class="style__note style__note--icon" data-variant-note><Icon name="info" />Applies at every breakpoint</p>
     {/if}
     {#if here?.instance && here.c.states?.length}
       <!-- State (D23): the instance held in one on this canvas only, to see it or the page around it -->

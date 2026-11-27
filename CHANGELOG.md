@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.102.0 · 2026-11-27
+
+### Added
+- **Variant avisa:** abaixo do seletor Variant de uma instância, a linha "Applies at every breakpoint": a variação vale em todas as larguras, não só no quadro em que se escolhe.
+
+### Fixed
+- **Mixed entre breakpoints só onde o valor difere:** Width, Height e Padding não aparecem mais como Mixed só porque o valor calculado muda com a largura do quadro.
+
 ## 0.101.0 · 2026-11-27
 
 ### Added

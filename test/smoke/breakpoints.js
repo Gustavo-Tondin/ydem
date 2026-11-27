@@ -101,6 +101,9 @@ export default async function breakpoints(t) {
   const n1 = await type("2rem");
   const w1 = wrote(file, { from, lines: "2 2", has: [r768(" gap: 2rem;"), r360(" gap: 2rem;")] });
   const g1 = await cs("#cards", "gap");
+  writeFileSync(join(out, `breakpoints-batch-${index}`), read()); // to see as a user (MCP) after the run
+  const l1 = lint(root);
+  check(!l1.length, `lint after the batch: ${l1.length ? JSON.stringify(l1.slice(0, 3)) : "empty"}`);
   check(n1 === 1 && w1.ok && g1 === "1440 24px · 1024 24px · 768 32px · 540 24px · 360 32px", `gap "2rem" → ${n1} write, ${index} ${w1.lines} (768 and 360 @media) · gap ${g1}`);
   // 540 picked too: its gap is the source's, so the field is Mixed, its hover each one's.
   await shift(540);
@@ -108,6 +111,8 @@ export default async function breakpoints(t) {
   let gf = await gapField();
   for (const t0 = Date.now(); gf.hint !== "Mixed" && Date.now() - t0 < 3000; gf = await gapField()) await wait(30);
   await png("smoke-breakpoints-mixed.png");
+  const mixedOnes = await js('[...document.querySelectorAll(".style .style__hint")].filter((h) => h.textContent === "Mixed").map((h) => h.closest(".style__field").querySelector("input").dataset.prop).join(" ")');
+  check(mixedOnes === "gap", `Mixed only where the values differ: ${mixedOnes || "none"} (not width, height nor padding, whose computed values follow the width)`);
   check(gf.value === "" && gf.hint === "Mixed" && gf.title === "≤ 768 · 2rem\n≤ 540 · 1.5rem\n≤ 360 · 2rem", `gap field "${gf.value}" · hint ${gf.hint} · hover ${JSON.stringify(gf.title)}`);
   await shift(540);
   await expect("Shift + click on the 540 bar again", { bars: "768 · 360", picked: "360" });
@@ -126,6 +131,7 @@ export default async function breakpoints(t) {
   click(await at('document.querySelector(".style__chip [data-apply]")'));
   await until('!!document.querySelector(".apply-list [data-apply-to]")', 3000);
   const list = await js('[...document.querySelectorAll(".apply-list [data-apply-to]")].map((b) => b.textContent.trim()).join(" · ")');
+  await png("smoke-breakpoints-apply.png");
   from = snap(3);
   const n2 = await press('document.querySelector(\'.apply-list [data-apply-to="360"]\')');
   const w2 = wrote(file, { from, lines: "1 1", has: [r768(" gap: 2rem;"), r360(" gap: 2rem;")] });

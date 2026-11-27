@@ -189,6 +189,14 @@ body {
   color: var(--danger);
 }
 
+/* a note with its icon first (the Variant's: Applies at every breakpoint) */
+.style__note--icon {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  --icon-size: 0.75rem;
+}
+
 .style__action {
   --icon-size: 0.875rem;
   display: flex;

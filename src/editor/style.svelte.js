@@ -146,8 +146,10 @@ export class Style {
   split = $derived(this.pad.length <= 2 && !this.p.padding.value.includes("var("));
   flex = $derived(/flex|grid/.test(this.selected?.computed.display ?? ""));
 
-  // With several selected: whether a property is not the same in all of them, as each shows or computes it.
-  mixed = (name) => this.#rest().some((o) => o.selected && (o.p[name]?.value !== this.p[name]?.value || o.selected.value(name) !== this.selected.value(name)));
+  // With several selected: whether a property is not the same in all of them, as each shows or computes it;
+  // the same element in another frame (C4) by its value only, as its computed one follows the width.
+  mixed = (name) => this.#rest().some((o) => o.selected && (o.p[name]?.value !== this.p[name]?.value || (!this.#twin(o) && o.selected.value(name) !== this.selected.value(name))));
+  #twin = (o) => o.selected.page === this.selected.page && o.selected.path.join() === this.selected.path.join();
   // What a Mixed field holds, a line each (its hover): "≤ 360 · 1rem" by breakpoint, widest first, for one
   // element in several frames (C4); several elements, each one's name before.
   spread(name) {

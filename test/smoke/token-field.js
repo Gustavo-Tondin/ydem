@@ -105,7 +105,7 @@ export default async function tokenField(t) {
   const typing3 = await ring("color");
   const [d3, p3] = await enter();
   const colors = await frames(`getComputedStyle(${F}.d.querySelector(${JSON.stringify(Q)})).color`);
-  check(typing3 === "true · Changes color-surface · Escuro" && d3 === "--color-surface: #eeeeee; ← --color-surface: #2c2a2e;" && p3 === " ← " && read().includes(":root, [data-mode=\"claro\"] {\n        --color-bg: #f1ede9;\n        --color-surface: #d4cfc9;\n        --color-text: #1b1a1c;") && colors === "rgb(238, 238, 238)",
+  check(typing3 === "true · Changes color-surface · Escuro" && d3 === "--color-surface: #eeeeee; ← --color-surface: #2c2a2e;" && p3 === " ← " && read().includes(":root, [data-mode=\"claro\"] {\n        color: var(--color-text);\n        --color-bg: #f1ede9;\n        --color-surface: #d4cfc9;\n        --color-text: #1b1a1c;") && colors === "rgb(238, 238, 238)",
     `mode escuro, "#eeeeee" in Color → ${typing3} · Enter → ${d3} · ${page} ${p3 === " ← " ? "as it was" : p3} · the <p> ${colors}`);
   await theme("claro");
   click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Layers")`));

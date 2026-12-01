@@ -72,7 +72,7 @@ export default async function library(t) {
   check(!(await selected()) && list === "mode 12", `nothing selected → right panel: ${list}`);
   await type(right, "--color-accent", "#3b5bdb");
   const accent = await all(`w.getComputedStyle(d.documentElement).getPropertyValue("--color-accent")`);
-  check(inFile("1 1", [':root, [data-mode="claro"] {\n        --color-bg: #f1ede9;', "        --color-accent: #3b5bdb;\n"]) && accent === every("#3b5bdb"),
+  check(inFile("1 1", [':root, [data-mode="claro"] {\n        color: var(--color-text);\n        --color-bg: #f1ede9;', "        --color-accent: #3b5bdb;\n"]) && accent === every("#3b5bdb"),
     `--color-accent #3b5bdb → ${numstat()} (${changed()}) · frames ${accent.split(",").filter((x) => x === "#3b5bdb").length}/${n}`);
   const disk = [read(), read(page), read("sobre.html")].join();
   await mode("escuro");
@@ -82,7 +82,7 @@ export default async function library(t) {
     `mode escuro → data-mode ${on.split(",").filter((x) => x === "escuro").length}/${n} · body ${dark} · disk ${same ? "as it was" : "CHANGED"} · --color-bg shows ${bgShown}`);
   await png("smoke-library.png");
   await type(right, "--color-surface", "#333333");
-  check(inFile("2 2", ['[data-mode="escuro"] {\n        --color-bg: #1b1a1c;\n        --color-surface: #333333;', "        --color-surface: #d4cfc9;"]),
+  check(inFile("2 2", ['[data-mode="escuro"] {\n        color: var(--color-text);\n        --color-bg: #1b1a1c;\n        --color-surface: #333333;', "        --color-surface: #d4cfc9;"]),
     `the mode's --color-surface #333333 → ${numstat()} (${changed()})`);
   const v1 = await frames(versions);
   writeFileSync(join(root, page), `${html}\n<!-- library -->\n`);

@@ -2,6 +2,7 @@
     /* tokens */
 
     :root, [data-mode="claro"] {
+        color: var(--color-text);
         --color-bg: #f1ede9;
         --color-surface: #d4cfc9;
         --color-text: #1b1a1c;
@@ -21,6 +22,7 @@
     }
 
     [data-mode="escuro"] {
+        color: var(--color-text);
         --color-bg: #1b1a1c;
         --color-surface: #2c2a2e;
         --color-text: #f1ede9;

@@ -33,6 +33,8 @@ const COMPONENT = [
   new RegExp(`^\\.(${NAME})__${NAME}(?:--${NAME})?${STATE}*$`),
 ];
 const IF = /(^|[^\w-])if\(/i;
+// The one value a collection's `color` takes in tokens.css (D8).
+const TOKEN_VALUE = /^var\(--[\w-]+\)$/;
 // A width of the cascade of before (each breakpoint inheriting from the next): width-cascade.
 const CASCADE = /\((?:max|min)-width\s*:/i;
 const FORMS = "(width <= Bpx), (Apx < width <= Bpx), (width > Apx), (Apx <= width < Bpx), (width >= Apx) or (width < Bpx)";
@@ -251,7 +253,10 @@ export function lint(root) {
             else if (mode.base && known.size) add(file, line, "tokens-rule", `${n.selector}: the default of ${mode.collection} goes once, before its other modes`);
             known.add(mode.mode);
           }
-          for (const d of decls) if (!d.prop.startsWith("--")) add(file, d.source.start.line, "tokens-decl", `${d.prop} on ${n.selector}: only tokens (--name)`);
+          // A collection's rule also gives the text colour children inherit (D8): an inherited
+          // `color` arrives computed, so a container in a mode would keep its ancestor's.
+          for (const d of decls)
+            if (!d.prop.startsWith("--") && !(mode.collection && d.prop === "color" && TOKEN_VALUE.test(d.value))) add(file, d.source.start.line, "tokens-decl", `${d.prop} on ${n.selector}: only tokens (--name), and a collection's color: var(--token)`);
         } else if (norm(n.selectors.join(", ")) === RESET.selectors.join(", ")) {
           if (reset || decls.map((d) => `${d.prop}: ${norm(d.value)}`).join("; ") !== RESET.decls.join("; ")) add(file, line, "reset", `the reset is ${RESET.selectors.join(", ")} { ${RESET.decls.join("; ")} }`);
           reset = true;

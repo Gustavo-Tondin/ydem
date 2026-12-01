@@ -95,8 +95,12 @@ test("a cell, a variable, a collection, a mode: one line each in tokens.css", ()
   go({ op: "mode", collection: "app", name: "jott" });
   go({ op: "set", collection: "app", mode: "jott", name: "--acento", value: "#2e61d9" });
   assert.match(read("tokens.css"), /\n    :root, \[data-app="tonda"\] \{\n        --acento: #e8542f;\n    \}\n\n    \[data-app="jott"\] \{\n        --acento: #2e61d9;\n    \}\n\n    \/\* reset \*\//);
+  // A new mode takes the default's text colour (D8), the first line; a collection with none gives none (jott above).
+  go({ op: "mode", collection: "mode", name: "noite" });
+  assert.match(read("tokens.css"), /\n    \[data-mode="noite"\] \{\n        color: var\(--color-text\);\n    \}/);
   go({ op: "mode", collection: "mode", name: "sepia", from: "escuro" });
   const sepia = read("tokens.css").match(/\[data-mode="sepia"\] \{([^}]*)\}/)[1];
+  assert.match(sepia, /^\s*color: var\(--color-text\);/, "Duplicate too");
   assert.match(sepia, /--color-bg: #f1ede9;[\s\S]*--color-accent: #ff8800;[\s\S]*--color-line: #cccccc;/, "Duplicate copies every value");
   assert.ok(read("tokens.css").indexOf('[data-mode="sepia"]') < read("tokens.css").indexOf('[data-app="tonda"]'), "after its collection's last rule");
   assert.deepEqual(lint(root), []);
@@ -129,7 +133,7 @@ test("a container's mode, and rename, make default and delete across the pages",
   assert.ok(read("tokens.css").indexOf(':root, [data-mode="noite"]') < read("tokens.css").indexOf('[data-mode="dia"]'), "the default first: same weight, the later wins");
   assert.equal(c.vars.find((v) => v.name === "--color-bg").values.noite.value, "#1b1a1c");
   assert.equal(c.vars.find((v) => v.name === "--radius-s").values.noite.value, "0.5rem");
-  assert.match(read("tokens.css"), /\n    \[data-mode="dia"\] \{\n        --color-bg: #f1ede9;/);
+  assert.match(read("tokens.css"), /\n    \[data-mode="dia"\] \{\n        color: var\(--color-text\);\n        --color-bg: #f1ede9;/);
   assert.deepEqual(lint(root), []);
   // Delete: the default never; another mode with its containers.
   assert.throws(() => go({ op: "drop", collection: "mode", mode: "noite" }), /default/);
@@ -144,7 +148,7 @@ test("a container's mode, and rename, make default and delete across the pages",
 
 test("a converted site's mode: the :root is its default until it gets a name", () => {
   const { root, read, go } = project();
-  writeFileSync(join(root, "tokens.css"), read("tokens.css").replace(':root, [data-mode="claro"] {', ":root {"));
+  writeFileSync(join(root, "tokens.css"), read("tokens.css").replace(':root, [data-mode="claro"] {\n        color: var(--color-text);', ":root {"));
   const c = () => collections(read("tokens.css"));
   assert.deepEqual(c().map((x) => [x.name, x.modes.map((m) => m.name), x.vars.length]), [["", [""], 10], ["mode", ["", "escuro"], 3]]);
   assert.throws(() => go({ op: "variable", collection: "mode", name: "--x", value: "1" }), /name the default/);
@@ -152,7 +156,7 @@ test("a converted site's mode: the :root is its default until it gets a name", (
   assert.match(read("tokens.css"), /    :root \{\n        --color-bg: #ffffff;/);
   go({ op: "rename", collection: "mode", mode: "", to: "claro" });
   assert.deepEqual(c().map((x) => [x.name, x.modes.map((m) => m.name), x.vars.length]), [["", [""], 10], ["mode", ["claro", "escuro"], 3]]);
-  assert.match(read("tokens.css"), /\n    :root, \[data-mode="claro"\] \{\n        --color-bg: #ffffff;\n        --color-surface: #d4cfc9;\n        --color-text: #1b1a1c;\n    \}\n\n    \[data-mode="escuro"\]/);
+  assert.match(read("tokens.css"), /\n    :root, \[data-mode="claro"\] \{\n        color: var\(--color-text\);\n        --color-bg: #ffffff;\n        --color-surface: #d4cfc9;\n        --color-text: #1b1a1c;\n    \}\n\n    \[data-mode="escuro"\]/);
   assert.deepEqual(lint(root), []);
 });
 
@@ -191,5 +195,5 @@ test("lint: the default once and first in its collection", () => {
   const { root } = project();
   const css = readFileSync(join(root, "tokens.css"), "utf8");
   writeFileSync(join(root, "tokens.css"), css.replace("    /* reset */", '    [data-app="b"] {\n        --a: 1;\n    }\n\n    :root, [data-app="a"] {\n        --a: 2;\n    }\n\n    :root, [data-mode="sepia"] {\n        --a: 3;\n    }\n\n    /* reset */'));
-  assert.deepEqual(lint(root).map((e) => `${e.line} ${e.rule}`), ["33 tokens-rule", "37 tokens-rule"]);
+  assert.deepEqual(lint(root).map((e) => `${e.line} ${e.rule}`), ["35 tokens-rule", "39 tokens-rule"]);
 });

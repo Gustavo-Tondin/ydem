@@ -15,10 +15,10 @@ When to call each tool:
 - \`project_info\`: first; format, pages, sheets, canvases, frames, components.
 - \`screenshot\`: a page or one element at a width, or in a state (\`:hover\`, \`.is-open\`); says what came or went since \`check\`.
 - \`check\`: what breaks the format, then layout, accessibility and loading, per width; no \`page\`: every page and group.
-- \`compare\`: the pixels that differ from a reference image.
-- \`tree\`: the boxes, when a place or size is off.
+- \`compare\`: pixels differing from a reference image.
+- \`tree\`: boxes, when a place or size is off.
 - \`rules\`: which rule wins, before changing one.
-- \`tokens\`: before writing a colour, font or radius.
+- \`tokens\`: before a colour, font or radius.
 - \`styles\`: before giving a class; Styles, components, their use; \`organize\`: what repeats.
 - \`selection\`: the user's selection ("this").
 - \`open\`: to work on another folder.
@@ -28,8 +28,8 @@ Work as the app does: structure by command, content by file. One board per page,
 
 The format (\`format: clean\` in \`project_info\`; else it opens only to view):
 1. Every page links \`tokens.css\`, \`components.css\`, \`styles.css\`, in this order, each in \`@layer <name> { }\`.
-2. \`tokens.css\`: \`:root, [data-c="m"]\` (collection c), \`[data-c="n"]\`, only \`--tokens\`, and the reset \`*, ::before, ::after { box-sizing: border-box; margin: 0 }\`. \`components.css\`: BEM \`.c\`, \`.c__part\`, \`.c--variant\`, \`.c:hover\`/\`.c.is-x\`, \`@media (Apx < width <= Bpx)\`. \`styles.css\`: only \`.name { }\`, one section's.
-3. An element's own CSS is a \`<style>\` that is its first child: \`<style>@scope { :scope { … } @media (360px < width <= 768px) { :scope { … } } }</style>\`. \`:scope\` holds the source's values; each other width one \`@media\` range (\`(width <= 360px)\` … \`(width >= 1440px)\`) that inherits only from the source; never \`max-width\`/\`min-width\`. One declaration per property; no comments, \`!important\`, \`if()\`.
+2. \`tokens.css\`: \`:root, [data-c="m"]\` (collection c), \`[data-c="n"]\`, only \`--tokens\`, a mode's \`color: var(--x)\`, and the reset \`*, ::before, ::after { box-sizing: border-box; margin: 0 }\`. \`components.css\`: BEM \`.c\`, \`.c__part\`, \`.c--variant\`, \`.c:hover\`/\`.c.is-x\`, \`@media (Apx < width <= Bpx)\`. \`styles.css\`: only \`.name { }\`, one section's.
+3. An element's own CSS is a \`<style>\` that is its first child: \`<style>@scope { :scope { … } @media (360px < width <= 768px) { :scope { … } } }</style>\`. \`:scope\` holds the source's values; each other width one \`@media\` range (\`(width <= 360px)\` … \`(width >= 1440px)\`) inheriting only the source; never \`max-width\`/\`min-width\`. One declaration per property; no comments, \`!important\`, \`if()\`.
 4. \`style=""\` only where a \`<style>\` cannot go (\`img\`, \`input\`, SVG…), no per-width value; never both.
 5. Every layer is named: \`data-name="Hero"\`. Text goes in a text element.
 6. Forbidden: JavaScript (\`<script>\`, \`on…=\`), a class no sheet defines.

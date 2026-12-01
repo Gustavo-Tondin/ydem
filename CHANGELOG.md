@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.105.0 · 2026-12-01
+
+### Changed
+- **Contêiner num modo com o texto do modo:** cada regra de coleção do `tokens.css` declara `color: var(--color-text)` (a 1ª linha), e o texto que só herda passa a seguir o modo do contêiner, como no Figma. O fundo continua no Fill do contêiner. O formato aceita só esse `color`, e só como `var()`; o modo novo (`+`, Duplicate), o Rename do padrão sem nome e o Make default copiam a linha do padrão. Pastas de antes seguem no formato; para o texto seguir o modo, a linha vai à mão em cada regra.
+
 ## 0.104.1 · 2026-12-01
 
 ### Fixed

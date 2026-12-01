@@ -14,8 +14,9 @@ export default async function modes(t) {
   // stays Claro's; the 1st card set back to Claro (its border Claro's, the variables measured on
   // the body, #cards and the card); #cards in jott of app too: --acento jott inside, tonda
   // outside; Layers: "Escuro · Jott" on #cards, "Claro" on the card; − on the card = Auto (Escuro
-  // again). A colour computed on an ancestor (the body's `color`) inherits as it is: measured only
-  // where an element resolves the variable itself (docs/platform-gotchas.md). Ctrl+Z × 10 = the files as at the start, lint empty.
+  // again). The inherited text colour (a card's title, which declares none) follows the mode: each
+  // mode's rule declares `color: var(--color-text)` (D8; an inherited colour arrives computed,
+  // docs/platform-gotchas.md), and + copies it into the new mode. Ctrl+Z × 10 = the files as at the start, lint empty.
   const [page, file] = ["index.html", "tokens.css"];
   if (!readFileSync(join(root, file), "utf8").includes(':root, [data-mode="claro"]')) throw new Error("--modes needs site-formato");
   await settled();
@@ -76,6 +77,7 @@ export default async function modes(t) {
     });
   const prop = (sel, name) => frames(`getComputedStyle(${F}.d.querySelector(${JSON.stringify(sel)})).getPropertyValue(${JSON.stringify(name)}).trim()`);
   const bg = (sel) => frames(`getComputedStyle(${F}.d.querySelector(${JSON.stringify(sel)})).backgroundColor`);
+  const color = (sel) => frames(`getComputedStyle(${F}.d.querySelector(${JSON.stringify(sel)})).color`);
   const border = (sel) => frames(`getComputedStyle(${F}.d.querySelector(${JSON.stringify(sel)})).borderTopColor`);
 
   // The table.
@@ -90,7 +92,8 @@ export default async function modes(t) {
   check(changed(before, both()).join() === "--color-bg: #000000;", `Escuro's color-bg #000000 → ${changed(before, both()).join(" | ")}`);
   before = await step(async () => (click(await at(q(".vars [data-new-mode]"))), await until(q('.vars [aria-label="Mode name"]')), await type('.vars [aria-label="Mode name"]', "sepia")));
   const sub = await js(`${q(".vars__sub")}.textContent`);
-  check(changed(before, both()).join() === '[data-mode="sepia"] {' && sub === "3 modes", `+ mode "sepia" → ${changed(before, both()).join(" | ")} · ${sub}`);
+  const sepia = read(file).match(/\[data-mode="sepia"\] \{[^}]*\}/)?.[0].replace(/\s+/g, " ");
+  check(changed(before, both()).join() === '[data-mode="sepia"] {' && sepia === '[data-mode="sepia"] { color: var(--color-text); }' && sub === "3 modes", `+ mode "sepia" → ${sepia} · ${sub}`);
   await step(async () => (click(await at(q(".vars [data-new-collection]"))), await until(q('.vars [aria-label="Collection name"]')), await type('.vars [aria-label="Collection name"]', "app")));
   await until(`${q(".vars__title")}.textContent.startsWith("app")`);
   await step(async () => {
@@ -117,13 +120,15 @@ export default async function modes(t) {
   const line = changed(html1, read(page));
   // Colours each element resolves itself: the page's "Bloco alto" (background var(--color-surface))
   // and the 1st card's border (.card's --card-border: var(--color-surface)).
+  // And the colour the cards' titles inherit (D8): Escuro's text inside, Claro's outside.
   const [page0, card0] = [await bg('[data-name="Bloco alto"]'), await border("#cards > .card")];
-  check(line.length === 1 && line[0].includes('id="cards" data-name="Cards" data-mode="escuro"') && card0 === "rgb(44, 42, 46)" && page0 === "rgb(212, 207, 201)",
-    `#cards in Escuro → ${line.join(" | ")} · its 1st card's border ${card0} · the page's Bloco alto ${page0}`);
+  const text0 = [await color("#cards > .card h2"), await color('[data-name="Bloco alto"]')];
+  check(line.length === 1 && line[0].includes('id="cards" data-name="Cards" data-mode="escuro"') && card0 === "rgb(44, 42, 46)" && page0 === "rgb(212, 207, 201)" && text0.join(" ") === "rgb(241, 237, 233) rgb(27, 26, 28)",
+    `#cards in Escuro → ${line.join(" | ")} · its 1st card's border ${card0}, title's text ${text0[0]} · the page's Bloco alto ${page0}, its text ${text0[1]}`);
   await choose("#cards > .card", "article.card");
   await setMode("mode", "claro");
-  const three = [await prop("body", "--color-text"), await prop("#cards", "--color-text"), await prop("#cards > .card", "--color-text"), await border("#cards > .card"), await border("#cards > .card:nth-of-type(3)")];
-  check(three.slice(0, 4).join(" ") === "#1b1a1c #f1ede9 #1b1a1c rgb(212, 207, 201)", `the 1st card back to Claro → color-text: page ${three[0]} · #cards ${three[1]} · the card ${three[2]} · its border ${three[3]}`);
+  const three = [await prop("body", "--color-text"), await prop("#cards", "--color-text"), await prop("#cards > .card", "--color-text"), await border("#cards > .card"), await color("#cards > .card h2"), await color("#cards > .card:nth-of-type(3) h2")];
+  check(three.join(" ") === "#1b1a1c #f1ede9 #1b1a1c rgb(212, 207, 201) rgb(27, 26, 28) rgb(241, 237, 233)", `the 1st card back to Claro → color-text: page ${three[0]} · #cards ${three[1]} · the card ${three[2]} · its border ${three[3]} · its title's text ${three[4]}, the 3rd card's ${three[5]}`);
   await choose("#cards > .card", "section.section", 1);
   await setMode("app", "jott");
   const acc = [await prop("#cards > .card", "--acento"), await prop("body", "--acento")];

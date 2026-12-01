@@ -298,8 +298,8 @@ try { fixture: {
   await step("tokens: by collection, the default's value then each mode's, then use", async () => {
     const r = await call("tokens");
     assert.match(r.text, /^collection mode · modes: claro \(default\), escuro · a container takes one with data-mode="<mode>"$/m, r.text);
-    assert.match(r.text, /^  --color-bg: #f1ede9 · escuro #1b1a1c · tokens\.css:5 · used 5$/m, r.text);
-    assert.match(r.text, /^  --radius-s: 0\.5rem · tokens\.css:14 · unused$/m, r.text);
+    assert.match(r.text, /^  --color-bg: #f1ede9 · escuro #1b1a1c · tokens\.css:6 · used 5$/m, r.text);
+    assert.match(r.text, /^  --radius-s: 0\.5rem · tokens\.css:15 · unused$/m, r.text);
     assert.ok(!r.text.includes("other custom properties"), r.text);
     return `\n${r.text.split("\n").slice(0, 5).join("\n").replace(/^/gm, "     ")}`;
   });

@@ -17,6 +17,9 @@ import { RESERVED, ruleMode } from "./tokens.js";
 const SHEET = "tokens.css";
 const IS_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
+// A rule's `color` declaration (D8: the text colour of the mode), if it has one.
+const colorOf = (rule) => rule?.nodes?.find((d) => d.type === "decl" && d.prop === "color");
+
 const bodyOf = (sheet) => sheet.nodes.find((n) => n.type === "atrule" && n.name === "layer" && n.nodes) ?? sheet;
 
 // The collections of a tokens.css → [{name, modes: [{name, base, selector, line}], vars: [{name,
@@ -137,8 +140,10 @@ export function modeEdit(root, { op, collection = "", mode = "", name, value, to
     if (c.modes.some((x) => x.name === name)) throw new Error(`${c.name} has a mode "${name}" already`);
     const src = from === undefined ? null : c.modes.find((x) => x.name === from);
     if (from !== undefined && !src) throw new Error(`${c.name} has no mode "${from}"`);
-    const decls = src ? c.vars.flatMap((v) => ((x) => (x ? [`${v.name}: ${x.value}`] : []))(v.values[src.name] ?? v.values[def.name])).join("; ") : "";
     const sheet = postcss.parse(css);
+    // The default's `color` (D8) too: the text in the new mode takes its colour.
+    const color = colorOf(bodyOf(sheet).nodes.find((r) => r.type === "rule" && r.selector === def.selector));
+    const decls = [...(color ? [`color: ${color.value}`] : []), ...(src ? c.vars.flatMap((v) => ((x) => (x ? [`${v.name}: ${x.value}`] : []))(v.values[src.name] ?? v.values[def.name])) : [])].join("; ");
     const last = bodyOf(sheet).nodes.findLast((r) => r.type === "rule" && ruleMode(r.selector)?.collection === c.name);
     // addRule writes it at the end of the layer, in the file's indentation: moved after the collection's last rule.
     bodyOf(sheet).insertAfter(last, newRule(css, `[data-${c.name}="${name}"]`, decls));
@@ -173,7 +178,10 @@ export function modeEdit(root, { op, collection = "", mode = "", name, value, to
       for (const v of c.vars) if (v.values[""] && !shared.has(v.name)) text = removeDeclaration(text, { selector: ":root", prop: v.name });
       const s = postcss.parse(text);
       const first = bodyOf(s).nodes.find((r) => r.type === "rule" && ruleMode(r.selector)?.collection === c.name);
-      bodyOf(s).insertBefore(first, newRule(text, `:root, [data-${c.name}="${to}"]`, c.vars.filter((v) => v.values[""]).map((v) => `${v.name}: ${v.values[""].value}`).join("; ")));
+      // Its modes' `color` (D8) too: a child set back to the default takes the default's text colour.
+      const color = bodyOf(s).nodes.filter((r) => r.type === "rule" && ruleMode(r.selector)?.collection === c.name).map(colorOf).find(Boolean);
+      const decls = [...(color ? [`color: ${color.value}`] : []), ...c.vars.filter((v) => v.values[""]).map((v) => `${v.name}: ${v.values[""].value}`)];
+      bodyOf(s).insertBefore(first, newRule(text, `:root, [data-${c.name}="${to}"]`, decls.join("; ")));
       return { writes: tokens(s.toString()) };
     }
     ruleOf(m).selector = m.base ? `:root, [data-${c.name}="${to}"]` : `[data-${c.name}="${to}"]`;
@@ -187,6 +195,7 @@ export function modeEdit(root, { op, collection = "", mode = "", name, value, to
     b.selector = `:root, [data-${c.name}="${m.name}"]`;
     // The new default holds every variable: the old default's value where it had none.
     for (const v of c.vars) if (!v.values[m.name] && v.values[def.name]) b.append({ prop: v.name, value: v.values[def.name].value });
+    if (!colorOf(b) && colorOf(a)) b.prepend(colorOf(a).clone());
     // First of its collection: a later rule of the same weight would win on an element that has
     // both (an <html> in the old default, the canvas's preview).
     if (b !== a) a.before(b), (b.raws.before = a.raws.before), (a.raws.before = `\n\n${a.raws.before.match(/[^\S\n]*$/)[0]}`);

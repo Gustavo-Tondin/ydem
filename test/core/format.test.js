@@ -82,7 +82,7 @@ test("an element's own CSS: one @scope as its first child, a range per breakpoin
   assert.deepEqual(q("color: red; {"), ["a.html:11 style-attr"]);
   assert.deepEqual(rules({ "styles.css": inLayer(`\n.wide {\n    gap: if(media(min-width: 1440px): 1rem);\n}\n`) }), ["styles.css:31 width-if"]);
   assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (width <= 768px) {\n    :root { --pad: 1rem; }\n}\n`) }), []);
-  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (width <= 768px) {\n    .x { --pad: 1rem; }\n}\n`) }), ["tokens.css:38 at-rule"]);
+  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (width <= 768px) {\n    .x { --pad: 1rem; }\n}\n`) }), ["tokens.css:40 at-rule"]);
 });
 
 test("classes: a Style or a component's; modes: one tokens.css has", () => {
@@ -90,18 +90,22 @@ test("classes: a Style or a component's; modes: one tokens.css has", () => {
   // Any collection (D20): data-app needs a mode of app; data-foo is no collection, data-name never one.
   const app = { "tokens.css": (s) => s.replace("    /* reset */", '    :root, [data-app="tonda"] {\n        --acento: red;\n    }\n\n    [data-app="jott"] {\n        --acento: blue;\n    }\n\n    /* reset */') };
   assert.deepEqual(rules({ ...app, "a.html": page('<p data-app="jott" data-mode="claro">a</p>\n<p data-app="memo">b</p>') }), ["a.html:12 mode-unknown"]);
-  assert.deepEqual(rules({ "tokens.css": (s) => s.replace("    /* reset */", '    [data-mode="escuro"] {\n        --x: 1;\n    }\n\n    [data-name="a"] {\n        --x: 1;\n    }\n\n    /* reset */') }), ["tokens.css:29 tokens-rule", "tokens.css:33 tokens-rule"]);
+  assert.deepEqual(rules({ "tokens.css": (s) => s.replace("    /* reset */", '    [data-mode="escuro"] {\n        --x: 1;\n    }\n\n    [data-name="a"] {\n        --x: 1;\n    }\n\n    /* reset */') }), ["tokens.css:31 tokens-rule", "tokens.css:35 tokens-rule"]);
   assert.deepEqual(rules({ "a.html": page('<a class="btn is-active">a</a>') }), []);
 });
 
 test("tokens.css: tokens, modes, @font-face and the reset only", () => {
   const t = (fn) => rules({ "tokens.css": fn });
   assert.deepEqual(t((s) => s.replace("{\n", "{\n    @font-face {\n        font-family: X;\n        src: url(fonts/x.woff2);\n    }\n\n")), []);
-  assert.deepEqual(t((s) => s.replace("        --color-primary: #305b49;", "        --color-primary: #305b49;\n        color: red;")), ["tokens.css:10 tokens-decl"]);
-  assert.deepEqual(t(inLayer(`\nbody {\n    margin: 0;\n}\n`)), ["tokens.css:38 tokens-rule"]);
-  assert.deepEqual(t((s) => s.replace("        margin: 0;\n", "")), ["tokens.css:31 reset"]);
+  assert.deepEqual(t((s) => s.replace("        --color-primary: #305b49;", "        --color-primary: #305b49;\n        color: red;")), ["tokens.css:11 tokens-decl"]);
+  // A collection's rule gives the inherited text colour (D8), only as a variable; never the :root of no collection.
+  assert.deepEqual(t((s) => s.replace("color: var(--color-text);", "color: var(--color-accent);")), []);
+  assert.deepEqual(t((s) => s.replace("color: var(--color-text);", "color: #fff;")), ["tokens.css:5 tokens-decl"]);
+  assert.deepEqual(t((s) => s.replace("{\n", "{\n    :root {\n        --x: 1;\n        color: var(--x);\n    }\n\n")), ["tokens.css:4 tokens-decl"]);
+  assert.deepEqual(t(inLayer(`\nbody {\n    margin: 0;\n}\n`)), ["tokens.css:40 tokens-rule"]);
+  assert.deepEqual(t((s) => s.replace("        margin: 0;\n", "")), ["tokens.css:33 reset"]);
   assert.deepEqual(t((s) => `${s.slice(0, s.indexOf("    /* reset */"))}}\n`), ["tokens.css:1 reset"]);
-  assert.deepEqual(t(inLayer(`\n@media (width <= 768px) {\n    :root {\n        color: red;\n    }\n}\n`)), ["tokens.css:38 at-rule"]);
+  assert.deepEqual(t(inLayer(`\n@media (width <= 768px) {\n    :root {\n        color: red;\n    }\n}\n`)), ["tokens.css:40 at-rule"]);
 });
 
 test("every rule of a sheet in one @layer named as the file (D24)", () => {
@@ -179,7 +183,7 @@ test("an element's <style> comes back the same through the app's own read and wr
 test("the cascade of before is width-cascade (View only), in a <style>, components.css and tokens.css", () => {
   assert.deepEqual(rules({ ...onCanvas, "a.html": page("<p><style>@scope { :scope { gap: 0; } @media (max-width: 768px) { :scope { gap: 1rem; } } }</style>a</p>") }), ["a.html:11 width-cascade"]);
   assert.deepEqual(rules({ "components.css": inLayer(`\n@media (max-width: 768px) {\n    .btn {\n        color: red;\n    }\n}\n`) }), ["components.css:71 width-cascade"]);
-  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (min-width: 1920px) {\n    :root { --pad: 1rem; }\n}\n`) }), ["tokens.css:38 width-cascade"]);
+  assert.deepEqual(rules({ "tokens.css": inLayer(`\n@media (min-width: 1920px) {\n    :root { --pad: 1rem; }\n}\n`) }), ["tokens.css:40 width-cascade"]);
 });
 
 test("page-source and page-range: the frames of a page agree on every canvas, reported on the canvas line", () => {
@@ -194,10 +198,10 @@ test("tokens.css: ≤ ranges below the source, ≥ above, as their widths give t
   const t = (more) => rules({ "tokens.css": inLayer(more.map((c) => `\n@media ${c} {\n    :root { --pad: 1rem; }\n}\n`).join("")) });
   assert.deepEqual(t(["(768px < width <= 1024px)", "(width <= 768px)", "(width >= 1920px)"]), []);
   assert.deepEqual(t(["(1440px <= width < 1920px)", "(width >= 1920px)"]), []);
-  assert.deepEqual(t(["(width <= 1024px)", "(width <= 768px)"]), ["tokens.css:38 at-rule"]); // 1024's floor is 768
-  assert.deepEqual(t(["(width <= 768px)", "(width <= 768px)"]), ["tokens.css:42 at-rule"]);
-  assert.deepEqual(t(["(width <= 1440px)", "(width >= 768px)"]), ["tokens.css:38 at-rule", "tokens.css:42 at-rule"]);
-  assert.deepEqual(t(["(width < 768px)"]), ["tokens.css:38 at-rule"]);
+  assert.deepEqual(t(["(width <= 1024px)", "(width <= 768px)"]), ["tokens.css:40 at-rule"]); // 1024's floor is 768
+  assert.deepEqual(t(["(width <= 768px)", "(width <= 768px)"]), ["tokens.css:44 at-rule"]);
+  assert.deepEqual(t(["(width <= 1440px)", "(width >= 768px)"]), ["tokens.css:40 at-rule", "tokens.css:44 at-rule"]);
+  assert.deepEqual(t(["(width < 768px)"]), ["tokens.css:40 at-rule"]);
 });
 
 test("component-range: each component's ranges ≤, each floor the width before its top in its list (Device ∪ tops)", () => {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.104.0 · 2026-12-01
+
+### Added
+- **MCP vê o canvas Components:** o `project_info` lista os grupos (a página de cada um, as larguras e os componentes); o `screenshot` aceita a página de um grupo (`.ydem/components/<grupo>.html`) e o `check` sem página confere também essas páginas.
+- **O que mudou desde o último `check`:** o `screenshot` termina com uma linha dos problemas que apareceram (+) ou sumiram (−) naquela página e largura desde o último `check` ali, os do formato incluídos.
+
+### Changed
+- **Instruções do MCP:** a IA trabalha como o app: estrutura por comando, conteúdo por arquivo; uma placa por página, um quadro por breakpoint; breakpoint só onde o layout muda; layout por largura nunca é variação; toda camada com nome. A fonte, o sentido e as larguras de uma placa vêm do comando `breakpoint`.
+
 ## 0.103.0 · 2026-11-27
 
 ### Added

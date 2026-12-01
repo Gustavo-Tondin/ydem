@@ -42,3 +42,17 @@ test("says where a component's main is and what an instance owns", () => {
   assert.match(instructions, /Parts, tags, order: the main's; change them there/);
   assert.match(head, /`check`: what breaks the format/);
 });
+
+test("says how to work as the app does: structure by command, one board per page, a breakpoint only where the layout changes", () => {
+  assert.match(instructions, /structure by command, content by file/);
+  assert.match(instructions, /One board per page, a frame per breakpoint/);
+  assert.match(instructions, /A breakpoint only where the layout changes; a layout per width is never a variation/);
+  assert.match(instructions, /Every layer is named: `data-name="Hero"`/);
+  assert.match(instructions, /`data-range`: by `breakpoint`/);
+});
+
+test("the tools see the Components canvas and what came since the last check", () => {
+  assert.match(head, /`project_info`: [^\n]*components/);
+  assert.match(head, /`screenshot`: [^\n]*came or went since `check`/);
+  assert.match(head, /`check`: [^\n]*no `page`: every page and group/);
+});

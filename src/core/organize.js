@@ -132,11 +132,11 @@ export function proposals(root) {
   const els = elements(root, blocks);
   const out = [];
 
-  // Variables with one value in every mode, by that value (a var() alias is not one).
+  // Variables with one value in every mode, by that value, in the file's order (a var() alias is not one).
   const one = new Map();
   for (const v of vars) {
     const values = [...new Set(Object.values(v.values).map((x) => norm(x.value)))];
-    if (values.length === 1 && !values[0].startsWith("var(") && !one.has(values[0])) one.set(values[0], v.name);
+    if (values.length === 1 && !values[0].startsWith("var(")) (one.get(values[0]) ?? one.set(values[0], []).get(values[0])).push(v.name);
   }
   // Every loose value: one per element × property × spelling.
   const seen = new Map(); // norm → {fam, link, places, keys}
@@ -146,18 +146,19 @@ export function proposals(root) {
       const units = d.name === "font-family" ? branches(d.value).map(([, x]) => x) : branches(d.value).flatMap(([, x]) => words(x).map(([w]) => w));
       for (const raw of units) {
         const u = norm(raw);
-        const link = one.has(u) && linkable(d.name, u, one.get(u));
+        // The first variable of that value that fits the property (0.5rem: --radius-s in a radius, --gap in a margin).
+        const link = one.get(u)?.find((v) => linkable(d.name, u, v));
         const fam = !link && family(d.name, u);
         if (!link && !fam) continue;
-        // A link by value; a new token by value and family (1.5rem of a padding and of a font-size are two).
-        const key = link ? `link:${u}` : `token:${fam}:${u}`;
+        // A link by variable; a new token by value and family (1.5rem of a padding and of a font-size are two).
+        const key = link ? `link:${link}:${u}` : `token:${fam}:${u}`;
         const s = seen.get(key) ?? seen.set(key, { link, fam, value: u, raw: raw.trim(), places: [] }).get(key);
         if (!s.places.some((x) => x.file === e.file && x.path === e.path && x.prop === d.name)) s.places.push(place(e, d.name));
       }
     }
   const ICON = { color: "color", text: "text", font: "text", space: "space", radius: "space" };
   for (const [id, s] of seen) {
-    if (s.link) out.push({ id, kind: "link", icon: COLOR.test(s.value) ? "color" : s.places[0].prop === "font-family" ? "text" : "space", value: s.value, name: one.get(s.value).slice(2), token: one.get(s.value), places: s.places });
+    if (s.link) out.push({ id, kind: "link", icon: COLOR.test(s.value) ? "color" : s.places[0].prop === "font-family" ? "text" : "space", value: s.value, name: s.link.slice(2), token: s.link, places: s.places });
     else if (s.places.length >= 3) out.push({ id, kind: "token", icon: ICON[s.fam], value: s.value, raw: s.raw, fam: s.fam, places: s.places });
   }
 
@@ -212,7 +213,11 @@ export function proposals(root) {
 
   const order = ["link", "token", "style", "component"];
   out.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.places.length - a.places.length);
-  for (const p of out) if (p.kind !== "link") p.name = free(p.want, p.kind === "token" ? p.fam : p.kind === "style" ? { Typography: "text", Fill: "fill", Border: "border", Effects: "effect" }[p.section] : "component");
+  // Names: new variables first, each family numbered by size (space-1 the smallest; a color or a
+  // clamp() after the lengths), then Styles and components; the list keeps its order.
+  const size = (v) => ((m) => (m ? +m[1] / (m[2] === "px" ? 16 : 1) : Infinity))(v.match(/^(-?\d*\.?\d+)(px|r?em)$/));
+  const named = [...out.filter((p) => p.kind === "token").sort((a, b) => size(a.value) - size(b.value) || 0), ...out.filter((p) => p.kind === "style" || p.kind === "component")];
+  for (const p of named) p.name = free(p.want, p.kind === "token" ? p.fam : p.kind === "style" ? { Typography: "text", Fill: "fill", Border: "border", Effects: "effect" }[p.section] : "component");
   return out.map(({ want, fam, raw, ...p }) => ({ ...p, ...(raw ? { raw } : {}) }));
 }
 

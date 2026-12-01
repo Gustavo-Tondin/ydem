@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.104.1 · 2026-12-01
+
+### Fixed
+- **Organize liga ao token que já existe:** com duas variáveis do mesmo valor, cada lugar vai para a que cabe na propriedade (o `0.5rem` de um padding vira `var(--gap)` mesmo com `--radius-tag: 0.5rem` antes no `tokens.css`), em vez de propor uma variável nova.
+- **Organize numera os tokens novos por tamanho:** `space-1` é o menor espaço, `text-1` o menor texto; a lista continua com os mais usados primeiro.
+- O smoke `--organize` escrevia o `@media` de antes do breakpoint isolado e a pasta saía do formato.
+
 ## 0.104.0 · 2026-12-01
 
 ### Added

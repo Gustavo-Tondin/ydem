@@ -88,6 +88,30 @@ test("proposals: links first, then tokens, Styles and components", () => {
   assert.equal(comp.places.length, 3);
 });
 
+test("link: two variables of one value, each place linked to the one its property fits (H17)", () => {
+  const t = project();
+  // --radius-s comes first with 0.5rem; --gap has it too: a margin of 0.5rem is --gap, not a new token.
+  writeFileSync(join(t.root, "tokens.css"), t.read("tokens.css").replace("--radius-l:", "--gap: 0.5rem;\n        --radius-l:"));
+  writeFileSync(join(t.root, "t.html"), t.read("t.html").replace("margin: 0.75rem", "margin: 0.5rem"));
+  const links = proposals(t.root).filter((p) => p.value === "0.5rem");
+  assert.deepEqual(links.map((p) => [p.kind, p.token, p.places.map((x) => x.prop)]).sort(), [["link", "--gap", ["margin"]], ["link", "--radius-s", ["border-radius"]]]);
+  for (const p of links) t.go(p.id);
+  assert.match(t.read("t.html"), /border-radius: var\(--radius-s\); margin: var\(--gap\);/);
+  assert.deepEqual(lint(t.root), []);
+});
+
+test("token: the new variables of a family numbered by size, not by count (H18)", () => {
+  const { root } = project();
+  const tokens = proposals(root).filter((p) => p.kind === "token");
+  for (const fam of ["space", "text"]) {
+    const list = tokens.filter((p) => p.name.startsWith(`${fam}-`)).sort((a, b) => parseFloat(a.value) - parseFloat(b.value));
+    assert.ok(list.length >= 2, `${fam}: two tokens or more`);
+    assert.deepEqual(list.map((p) => p.name), list.map((_, i) => `${fam}-${i + 1}`));
+  }
+  // The list keeps its order: the most places first.
+  assert.deepEqual(tokens.map((p) => p.places.length), tokens.map((p) => p.places.length).sort((a, b) => b - a));
+});
+
 test("link: var() in every place and at every width, one undo step of the pages", () => {
   const t = project();
   const p = t.find("link", "#f74b2a");

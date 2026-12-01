@@ -15,7 +15,7 @@ export default async function organize(t) {
   const card = (title) => `            <article data-name="Card">
                 <style>@scope {
                     :scope { display: grid; gap: 0.75rem; padding: 1.25rem; background-color: #FFF; }
-                    @media (max-width: 768px) { :scope { padding: 1.25rem 1rem; } }
+                    @media (540px < width <= 768px) { :scope { padding: 1.25rem 1rem; } }
                 }</style>
                 <h3><style>@scope { :scope { font-size: 1.25rem; font-weight: 600; color: #f74b2a; } }</style>${title}</h3>
                 <p><style>@scope { :scope { font-size: 0.875rem; line-height: 1.5; color: rgb(27, 26, 28); } }</style>Texto de ${title}</p>

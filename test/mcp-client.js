@@ -70,6 +70,7 @@ try { fixture: {
     assert.match(r.text, /^references \(1\): img\/ref\/index-360\.png at 4532,0$/m, r.text);
     assert.ok(!r.text.includes("not on a canvas"), r.text);
     assert.match(r.text, /^stylesheets \(3\): components\.css, styles\.css, tokens\.css\nscripts \(0\): none$/m, r.text);
+    assert.match(r.text, /^Components canvas \(0 groups\): no components yet$/m, r.text);
     return ` · ${r.ms} ms\n${r.text.replace(/^/gm, "     ")}`;
   });
 
@@ -100,6 +101,7 @@ try { fixture: {
       assert.ok(img, r.text);
       assert.equal(pngWidth(img.data), w);
       assert.match(r.text, new RegExp(`^wave on the canvas: index\\.html ${w}$`, "m"), "wave on that frame only");
+      assert.match(r.text, new RegExp(`^check: 1 problem at ${w} now; no check of index\\.html at ${w} yet$`, "m"), r.text);
       if (out) writeFileSync(join(out, `mcp-index-${w}.png`), Buffer.from(img.data, "base64"));
       return ` · ${pngWidth(img.data)}×${pngHeight(img.data)} · ${r.ms} ms${r.text ? ` · ${r.text}` : ""}`;
     });
@@ -258,6 +260,12 @@ try { fixture: {
     const r = await call("check", { page: "index.html" });
     assert.equal(r.text, `format: clean\n5 problems in index.html (type · selector · widths · detail at the first width):\nlow-contrast · section.section:nth-of-type(1) > a.btn · ${WIDTHS.join(" ")} · 3.01:1, needs 4.5:1 (#f1ede9 on #f74b2a, 16 px)`);
     return ` · ${r.ms} ms`;
+  });
+
+  await step("screenshot after a check of that page and width: the same problems", async () => {
+    const r = await call("screenshot", { page: "index.html", width: 360 });
+    assert.match(r.text, /^check: as the last one at 360, 1 problem$/m, r.text);
+    return ` · ${r.text.split("\n")[0]}`;
   });
 
   await step("check sobre.html: no problems", async () => {
@@ -461,9 +469,40 @@ try { fixture: {
       assert.ok(bad.error && /matches \d+ elements, not one/.test(bad.text), bad.text);
       const info = (await fourth.callTool({ name: "project_info", arguments: {} })).content[0].text;
       assert.match(info, /^format: clean$/m, info);
+      assert.match(info, /^Components canvas \(1 group\): Avisos \.ydem\/components\/avisos\.html 320: \.aviso$/m, info);
       return ` · ${page.text.split("\n")[0]} · ${bp.text.split("\n")[0]} · ${sw.text.split("\n")[0]} · ${mv.text.split("\n")[0]} · ${comp.text.split("\n")[0]}`;
     } finally {
       await fourth.close();
+    }
+  });
+
+  // The Components canvas in sight (H15, H16): a group's page renders and `check` with no page
+  // goes through it; `screenshot` says what came since the last `check` there (F-a).
+  await step("component groups: screenshot, check with no page, what came since the last check", async () => {
+    const copy = join(sock, "copia");
+    const fifth = new Client({ name: "mcp-client-test-5", version: "1" });
+    await fifth.connect(new StdioClientTransport({
+      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, copy, "--hidden"],
+      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
+    }));
+    const run = async (name, input) => {
+      const r = await fifth.callTool({ name, arguments: input });
+      return { error: r.isError, image: r.content.find((c) => c.type === "image")?.data, text: r.content.filter((c) => c.type === "text").map((c) => c.text).join("\n") };
+    };
+    try {
+      const shot = await run("screenshot", { page: ".ydem/components/avisos.html", width: 320 });
+      assert.ok(!shot.error && shot.image && pngWidth(shot.image) === 320, shot.text);
+      const all = await run("check", { widths: [360] });
+      assert.match(all.text, /\.ydem\/components\/avisos\.html/, all.text);
+      assert.match(all.text, /in \d+ of 4 pages at 360/, all.text);
+      await run("check", { page: "index.html", widths: [360] });
+      const file = join(copy, "index.html");
+      writeFileSync(file, readFileSync(file, "utf8").replace('href="mailto:exemplo@example.com"', 'href="nada.html"'));
+      const after = await run("screenshot", { page: "index.html", width: 360 });
+      assert.match(after.text, /^since the last check at 360: \+1 \(broken-link section\.section:nth-of-type\(4\) > a\.btn\); 2 problems now$/m, after.text);
+      return ` · ${all.text.split("\n").find((l) => /pages at/.test(l))} · ${after.text.split("\n")[0]}`;
+    } finally {
+      await fifth.close();
     }
   });
 

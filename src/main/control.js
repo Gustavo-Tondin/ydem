@@ -1,7 +1,7 @@
 import { nativeImage } from "electron";
 import { createServer } from "node:http";
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { canvasList, loadCanvas, loadCanvases, pagesOf, refFrames } from "../core/canvas.js";
+import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pagesOf, refFrames } from "../core/canvas.js";
 import { listFiles, resolveInside } from "../core/paths.js";
 import { listening, socketDir, socketPath } from "../core/socket.js";
 import { diffBitmaps, diffRegions, outlineRegions } from "../core/pixel-diff.js";
@@ -22,6 +22,8 @@ const checkState = (state) => {
 
 export const WIDTHS = [1440, 1024, 768, 540, 360];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// `a` without one of each item of `b` (lists with repeats).
+const minus = (a, b) => { const rest = [...b]; return a.filter((x) => { const i = rest.indexOf(x); return i < 0 || !rest.splice(i, 1); }); };
 
 // The canvas and frames of page `p` (`w`: only that width) that `show` frames: on the canvas
 // `current` if it has the page, else on the first one that has it. Throws when none has.
@@ -53,11 +55,48 @@ function tools(project, windows) {
     return w;
   };
   const at = (p, w, fn) => render(`http://127.0.0.1:${port}/project/${encodeURI(page(p))}`, width(w), fn);
+  // The pages of the component groups (.ydem/components/<group>.html, on the Components canvas).
+  const groups = () => readComponents(project.root).groups.map((g) => g.file);
+  // The lint's problems and the components' of `p` and of the sheets.
+  const ofPage = (list, p) => list.filter((f) => f.file === p || SHEETS.includes(f.file));
+  const rel = (path) => decodeURIComponent(path).replace(/^\/(project\/)?/, "");
+  const onDisk = (path) => {
+    const abs = resolveInside(project.root, rel(path));
+    return !!abs && existsSync(abs) && (!statSync(abs).isDirectory() || existsSync(`${abs}/index.html`));
+  };
+  // What `check` finds in the rendered page `r` at its width, but the format's.
+  const probe = async (r) => {
+    const list = [];
+    for (const i of await r.run("check"))
+      if (i.type !== "link") list.push(i);
+      else if (!onDisk(i.detail)) list.push({ type: "broken-link", selector: i.selector, detail: `${rel(i.detail)} is not in the project` });
+    for (const e of r.errors) list.push({ type: "console-error", selector: "", detail: e });
+    for (const src of r.pending) list.push({ type: "load-timeout", selector: src, detail: "image still loading after 5 s" });
+    return list;
+  };
+  // The last `check` of each page and width ("page width" → its problems as `type selector`, the
+  // format's as `rule file`), for `screenshot` to say what came or went since.
+  const checked = new Map();
+  const named = (issues, format) => [...format.map((f) => `${f.rule} ${f.file}`), ...issues.map((i) => `${i.type} ${i.selector}`.trim())];
+
+  // One line for `screenshot`: what `check` finds now at page `p` and width `w` (`found`, and the
+  // format's) against its last check there.
+  const since = (p, w, found) => {
+    const now = named(found, [lint(project.root), componentProblems(project.root)].flatMap((l) => ofPage(l, p)));
+    const last = checked.get(`${p} ${w}`);
+    const n = (k) => `${k} problem${k === 1 ? "" : "s"}`;
+    if (!last) return `check: ${n(now.length)} at ${w} now; no check of ${p} at ${w} yet`;
+    const show = (sign, l) => l.length ? [`${sign}${l.length} (${l.slice(0, 5).join(", ")}${l.length > 5 ? ", …" : ""})`] : [];
+    const moved = [...show("+", minus(now, last)), ...show("−", minus(last, now))];
+    return moved.length ? `since the last check at ${w}: ${moved.join(" · ")}; ${n(now.length)} now` : `check: as the last one at ${w}, ${n(now.length)}`;
+  };
 
   return {
     project_info: () => ({
       folder: project.root, pid: process.pid, windows: windows(), pages: pages(), css: listFiles(project.root, ".css"), js: listFiles(project.root, ".js"), ...loadCanvas(project.root),
       ...canvasList(project.root), format: lint(project.root),
+      groups: readComponents(project.root).groups.map((g) => ({ name: g.name, file: g.file, components: g.components.map((c) => c.name),
+        widths: loadCanvas(project.root, COMPONENTS).frames.filter((f) => f.src === g.file).map((f) => f.width) })),
     }),
 
     // `maxHeight` and `clip` only crop the capture: the page is laid out at its own height.
@@ -73,6 +112,7 @@ function tools(project, windows) {
         if (r.scrolls) notes.push(`page height follows the viewport: rendered with a ${r.height} px viewport (as on the canvas), captured all ${r.full} px`);
         if (r.full > full) notes.push(`cut at maxHeight ${maxHeight} px`);
         if (r.pending.length) notes.push(`still loading after 5 s: ${r.pending.join(", ")}`);
+        notes.push(since(p, w, await probe(r)));
         if (state) await inState(r.dbg, selector, state);
         const [x, y, bw, bh] = selector ? await r.run("box", { selector }) : (c ?? [0, 0, w, full]);
         const rect = { x: Math.max(0, x), y: Math.max(0, y) };
@@ -134,29 +174,23 @@ function tools(project, windows) {
     },
 
     // A same-origin link's path (under /project/, or from the site's root) names a file or a
-    // folder with index.html in the project. Without a page: every page, each issue with its `page`.
-    // `format`: what the lint finds (the app edits the folder only with none), `components` what
-    // it leaves to the components (componentProblems); with a page, its own and the sheets'.
+    // folder with index.html in the project. Without a page: every page and component group, each
+    // issue with its `page`. `format`: what the lint finds (the app edits the folder only with
+    // none), `components` what it leaves to the components (componentProblems); with a page, its
+    // own and the sheets'. Each page and width is kept for `screenshot` (`checked`).
     check: async ({ page: p, widths = WIDTHS }) => {
-      const mine = (list) => list.filter((f) => p === undefined || f.file === p || SHEETS.includes(f.file));
-      const format = mine(lint(project.root)), components = mine(componentProblems(project.root));
-      const rel = (path) => decodeURIComponent(path).replace(/^\/(project\/)?/, "");
-      const onDisk = (path) => {
-        const abs = resolveInside(project.root, rel(path));
-        return !!abs && existsSync(abs) && (!statSync(abs).isDirectory() || existsSync(`${abs}/index.html`));
-      };
+      const all = [lint(project.root), componentProblems(project.root)];
+      const [format, components] = p === undefined ? all : all.map((l) => ofPage(l, p));
+      const list = p === undefined ? [...pages(), ...groups()] : [p];
       const issues = [];
-      for (const page of p === undefined ? pages() : [p])
+      for (const page of list)
         for (const w of widths)
           await at(page, w, async (r) => {
-            const add = (i) => issues.push({ page, width: w, ...i });
-            for (const i of await r.run("check"))
-              if (i.type !== "link") add(i);
-              else if (!onDisk(i.detail)) add({ type: "broken-link", selector: i.selector, detail: `${rel(i.detail)} is not in the project` });
-            for (const e of r.errors) add({ type: "console-error", selector: "", detail: e });
-            for (const src of r.pending) add({ type: "load-timeout", selector: src, detail: "image still loading after 5 s" });
+            const found = await probe(r);
+            checked.set(`${page} ${w}`, named(found, all.flatMap((l) => ofPage(l, page))));
+            issues.push(...found.map((i) => ({ page, width: w, ...i })));
           });
-      return { pages: p === undefined ? pages() : [p], issues, format, components };
+      return { pages: list, issues, format, components };
     },
 
     // The tokens, and the collections of tokens.css with their modes (D20) and the containers in each.

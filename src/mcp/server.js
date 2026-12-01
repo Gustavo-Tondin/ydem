@@ -101,20 +101,21 @@ const formatLines = (f, max = 10, components = []) => [
   f.length ? `format: ${plural(f.length, "problem")} (view only in the app until fixed)` : "format: clean", ...problems(f, max),
   ...(components.length ? [`components: ${plural(components.length, "problem")} (the app still edits)`, ...problems(components, max)] : [])];
 
-tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (the app edits only then), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), and the frames, reference images and warnings of the default one.", {}, (r) => {
+tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (the app edits only then), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
   const list = (name, items) => `${name} (${items.length}): ${items.join(", ") || "none"}`;
   const byPage = Object.entries(Object.groupBy(r.frames, (f) => f.src)).map(([src, fs]) => `${src} ${fs.map((f) => f.width).join(" ")}`);
   return text([
     `folder: ${r.folder}`, ...formatLines(r.format), `app pid: ${r.pid}`, `windows (${r.windows.length}): ${r.windows.join(", ") || "none"}`,
     list("pages", r.pages), ...(r.outside.length ? [list("not on a canvas", r.outside)] : []), list("stylesheets", r.css), list("scripts", r.js),
     `canvases (${r.canvases.length}): ${r.canvases.map((c) => `${c.name}${c.name === r.name ? " (default)" : ""} ${c.file}: ${c.pages.join(", ") || "no pages"}`).join(" · ")}`,
+    `Components canvas (${plural(r.groups.length, "group")}): ${r.groups.map((g) => `${g.name} ${g.file} ${g.widths.join(" ")}: ${g.components.map((c) => `.${c}`).join(", ") || "no components"}`).join(" · ") || "no components yet"}`,
     `frames (${r.frames.length}): ${byPage.join(" · ") || "none"}`,
     `references (${r.refs.length}): ${r.refs.map((f) => `${f.src} at ${f.x},${f.y}`).join(" · ") || "none"}`,
     `canvas warnings: ${r.warnings.join("; ") || "none"}`,
   ].join("\n"));
 });
 
-tool("screenshot", "PNG of a page rendered off screen at `width`, full height (or one element with `selector`). Independent of the canvas zoom.",
+tool("screenshot", "PNG of a page (or a component group's page, .ydem/components/<group>.html) rendered off screen at `width`, full height (or one element with `selector`). Independent of the canvas zoom. Then one line: the problems `check` finds there that came (+) or went (−) since the last `check` of that page and width.",
   { page, width, selector,
     clip: z.string().optional().describe('only this area, "x y width height" in page px; the layout does not change'),
     maxHeight: z.number().int().optional().describe("cut the capture at this height (default 16000); the layout does not change"),
@@ -177,7 +178,7 @@ tool("selection", "What the user selected on the canvas: page, frame width, elem
     `selector: ${s.selector}`, ...(s.also ? [`also selected (${s.also.length}):`, ...s.also.map((o) => `  ${o.label} [${o.box}] · ${o.selector}`)] : []), ...ruleLines(s.selector, s.rules)].join("\n"));
 });
 
-tool("check", "Problems of a page (or of every page, without `page`): first what breaks the format (the lint of project_info, all of it; with a page, its own and the sheets') and what the components do not allow (instance-shape: an instance not as its main; part-outside: a .c__p inside no .c; component-var: a component's --variable set outside one), then at each width: overflow-x, outside-parent, text-clipped, zero-size, overlap (a positioned element on top of a link, button or field), squashed (a field or button lower than a line of its own text), low-contrast (text against the background-color behind it below WCAG AA; not over images or gradients), no-alt (img without alt), no-name (link, button or field with no accessible name), broken-link (a link to a file not in the project, or to a #fragment the page lacks), duplicate-id, no-title, no-lang, small-target (a link, button or field under 24×24 px with another one closer than 24 px; WCAG 2.5.8), broken-image, load-error, load-timeout, console-error.",
+tool("check", "Problems of a page (or of every page and component group page, without `page`): first what breaks the format (the lint of project_info, all of it; with a page, its own and the sheets') and what the components do not allow (instance-shape: an instance not as its main; part-outside: a .c__p inside no .c; component-var: a component's --variable set outside one), then at each width: overflow-x, outside-parent, text-clipped, zero-size, overlap (a positioned element on top of a link, button or field), squashed (a field or button lower than a line of its own text), low-contrast (text against the background-color behind it below WCAG AA; not over images or gradients), no-alt (img without alt), no-name (link, button or field with no accessible name), broken-link (a link to a file not in the project, or to a #fragment the page lacks), duplicate-id, no-title, no-lang, small-target (a link, button or field under 24×24 px with another one closer than 24 px; WCAG 2.5.8), broken-image, load-error, load-timeout, console-error.",
   { page: page.optional().describe("page path relative to the project, e.g. index.html; without it, every page (about 0.7 s per page and width: pass widths to cut it)"),
     widths: z.array(z.number().int()).optional().describe("default 1440 1024 768 540 360") },
   ({ pages, issues, format, components }, input) => {

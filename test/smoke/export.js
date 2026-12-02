@@ -7,7 +7,7 @@ export default async function exportSite(t) {
   // Export (design/ydem-ui/formato-exportar.html, step 3), real input: the folder's name in the
   // title bar opens its menu (Export…, Organize…, Show in folder); Export… opens the
   // dialog with the place beside the folder (<folder>-site); Export writes it and says how many
-  // frames match the design. The site: no <style>@scope, no style="", local.css linked; the
+  // frames match the design, its button counting the frames it compares first (D10). The site: no <style>@scope, no style="", local.css linked; the
   // folder as it was.
   const at = (q) => js(`(() => { const e = document.querySelector(${JSON.stringify(q)}); e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
   const text = (q) => js(`document.querySelector(${JSON.stringify(q)})?.textContent.replace(/\\s+/g, " ").trim() ?? null`);
@@ -23,17 +23,22 @@ export default async function exportSite(t) {
   await until('document.querySelector("[data-export-dialog]").open && document.querySelector("[data-export-to]").textContent');
   const asked = { title: await text("#export-title"), to: await js('document.querySelector("[data-export-to]").title') };
   await png("smoke-export-dialog.png");
+  await js(`(() => { const d = document.querySelector("[data-export-dialog]"); window.__go = [];
+    new MutationObserver(() => { const t = d.querySelector("[data-go]")?.textContent.trim(); t && t !== window.__go.at(-1) && window.__go.push(t); }).observe(d, { subtree: true, childList: true, characterData: true }); })()`);
   click(await at("[data-export-dialog] [data-go]"));
   await until('document.querySelector("[data-export-status]") || document.querySelector("[data-export-dialog] .modal__error")', 60000);
   const status = await text("[data-export-status]") ?? await text("[data-export-dialog] .modal__error");
+  const texts = await js("window.__go");
+  const total = Number(status.match(/of (\d+)/)?.[1]);
+  const counted = texts.filter((x) => x.startsWith("Comparing")).join() === Array.from({ length: total }, (_, i) => `Comparing ${i + 1} of ${total}`).join();
   await png("smoke-export-result.png");
   const page = existsSync(join(site, "index.html")) ? readFileSync(join(site, "index.html"), "utf8") : "";
   const clean = page && !/<style|\sstyle=|data-name/.test(page) && page.includes('href="local.css"') && existsSync(join(site, "local.css")) && !existsSync(join(site, ".ydem"));
   click(await at("[data-export-dialog] [data-done]"));
   await until('!document.querySelector("[data-export-dialog]").open');
   const ok = JSON.stringify(items) === JSON.stringify(["Export…", "Organize…", "Show in folder"]) && asked.title === `Export ${basename(root)}` && asked.to === site &&
-    /^(\d+) of \1 frames match the design$/.test(status) && clean && readFileSync(join(root, "index.html"), "utf8") === before;
-  console.log(`export: menu ${JSON.stringify(items)} · "${asked.title}" → ${asked.to} · "${status}" · site ${clean ? "plain (no <style>, style=\"\", data-name; local.css)" : "WRONG"} · the folder ${readFileSync(join(root, "index.html"), "utf8") === before ? "as it was" : "CHANGED"} · ${ok ? "ok" : "WRONG"}`);
+    /^(\d+) of \1 frames match the design$/.test(status) && counted && clean && readFileSync(join(root, "index.html"), "utf8") === before;
+  console.log(`export: menu ${JSON.stringify(items)} · "${asked.title}" → ${asked.to} · ${texts.length} labels (${texts[0]} … ${texts.at(-1)}) · "${status}" · site ${clean ? "plain (no <style>, style=\"\", data-name; local.css)" : "WRONG"} · the folder ${readFileSync(join(root, "index.html"), "utf8") === before ? "as it was" : "CHANGED"} · ${ok ? "ok" : "WRONG"}`);
   rmSync(site, { recursive: true, force: true });
 
   // Export of the selection (step 2): the Cards section of sobre.html at 1440, the Export section

@@ -488,8 +488,21 @@ body {
   color: var(--on-accent);
 }
 
+/* its label changes while it works (Converting 12 of 44): one width for all */
 .modal__button--go {
-  width: 6.5rem;
+  width: 9.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a dialog with a third button (Convert this folder) */
+.modal--wide {
+  width: 27rem;
+}
+
+/* a secondary way, apart from Cancel and the main button */
+.modal__button--start {
+  margin-right: auto;
 }
 
 .modal__button:disabled {

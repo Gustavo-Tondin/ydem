@@ -21,9 +21,11 @@ contextBridge.exposeInMainWorld("bridge", {
   // convert() → {copy: folder, name, frames: page × width pairs compared, same: how many without a
   // pixel of difference, worst: {page, width, share: % of its pixels} | null, lint: the copy's
   // problems, losses: [{kind, what, why}]} | {canceled} | {error}: the folder converted into the
-  // format in a new folder the user picks (the original stays). openCopy(): that copy opens in
-  // this window.
+  // format in a new folder the user picks (the original stays). convertHere() → the same with
+  // {here: true} | {error}: the folder itself converted, its original kept in .<app>/original.
+  // openCopy(): that copy (or the folder, converted) opens in this window.
   convert: () => ipcRenderer.invoke("convert"),
+  convertHere: () => ipcRenderer.invoke("convert-here"),
   openCopy: () => ipcRenderer.invoke("open-copy"),
   // Export (the folder as a plain site): exportTarget(change) → {path, shown} | null, the new folder
   // it goes to (beside the folder; change: a place the user picks); exportFolder() → {site, name,
@@ -140,4 +142,11 @@ contextBridge.exposeInMainWorld("bridge", {
   // onFileChanged(cb): cb(path, own) for a file of the project changed on disk; `own`: the app's
   // own write (no wave).
   onFileChanged: (cb) => ipcRenderer.on("file-changed", (_event, path, own) => cb(path, own)),
+  // onProgress(cb) → stop(): cb({phase: "convert" | "compare", at, total}) as Convert and Export
+  // start each page and each frame they compare.
+  onProgress: (cb) => {
+    const f = (_event, step) => cb(step);
+    ipcRenderer.on("progress", f);
+    return () => ipcRenderer.off("progress", f);
+  },
 });

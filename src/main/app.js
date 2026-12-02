@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, nativeImage, session, shell } from "electron";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { APP_DIR, CANVAS_DIR, COMPONENTS, canvasList, hasCanvases, loadCanvas, loadCanvases, migrate, specsFrom } from "../core/canvas.js";
 import { blocksOf, componentOwn, mainBlocks, componentStyle, instanceEdit, isGroup, partify, readComponents, syncPages, variantEdit } from "../core/library.js";
@@ -174,24 +174,84 @@ export async function openProject(root, { dev = false, show = true, focus = true
   // (`same`; a page its scripts change, as they left it). → {copy, name, frames: pairs
   // compared, same: how many without a pixel of difference, worst: {page, width, share} | null,
   // lint: the copy's problems, losses: [{kind, what, why}]} | {canceled} | {error}. `open-copy`
-  // then opens that copy in this window.
+  // then opens that copy in this window. Each page and pair as it starts goes to the editor as
+  // "progress" {phase: "convert" | "compare", at, total}.
   let copied = null;
+  const progress = (s) => win.isDestroyed() || win.webContents.send("progress", s);
+  const convertInto = async (to) => {
+    const r = await convert(root, to, { onStep: progress });
+    if (!hasCanvases(to)) migrate(to);
+    const rows = await same(root, to, { dom: r.dom, onStep: progress });
+    const off = rows.filter((x) => x.exact || x.heights[0] !== x.heights[1]);
+    const worst = off.toSorted((x, y) => y.exact / y.area - x.exact / x.area)[0];
+    return { frames: rows.length, same: rows.length - off.length, lint: r.lint.length,
+      worst: worst ? { page: worst.page, width: worst.width, share: +((100 * worst.exact) / worst.area).toFixed(2) } : null,
+      losses: r.losses.map(({ kind, what, why }) => ({ kind, what, why })) };
+  };
   win.webContents.ipc.handle("convert", async () => {
     try {
       const place = process.env.TEST_COPY_TO ?? (await dialog.showOpenDialog(win, { title: "Where the copy goes", properties: ["openDirectory", "createDirectory"] })).filePaths[0];
       if (!place) return { canceled: true };
       const to = copyName(place, root);
-      const r = await convert(root, to);
-      if (!hasCanvases(to)) migrate(to);
-      const rows = await same(root, to, { dom: r.dom });
-      const off = rows.filter((x) => x.exact || x.heights[0] !== x.heights[1]);
-      const worst = off.toSorted((x, y) => y.exact / y.area - x.exact / x.area)[0];
+      const r = await convertInto(to);
       copied = to;
-      return { copy: to, name: basename(to), frames: rows.length, same: rows.length - off.length, lint: r.lint.length,
-        worst: worst ? { page: worst.page, width: worst.width, share: +((100 * worst.exact) / worst.area).toFixed(2) } : null,
-        losses: r.losses.map(({ kind, what, why }) => ({ kind, what, why })) };
+      return { copy: to, name: basename(to), ...r };
     } catch (e) {
       return { error: e.message };
+    }
+  });
+  // Convert this folder (D11): converted first into the system's temp folder and compared; then,
+  // only with an empty lint and the folder's pages and sheets as they were when it started, each
+  // entry of the folder but .git (APP_DIR's children one by one) is renamed into APP_DIR/original
+  // (same disk: nothing copied, a nested .git goes with its folder) and the converted files are
+  // copied in. Refused, with nothing touched, when the folder or APP_DIR cannot be written or
+  // APP_DIR/original exists; a failed rename puts back what moved. The watcher is off during the
+  // swap and the undo history starts again after it. → the result of `convert` with {here: true}
+  // | {error}; `open-copy` reopens it.
+  win.webContents.ipc.handle("convert-here", async () => {
+    const keep = join(APP_DIR, "original"), dot = join(root, APP_DIR), back = join(root, keep);
+    const tmp = mkdtempSync(join(tmpdir(), `${productName}-convert-`));
+    let off = false;
+    const stamp = () => ["html", "css"].flatMap((ext) => listFiles(root, `.${ext}`)).map((f) => `${f} ${statSync(join(root, f)).mtimeMs}`).join("\n");
+    try {
+      if (existsSync(back)) throw new Error(`${keep} exists`);
+      const shut = [root, dot].find((d) => { try { return accessSync(d, constants.W_OK), false; } catch (e) { return e.code !== "ENOENT"; } });
+      if (shut) throw new Error(`${shut === root ? basename(root) : APP_DIR} cannot be written; nothing changed`);
+      const before = stamp();
+      const to = join(tmp, basename(root));
+      const r = await convertInto(to);
+      if (r.lint) throw new Error(`the converted folder has ${r.lint} problem${r.lint === 1 ? "" : "s"}; nothing changed`);
+      if (stamp() !== before) throw new Error("the folder changed while converting; nothing changed");
+      watcher.close();
+      off = true;
+      const hadDot = existsSync(dot);
+      const moves = [...readdirSync(root).filter((e) => e !== ".git" && e !== APP_DIR), ...(hadDot ? readdirSync(dot).map((e) => join(APP_DIR, e)) : [])];
+      const moved = [];
+      mkdirSync(hadDot ? join(back, APP_DIR) : back, { recursive: true });
+      try {
+        for (const e of moves) renameSync(join(root, e), join(back, e)), moved.push(e);
+      } catch (e) {
+        for (const m of moved.reverse()) renameSync(join(back, m), join(root, m));
+        rmSync(hadDot ? back : dot, { recursive: true, force: true });
+        throw new Error(`${e.message}; nothing changed`);
+      }
+      try {
+        cpSync(to, root, { recursive: true, verbatimSymlinks: true, force: false });
+      } catch (e) {
+        throw new Error(`${e.message}; the original is in ${keep}`);
+      }
+      copied = root;
+      return { here: true, copy: root, name: basename(root), ...r };
+    } catch (e) {
+      return { error: e.message };
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+      // The watcher's last timers (50 ms) land before the history starts again.
+      if (off) {
+        await new Promise((r) => setTimeout(r, 100));
+        reset();
+        watcher = watchProject(root, changed);
+      }
     }
   });
   win.webContents.ipc.handle("open-copy", () => void (copied && setImmediate(() => project.open(copied))));
@@ -218,7 +278,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
       if (!target) throw new Error("no place for the site");
       exportFolder(root, target);
       [site, target] = [target, null];
-      const rows = await same(root, site);
+      const rows = await same(root, site, { onStep: progress });
       const off = rows.filter((x) => x.exact || x.heights[0] !== x.heights[1]);
       const worst = off.toSorted((x, y) => y.exact / y.area - x.exact / x.area)[0];
       return { site, name: basename(site), frames: rows.length, same: rows.length - off.length,

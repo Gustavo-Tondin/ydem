@@ -3,14 +3,16 @@
 
   // Export the folder as a plain site (design/ydem-ui/formato-exportar.html, step 3): where it goes
   // (beside the folder, Change… picks another place), what changes, then the result: how many
-  // frames match the design and the worst that does not; Show in folder opens the site.
-  // `name`: the folder's.
+  // frames match the design and the worst that does not; Show in folder opens the site. While it
+  // compares, the button says how far (D10). `name`: the folder's.
   let { name = "" } = $props();
   let dialog;
   let to = $state({ path: "", shown: "" });
   let busy = $state(false);
   let error = $state("");
   let result = $state(null);
+  let step = $state(null);
+  $effect(() => window.bridge.onProgress((s) => void (step = s)));
 
   export async function open() {
     [error, result, busy] = ["", null, false];
@@ -21,7 +23,7 @@
     to = (await window.bridge.exportTarget(true)) ?? to;
   }
   async function go() {
-    [busy, error] = [true, ""];
+    [busy, error, step] = [true, "", null];
     const r = await window.bridge.exportFolder().catch((e) => ({ error: e.message }));
     busy = false;
     if (r.error) error = r.error;
@@ -42,7 +44,7 @@
     {#if error}<p class="modal__error" role="alert">{error}</p>{/if}
     <div class="modal__actions">
       <button class="modal__button" disabled={busy} onclick={() => dialog.close()}>Cancel</button>
-      <button class="modal__button modal__button--primary modal__button--go" disabled={busy} data-go onclick={go}>{busy ? "Exporting…" : "Export"}</button>
+      <button class="modal__button modal__button--primary modal__button--go" disabled={busy} data-go onclick={go}>{!busy ? "Export" : step?.phase === "compare" ? `Comparing ${step.at} of ${step.total}` : "Exporting…"}</button>
     </div>
   {:else}
     {@const all = result.same === result.frames}

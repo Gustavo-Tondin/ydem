@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.106.0 · 2026-12-02
+
+### Added
+- **Convert this folder:** no diálogo do Convert, a própria pasta passa para o formato, sem cópia para procurar. Pede confirmação; converte e compara antes de tocar em qualquer arquivo, e só troca se a conversão sai limpa. O original inteiro fica em `.ydem/original/` (o Export não o leva). Pasta sem permissão de escrita é recusada sem mudar nada.
+
+### Changed
+- **Convert e Export mostram quanto falta:** o botão diz a etapa e a conta (`Converting 12 of 44`, depois `Comparing 30 of 43`), em vez de um "Converting…" parado por um minuto numa pasta grande.
+
 ## 0.105.0 · 2026-12-01
 
 ### Changed

@@ -143,8 +143,9 @@ const specOf = (specs, page) => ({ widths: [1440], source: 1440, ...specs.get(pa
 
 // `from` → `to` (a new folder). → {pages: [{page, samples, elements}], losses: [{kind, what,
 // why, where}], notes, lint, bytes: [before, after], dom: page → its HTML as its scripts left it
-// (only the pages they change; `same` compares with it)}.
-export async function convert(from, to) {
+// (only the pages they change; `same` compares with it)}. `onStep({phase: "convert", at, total})`,
+// if given, is called as each page starts.
+export async function convert(from, to, { onStep } = {}) {
   if (statSync(to, { throwIfNoEntry: false })) throw new Error(`${to} exists: the copy goes into a new folder`);
   // Everything but git, the old sheets and the scripts; the pages are written over below.
   cpSync(from, to, { recursive: true, verbatimSymlinks: true, filter: (f) => basename(f) !== ".git" && !/\.(css|m?js)$/i.test(f) });
@@ -197,7 +198,9 @@ export async function convert(from, to) {
     };
     const fill = (list, name) => evaluate(dbg, `(() => { const s = document.createElement("i").style; for (const d of ${JSON.stringify(list)}) s.setProperty(d.name, d.value); return s.getPropertyValue(${JSON.stringify(name)}); })()`);
 
-    for (const page of pagesOf(from)) {
+    const pages = pagesOf(from);
+    for (const [i, page] of pages.entries()) {
+      onStep?.({ phase: "convert", at: i + 1, total: pages.length });
       const file = readFileSync(join(from, page), "utf8");
       bytes[0] += Buffer.byteLength(file);
       const html = dom.get(page) ?? file;
@@ -317,13 +320,15 @@ export async function convert(from, to) {
 // Page × page, at every width the canvases of folder `a` give each page: both rendered off screen
 // as a canvas frame renders them (`dom`: page → A's page as its scripts left it, convert's `dom`),
 // the pixels compared (fuzz 10 %). `maps`: a folder for the map of each pair that differs (A
-// faded, what differs in red). → [{page, width, exact, fuzzy, heights}].
-export async function same(a, b, { maps, dom = new Map() } = {}) {
+// faded, what differs in red); `onStep({phase: "compare", at, total})` as each pair starts.
+// → [{page, width, exact, fuzzy, heights}].
+export async function same(a, b, { maps, dom = new Map(), onStep } = {}) {
   const pairs = [...new Set(loadCanvases(a).flatMap((c) => c.frames.map((f) => `${f.src} ${f.width}`)))].map((k) => k.split(" "));
   const shot = (root, page, width, html) => render(pathToFileURL(join(root, page)).href, width, async (r) => ({ png: await r.capture(), height: r.full }), { html });
   if (maps) mkdirSync(maps, { recursive: true });
   const rows = [];
-  for (const [page, w] of pairs) {
+  for (const [i, [page, w]] of pairs.entries()) {
+    onStep?.({ phase: "compare", at: i + 1, total: pairs.length });
     const width = Number(w);
     const [x, y] = [await shot(a, page, width, dom.get(page)), await shot(b, page, width)];
     const h = Math.min(x.height, y.height);

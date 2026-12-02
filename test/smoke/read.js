@@ -7,10 +7,15 @@
 // frames match the site" (the original measured with its script run) and lists main.js. Convert to
 // a copy of site-exemplo: "10 of 10 frames match the site", .btn:hover in the list; Open the copy:
 // the window on the copy, editable (the dock back, no bar), its lint empty; the original as it was. In the copy: Delete (an app write), then the "AI" adds a page out of the format:
-// View only, and Ctrl+Z still undoes the Delete; the page taken away, editable again. Then back to
-// the smoke's folder.
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+// View only, and Ctrl+Z still undoes the Delete; the page taken away, editable again. Each
+// conversion's button counts its steps (D10: "Converting 1 of 1", "Comparing 1 of 2"…) before the
+// result. Convert this folder (D11) on another copy of site-exemplo: the folder converted in place,
+// its files as they were in .<app>/original (a nested .git too; the folder's own .git stays), the
+// lint empty, Ctrl+Z after it writes nothing, reopened it is editable; on
+// a folder that cannot be written it refuses and touches nothing. Then back to the smoke's folder.
+import { chmodSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { APP_DIR } from "../../src/core/canvas.js";
 import { lint } from "../../src/core/format.js";
 import { render } from "../../src/main/render.js";
 import { wait } from "./helpers.js";
@@ -20,7 +25,7 @@ export default async function read(t) {
   const place = (name, as) => (cpSync(resolve(import.meta.dirname, "../fixtures", name), join(out, as), { recursive: true }), join(out, as));
   const loaded = 'document.querySelector(".canvas")?.dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete")';
   const openIn = async (dir) => (await project.open(dir), await until(loaded, 15000), await painted());
-  const disk = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name) + "\0" + readFileSync(join(d.parentPath, d.name), "utf8")).sort().join("\0");
+  const disk = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(relative(dir, d.parentPath), d.name) + "\0" + readFileSync(join(d.parentPath, d.name), "utf8")).sort().join("\0");
   const shell = () => js(`(() => { const bar = document.querySelector("[data-view-only]");
     return { bar: bar?.textContent.replace(/\\s+/g, " ").trim() ?? null, title: bar?.querySelector("[title]")?.title ?? null, dock: !!document.querySelector(".dock"),
       inert: document.querySelector(".panel__pane").inert, notice: document.querySelector(".notice")?.textContent ?? null }; })()`);
@@ -73,18 +78,33 @@ export default async function read(t) {
   mkdirSync(copies, { recursive: true });
   process.env.TEST_COPY_TO = copies;
   const text = (q) => `document.querySelector(${JSON.stringify(q)})?.textContent.replace(/\\s+/g, " ").trim() ?? ""`;
-  const convertHere = async () => {
+  // Every text the main button shows while it works, in order (a MutationObserver on the dialog).
+  const watchGo = () => js(`(() => { const d = document.querySelector("[data-convert-dialog]"); window.__go = [];
+    const seen = () => { const t = d.querySelector("[data-go]")?.textContent.trim(); t && t !== window.__go.at(-1) && window.__go.push(t); };
+    window.__goStop?.(); const o = new MutationObserver(seen); o.observe(d, { subtree: true, childList: true, characterData: true }); window.__goStop = () => o.disconnect(); })()`);
+  const counted = (texts, pages, frames) => {
+    const want = [...Array.from({ length: pages }, (_, i) => `Converting ${i + 1} of ${pages}`), ...Array.from({ length: frames }, (_, i) => `Comparing ${i + 1} of ${frames}`)];
+    return want.every((w) => texts.includes(w)) && texts.filter((t) => /^(Converting|Comparing) \d+ of \d+$/.test(t)).join() === want.join();
+  };
+  const convertHere = async (here = false) => {
     click(await center("[data-convert]"));
     await until('document.querySelector("[data-convert-dialog]").open');
+    if (here) click(await center("[data-convert-dialog] [data-here]")), await until('document.querySelector("#convert-title").textContent.trim() === "Convert this folder"');
     const asked = await js(text("[data-convert-dialog]"));
+    // Every button inside the dialog's box.
+    const fits = await js('(() => { const d = document.querySelector("[data-convert-dialog]").getBoundingClientRect(); return [...document.querySelectorAll("[data-convert-dialog] button")].every((b) => { const r = b.getBoundingClientRect(); return r.left >= d.left && r.right <= d.right; }); })()');
+    await t.png(`smoke-convert${here ? "-here" : ""}.png`);
+    await watchGo();
     click(await center("[data-convert-dialog] [data-go]"));
-    await until('!!document.querySelector("[data-open-copy]")', 120000);
-    return { asked, status: await js(text("[data-convert-status]")), lost: await js('[...document.querySelectorAll("[data-convert-lost] li")].map((l) => l.textContent.replace(/\\s+/g, " ").trim())') };
+    await until('!!document.querySelector("[data-open-copy]") || !!document.querySelector("[data-convert-dialog] .modal__error")', 120000);
+    const texts = await js("(window.__goStop(), window.__go)");
+    return { asked, fits, texts, error: await js(text("[data-convert-dialog] .modal__error")), status: await js(text("[data-convert-status]")),
+      lost: await js('[...document.querySelectorAll("[data-convert-lost] li")].map((l) => l.textContent.replace(/\\s+/g, " ").trim())') };
   };
   const c1 = await convertHere();
   await js('document.querySelector("[data-convert-dialog]").close()');
-  const jsOk = viewOnly(s1, scripted) && marks.split(",").every((m) => m === "-") && offscreen === "-" && c1.status === "2 of 2 frames match the site" && c1.lost.some((l) => l.startsWith("main.js"));
-  console.log(`read: site-js · "${s1.bar}" (${s1.title}) · marks on the frames' <body> ${marks} · off screen ${offscreen} · converted: "${c1.status}", not converted ${JSON.stringify(c1.lost)} · ${jsOk ? "ok" : "WRONG"}`);
+  const jsOk = viewOnly(s1, scripted) && marks.split(",").every((m) => m === "-") && offscreen === "-" && c1.status === "2 of 2 frames match the site" && c1.lost.some((l) => l.startsWith("main.js")) && counted(c1.texts, 1, 2) && c1.fits;
+  console.log(`read: site-js · "${s1.bar}" (${s1.title}) · marks on the frames' <body> ${marks} · off screen ${offscreen} · buttons ${c1.fits ? "inside the dialog" : "OUT OF IT"} · converted: ${JSON.stringify(c1.texts)} → "${c1.status}", not converted ${JSON.stringify(c1.lost)} · ${jsOk ? "ok" : "WRONG"}`);
 
   // Convert to a copy of site-exemplo: 10 of 10; Open the copy: the window goes to it, editable.
   await openIn(exemplo);
@@ -97,8 +117,8 @@ export default async function read(t) {
   await until(loaded, 20000);
   const s2 = await shell();
   const problems = lint(copy);
-  const copyOk = copy.startsWith(copies) && !problems.length && !s2.bar && s2.dock && !s2.inert && c2.status === "10 of 10 frames match the site" && c2.lost.length === 1 && c2.lost[0].startsWith(".btn:hover") && disk(exemplo) === before;
-  console.log(`read: Convert to a copy · "${dialog}" → "${c2.status}", not converted ${JSON.stringify(c2.lost)} · Open the copy → ${copy} · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · bar ${s2.bar ? "SHOWN" : "none"}, dock ${s2.dock ? "back" : "MISSING"}, pane ${s2.inert ? "INERT" : "live"} · the original ${disk(exemplo) === before ? "as it was" : "CHANGED"} · ${copyOk ? "ok" : "WRONG"}`);
+  const copyOk = copy.startsWith(copies) && !problems.length && !s2.bar && s2.dock && !s2.inert && c2.status === "10 of 10 frames match the site" && c2.lost.length === 1 && c2.lost[0].startsWith(".btn:hover") && disk(exemplo) === before && counted(c2.texts, 3, 10);
+  console.log(`read: Convert to a copy · "${dialog}" · ${JSON.stringify(c2.texts)} → "${c2.status}", not converted ${JSON.stringify(c2.lost)} · Open the copy → ${copy} · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · bar ${s2.bar ? "SHOWN" : "none"}, dock ${s2.dock ? "back" : "MISSING"}, pane ${s2.inert ? "INERT" : "live"} · the original ${disk(exemplo) === before ? "as it was" : "CHANGED"} · ${copyOk ? "ok" : "WRONG"}`);
 
   // View only after an app write: Ctrl+Z undoes it (a new page is no undo step of its own).
   const before2 = disk(copy);
@@ -123,10 +143,51 @@ export default async function read(t) {
   const readUndoOk = deleted && s3.bar?.startsWith("View only") && still && notice3.startsWith("Undone") && disk(copy) === before2 && !s4.bar;
   console.log(`read: the copy, Delete on ${q.tag} (${deleted ? "written" : "NOT WRITTEN"}), the "AI" adds extra.html out of the format → "${s3.bar}" · Ctrl+Z → "${notice3}", still ${still ? "View only" : "EDITABLE"} · extra.html taken away → ${s4.bar ? "STILL VIEW ONLY" : "editable"}, the copy ${disk(copy) === before2 ? "as before the Delete" : "DIFFERENT"} · ${readUndoOk ? "ok" : "WRONG"}`);
 
+  // Convert this folder: a folder that cannot be written is refused, untouched; then a copy of
+  // site-exemplo converted in place, its original in .<app>/original, reopened editable.
+  const locked = place("site-exemplo", "read-locked");
+  const lockedBefore = disk(locked);
+  await openIn(locked);
+  chmodSync(locked, 0o555);
+  let c3;
+  try {
+    c3 = await convertHere(true);
+  } finally {
+    chmodSync(locked, 0o755);
+  }
+  await js('document.querySelector("[data-convert-dialog]").close()');
+  const lockedOk = !!c3.error && !c3.status && disk(locked) === lockedBefore;
+  console.log(`read: Convert this folder, not writable → "${c3.error}" · the folder ${disk(locked) === lockedBefore ? "as it was" : "CHANGED"} · ${lockedOk ? "ok" : "WRONG"}`);
+  // A nested repository goes with its folder; the folder's own .git stays where it is.
+  const inPlace = place("site-exemplo", "read-here");
+  mkdirSync(join(inPlace, "vendor/lib/.git"), { recursive: true });
+  writeFileSync(join(inPlace, "vendor/lib/.git/HEAD"), "ref: refs/heads/main\n");
+  const hereBefore = disk(inPlace);
+  mkdirSync(join(inPlace, ".git"));
+  writeFileSync(join(inPlace, ".git/HEAD"), "ref: refs/heads/main\n");
+  await openIn(inPlace);
+  const c4 = await convertHere(true);
+  const kept = join(inPlace, APP_DIR, "original");
+  const keptOk = disk(kept) === hereBefore;
+  const hereProblems = lint(inPlace);
+  const gitKept = readFileSync(join(inPlace, ".git/HEAD"), "utf8").startsWith("ref:") && !readdirSync(kept).includes(".git");
+  // Ctrl+Z with the dialog closed (Esc, not Edit the folder): the swap is no undo step.
+  const converted = disk(inPlace);
+  await js('document.querySelector("[data-convert-dialog]").close()');
+  send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
+  await wait(800);
+  const undoNothing = disk(inPlace) === converted;
+  const leftover = readFileSync(join(inPlace, "styles.css"), "utf8") === readFileSync(join(kept, "styles.css"), "utf8") ? ["styles.css"] : [];
+  await openIn(inPlace);
+  const s5 = await shell();
+  const hereOk = c4.asked.startsWith("Convert this folder") && c4.fits && counted(c4.texts, 3, 10) && c4.status === "10 of 10 frames match the site" && keptOk && gitKept && undoNothing && !hereProblems.length && !leftover.length &&
+    project.root === inPlace && !s5.bar && s5.dock && !s5.inert;
+  console.log(`read: Convert this folder · "${c4.asked}" · ${JSON.stringify(c4.texts)} → "${c4.status}" · .${APP_DIR.slice(1)}/original ${keptOk ? "the folder as it was" : "DIFFERENT"} · lint ${hereProblems.length ? JSON.stringify(hereProblems).slice(0, 200) : "empty"} · old sheet ${leftover.length ? "LEFT" : "gone"} · .git ${gitKept ? "stays, vendor/lib/.git in the original" : "WRONG"} · Ctrl+Z after ${undoNothing ? "writes nothing" : "WROTE"} · reopened → bar ${s5.bar ? "SHOWN" : "none"}, dock ${s5.dock ? "back" : "MISSING"} · ${hereOk ? "ok" : "WRONG"}`);
+
   // Back where the smoke was: the same fit, every frame settled (the next steps click at `target`).
   await openIn(root);
   await until(`document.querySelector(".canvas").dataset.view === ${JSON.stringify(v0)}`, 10000);
   await t.settled();
   await wait(500);
-  if (!exemploOk || !jsOk || !copyOk || !readUndoOk) return 1;
+  if (!exemploOk || !jsOk || !copyOk || !readUndoOk || !lockedOk || !hereOk) return 1;
 }

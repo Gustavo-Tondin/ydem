@@ -685,8 +685,7 @@
         flex-direction: column;
         gap: 0.25rem;
         min-width: 0;
-        padding: 0.25rem;
-        border-radius: calc(var(--raio-controle) + 0.25rem);
+        border-radius: var(--raio-tag);
         font-size: 0.75rem;
         color: var(--sobre-chrome);
     }
@@ -710,12 +709,16 @@
         background-color: var(--seleção);
     }
 
+    .component-tile.is-selected .component-tile__thumb {
+        box-shadow: inset 0 0 0 1.5px var(--acento);
+    }
+
     .component-tile__thumb {
         position: relative;
         display: grid;
         place-items: center;
         height: 4.5rem;
-        border-radius: var(--raio-controle);
+        border-radius: var(--raio-tag);
         background: var(--chrome);
         box-shadow: inset 0 0 0 var(--fio) var(--chrome-linha);
         overflow: hidden;
@@ -730,8 +733,8 @@
 
     .component-tile__more {
         position: absolute;
-        top: 0.375rem;
-        left: 0.375rem;
+        top: 0.25rem;
+        left: 0.25rem;
         width: 1.5rem;
         height: 1.5rem;
         background: var(--chrome);
@@ -741,8 +744,8 @@
 
     .component-tile__insert {
         position: absolute;
-        top: 0.375rem;
-        right: 0.375rem;
+        top: 0.25rem;
+        right: 0.25rem;
         width: 1.5rem;
         height: 1.5rem;
         background: var(--inverso);
@@ -754,7 +757,7 @@
         display: flex;
         align-items: center;
         gap: 0.25rem;
-        padding: 0 0.125rem;
+        padding: 0 0.25rem 0.125rem;
     }
 
     .component-tile__icon {

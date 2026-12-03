@@ -95,6 +95,24 @@
         background: var(--chrome-linha);
     }
 
+    .scrollbar {
+        display: flex;
+        flex-direction: column;
+        width: 0.5rem;
+        padding: 0.125rem;
+    }
+
+    .scrollbar:hover .scrollbar__thumb {
+        background: color-mix(in srgb, var(--sobre-chrome) 45%, transparent);
+    }
+
+    .scrollbar__thumb {
+        flex: none;
+        height: 40%;
+        border-radius: var(--raio-pill);
+        background: color-mix(in srgb, var(--sobre-chrome) 22%, transparent);
+    }
+
     .titlebar {
         display: flex;
         align-items: center;

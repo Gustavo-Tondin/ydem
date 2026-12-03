@@ -114,7 +114,7 @@
     <div data-name="left-panel"><style>@scope { :scope { display: flex; align-items: flex-start; gap: 2rem; } }</style>
         <nav data-name="left 16rem">
             <style>@scope {
-                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 16rem; }
+                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 16rem; position: relative; }
             }</style>
         <div data-name="panel-top" class="panel-top panel-top--left">
             <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
@@ -175,10 +175,11 @@
                 </ul></li>
             </ul>
         </section>
+        <div data-name="scrollbar" class="scrollbar"><style>@scope { :scope { position: absolute; top: 14.5rem; right: 0.125rem; bottom: 0.5rem; } }</style><div class="scrollbar__thumb"><style>@scope { :scope { height: 30%; margin-top: 2rem; } }</style></div></div>
     </nav>
         <nav data-name="left 12rem">
             <style>@scope {
-                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 12rem; }
+                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 12rem; position: relative; }
             }</style>
         <div data-name="panel-top" class="panel-top panel-top--left">
             <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
@@ -239,6 +240,7 @@
                 </ul></li>
             </ul>
         </section>
+        <div data-name="scrollbar" class="scrollbar"><style>@scope { :scope { position: absolute; top: 14.5rem; right: 0.125rem; bottom: 0.5rem; } }</style><div class="scrollbar__thumb"><style>@scope { :scope { height: 30%; margin-top: 2rem; } }</style></div></div>
     </nav>
     </div>
 </body>

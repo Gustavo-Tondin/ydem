@@ -150,7 +150,6 @@
 
     .tabs {
         display: flex;
-        gap: 0.125rem;
         min-width: 0;
         padding: 0.1875rem;
         border-radius: 0.75rem;
@@ -387,8 +386,6 @@
 
     .layer--page {
         font-weight: 600;
-        background: var(--inverso);
-        color: var(--sobre-inverso);
     }
 
     .layer--end {
@@ -539,14 +536,6 @@
 
     .layer-row.is-selected {
         background-color: var(--seleção);
-    }
-
-    .layer-row--instance.is-selected {
-        background-color: var(--componente-tinta);
-    }
-
-    .layer-row--variants.is-selected {
-        background-color: var(--componente-tinta);
     }
 
     .layer-row.is-renaming {

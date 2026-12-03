@@ -533,6 +533,13 @@
         color: var(--sobre-chrome-fraco);
     }
 
+    .layer-row--page {
+        font-weight: 600;
+    }
+
+    .layer-row--breakpoint {
+    }
+
     .layer-row:hover {
         background-color: var(--chrome-controle);
     }
@@ -593,6 +600,19 @@
         background: var(--chrome);
         color: var(--sobre-chrome);
         box-shadow: 0 0 0 1.5px var(--acento);
+    }
+
+    .layer-row--page .layer-row__type {
+        color: var(--sobre-chrome-fraco);
+    }
+
+    .layer-row__end {
+        margin-left: auto;
+        padding-right: 0.25rem;
+        font-family: var(--fonte-mono);
+        font-size: 0.6875rem;
+        font-weight: 400;
+        color: var(--sobre-chrome-fraco);
     }
 
     .layer-row__eye {

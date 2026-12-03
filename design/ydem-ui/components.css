@@ -164,7 +164,7 @@
 
     .tab {
         display: flex;
-        flex: 1 1 auto;
+        flex: 1 1 0;
         flex-wrap: wrap;
         justify-content: center;
         align-content: flex-start;
@@ -182,9 +182,11 @@
     }
 
     .tab--default {
+        --tab-fit: 5.625rem;
     }
 
     .tab--text {
+        --tab-fit: 0rem;
     }
 
     .tab.is-active {
@@ -197,6 +199,7 @@
     }
 
     .tab__label {
+        min-width: min(max(0rem, (var(--tab-fit) - 100%) * 999), 100% + 1px);
         white-space: nowrap;
     }
 

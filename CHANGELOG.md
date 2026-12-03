@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.107.1 · 2026-12-03
+
+### Fixed
+- **Aba Assets abre sem travar:** o Organize lia a página inteira de novo para cada elemento; numa pasta como a `design/ydem-ui` (44 páginas) isso parava o app por mais de 3 s ao entrar na aba (e antes, na Styles). Agora lê cada página uma vez: ~0,1 s, com as mesmas propostas.
+
 ## 0.107.0 · 2026-12-03
 
 ### Changed

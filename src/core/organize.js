@@ -87,7 +87,7 @@ function elements(root, blocks) {
       if (!FRAME.has(el.tagName) && el.tagName !== "style") {
         let decls = [], form = "none";
         try {
-          ({ decls, form } = ownStyle(html, path));
+          ({ decls, form } = ownStyle(html, path, doc));
         } catch {
           // a <style> out of the format: the lint names it; nothing to organize there
         }

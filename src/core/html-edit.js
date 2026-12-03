@@ -354,8 +354,9 @@ const styleCss = (html, style) => html.slice(loc(style).startTag.endOffset, loc(
 
 // The element's own CSS as written: {form, decls}, form "scope" (its <style>@scope first child),
 // "attr" (its style="") or "none"; decls [{name, value}] with the width-value text of each.
-export function ownStyle(html, path) {
-  const el = get(tree(html), path);
+// `doc`: the page already parsed (with locations), for a caller that reads many elements of it.
+export function ownStyle(html, path, doc = tree(html)) {
+  const el = get(doc, path);
   const style = ownTag(el);
   if (style) return { form: "scope", decls: scopeDecls(styleCss(html, style)) };
   const attr = el.attrs.find((a) => a.name === "style")?.value;

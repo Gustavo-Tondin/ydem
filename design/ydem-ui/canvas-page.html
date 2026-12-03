@@ -41,11 +41,11 @@
             <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
             <div data-name="left__tabs" class="tabs tabs--three">
                 <style>@scope {
-                    :scope { flex: 1; gap: 0.125rem; padding: 0.1875rem; border-radius: 0.75rem; background: var(--chrome-controle); }
+                    :scope { flex: 1; }
                 }</style>
-                <span data-name="tab is-active" class="tab is-active"><style>@scope { :scope { flex: 1; justify-content: center; box-shadow: var(--flutua); } }</style>Layers</span>
-                <span data-name="tab" class="tab"><style>@scope { :scope { flex: 1; justify-content: center; } }</style>Insert</span>
-                <span data-name="tab" class="tab"><style>@scope { :scope { flex: 1; justify-content: center; } }</style>Assets</span>
+                <span title="Layers" data-name="tab is-active" class="tab tab--default is-active"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/stack.svg'); } }</style></span><span class="tab__label">Layers</span></span>
+                <span title="Components" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="tab__label">Components</span></span>
+                <span title="Assets" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/swatches.svg'); } }</style></span><span class="tab__label">Assets</span></span>
             </div>
         </div>
         <section data-name="left__list">
@@ -266,10 +266,10 @@
         <div data-name="right__top panel-top" class="panel-top panel-top--right">
             <div data-name="right__tabs" class="tabs tabs--two">
                 <style>@scope {
-                    :scope { flex: 1; gap: 0.125rem; padding: 0.1875rem; border-radius: 0.75rem; background: var(--chrome-controle); }
+                    :scope { flex: 1; }
                 }</style>
-                <span data-name="tab is-active" class="tab is-active"><style>@scope { :scope { flex: 1; justify-content: center; box-shadow: var(--flutua); } }</style>Design</span>
-                <span data-name="tab" class="tab"><style>@scope { :scope { flex: 1; justify-content: center; } }</style>Code</span>
+                <span data-name="tab is-active" class="tab tab--text is-active"><span class="tab__label">Design</span></span>
+                <span data-name="tab" class="tab tab--text"><span class="tab__label">Code</span></span>
             </div>
             <span title="Collapse right panel" data-name="icon-btn panel-top__collapse panel-top__collapse--right" class="icon-button panel-top__collapse panel-top__collapse--right"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { transform: scaleX(-1); --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
         </div>

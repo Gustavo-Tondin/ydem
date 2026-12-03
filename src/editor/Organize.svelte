@@ -41,8 +41,9 @@
 </script>
 
 <div class="tokens__section organize" data-organize>
-  <button class="tokens__title organize__head" aria-expanded={open} onclick={toggle}>
-    <Icon name="broom" />Organize<span class="tokens__note">{shown.length}</span><span class="organize__fold" class:is-open={open}><Icon name="caret-right" /></span>
+  <!-- section-head--fold (left.html "left-panel organize"): caret, Organize, how many -->
+  <button class="section-head organize__head" aria-expanded={open} onclick={toggle}>
+    <span class="organize__fold" class:is-open={open}><Icon name="caret-right" /></span>Organize<span class="section-head__count tokens__note">{shown.length}</span>
   </button>
   {#if open}
     <p class="organize__lead">{shown.length ? "Values written by hand that repeat. Link them to a variable, or turn them into one." : "Nothing to organize."}</p>
@@ -93,13 +94,15 @@
   /* the title is the fold: the count on the right, then the caret */
   .organize__head {
     width: 100%;
-    gap: 0.5rem;
-    --icon-size: 0.875rem;
+  }
+
+  .organize__head .tokens__note {
+    margin-left: 0;
+    font-size: 0.75rem;
   }
 
   .organize__fold {
     display: grid;
-    margin-left: 0.25rem;
     color: var(--on-chrome-weak);
     --icon-size: 0.625rem;
   }

@@ -2,7 +2,7 @@
   import Icon from "./Icon.svelte";
   import ExportDialog from "./ExportDialog.svelte";
 
-  let info = $state({ name: "", project: "" });
+  let info = $state({ name: "", project: "", buttons: { left: [], right: [] } });
   window.bridge.getInfo().then((i) => (info = i));
   // The folder's menu (design/ydem-ui/formato-exportar.html): Export… and Organize… only in the format;
   // Organize… opens the Organize of the Styles tab (`onorganize`).
@@ -13,27 +13,32 @@
   access();
   const toggle = (e) => e.newState === "open" && access();
 
-  const buttons = [
-    ["minimize", "minus", "Minimize"],
-    ["maximize", "square", "Maximize"],
-    ["close", "x", "Close"],
-  ];
+  // The window's buttons as in jott: where and in what order the desktop says (info.buttons), a
+  // glyph at rest, a disc under the pointer, red only on close.
+  const BUTTONS = { minimize: ["minus", "Minimize"], maximize: ["square", "Maximize"], close: ["x", "Close"] };
 </script>
 
+{#snippet buttons(names)}
+  {#if names.length}
+    <div class="titlebar__buttons">
+      {#each names as action (action)}
+        <button class="titlebar__button titlebar__button--{action}" aria-label={BUTTONS[action][1]} title={BUTTONS[action][1]} onclick={() => window.bridge.windowAction(action)}>
+          <Icon name={BUTTONS[action][0]} />
+        </button>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 <header class="titlebar">
+  {@render buttons(info.buttons.left)}
   <p class="titlebar__project">
     <b>{info.name}</b>
     <!-- the open projects will sit behind this icon (a list, in the roadmap); only the current one is named -->
     <span class="titlebar__projects" role="img" aria-label="Open projects" title="Open projects"><Icon name="tabs" /></span>
     <button class="titlebar__folder" popovertarget="folder-menu" aria-haspopup="menu" data-folder-menu><Icon name="folder-simple" />{info.project}<Icon name="caret-down" /></button>
   </p>
-  <div class="titlebar__buttons">
-    {#each buttons as [action, icon, label] (action)}
-      <button class="titlebar__button" aria-label={label} title={label} onclick={() => window.bridge.windowAction(action)}>
-        <Icon name={icon} />
-      </button>
-    {/each}
-  </div>
+  {@render buttons(info.buttons.right)}
 </header>
 <!-- outside the bar: its drag region would take their clicks -->
 <div class="dock__menu titlebar__menu" id="folder-menu" popover role="menu" aria-label={info.project} bind:this={menu} ontoggle={toggle}>
@@ -49,15 +54,15 @@
   .titlebar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     height: 3rem;
-    padding: 0 0.375rem 0 0.625rem;
+    padding: 0 0.625rem;
     color: var(--on-island);
     -webkit-app-region: drag;
   }
 
   .titlebar__project {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 0.5rem;
   }
@@ -104,27 +109,39 @@
     margin: 0.25rem 0 0;
   }
 
+  /* the buttons as jott's (window-controls): 24 px, 8 px apart */
   .titlebar__buttons {
     display: flex;
+    align-items: center;
+    gap: 0.5rem;
     -webkit-app-region: no-drag;
   }
 
-  /* A 14px dot with a 22px hit area; the glyph shows on hover or focus. */
+  .titlebar__buttons:first-child {
+    margin-right: 0.75rem;
+  }
+
   .titlebar__button {
     display: grid;
     place-items: center;
-    width: 1.375rem;
-    height: 1.375rem;
-    padding: 0.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: var(--radius-pill);
-    background: var(--veil) content-box;
-    color: transparent;
-    --icon-size: 0.5rem;
-    transition: color var(--transition);
+    color: var(--on-island);
+    --icon-size: 0.875rem;
+    transition: background-color var(--transition), color var(--transition);
   }
 
-  .titlebar__buttons:hover .titlebar__button,
-  .titlebar__button:focus-visible {
-    color: var(--on-island-weak);
+  .titlebar__button:hover {
+    background: var(--veil);
+  }
+
+  .titlebar__button:active {
+    background: color-mix(in srgb, var(--on-island) 20%, transparent);
+  }
+
+  .titlebar__button--close:hover {
+    background: var(--danger);
+    color: var(--on-accent);
   }
 </style>

@@ -94,7 +94,7 @@ export default async function library(t) {
   await mode("claro");
   const [off, light] = [await all(`d.documentElement.getAttribute("data-mode") ?? "-"`), await bgs()];
   check(!off.includes("escuro") && light === "rgb(241, 237, 233)", `Claro → data-mode ${off.split(",").filter((x) => x === "escuro").length}/${n} · body ${light}`);
-  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Styles")`));
+  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Assets")`));
   await wait(200);
   const left = await rows("nav.panel");
   check(left === list, `Styles tab → ${left}`);

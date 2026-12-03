@@ -82,7 +82,7 @@ export default async function modes(t) {
 
   // The table.
   await deselect();
-  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Styles")`));
+  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Assets")`));
   await until(q("nav.panel [data-table]"));
   click(await at(q("nav.panel [data-table]")));
   await until(q(".vars [data-cell]"));

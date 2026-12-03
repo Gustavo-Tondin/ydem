@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.107.0 · 2026-12-03
+
+### Changed
+- **Painel esquerdo com Layers · Components · Assets:** Canvases fica sempre em cima e a aba troca só a parte de baixo. As abas têm ícone e nome, todas da mesma largura; no painel estreito (abaixo de ~24rem, e no padrão de 16rem) ficam só os ícones, com o nome ao passar o mouse.
+- **Aba Assets (antes Styles):** busca no topo, Variables (cada coleção numa caixa que dobra, o modo no cabeçalho, o botão da tabela), Styles (um grupo dobrável por seção) e Organize fechado no fim.
+- **Aba Components:** busca, grupos dobráveis em grade de miniaturas. Clicar numa miniatura leva ao componente; ao passar o mouse, `+` insere uma instância e `⋯` abre o menu. A do componente selecionado fica azul.
+- **Botões da janela como no jott:** minimizar, maximizar e fechar sempre à vista, 24 px, com fundo ao passar e o fechar em vermelho; o lado e a ordem vêm do sistema (`button-layout`).
+- **Barra de rolagem fina** em todo o editor: só o polegar, sem trilho; no painel esquerdo ela fica no respiro da direita e as linhas não perdem largura.
+
+### Added
+- **Janela de variáveis que se move, redimensiona e maximiza:** arrastar pelo cabeçalho, redimensionar pelas bordas e cantos, maximizar sobre o canvas pelo botão ou com duplo clique no cabeçalho. Posição, tamanho e o estado maximizado ficam guardados para a próxima vez.
+
 ## 0.106.0 · 2026-12-02
 
 ### Added

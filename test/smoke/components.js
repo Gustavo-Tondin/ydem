@@ -77,24 +77,27 @@ export default async function components(t) {
   await tab("Components");
   check(made && first === CANVAS && !lint(root).length, `Create component (offered "${offered}") "aviso" in Avisos → the class, .aviso { margin }, the row in ${GROUP}, a 320 frame; the canvas list starts with ${first}`);
 
-  // Insert an instance: the tile, with the h2 above the <p> selected.
+  // Insert an instance: the tile's + (on hover), with the h2 above the <p> selected.
   await choose("main > section:nth-of-type(3) h2", "h2.h4");
-  await step(async () => click(await at(`document.querySelector('[data-component="aviso"] .components__thumb')`)));
+  send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="aviso"] .components__thumb')`)) });
+  await wait(200);
+  await png("smoke-components-tile.png");
+  await step(async () => click(await at(`document.querySelector('[data-component="aviso"] [data-insert]')`)));
   const html2 = read();
   const two = read().split(I).length - 1;
   const count = await js(`document.querySelector('[data-component="aviso"] .components__count')?.textContent`);
-  check(two === 2 && count === "2", `the tile clicked → ${two} instances in ${page}, the tile counts ${count}`);
+  check(two === 2 && count === "2", `the tile's + → ${two} instances in ${page}, the tile counts ${count}`);
 
-  // Go to component: the Components canvas, the main selected in magenta.
-  send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="aviso"] .components__thumb')`)) });
-  await wait(150);
+  // Go to component: a click on the tile; the Components canvas, the main selected in magenta.
   click(await at(`document.querySelector('[data-component="aviso"] [data-go]')`));
   await until(`(() => { const s = JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null"); return s?.page === "${GROUP}" && s.label.startsWith("p.aviso"); })()`, 10000)
     .catch(async (e) => { await png("smoke-components-go-failed.png"); console.log(log.join("\n"), await selected(), await js(`[...document.querySelectorAll("iframe")].map((f) => f.dataset.src + " " + f.dataset.width).join(", ")`)); throw e; });
   const magenta = await js(`getComputedStyle(document.querySelector(".sel")).outlineColor`);
+  const lit = await js(`document.querySelector('[data-component="aviso"]').classList.contains("is-selected")`);
+  await tab("Layers");
   const row = await js(`getComputedStyle(document.querySelector('.layers__row[aria-selected="true"]')).color`);
   await png("smoke-components-go.png");
-  check(magenta === row && magenta !== "rgb(46, 97, 217)", `Go to component → ${GROUP} with p.aviso selected; outline ${magenta}, its layer ${row}`);
+  check(lit && magenta === row && magenta !== "rgb(46, 97, 217)", `Go to component → ${GROUP} with p.aviso selected, its tile ${lit ? "lit" : "NOT lit"}; outline ${magenta}, its layer ${row}`);
 
   // The main's Size: its class, both instances follow.
   await until(`document.querySelector('.style [data-prop="font-size"]') || document.querySelector(".style [data-typography]")`);

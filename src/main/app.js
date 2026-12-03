@@ -29,6 +29,7 @@ import { startServer } from "./server.js";
 import { structure, writeFiles } from "./structure.js";
 import { watchProject } from "./watch.js";
 import { windowRadius } from "../core/window-radius.js";
+import { windowButtons } from "../core/window-buttons.js";
 
 const repo = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 // What the app keeps of each folder, by its absolute path, in its own projects.json (D7), never
@@ -55,8 +56,9 @@ function remember(dir, entry) {
   writeJson(projectsFile(), all);
 }
 // The window's own layout, the same in every folder, in ui.json beside it (D5): {left, right} in
-// rem and `split`, the % of the left panel above the Layers (null: its content). A missing or
-// broken file is the default ({}): the editor fits each value into its limits.
+// rem, `split`, the % of the left panel above the tab below (null: its content), and `vars`, the
+// variables window ({x, y, w, h} in rem from the canvas's corner, `max`; D14). A missing or broken
+// file is the default ({}): the editor fits each value into its limits.
 const uiFile = () => join(app.getPath("userData"), "ui.json");
 function readUi() {
   try {
@@ -303,8 +305,8 @@ export async function openProject(root, { dev = false, show = true, focus = true
   });
   win.webContents.ipc.handle("show-folder", (_event, which) => void shell.openPath(which === "site" && site ? site : root));
   win.webContents.ipc.handle("get-ui", readUi);
-  win.webContents.ipc.handle("set-ui", (_event, { left, right, split }) => writeJson(uiFile(), { left, right, split }));
-  win.webContents.ipc.handle("get-info", () => ({ name: productName, project: basename(root), radius: windowRadius() }));
+  win.webContents.ipc.handle("set-ui", (_event, { left, right, split, vars }) => writeJson(uiFile(), { left, right, split, vars }));
+  win.webContents.ipc.handle("get-info", async () => ({ name: productName, project: basename(root), radius: windowRadius(), buttons: await windowButtons() }));
   // The style panel reads the rules from a fresh render of the saved page (`matchedRules`: the
   // element's own <style> is the group with origin "own"). With `path` (child indices from <html>),
   // its own CSS from the file (`own`: `ownStyle`'s {form, decls}, or {error}).

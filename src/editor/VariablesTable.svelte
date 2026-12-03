@@ -8,7 +8,37 @@
   // a value typed, Enter: that cell, one line of tokens.css (emptied: the default's again). + on the
   // header: a mode; New variable: a row; the ⋯ of a column: Rename, Duplicate, Make default,
   // Delete. Each change is one undo step. `vars` = bridge.modes(); `tokens` for the swatches.
-  let { vars, tokens, onclose } = $props();
+  // The window (D14, as Figma's): moved by its head, resized by its edges and corners, maximized
+  // over the canvas by its button or a double click on the head. `box` {x, y, w, h} in rem from the
+  // canvas's corner, and `max`; null: centered, as wide as fits. `onbox()` keeps it (ui.json).
+  let { vars, tokens, onclose, box = $bindable(null), onbox } = $props();
+  let el;
+  const MIN = { w: 30, h: 12 };
+  const EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function drag(e, dir) {
+    if (e.button !== 0 || box?.max || (dir === "move" && e.target.closest("button, input, select, form"))) return;
+    e.preventDefault();
+    const r = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const [area, from] = [el.parentElement.getBoundingClientRect(), el.getBoundingClientRect()];
+    const [W, H] = [area.width / r, area.height / r];
+    const start = { x: (from.left - area.left) / r, y: (from.top - area.top) / r, w: from.width / r, h: from.height / r };
+    const [t, edge] = [e.currentTarget, dir === "move" ? "" : dir];
+    t.setPointerCapture(e.pointerId);
+    t.onpointermove = (m) => {
+      const [dx, dy] = [(m.clientX - e.clientX) / r, (m.clientY - e.clientY) / r];
+      let { x, y, w, h } = start;
+      if (!edge) [x, y] = [clamp(x + dx, 0, W - w), clamp(y + dy, 0, H - h)];
+      if (edge.includes("e")) w = clamp(w + dx, MIN.w, W - x);
+      if (edge.includes("s")) h = clamp(h + dy, MIN.h, H - y);
+      if (edge.includes("w")) [x, w] = [x + w - clamp(w - dx, MIN.w, x + w), clamp(w - dx, MIN.w, x + w)];
+      if (edge.includes("n")) [y, h] = [y + h - clamp(h - dy, MIN.h, y + h), clamp(h - dy, MIN.h, y + h)];
+      box = { x, y, w, h };
+    };
+    t.onlostpointercapture = () => ((t.onpointermove = t.onlostpointercapture = null), onbox?.());
+  }
+  const maximize = () => ((box = { ...box, max: !box?.max }), onbox?.());
+  const placed = $derived(box?.w > 0 && !box.max);
 
   let open = $state(null); // the collection shown, by name
   const c = $derived(vars.collections.find((x) => x.name === open) ?? vars.collections.find((x) => x.name) ?? vars.collections[0]);
@@ -53,7 +83,12 @@
   const focus = (n) => void (n.focus(), n.select());
 </script>
 
-<div class="vars" role="dialog" aria-label="Variables" tabindex="-1" onkeydown={(e) => e.key === "Escape" && (naming || menu ? ((naming = null), (menu = null)) : onclose())}>
+<div class="vars" class:is-placed={placed} class:is-max={box?.max} role="dialog" aria-label="Variables" tabindex="-1" bind:this={el}
+  style:--x={placed ? `${box.x}rem` : null} style:--y={placed ? `${box.y}rem` : null} style:--w={placed ? `${box.w}rem` : null} style:--h={placed ? `${box.h}rem` : null}
+  onkeydown={(e) => e.key === "Escape" && (naming || menu ? ((naming = null), (menu = null)) : onclose())}>
+  {#if !box?.max}
+    {#each EDGES as dir (dir)}<div class="vars__edge vars__edge--{dir}" role="presentation" data-edge={dir} onpointerdown={(e) => drag(e, dir)}></div>{/each}
+  {/if}
   <div class="vars__side">
     <p class="vars__head">Collections<button class="vars__btn" aria-label="New collection" title="New collection" data-new-collection onclick={() => (naming = { what: "collection" })}><Icon name="plus" /></button></p>
     {#if naming?.what === "collection"}
@@ -64,9 +99,11 @@
     {/each}
   </div>
   <div class="vars__main">
-    <div class="vars__top">
+    <!-- svelte-ignore a11y_no_static_element_interactions (the pointer's handle; the keyboard has the button) -->
+    <div class="vars__top" data-vars-head onpointerdown={(e) => drag(e, "move")} ondblclick={(e) => !e.target.closest("button, input") && maximize()}>
       <h2 class="vars__title">{c?.name || "No collection"}{#if c}<span class="vars__sub">{c.modes.length} {c.modes.length > 1 ? "modes" : "mode"}</span>{/if}</h2>
       <input class="vars__input vars__search" placeholder="Search" aria-label="Search variables" bind:value={find} />
+      <button class="vars__btn" aria-label={box?.max ? "Restore" : "Maximize"} title={box?.max ? "Restore" : "Maximize"} data-vars-max onclick={maximize}><Icon name={box?.max ? "corners-in" : "corners-out"} /></button>
       <button class="vars__btn" aria-label="Close" title="Close" onclick={() => onclose()}><Icon name="x" /></button>
     </div>
     {#if c}
@@ -145,10 +182,95 @@
     transform: translateX(-50%);
   }
 
+  /* moved or resized: where it was left, inside the canvas however small it gets */
+  .vars.is-placed {
+    top: max(0rem, min(var(--y), 100% - var(--h)));
+    left: max(0rem, min(var(--x), 100% - var(--w)));
+    width: min(var(--w), 100%);
+    height: min(var(--h), 100%);
+    max-height: none;
+    transform: none;
+  }
+
+  .vars.is-max {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: calc(100% - 1rem);
+    height: calc(100% - 1rem);
+    max-height: none;
+    transform: none;
+  }
+
+  /* the edges and corners that resize: only the cursor shows */
+  .vars__edge {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+  }
+
+  .vars__edge--n,
+  .vars__edge--s {
+    right: 0.5rem;
+    left: 0.5rem;
+    height: 0.375rem;
+    cursor: ns-resize;
+  }
+
+  .vars__edge--e,
+  .vars__edge--w {
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 0.375rem;
+    cursor: ew-resize;
+  }
+
+  .vars__edge--n,
+  .vars__edge--ne,
+  .vars__edge--nw {
+    top: 0;
+  }
+
+  .vars__edge--s,
+  .vars__edge--se,
+  .vars__edge--sw {
+    bottom: 0;
+  }
+
+  .vars__edge--e,
+  .vars__edge--ne,
+  .vars__edge--se {
+    right: 0;
+  }
+
+  .vars__edge--w,
+  .vars__edge--nw,
+  .vars__edge--sw {
+    left: 0;
+  }
+
+  .vars__edge--ne,
+  .vars__edge--nw,
+  .vars__edge--se,
+  .vars__edge--sw {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .vars__edge--ne,
+  .vars__edge--sw {
+    cursor: nesw-resize;
+  }
+
+  .vars__edge--nw,
+  .vars__edge--se {
+    cursor: nwse-resize;
+  }
+
   .vars__side {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
+    overflow-y: auto;
     padding: 0.5rem;
     border-right: 1px solid var(--line);
   }
@@ -200,6 +322,12 @@
 
   .vars__top {
     padding-bottom: 0.5rem;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .is-max .vars__top {
+    cursor: default;
   }
 
   .vars__title {

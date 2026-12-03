@@ -27,6 +27,28 @@ body {
   outline-offset: var(--ring);
 }
 
+/* scrollbar (base.html "scrollbar"): the thumb alone, 0.25rem inside a 0.5rem box, no track; no
+   scrollbar-width/-color, which in Chromium turn these off */
+::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 0.125rem solid transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--on-chrome) 22%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--on-chrome) 45%, transparent);
+}
+
 /* what Read leaves muted: seen, not touched (with `inert`) */
 .is-inert {
   opacity: 40%;
@@ -269,6 +291,116 @@ body {
   font-size: 0.6875rem;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* left panel pieces (left.html): the search, a section's head, a grey box that folds (a group of
+   components, a collection, a group of Styles) and its rows */
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border-radius: var(--radius-field);
+  background: var(--control);
+  color: var(--on-chrome-weak);
+  --icon-size: 0.75rem;
+}
+
+.search:focus-within {
+  box-shadow: 0 0 0 var(--ring) var(--accent);
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--on-chrome);
+  font: inherit;
+  font-size: 0.6875rem;
+  outline: none;
+}
+
+.search__input::placeholder {
+  color: var(--on-chrome-weak);
+}
+
+.section-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.5rem;
+  padding: 0 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* a head that folds its section: caret, name, count */
+button.section-head {
+  color: inherit;
+  --icon-size: 0.625rem;
+}
+
+.section-head__count {
+  color: var(--on-chrome-weak);
+  font-weight: 400;
+}
+
+/* vars: none; the box's radius nests the rows' (field + its 0.125rem) */
+.fold {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: 0.125rem;
+  border-radius: calc(var(--radius-field) + 0.125rem);
+  background: var(--control);
+}
+
+/* a row of a box (layer-row): its head (caret, name in 600, then a count or a picker at the end)
+   or an item (an icon or swatch, name, value in mono) */
+.fold__row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  height: 1.875rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-field);
+  color: var(--on-chrome);
+  text-align: left;
+  --icon-size: 0.875rem;
+}
+
+.fold__row--head {
+  font-weight: 600;
+}
+
+.fold__row--head > .icon:first-child {
+  --icon-size: 0.625rem;
+  color: var(--on-chrome-weak);
+}
+
+button.fold__row:hover {
+  background: var(--chrome);
+}
+
+.fold__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fold__end {
+  flex: none;
+  margin-left: auto;
+  color: var(--on-chrome-weak);
+  font: 400 0.6875rem / 1 var(--font-mono);
 }
 
 /* Styles tab section: title with a note on the right, rows, "Show all" (Tokens) */

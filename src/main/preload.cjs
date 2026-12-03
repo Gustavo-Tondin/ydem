@@ -9,9 +9,10 @@ contextBridge.exposeInMainWorld("bridge", {
   // getCanvases() → {canvases: [{name, file, pages}], outside: [pages on no canvas]}.
   getCanvas: (file) => ipcRenderer.invoke("get-canvas", file),
   getCanvases: () => ipcRenderer.invoke("get-canvases"),
-  // getInfo() → {name: the app's, project: the folder's name, radius: the window's corner in px, or null}.
+  // getInfo() → {name: the app's, project: the folder's name, radius: the window's corner in px, or null,
+  // buttons: {left, right} of "minimize" | "maximize" | "close", as the desktop places them}.
   getInfo: () => ipcRenderer.invoke("get-info"),
-  // getUi() → {left?, right?, split?} kept in the app's ui.json; setUi({left, right, split}) → undefined.
+  // getUi() → {left?, right?, split?, vars?} kept in the app's ui.json; setUi({left, right, split, vars}) → undefined.
   getUi: () => ipcRenderer.invoke("get-ui"),
   setUi: (ui) => ipcRenderer.invoke("set-ui", ui),
   // getAccess() → {access: "edit" | "read", count}: "edit" when the folder is in the format (`count`,

@@ -99,7 +99,7 @@ export default async function styles(t) {
 
   // Edit in the Styles tab: the three follow.
   await deselect();
-  click(await at(`[...document.querySelectorAll('.panel__tab')].find((b) => b.textContent === "Styles")`));
+  click(await at(`[...document.querySelectorAll('.panel__tab')].find((b) => b.textContent === "Assets")`));
   await until(`document.querySelector('[data-style-row="body-text"]')`);
   click(await at(`document.querySelector('[data-style-row="body-text"]')`));
   await until(`document.querySelector('[data-style-edit="body-text"] [data-style-prop="font-size"]')`);
@@ -128,7 +128,7 @@ export default async function styles(t) {
 
   // Fluid in the Style: 1.5rem at 1440, 1rem at 360.
   await deselect();
-  click(await at(`[...document.querySelectorAll('.panel__tab')].find((b) => b.textContent === "Styles")`));
+  click(await at(`[...document.querySelectorAll('.panel__tab')].find((b) => b.textContent === "Assets")`));
   click(await at(`document.querySelector('[data-style-row="body-text"]')`));
   await until(`document.querySelector('[data-style-edit="body-text"] [data-fluid]')`);
   click(await at(`document.querySelector('[data-style-edit="body-text"] [data-fluid]')`));

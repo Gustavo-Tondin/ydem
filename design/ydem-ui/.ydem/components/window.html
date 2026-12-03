@@ -26,39 +26,6 @@
             <p class="titlebar__project"><span class="titlebar__name">ydem</span><span class="titlebar__weak">site-exemplo</span></p>
             <div class="titlebar__controls"><span class="titlebar__dot"></span><span class="titlebar__dot"></span><span class="titlebar__dot"></span></div>
         </header>
-        <header class="titlebar titlebar--tool">
-            <span class="titlebar__name">ydem</span>
-            <!-- the open projects behind one icon (a floating list); only the current one named -->
-            <span title="Open projects (2)" data-name="icon-btn titlebar__projects" class="icon-button titlebar__projects"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/tabs.svg'); } }</style></span></span>
-            <span class="titlebar__project-name">site-exemplo</span>
-                <!-- bar of the active tool (Text), over the canvas: what the next click writes; the right panel stays for the selection -->
-                <div data-name="context" class="tool-context">
-                    <style>@scope {
-                        :scope { --icon-size: 0.875rem; position: absolute; top: 50%; left: calc(16rem + (100% - 33.5rem) / 2); transform: translate(-50%, -50%); }
-                    }</style>
-                    <div data-name="context__group" class="tool-context__group"><span title="Text" data-name="context__tool" class="tool-context__tool"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span></span></div>
-                    <div data-name="context__group" class="tool-context__group"><style>@scope { :scope { border-left: var(--fio) solid var(--véu); } }</style><span data-name="context__btn" class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/paragraph.svg'); } }</style></span>Paragraph<span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-                    <div data-name="context__group" class="tool-context__group"><style>@scope { :scope { border-left: var(--fio) solid var(--véu); } }</style><span data-name="context__btn" class="tool-context__btn"><span data-name="swatch" class="swatch"></span><span data-name="mono" class="tool-context__mono">--color-text</span><span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-                    <div data-name="context__group" class="tool-context__group"><style>@scope { :scope { border-left: var(--fio) solid var(--véu); } }</style><span data-name="context__btn" class="tool-context__btn"><span data-name="mono" class="tool-context__mono-2">--font-text</span><span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span><span data-name="context__btn" class="tool-context__btn">16<span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-                    <div data-name="context__group" class="tool-context__group"><style>@scope { :scope { border-left: var(--fio) solid var(--véu); } }</style><span data-name="context__btn" class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/text-b.svg'); } }</style></span></span><span data-name="context__btn" class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/text-italic.svg'); } }</style></span></span><span data-name="context__btn" class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/link-simple.svg'); } }</style></span></span><span data-name="context__btn context__btn--more" class="tool-context__btn tool-context__btn--more"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/align-left-simple.svg'); } }</style></span><span data-name="context__btn::after" class="tool-context__btn-after"></span></span></div>
-                    <div data-name="context__group" class="tool-context__group"><style>@scope { :scope { border-left: var(--fio) solid var(--véu); } }</style><span data-name="context__btn" class="tool-context__btn">In Hero<span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-                </div>
-            <div class="titlebar__controls">
-                <span class="titlebar__dot"></span>
-                <span class="titlebar__dot"></span>
-                <span class="titlebar__dot"></span>
-            </div>
-        </header>
-    </div>
-    <div data-name="tool-context"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; list-style: none; padding: 0.75rem; border-radius: 0.75rem; background: var(--ilha); color: var(--sobre-ilha); } }</style>
-        <div class="tool-context">
-            <div class="tool-context__group"><span title="Text" class="tool-context__tool"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span></span></div>
-            <div class="tool-context__group"><span class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/paragraph.svg'); } }</style></span>Paragraph<span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-            <div class="tool-context__group"><span class="tool-context__btn"><span data-name="swatch" class="swatch"></span><span class="tool-context__mono">--color-text</span><span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-            <div class="tool-context__group"><span class="tool-context__btn"><span class="tool-context__mono-2">--font-text</span><span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span><span class="tool-context__btn">16<span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-            <div class="tool-context__group"><span class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/text-b.svg'); } }</style></span></span><span class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/text-italic.svg'); } }</style></span></span><span class="tool-context__btn"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/link-simple.svg'); } }</style></span></span><span class="tool-context__btn tool-context__btn--more"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/align-left-simple.svg'); } }</style></span><span class="tool-context__btn-after"></span></span></div>
-            <div class="tool-context__group"><span class="tool-context__btn">In Hero<span data-name="icon context__caret" class="icon tool-context__caret"><style>@scope { :scope { --icon-size: 0.5625rem; } }</style></span></span></div>
-        </div>
     </div>
     <div data-name="tabs"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; list-style: none; flex-direction: column; } }</style>
         <div class="tabs tabs--three">

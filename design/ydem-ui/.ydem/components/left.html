@@ -13,6 +13,7 @@
     <div data-name="section-head"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
         <h2 class="section-head section-head--default">Canvases<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
         <h2 class="section-head section-head--actions"><b class="section-head__mark">Desktop</b><span class="section-head__weak">sobre.html</span><span data-name="icon-btn" class="icon-button"><style>@scope { :scope { margin-left: auto; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/code.svg'); } }</style></span></span></h2>
+        <h2 class="section-head section-head--plain">Styles</h2>
     </div>
     <div data-name="layer"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
         <li class="layer layer--canvas"><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">main</span></li>
@@ -38,6 +39,13 @@
         <li data-name="Stack" class="layer-row layer-row--unnamed"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/columns.svg'); } }</style></span><span class="layer-row__name">Stack</span><span data-name="eye" class="icon-button layer-row__eye"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/eye.svg'); } }</style></span></span></li>
         <li data-name="index.html" class="layer-row layer-row--page"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">index.html</span></li>
         <li data-name="Desktop" class="layer-row layer-row--breakpoint"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/monitor.svg'); } }</style></span><span class="layer-row__name">Desktop</span><span class="layer-row__end">1440</span></li>
+        <li data-name="Buttons" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Buttons</span><span class="layer-row__end">3</span></li>
+        <li data-name="Color" class="layer-row layer-row--collection"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Color</span><span class="layer-row__mode"><span data-name="icon" class="icon"><style>@scope { :scope { width: 0.75rem; height: 0.75rem; --icon: url('icons/circle-half.svg'); } }</style></span>Light<span data-name="icon" class="icon"><style>@scope { :scope { width: 0.5rem; height: 0.5rem; --icon: url('icons/caret-down.svg'); } }</style></span></span></li>
+        <li data-name="space" class="layer-row layer-row--value"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/hash.svg'); } }</style></span><span class="layer-row__name">space</span><span class="layer-row__end">1rem</span></li>
+        <li data-name="ink" class="layer-row layer-row--swatch"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #1b1a1c; } }</style></span><span class="layer-row__name">ink</span><span class="layer-row__end">#1b1a1c</span></li>
+    </div>
+    <div data-name="component-tile"><style>@scope { :scope { display: grid; grid-template-columns: repeat(2, 7rem); gap: 0.25rem; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
+        <div data-name="Button" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Button</span><span class="component-tile__uses">12</span></span></div>
     </div>
     <div data-name="layer-row states"><style>@scope { :scope { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.125rem; list-style: none; flex-direction: column; width: 16rem; padding: 0.375rem; border-radius: 0.75rem; background: var(--ladrilho); } }</style>
         <li data-name="Header" class="layer-row layer-row--default is-selected"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/columns.svg'); } }</style></span><span class="layer-row__name">Header</span><span data-name="eye" class="icon-button layer-row__eye"><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/eye.svg'); } }</style></span></span></li>
@@ -241,6 +249,340 @@
             </ul>
         </section>
         <div data-name="scrollbar" class="scrollbar"><style>@scope { :scope { position: absolute; top: 14.5rem; right: 0.125rem; bottom: 0.5rem; } }</style><div class="scrollbar__thumb"><style>@scope { :scope { height: 30%; margin-top: 2rem; } }</style></div></div>
+    </nav>
+    </div>
+    <div data-name="left-panel components"><style>@scope { :scope { display: flex; align-items: flex-start; gap: 2rem; } }</style>
+        <nav data-name="Components 16rem">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 16rem; position: relative; }
+            }</style>
+        <div data-name="panel-top" class="panel-top panel-top--left">
+            <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
+            <div data-name="left__tabs" class="tabs tabs--three">
+                <style>@scope {
+                    :scope { flex: 1; }
+                }</style>
+                <span title="Layers" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/stack.svg'); } }</style></span><span class="tab__label">Layers</span></span>
+                <span title="Components" data-name="tab is-active" class="tab tab--default is-active"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="tab__label">Components</span></span>
+                <span title="Assets" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/swatches.svg'); } }</style></span><span class="tab__label">Assets</span></span>
+            </div>
+        </div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.125rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Canvases<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li data-name="layer is-current" class="layer layer--canvas is-current"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">main</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">mobile</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">landing</span></li>
+            </ul>
+        </section>
+        <div data-name="divider" class="divider"></div>
+        <div data-name="search" class="input input--search"><span data-name="icon" class="icon input__icon"><style>@scope { :scope { --icon: url('icons/magnifying-glass.svg'); } }</style></span><span class="input__ghost">Search</span></div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.375rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Components<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li><ul data-name="Buttons group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Buttons" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Buttons</span><span class="layer-row__end">3</span></li>
+                    <li data-name="tiles"><style>@scope { :scope { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.125rem; padding: 0.125rem 0.125rem 0.25rem; } }</style><div data-name="Button" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope {  } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Button</span><span class="component-tile__uses">12</span></span></div><div data-name="Icon button" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 1.5rem; height: 1.5rem; } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Icon button</span><span class="component-tile__uses">4</span></span></div><div data-name="Link" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 2.25rem; height: 0.1875rem; background: var(--exemplo-texto); } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Link</span><span class="component-tile__uses">7</span></span></div></li>
+                </ul></li>
+                <li><ul data-name="Cards group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Cards" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Cards</span><span class="layer-row__end">2</span></li>
+                    <li data-name="tiles"><style>@scope { :scope { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.125rem; padding: 0.125rem 0.125rem 0.25rem; } }</style><div data-name="Card" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 3.5rem; height: 2.75rem; border-radius: 0.25rem; background: var(--exemplo-cartão); } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="component-tile__name">Card</span><span class="component-tile__uses">6</span></span></div><div data-name="Card small" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 2.5rem; height: 2rem; border-radius: 0.25rem; background: var(--exemplo-cartão); } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Card small</span><span class="component-tile__uses">2</span></span></div></li>
+                </ul></li>
+                <li><ul data-name="Navigation group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Navigation" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Navigation</span><span class="layer-row__end">2</span></li>
+                </ul></li>
+
+            </ul>
+        </section>
+    </nav>
+        <nav data-name="Components 12rem">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 12rem; position: relative; }
+            }</style>
+        <div data-name="panel-top" class="panel-top panel-top--left">
+            <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
+            <div data-name="left__tabs" class="tabs tabs--three">
+                <style>@scope {
+                    :scope { flex: 1; }
+                }</style>
+                <span title="Layers" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/stack.svg'); } }</style></span><span class="tab__label">Layers</span></span>
+                <span title="Components" data-name="tab is-active" class="tab tab--default is-active"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="tab__label">Components</span></span>
+                <span title="Assets" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/swatches.svg'); } }</style></span><span class="tab__label">Assets</span></span>
+            </div>
+        </div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.125rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Canvases<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li data-name="layer is-current" class="layer layer--canvas is-current"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">main</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">mobile</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">landing</span></li>
+            </ul>
+        </section>
+        <div data-name="divider" class="divider"></div>
+        <div data-name="search" class="input input--search"><span data-name="icon" class="icon input__icon"><style>@scope { :scope { --icon: url('icons/magnifying-glass.svg'); } }</style></span><span class="input__ghost">Search</span></div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.375rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Components<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li><ul data-name="Buttons group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Buttons" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Buttons</span><span class="layer-row__end">3</span></li>
+                    <li data-name="tiles"><style>@scope { :scope { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.125rem; padding: 0.125rem 0.125rem 0.25rem; } }</style><div data-name="Button" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope {  } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Button</span><span class="component-tile__uses">12</span></span></div><div data-name="Icon button" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 1.5rem; height: 1.5rem; } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Icon button</span><span class="component-tile__uses">4</span></span></div><div data-name="Link" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 2.25rem; height: 0.1875rem; background: var(--exemplo-texto); } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Link</span><span class="component-tile__uses">7</span></span></div></li>
+                </ul></li>
+                <li><ul data-name="Cards group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Cards" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Cards</span><span class="layer-row__end">2</span></li>
+                    <li data-name="tiles"><style>@scope { :scope { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.125rem; padding: 0.125rem 0.125rem 0.25rem; } }</style><div data-name="Card" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 3.5rem; height: 2.75rem; border-radius: 0.25rem; background: var(--exemplo-cartão); } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="component-tile__name">Card</span><span class="component-tile__uses">6</span></span></div><div data-name="Card small" class="component-tile component-tile--default"><span class="component-tile__thumb"><span class="component-tile__preview"><style>@scope { :scope { width: 2.5rem; height: 2rem; border-radius: 0.25rem; background: var(--exemplo-cartão); } }</style></span></span><span class="component-tile__foot"><span data-name="icon" class="icon component-tile__icon"><style>@scope { :scope { --icon: url('icons/diamond.svg'); } }</style></span><span class="component-tile__name">Card small</span><span class="component-tile__uses">2</span></span></div></li>
+                </ul></li>
+                <li><ul data-name="Navigation group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Navigation" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Navigation</span><span class="layer-row__end">2</span></li>
+                </ul></li>
+
+            </ul>
+        </section>
+    </nav>
+    </div>
+    <div data-name="left-panel assets"><style>@scope { :scope { display: flex; align-items: flex-start; gap: 2rem; } }</style>
+        <nav data-name="Assets 16rem">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 16rem; position: relative; }
+            }</style>
+        <div data-name="panel-top" class="panel-top panel-top--left">
+            <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
+            <div data-name="left__tabs" class="tabs tabs--three">
+                <style>@scope {
+                    :scope { flex: 1; }
+                }</style>
+                <span title="Layers" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/stack.svg'); } }</style></span><span class="tab__label">Layers</span></span>
+                <span title="Components" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="tab__label">Components</span></span>
+                <span title="Assets" data-name="tab is-active" class="tab tab--default is-active"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/swatches.svg'); } }</style></span><span class="tab__label">Assets</span></span>
+            </div>
+        </div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.125rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Canvases<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li data-name="layer is-current" class="layer layer--canvas is-current"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">main</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">mobile</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">landing</span></li>
+            </ul>
+        </section>
+        <div data-name="divider" class="divider"></div>
+        <div data-name="search" class="input input--search"><span data-name="icon" class="icon input__icon"><style>@scope { :scope { --icon: url('icons/magnifying-glass.svg'); } }</style></span><span class="input__ghost">Search</span></div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.375rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Variables<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/table.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li><ul data-name="Color group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Color" class="layer-row layer-row--collection"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Color</span><span class="layer-row__mode"><span data-name="icon" class="icon"><style>@scope { :scope { width: 0.75rem; height: 0.75rem; --icon: url('icons/circle-half.svg'); } }</style></span>Light<span data-name="icon" class="icon"><style>@scope { :scope { width: 0.5rem; height: 0.5rem; --icon: url('icons/caret-down.svg'); } }</style></span></span></li>
+                    <li data-name="ink" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #1b1a1c; } }</style></span><span class="layer-row__name">ink</span><span class="layer-row__end">#1b1a1c</span></li>
+                    <li data-name="paper" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #f1ede9; } }</style></span><span class="layer-row__name">paper</span><span class="layer-row__end">#f1ede9</span></li>
+                    <li data-name="card" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #d4cfc9; } }</style></span><span class="layer-row__name">card</span><span class="layer-row__end">#d4cfc9</span></li>
+                    <li data-name="accent" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #f74b2a; } }</style></span><span class="layer-row__name">accent</span><span class="layer-row__end">#f74b2a</span></li>
+                </ul></li>
+                <li><ul data-name="Size group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Size" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Size</span><span class="layer-row__end">8</span></li>
+                </ul></li>
+                <li><ul data-name="Font group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Font" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Font</span><span class="layer-row__end">2</span></li>
+                </ul></li>
+
+            </ul>
+        </section>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.375rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--plain"><style>@scope { :scope { padding: 0 0.625rem; } }</style>Styles</h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li><ul data-name="Text group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Text" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Text</span><span class="layer-row__end">4</span></li>
+                    <li data-name="Display" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Display</span><span class="layer-row__end">48/1.1</span></li>
+                    <li data-name="Heading" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Heading</span><span class="layer-row__end">32/1.2</span></li>
+                    <li data-name="Body" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Body</span><span class="layer-row__end">16/1.5</span></li>
+                    <li data-name="Caption" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Caption</span><span class="layer-row__end">12/1.4</span></li>
+                </ul></li>
+                <li><ul data-name="Color group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Color" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Color</span><span class="layer-row__end">2</span></li>
+                </ul></li>
+                <li><ul data-name="Effects group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Effects" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Effects</span><span class="layer-row__end">1</span></li>
+                </ul></li>
+
+            </ul>
+        </section>
+        <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Organize<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/caret-right.svg'); } }</style></span></h2>
+    </nav>
+        <nav data-name="Assets 12rem">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; background: var(--ladrilho); padding: 0.75rem; border-right: var(--fio) solid var(--chrome-linha); border-radius: 0.75rem; width: 12rem; position: relative; }
+            }</style>
+        <div data-name="panel-top" class="panel-top panel-top--left">
+            <span title="Collapse left panel" data-name="icon-btn panel-top__collapse" class="icon-button panel-top__collapse"><style>@scope { :scope { --icon-btn-size: 1.75rem; --icon-size: 1rem; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon: url('icons/sidebar-simple.svg'); } }</style></span></span>
+            <div data-name="left__tabs" class="tabs tabs--three">
+                <style>@scope {
+                    :scope { flex: 1; }
+                }</style>
+                <span title="Layers" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/stack.svg'); } }</style></span><span class="tab__label">Layers</span></span>
+                <span title="Components" data-name="tab" class="tab tab--default"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/diamonds-four.svg'); } }</style></span><span class="tab__label">Components</span></span>
+                <span title="Assets" data-name="tab is-active" class="tab tab--default is-active"><span data-name="icon" class="icon tab__icon"><style>@scope { :scope { --icon: url('icons/swatches.svg'); } }</style></span><span class="tab__label">Assets</span></span>
+            </div>
+        </div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.125rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Canvases<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/plus.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li data-name="layer is-current" class="layer layer--canvas is-current"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">main</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">mobile</span></li>
+                <li data-name="layer" class="layer layer--canvas"><style>@scope { :scope { --icon-size: 0.875rem; --row-depth: 0; } }</style><span data-name="icon" class="icon"><style>@scope { :scope { --icon-size: 0.625rem; color: var(--sobre-chrome-fraco); --icon: url('icons/frame-corners.svg'); } }</style></span><span class="layer__text">landing</span></li>
+            </ul>
+        </section>
+        <div data-name="divider" class="divider"></div>
+        <div data-name="search" class="input input--search"><span data-name="icon" class="icon input__icon"><style>@scope { :scope { --icon: url('icons/magnifying-glass.svg'); } }</style></span><span class="input__ghost">Search</span></div>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.375rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Variables<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/table.svg'); } }</style></span></h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li><ul data-name="Color group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Color" class="layer-row layer-row--collection"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Color</span><span class="layer-row__mode"><span data-name="icon" class="icon"><style>@scope { :scope { width: 0.75rem; height: 0.75rem; --icon: url('icons/circle-half.svg'); } }</style></span>Light<span data-name="icon" class="icon"><style>@scope { :scope { width: 0.5rem; height: 0.5rem; --icon: url('icons/caret-down.svg'); } }</style></span></span></li>
+                    <li data-name="ink" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #1b1a1c; } }</style></span><span class="layer-row__name">ink</span><span class="layer-row__end">#1b1a1c</span></li>
+                    <li data-name="paper" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #f1ede9; } }</style></span><span class="layer-row__name">paper</span><span class="layer-row__end">#f1ede9</span></li>
+                    <li data-name="card" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #d4cfc9; } }</style></span><span class="layer-row__name">card</span><span class="layer-row__end">#d4cfc9</span></li>
+                    <li data-name="accent" class="layer-row layer-row--swatch"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="swatch" class="swatch layer-row__type"><style>@scope { :scope { --swatch: #f74b2a; } }</style></span><span class="layer-row__name">accent</span><span class="layer-row__end">#f74b2a</span></li>
+                </ul></li>
+                <li><ul data-name="Size group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Size" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Size</span><span class="layer-row__end">8</span></li>
+                </ul></li>
+                <li><ul data-name="Font group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Font" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Font</span><span class="layer-row__end">2</span></li>
+                </ul></li>
+
+            </ul>
+        </section>
+        <section data-name="left__list">
+            <style>@scope {
+                :scope { display: flex; flex-direction: column; gap: var(--list-gap, 0); --list-gap: 0.375rem; }
+            }</style>
+            <h2 data-name="head" class="section-head section-head--plain"><style>@scope { :scope { padding: 0 0.625rem; } }</style>Styles</h2>
+            <ul data-name="left__rows">
+                <style>@scope {
+                    :scope { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--list-gap, 0); }
+                }</style>
+                <li><ul data-name="Text group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Text" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-down.svg'); } }</style></span><span class="layer-row__name">Text</span><span class="layer-row__end">4</span></li>
+                    <li data-name="Display" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Display</span><span class="layer-row__end">48/1.1</span></li>
+                    <li data-name="Heading" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Heading</span><span class="layer-row__end">32/1.2</span></li>
+                    <li data-name="Body" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Body</span><span class="layer-row__end">16/1.5</span></li>
+                    <li data-name="Caption" class="layer-row layer-row--value"><style>@scope { :scope { --layer-row-depth: 1; } }</style><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { opacity: 0%; } }</style></span><span data-name="icon" class="icon layer-row__type"><style>@scope { :scope { --icon: url('icons/text-t.svg'); } }</style></span><span class="layer-row__name">Caption</span><span class="layer-row__end">12/1.4</span></li>
+                </ul></li>
+                <li><ul data-name="Color group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Color" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Color</span><span class="layer-row__end">2</span></li>
+                </ul></li>
+                <li><ul data-name="Effects group">
+                    <style>@scope {
+                        :scope { list-style: none; display: flex; flex-direction: column; padding: 0.125rem; border-radius: calc(var(--raio-tag) + 0.125rem); background: var(--chrome-controle); }
+                    }</style>
+                    <li data-name="Effects" class="layer-row layer-row--group"><span data-name="icon" class="icon layer-row__caret"><style>@scope { :scope { --icon: url('icons/caret-right.svg'); } }</style></span><span class="layer-row__name">Effects</span><span class="layer-row__end">1</span></li>
+                </ul></li>
+
+            </ul>
+        </section>
+        <h2 data-name="head" class="section-head section-head--default"><style>@scope { :scope { padding: 0 0.625rem; --icon-size: 0.75rem; } }</style>Organize<span data-name="icon" class="icon"><style>@scope { :scope { color: var(--sobre-chrome-fraco); --icon: url('icons/caret-right.svg'); } }</style></span></h2>
     </nav>
     </div>
 </body>

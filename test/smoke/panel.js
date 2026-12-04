@@ -128,9 +128,9 @@ export default async function panel(t) {
   const grey = await js(`getComputedStyle(${field("margin")}).color !== getComputedStyle(${field("padding")}).color`);
   from = snap(sobre);
   const h1Typed = await type(sobre, field("padding"), "1rem");
-  const w3 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title"><style>@scope { :scope { padding: 1rem 0; } }</style>Sobre.</h1>' });
+  const w3 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title" data-name="Text 1"><style>@scope { :scope { padding: 1rem 0; } }</style>Sobre.</h1>' }); // named on its first touch (D5)
   const now = await selected();
-  const styleRow = await js('[...document.querySelectorAll(".layers__tag")].some((t) => t.textContent === "style")');
+  const styleRow = await js('[...document.querySelectorAll(".layers__name")].some((t) => t.textContent === "style")');
   const h1Tops = await cs(sobre, ".section > h1", "padding-top");
   const black = await js(`getComputedStyle(${field("padding")}).color`) !== (await js(`getComputedStyle(${field("margin")}).color`));
   check(h1Typed.changed && w3.ok && now?.label.startsWith("h1") && now.selector === h1.selector && !styleRow && h1Tops === "16px 16px 16px 16px 16px" && (await origin("padding")).startsWith("here") && grey && black,

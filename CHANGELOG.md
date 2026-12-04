@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.108.0 · 2026-12-04
+
+### Changed
+- **Camadas com nome, sem tag nem classe:** a árvore mostra o nome da camada (`data-name`) com o ícone do tipo (Stack, Grid, Frame, Text, Image, Link, Input). Sem nome, aparece em cinza o começo do texto (num texto) ou o tipo; instância e grupo de variações em magenta com o nome do componente; uma parte, o nome dela. O olho no fim da linha (ao passar o mouse) oculta ou mostra a camada naquela largura. Linhas no desenho `layer-row`: mais altas, guias coloridas por nível, seleção em azul.
+- **O que nasce no app vem com nome e número:** Frame 3, Rectangle 1, Text 12, Image 5 (dock e Ctrl+V), um a mais que o maior daquele tipo na página.
+- **Camada antiga ganha nome no primeiro toque:** a primeira edição pelo painel numa camada sem nome grava também o nome pelo tipo (Text 1), no mesmo Ctrl+Z.
+
+### Added
+- **Renomear camada:** duplo clique na linha ou Enter na linha com foco; Enter grava, Esc ou nome vazio desistem. Só o `data-name` muda no arquivo.
+- **MCP:** comando `rename` (o mesmo do duplo clique); o `check` avisa as camadas sem nome (`layers: N layers with no name`, sem tirar a pasta do formato); `tree` e `selection` mostram o nome.
+
 ## 0.107.1 · 2026-12-03
 
 ### Fixed

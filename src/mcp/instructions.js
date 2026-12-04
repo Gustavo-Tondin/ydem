@@ -2,7 +2,7 @@
 // how to work as the app does, the format of the files (docs/formato.md) and the canvas file.
 // Clients cut it near 4,000 characters and some near 2,000: the cycle and the tools come first and
 // stand alone in the first 1,800; the whole stays under 3,500 (test/core/mcp-instructions.test.js).
-export const instructions = `The design file is the site: a project is a folder of plain HTML and CSS shown on a canvas of frames (page × width). You edit the files; the app reloads them. The tools see and check (read-only), but three commands; only \`show\` and \`open\` open a window.
+export const instructions = `The design file is the site: a project is a folder of plain HTML and CSS shown on a canvas of frames (page × width). You edit the files; the app reloads them. The tools see and check (read-only), but four commands; only \`show\` and \`open\` open a window.
 
 Work cycle:
 1. Write or edit the files.
@@ -22,7 +22,7 @@ When to call each tool:
 - \`styles\`: before giving a class; Styles, components, their use; \`organize\`: what repeats.
 - \`selection\`: the user's selection ("this").
 - \`open\`: to work on another folder.
-- Commands (the app's own edit, one Ctrl+Z): \`breakpoint\` (add, remove, source, sense, move), \`component\` (Create component), \`page\`.
+- Commands (the app's own edit, one Ctrl+Z): \`breakpoint\` (add, remove, source, sense, move), \`component\`, \`page\`, \`rename\`.
 
 Work as the app does: structure by command, content by file. One board per page, a frame per breakpoint. A breakpoint only where the layout changes; a layout per width is never a variation (\`.c--x\`).
 

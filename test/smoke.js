@@ -12,6 +12,7 @@
 //   --panel        types into the style panel (--undo: Ctrl+Z and Ctrl+Shift+Z over it)
 //   --move         drags a layer in the Layers
 //   --insert       inserts from the dock (Text, Frame)
+//   --rename       layers by name, renamed by a double click or Enter; the panel names an unnamed layer (D5)
 //   --tag          Tag in Typography: Paragraph ↔ Heading 1-6, only the tag in the file (D27)
 //   --image        Fill's Image from the folder, Fit, Import, Ctrl+V of a picture on the canvas (D28)
 //   --page         the dock's Page: a drag draws a new page, named in place; Ctrl+Z takes it away (D26)
@@ -49,7 +50,7 @@
 // test/smoke/<flag>.js (--undo is in panel.js), marked `gesture` or `model`; what they share is in
 // test/smoke/helpers.js, and every check of what a step wrote goes through its `wrote`.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--page] [--commands] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
 import { app, nativeTheme } from "electron";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -65,7 +66,7 @@ const out = resolve(cwd, opt("--out") ?? ".");
 const edit = opt("--edit");
 // The modules in the order they run: --read before the selection checks, --edit last.
 const early = ["--read"];
-const late = ["--canvases", "--screens", "--variant", "--arrange", "--edge", "--panel", "--enter", "--move", "--insert", "--page", "--commands", "--tag", "--image", "--code", "--bp", "--source", "--breakpoints", "--hide", "--order", "--drag", "--multi",
+const late = ["--canvases", "--screens", "--variant", "--arrange", "--edge", "--panel", "--enter", "--move", "--insert", "--rename", "--page", "--commands", "--tag", "--image", "--code", "--bp", "--source", "--breakpoints", "--hide", "--order", "--drag", "--multi",
   "--tokens", "--layout", "--fill", "--library", "--token-field", "--colors", "--styles", "--modes", "--components", "--variants", "--instances", "--export", "--organize", "--handles", "--resize", "--guides", "--nudge", "--panels", "--fps"];
 // These only look (--read makes copies of its own); the others write, on a copy of the folder.
 const looking = ["--read", "--screens", "--code", "--panels", "--fps"];
@@ -218,7 +219,9 @@ async function main() {
   const mark = await rowAt('.layers__row[aria-selected="true"]');
   const up = mark?.path.split(" ").slice(0, -1).join(" ");
   const parentRow = mark && (await rowAt(`.layers__row[data-path="${up}"]`));
-  let layersOk = !!(mark && parentRow) && selectorOf(mark.path) === sel.selector && mark.text === sel.label && mark.seen;
+  // The row shows the layer's name (F1): its data-name, else (a heading) its text, never tag.class.
+  const name = await frames(`(({ d }) => { const e = d.querySelector(${JSON.stringify(sel.selector)}); return (e?.getAttribute("data-name") ?? e?.textContent.trim().replace(/\\s+/g, " ")) ?? ""; })(fs.find(({ f }) => f.dataset.src === ${JSON.stringify(sel.page)}))`);
+  let layersOk = !!(mark && parentRow) && selectorOf(mark.path) === sel.selector && mark.text === name.replace(/\s+/g, "") && mark.seen;
   if (layersOk) {
     send({ type: "mouseMove", x: parentRow.x, y: parentRow.y });
     await wait(50);

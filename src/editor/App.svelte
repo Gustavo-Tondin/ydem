@@ -5,7 +5,7 @@
   import ConvertNotice from "./ConvertNotice.svelte";
   import Icon from "./Icon.svelte";
   import Components from "./Components.svelte";
-  import { componentAt, multiEdit, readLibrary } from "./library.svelte.js";
+  import { componentAt, library, multiEdit, readLibrary } from "./library.svelte.js";
   import Layers from "./Layers.svelte";
   import StylePanel from "./StylePanel.svelte";
   import TitleBar from "./TitleBar.svelte";
@@ -181,7 +181,7 @@
   // Right button on a layer: Copy HTML and Copy CSS (as Export writes it); hidden at its width,
   // shown there again first (D4).
   function layerMenu(f, n, e) {
-    const label = `${n.tag}${n.classes.map((c) => `.${c}`).join("")}`;
+    const label = n.name || n.type || n.tag;
     const copy = (what) => () => window.bridge.plain({ page: f.src, path: [...n.path], el: { tag: n.tag, classes: [...n.classes] }, copy: what });
     canvas.actionMenu(e.clientX, e.clientY, n.hidden ? `${label} hidden at ${f.width}` : label, [
       ...(n.hidden ? [{ icon: "eye", name: "Show at this width", run: () => canvas.showLayer(f.key, n.path, n) }] : []),
@@ -333,7 +333,8 @@
                   <Layers bind:this={trees[f.key]} {tree} collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key ? selected.path : null} paths={selected?.key === f.key ? selection.map((s) => s.path) : []}
                     onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
                     variation={!f.source} onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
-                    onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} />
+                    onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} group={library.groups.some((x) => x.file === f.src)}
+                    onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
                 {/if}
               {/each}
             </div>

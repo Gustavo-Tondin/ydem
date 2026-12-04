@@ -8,7 +8,7 @@ import { diffBitmaps, diffRegions, outlineRegions } from "../core/pixel-diff.js"
 import { readTokens } from "../core/tokens.js";
 import { readClasses } from "../core/classes.js";
 import { SHEETS, lint } from "../core/format.js";
-import { componentProblems, readComponents } from "../core/library.js";
+import { componentProblems, readComponents, unnamedLayers } from "../core/library.js";
 import { readModes } from "../core/modes.js";
 import { readStyles } from "../core/styles.js";
 import { proposals } from "../core/organize.js";
@@ -181,6 +181,7 @@ function tools(project, windows) {
     check: async ({ page: p, widths = WIDTHS }) => {
       const all = [lint(project.root), componentProblems(project.root)];
       const [format, components] = p === undefined ? all : all.map((l) => ofPage(l, p));
+      const unnamed = unnamedLayers(project.root).filter((u) => p === undefined || u.file === p); // a warning (F1, D5)
       const list = p === undefined ? [...pages(), ...groups()] : [p];
       const issues = [];
       for (const page of list)
@@ -190,7 +191,7 @@ function tools(project, windows) {
             checked.set(`${page} ${w}`, named(found, all.flatMap((l) => ofPage(l, page))));
             issues.push(...found.map((i) => ({ page, width: w, ...i })));
           });
-      return { pages: list, issues, format, components };
+      return { pages: list, issues, format, components, unnamed };
     },
 
     // The tokens, and the collections of tokens.css with their modes (D20) and the containers in each.
@@ -231,7 +232,7 @@ function tools(project, windows) {
     // The folder the call names is this project's (the control server opened or found its window).
     open: () => ({ folder: project.root, pages: pages() }),
 
-    ...Object.fromEntries(["breakpoint", "component", "page"].map((name) => [name, (input) => project.edit(name, input)])),
+    ...Object.fromEntries(["breakpoint", "component", "page", "rename"].map((name) => [name, (input) => project.edit(name, input)])),
   };
 }
 

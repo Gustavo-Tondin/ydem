@@ -440,6 +440,19 @@
     if (r.error) return say(refusal(r.error));
     shifted(f.src, r.path ?? [...path], r.shift);
   }
+  // A layer renamed in the Layers (F2): its data-name; the reload shows it.
+  export async function renameLayer(k, node, name) {
+    const r = await edit({ page: pageOf(k), op: "name", path: [...node.path], el: elOf(node), name });
+    if (r.error) say(refusal(r.error));
+  }
+  // The eye of a layer's row: hidden at this width (as Delete off the source), or shown again.
+  export async function eyeLayer(k, node) {
+    if (node.hidden) return showLayer(k, node.path, node);
+    const f = frames.find((g) => g.key === k);
+    const r = await edit({ page: f.src, ...hide(f, node) });
+    if (r.error) return say(refusal(r.error));
+    shifted(f.src, r.path ?? [...node.path], r.shift);
+  }
   // A drag among the kids of a flex or grid `parent` off the source (D6): `kids` as they must show,
   // `moved` the dragged one's index; `order` at this width for those whose value changes
   // (`orders`), one write; the HTML as it was. Returns the reason when the file is left as it was

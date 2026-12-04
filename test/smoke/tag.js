@@ -32,7 +32,7 @@ export default async function tag(t) {
   const sel = await selected();
   const [lines0, lines1] = [page0.split("\n"), h2.split("\n")];
   const changed = lines1.map((l, i) => [lines0[i], l]).filter(([a, b]) => a !== b);
-  const only = lines0.length === lines1.length && changed.length === 1 && changed[0][1] === changed[0][0].replace(`<${tag0}`, "<h2").replace(`</${tag0}>`, "</h2>");
+  const only = lines0.length === lines1.length && changed.length === 1 && changed[0][1] === changed[0][0].replace(`<${tag0}`, "<h2").replace(`</${tag0}>`, "</h2>").replace(/^(\s*<h2[^>]*?)(>)/, (m, a, b) => (/data-name=/.test(a) ? m : `${a} data-name="Text 1"${b}`)); // an unnamed layer named on its first touch (D5)
   const problems = lint(root);
   await png("smoke-tag.png");
   const back = await pick("p");

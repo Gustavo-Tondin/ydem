@@ -5,6 +5,12 @@ export const library = $state({ groups: [], loose: [] });
 export const readLibrary = () => window.bridge.components().then((l) => Object.assign(library, l), (e) => console.warn(e.message));
 const names = () => [...library.groups.flatMap((g) => g.components.map((c) => c.name)), ...library.loose.map((c) => c.name)];
 export const isInstance = (classes) => classes.some((c) => names().includes(c));
+// The component an instance is of (its class), and a part's name ("alto__text-2" → "Text 2"); else null.
+export const componentName = (classes) => classes.find((c) => names().includes(c)) ?? null;
+export const partName = (classes) => {
+  const p = classes.find((c) => c.includes("__") && !c.includes("--") && names().includes(c.split("__")[0]))?.split("__")[1].replace(/-/g, " ");
+  return p ? p[0].toUpperCase() + p.slice(1) : null;
+};
 export const isComponent = (classes) => classes.some((c) => names().includes(c) || (!c.includes("--") && names().includes(c.split("__")[0])));
 // Multi-edit variants (D16): on, a part selected on the Components canvas selects the same part
 // in every variation; stays as left.

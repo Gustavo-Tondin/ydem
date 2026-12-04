@@ -79,7 +79,10 @@ export default async function variants(t) {
   await step(async () => click(await at(`document.querySelector("[data-create-go]")`)));
   await until(`document.querySelector('[data-component="alto"]')`);
   await choose("main > section:nth-of-type(4) h2", "section", 2);
-  await step(async () => click(await at(`document.querySelector('[data-component="alto"] .components__thumb')`)));
+  // the + of the tile inserts (since 0.107.0 a click on the picture is Go to component)
+  send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="alto"] .components__thumb')`)) });
+  await wait(150);
+  await step(async () => click(await at(`document.querySelector('[data-component="alto"] [data-insert]')`)));
   const uses = (c) => read().split(c).length - 1;
   check(uses('class="section alto"') === 2, "setup: alto with 2 instances");
 
@@ -165,16 +168,19 @@ export default async function variants(t) {
   await choose(".alto--alerta h2", "h2", 0, FG);
   await step(async () => click(await at(`document.querySelector(".dock__tool[data-tool=text]")`)));
   const g = read(GROUP);
-  const part = /alto--alerta"[^]*?<p class="alto__text-2">Texto<\/p>/.test(g) && !/alto--default"[^]*?alto__text-2[^]*?alto--alerta/.test(g) && rule(".alto__text-2") === ".alto__text-2 { }";
+  // the Text comes named by its type (F2): the part's class without the number
+  const TEXT = '<p (?:data-name="Text \\d+" )?class="alto__text-2"(?: data-name="Text \\d+")?>Texto</p>';
+  const texts = () => (read().match(new RegExp(TEXT, "g")) ?? []).length;
+  const part = new RegExp(`alto--alerta"[^]*?${TEXT}`).test(g) && !/alto--default"[^]*?alto__text-2[^]*?alto--alerta/.test(g) && rule(".alto__text-2") === ".alto__text-2 { }";
   // The instance that is alerta already gets it too (syncPages, 0.93.0); the default one does not.
-  check(part && uses('<p class="alto__text-2">Texto</p>') === 1 && !lint(root).length, `Text after alerta's h2 → a part of alerta only: ${rule(".alto__text-2")}, the alerta instance has it`);
+  check(part && texts() === 1 && !lint(root).length, `Text after alerta's h2 → a part of alerta only: ${rule(".alto__text-2")}, the alerta instance has it`);
   await png("smoke-variants-structure.png");
 
   // The 2nd instance made alerta: the part comes with it.
   await mainCanvas();
   before = read();
   await setVariant(".alto--default");
-  check(uses('class="section alto alto--alerta"') === 2 && uses('<p class="alto__text-2">Texto</p>') === 2 && !lint(root).length, `the 2nd instance's Variant alerta → its section gains alto__text-2 (${read().split("\n").length - before.split("\n").length} line)`);
+  check(uses('class="section alto alto--alerta"') === 2 && texts() === 2 && !lint(root).length, `the 2nd instance's Variant alerta → its section gains alto__text-2 (${read().split("\n").length - before.split("\n").length} line)`);
 
   // States (D23): Hover added by the + of States (edited at once, held on the canvas); alerta's
   // Opacity in it = .alto--alerta:hover; the page answers the pointer in Use; State = Hover on an

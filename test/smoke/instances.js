@@ -169,8 +169,8 @@ export default async function instances(t) {
   const dim = await frames(`!!${F}.f.parentElement.querySelector(".placing__box")`);
   await choose("#contato h2", "", { keep: true });
   const outside = await selected();
-  // The h2 by its layer (the frame scrolls under the pointer while the page reloads).
-  click(await at(`[...document.querySelectorAll(".layers__row")].find((r) => r.textContent.includes("alto__title"))`));
+  // The h2 by its layer, the part's name "Title" (alto__title; the frame scrolls under the pointer while the page reloads).
+  click(await at(`[...document.querySelectorAll(".layers__row")].find((r) => r.querySelector(".layers__name")?.textContent === "Title")`));
   await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.label.startsWith("h2")`);
   await size("2.5rem");
   await js(`(() => { const e = document.querySelector("[data-place-name]"); e.focus(); e.select(); })()`);

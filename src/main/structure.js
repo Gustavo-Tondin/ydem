@@ -1,7 +1,7 @@
 // The edits of a project's structure, shared by the window's buttons (IPC) and the MCP's commands:
 // the canvases' widths and source (`canvas`), the canvases and the page drawn with the dock's Page
 // (`canvases`), the components (`components`), and the commands that name what they change
-// (`command`: breakpoint, component, page). `write([[file, text | undefined]])` writes (the window's
+// (`command`: breakpoint, component, page, rename). `write([[file, text | undefined]])` writes (the window's
 // own: one undo step); `migrated(moved)` hears of a legacy canvas moved in; `made` keeps the pages made.
 import { nativeImage } from "electron";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/lib
 import { createPage, pageFile } from "../core/page.js";
 import { lint } from "../core/format.js";
 import { rebreak, senseIn } from "../core/width-value.js";
-import { rebreakPage } from "../core/html-edit.js";
+import { locate, rebreakPage, rename } from "../core/html-edit.js";
 import { resolveInside } from "../core/paths.js";
 import { render } from "./render.js";
 
@@ -246,6 +246,21 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
         ({ path, ...el } = await render(`http://127.0.0.1:${port}/project/${encodeURI(page)}`, source, (r) => r.run("path", { selector })));
       if (!Array.isArray(path) || !path.every((i) => Number.isInteger(i) && i >= 0)) throw new Error(`bad path ${JSON.stringify(path)} (child indices from <html>)`);
       return { name, ...components({ op: "create", page, path, el, name, group, source }) };
+    },
+    // A layer renamed, as a double click on its row (F2): the data-name of the element at `path` or
+    // the one `selector` matches (rendered at the page's source width).
+    rename: async ({ page, selector, path, name }) => {
+      named(page);
+      if ((selector === undefined) === (path === undefined)) throw new Error("pass selector or path, one of them");
+      let el;
+      if (selector !== undefined)
+        ({ path, ...el } = await render(`http://127.0.0.1:${port}/project/${encodeURI(page)}`, specOf(page).source ?? 1440, (r) => r.run("path", { selector })));
+      if (!Array.isArray(path) || !path.every((i) => Number.isInteger(i) && i >= 0)) throw new Error(`bad path ${JSON.stringify(path)} (child indices from <html>)`);
+      writable();
+      const html = read(page);
+      if (el) locate(html, path, el);
+      write([[page, rename(html, path, name).text]]);
+      return { page, path, name: String(name).trim().replace(/\s+/g, " ") };
     },
     // A new page with the dock's Page: `name`.html at the root, `width` wide, on canvas `canvas`
     // (its name or file; the one on screen, else the first) to the right of what is on it.

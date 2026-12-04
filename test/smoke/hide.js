@@ -168,7 +168,7 @@ export default async function hide(t) {
   const n3 = await none(NEW);
   const hiddenAt = sorted(widths.filter((w) => w !== V));
   const sel = await selected();
-  check(note === `At ${V} only; right-click the tool for every width` && numstat() === "1 0" && /^<p><style>@scope \{ :scope \{ display: none; \} @media \(540px < width <= 768px\) \{ :scope \{ display: block; \} \} \}<\/style>[^<]+<\/p>$/.test(newLine)
+  check(note === `At ${V} only; right-click the tool for every width` && numstat() === "1 0" && /^<p data-name="Text \d+"><style>@scope \{ :scope \{ display: none; \} @media \(540px < width <= 768px\) \{ :scope \{ display: block; \} \} \}<\/style>[^<]+<\/p>$/.test(newLine)
     && sorted(n3.split(" ")) === hiddenAt && flashed === `${V}` && sel?.label.startsWith("p") && sel.width === V && lint(root).length === 0,
     `Text at ${V} ("${note}") → ${page} ${numstat()} (${newLine}) · display none at ${n3} (want ${hiddenAt}) · shown on the way at ${flashed || "none"} (want ${V}) · selected ${sel?.label} at ${sel?.width}`);
   await undo();
@@ -176,7 +176,7 @@ export default async function hide(t) {
   await pick(V, "p.lead", "p.lead");
   await act(async () => (await right(TEXT), await item("Insert at every width")));
   const every = added();
-  check(numstat() === "1 0" && /^<p>[^<]+<\/p>$/.test(every) && !(await none(NEW)) && sheetsSame(), `right button, Insert at every width → ${page} ${numstat()} (${every}), display none at "${await none(NEW)}", sheets ${sheetsSame() ? "same" : "CHANGED"}`);
+  check(numstat() === "1 0" && /^<p data-name="Text \d+">[^<]+<\/p>$/.test(every) && !(await none(NEW)) && sheetsSame(), `right button, Insert at every width → ${page} ${numstat()} (${every}), display none at "${await none(NEW)}", sheets ${sheetsSame() ? "same" : "CHANGED"}`);
   await undo();
   back("Ctrl+Z");
   const files = [page, ...sheets].every((f) => readFileSync(join(root, f), "utf8") === readFileSync(join(original, f), "utf8"));

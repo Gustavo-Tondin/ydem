@@ -1,5 +1,5 @@
 <script>
-  import { isComponent, isInstance } from "./library.svelte.js";
+  import { componentName, isInstance, partName } from "./library.svelte.js";
   import { tick } from "svelte";
   import Icon from "./Icon.svelte";
   import { movedPath, movesOf, pickRows, tops } from "../core/selectors.js";
@@ -22,7 +22,12 @@
   // On a `variation` (D6) a row goes only before or after a sibling of a flex or grid parent:
   // `onorder(parent, kids, moved)` gets the kids as they must show (`moved`: the dragged one's
   // index) and returns the reason when nothing changed; elsewhere the drop is refused.
-  let { tree = null, collections = [], path = null, paths = [], variation = false, onselect, onpick, onhover, onmove, onorder, onmenu } = $props();
+  // Each row shows the layer's name (F1, layer-row): its data-name; with none, an instance its
+  // component's, a part its own, a Text its start, else its type, in grey (D5). On a page of a group
+  // (`group`) a box of <body> holding instances is the component's variations (magenta, D16).
+  // A double click or Enter on a row renames it: `onrename(node, name)` (Esc keeps the name). The
+  // eye at the end hides or shows the layer at this width (`oneye(node)`).
+  let { tree = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye } = $props();
   let list = $state();
   const open = $state({}); // path id → open; <body> is open until closed
   const id = (p) => p.join(" ");
@@ -30,6 +35,22 @@
   const current = $derived(path && id(path));
   const picked = $derived(new Set(paths.map(id)));
   let anchor = null; // id of the row clicked last without Shift
+  let renaming = $state(null); // id of the row whose name is being typed
+  const nameOf = (n) => (n.name ? [n.name, false] : [componentName(n.classes) ?? partName(n.classes) ?? (n.sample || n.type || n.tag), true]);
+  const kindOf = (n, parent) =>
+    group && parent === tree && n.kids.some((k) => isInstance(k.classes)) ? "variants" : isInstance(n.classes) ? "instance" : !n.name && !componentName(n.classes) && !partName(n.classes) ? "unnamed" : "default";
+  function startRename(n) {
+    if (!onrename || n === tree) return;
+    renaming = id(n.path);
+  }
+  const focusRow = (n) => tick().then(() => list?.querySelector(`[data-path="${id(n.path)}"]`)?.focus());
+  async function named(n, value) {
+    if (renaming !== id(n.path)) return; // Enter renamed it already; this is the blur after
+    renaming = null;
+    const v = value.trim();
+    if (v && v !== n.name) await onrename(n, v);
+    focusRow(n);
+  }
   function pick(e, n) {
     const mods = { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
     if (!mods.shift) anchor = id(n.path);
@@ -136,6 +157,7 @@
     const i = rows.findIndex((r) => id(r.n.path) === e.target.dataset?.path);
     if (i < 0 || drag || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const { n, parent } = rows[i];
+    if (e.key === "Enter") return void (e.preventDefault(), startRename(n));
     const opened = n.kids.length > 0 && isOpen(n);
     const to = { ArrowDown: rows[i + 1], ArrowUp: rows[i - 1], Home: rows[0], End: rows.at(-1),
       ArrowRight: opened && rows[i + 1], ArrowLeft: !opened && rows.find((r) => r.n === parent) }[e.key];
@@ -168,30 +190,42 @@
     onpointermove={over} onpointerup={up} onpointercancel={() => (drag = null)} onkeydown={keys}>
     {#each rows as row (id(row.n.path))}
       {@const { n, depth } = row}
-      <button class="layers__row" class:is-dragged={drag?.on && drag.nodes.includes(n)} class:is-drop={drag?.drop?.zone === "inside" && drag.drop.row.n === n} class:is-hidden={n.hidden} class:is-component={isComponent(n.classes)}
-        role="treeitem" aria-selected={current === id(n.path) || picked.has(id(n.path))} aria-expanded={n.kids.length ? isOpen(n) : undefined}
-        title={refused?.id === id(n.path) ? refused.why : undefined}
-        data-path={id(n.path)} style:--depth={depth} onpointerenter={() => drag || onhover(n.path)} onpointerdown={(e) => down(e, row)}
-        onclick={(e) => dragged || pick(e, n)} oncontextmenu={(e) => (e.preventDefault(), onmenu?.(n, e))}>
+      {@const [label, unnamed] = nameOf(n)}
+      {@const kind = kindOf(n, row.parent)}
+      {@const editingName = renaming === id(n.path)}
+      <svelte:element this={editingName ? "div" : "button"} class="layers__row layers__row--{kind}" class:is-dragged={drag?.on && drag.nodes.includes(n)} class:is-drop={drag?.drop?.zone === "inside" && drag.drop.row.n === n} class:is-hidden={n.hidden}
+        class:is-renaming={editingName} role="treeitem" tabindex={editingName ? -1 : undefined} aria-selected={current === id(n.path) || picked.has(id(n.path))} aria-expanded={n.kids.length ? isOpen(n) : undefined}
+        title={refused?.id === id(n.path) ? refused.why : unnamed && n !== tree ? `${n.type ?? n.tag} with no name (double click: name it)` : undefined}
+        data-path={id(n.path)} style:--depth={depth} onpointerenter={() => drag || onhover(n.path)} onpointerdown={(e) => editingName || down(e, row)}
+        onclick={(e) => dragged || editingName || pick(e, n)} ondblclick={(e) => e.target.closest(".layers__caret, .layers__eye") || startRename(n)} oncontextmenu={(e) => (e.preventDefault(), onmenu?.(n, e))}>
         {#each { length: depth } as _, i (i)}<i class="layers__guide" style:--i={i}></i>{/each}
         {#if n.kids.length}
           <span class="layers__caret" class:is-closed={!isOpen(n)} role="presentation" onclick={(e) => toggle(e, n)}><Icon name="caret-down" /></span>
         {:else}
           <span class="layers__caret"></span>
         {/if}
-        {#if isInstance(n.classes)}<span class="layers__icon" title="Component"><Icon name="diamonds-four" /></span>{/if}
-        <b class="layers__tag">{n.tag}</b>
-        {#if n.classes.length}<span class="layers__class">.{n.classes.join(".")}</span>{/if}
+        {#if n !== tree}<span class="layers__type"><Icon name={kind === "variants" ? "diamonds-four" : kind === "instance" ? "diamond" : n.icon} /></span>{/if}
+        {#if editingName}
+          <input class="layers__field" value={n.name || label} aria-label="Layer name" spellcheck="false" {@attach (el) => (el.focus(), el.select())}
+            onkeydown={(e) => (e.stopPropagation(), e.key === "Enter" ? named(n, e.currentTarget.value) : e.key === "Escape" && ((renaming = null), focusRow(n)))}
+            onblur={(e) => named(n, e.currentTarget.value)} />
+        {:else}
+          <span class="layers__name">{n === tree ? "Body" : label}</span>
+        {/if}
         {#if collections.some((c) => n.modes?.[c])}<span class="layers__mode" title="its mode; what is inside follows it"><Icon name="circle-half" />{collections.filter((c) => n.modes?.[c]).map((c) => modeName(n.modes[c])).join(" · ")}</span>{/if}
-        {#if n.hidden}<span class="layers__hidden" title="Hidden at this width (right button: show)"><Icon name="eye-slash" /></span>{/if}
-      </button>
+        {#if n !== tree && oneye && !editingName}
+          <span class="layers__eye" role="presentation" title={n.hidden ? "Hidden at this width: show" : "Hide at this width"} onpointerdown={(e) => e.stopPropagation()}
+            onclick={(e) => (e.stopPropagation(), oneye(n))}><Icon name={n.hidden ? "eye-slash" : "eye"} /></span>
+        {:else if n.hidden}<span class="layers__eye" title="Hidden at this width (right button: show)"><Icon name="eye-slash" /></span>{/if}
+      </svelte:element>
     {/each}
     {#if drag?.drop && drag.drop.zone !== "inside"}<i class="layers__line" style:top="{drag.drop.top}px" style:--depth={drag.drop.depth}></i>{/if}
   </div>
 {/if}
 
 <style>
-  /* layers: rows of tag .class indented 0.875rem per level, one guide line per level */
+  /* layers (left.html "layer-row"): caret, the type's icon, the name, the eye on hover; indented
+     0.75rem per level, one guide line per level in the level's colour */
   .layers {
     position: relative;
     display: flex;
@@ -204,33 +238,66 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: 0.375rem;
-    height: 1.75rem;
-    padding: 0 0.625rem 0 calc(0.625rem + var(--depth) * 0.875rem);
-    border-radius: var(--radius-pill);
+    gap: 0.5rem;
+    height: 1.875rem;
+    padding: 0 0.25rem 0 calc(0.25rem + var(--depth) * 0.75rem);
+    border-radius: var(--radius-field);
     color: var(--on-chrome);
+    font-size: 0.8125rem;
     white-space: nowrap;
+    text-align: left;
     transition: background-color var(--transition);
+    --icon-size: 0.875rem;
   }
 
   .layers__row:hover {
     background: var(--control);
   }
 
-  .layers__row[aria-selected="true"] {
-    border-radius: var(--radius-field);
+  .layers__row[aria-selected="true"],
+  .layers__row.is-renaming {
     background: var(--selection);
   }
 
-  /* a component's element (instance, main, part): magenta, the component's own with its icon (D16) */
-  .layers__row.is-component,
-  .layers__row.is-component .layers__class {
+  /* the type's icon in blue; an instance and a group of variations in magenta, name too (D16);
+     a layer with no name in grey (D5) */
+  .layers__type {
+    display: grid;
+    flex: none;
+    color: var(--accent);
+  }
+
+  .layers__row--instance,
+  .layers__row--variants,
+  .layers__row--instance .layers__type,
+  .layers__row--variants .layers__type {
     color: var(--component);
   }
 
-  .layers__icon {
-    display: grid;
-    margin-right: -0.125rem;
+  .layers__row--unnamed,
+  .layers__row--unnamed .layers__type,
+  .layers__row.is-hidden .layers__type {
+    color: var(--on-chrome-weak);
+  }
+
+  .layers__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .layers__field {
+    flex: 1;
+    min-width: 0;
+    height: 1.375rem;
+    margin-left: -0.25rem;
+    padding: 0 0.25rem;
+    border-radius: var(--radius-group);
+    background: var(--chrome);
+    color: var(--on-chrome);
+    font: inherit;
+    box-shadow: 0 0 0 1.5px var(--accent);
   }
 
   /* drag: the dragged row dims, the row it goes into is outlined, the line marks a place between rows */
@@ -252,8 +319,8 @@
 
   .layers__line {
     position: absolute;
-    right: 0.625rem;
-    left: calc(0.625rem + var(--depth) * 0.875rem);
+    right: 0.25rem;
+    left: calc(0.25rem + var(--depth) * 0.75rem);
     height: 1.5px;
     margin-top: -0.75px;
     background: var(--accent);
@@ -263,10 +330,30 @@
   .layers__guide {
     position: absolute;
     top: 0;
-    left: calc(0.8125rem + var(--i) * 0.875rem);
+    left: calc(0.5625rem + var(--i) * 0.75rem);
     width: 1px;
     height: 100%;
-    background: var(--line);
+    background: color-mix(in srgb, var(--guide-color, var(--accent)) 60%, transparent);
+  }
+
+  .layers__guide:nth-of-type(6n + 2) {
+    --guide-color: var(--accent-2);
+  }
+
+  .layers__guide:nth-of-type(6n + 3) {
+    --guide-color: var(--ok);
+  }
+
+  .layers__guide:nth-of-type(6n + 4) {
+    --guide-color: var(--warn);
+  }
+
+  .layers__guide:nth-of-type(6n + 5) {
+    --guide-color: var(--palette-red);
+  }
+
+  .layers__guide:nth-of-type(6n) {
+    --guide-color: var(--palette-purple);
   }
 
   /* caret: open points down, .is-closed right; a leaf keeps the empty space */
@@ -275,6 +362,7 @@
     display: flex;
     flex: none;
     width: 0.625rem;
+    margin-right: -0.25rem;
     color: var(--on-chrome-weak);
     transition: transform var(--transition);
   }
@@ -283,32 +371,18 @@
     transform: rotate(-90deg);
   }
 
-  .layers__tag {
-    font-weight: 500;
-  }
-
-  .layers__class {
-    overflow: hidden;
-    min-width: 0;
+  /* a layer hidden at this width (D4): muted, still in the file; its eye-slash stays */
+  .layers__row.is-hidden {
     color: var(--on-chrome-weak);
-    text-overflow: ellipsis;
-  }
-
-  .layers__row[aria-selected="true"] .layers__class {
-    color: var(--on-chrome);
-  }
-
-  /* a layer hidden at this width (D4): muted, still in the file; the eye-slash at the end stays */
-  .layers__row.is-hidden > :not(.layers__hidden, .layers__guide) {
-    opacity: 0.4;
   }
 
   .layers__mode {
     --icon-size: 0.75rem;
     display: flex;
+    flex: none;
     align-items: center;
     gap: 0.25rem;
-    min-width: 0;
+    max-width: 50%;
     margin-left: auto;
     overflow: hidden;
     color: var(--on-chrome-weak);
@@ -317,14 +391,26 @@
     text-overflow: ellipsis;
   }
 
-  .layers__mode + .layers__hidden {
-    margin-left: 0.25rem;
-  }
-
-  .layers__hidden {
-    display: flex;
-    margin-left: auto;
+  /* the eye: on hover, always when hidden */
+  .layers__eye {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: var(--radius-group);
     color: var(--on-chrome-weak);
+    opacity: 0;
+    transition: opacity var(--transition);
   }
 
+  .layers__row:hover .layers__eye,
+  .layers__row:focus-visible .layers__eye,
+  .layers__row.is-hidden .layers__eye {
+    opacity: 1;
+  }
+
+  .layers__eye:hover {
+    color: var(--on-chrome);
+  }
 </style>

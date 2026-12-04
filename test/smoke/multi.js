@@ -35,7 +35,7 @@ export default async function multi(t) {
     return { x: Math.round(r.left + (b.left + b.width * ${fx}) * z), y: Math.round(r.top + (b.top + b.height * ${fy}) * z) }; })(${F(w)})`);
   // The row of path `p` in the Layers of the frame `w`, brought into view: the middle of its tag.
   const row = (w, p) => js(`(() => { const e = document.querySelector('.panel__frame[data-key^="${page}|${w}|"] + .layers .layers__row[data-path="${p}"]'); if (!e) return null;
-    e.scrollIntoView({ block: "nearest" }); const t = e.querySelector(".layers__tag").getBoundingClientRect(); return { x: Math.round(t.left + t.width / 2), y: Math.round(t.top + t.height / 2) }; })()`);
+    e.scrollIntoView({ block: "nearest" }); const t = e.querySelector(".layers__name").getBoundingClientRect(); return { x: Math.round(t.left + t.width / 2), y: Math.round(t.top + t.height / 2) }; })()`);
   const choose = async (w, q, label) => {
     click(await point(w, q, 0.5, 0.5), 1, ["control"]);
     await wait(100);
@@ -304,7 +304,7 @@ export default async function multi(t) {
   const html5 = readHtml();
   const sizes = await frames(`[${JSON.stringify(card(1))}, ${JSON.stringify(h1)}].map((q) => getComputedStyle(${F(1440)}.d.querySelector(q)).fontSize).join(" ")`);
   const after = await field("font-size", /^2rem\|/);
-  const both = wrote(join(root, page), { from: start(page), lines: "4 1", has: [gained("card", ":scope { font-size: 2rem; }", "Tokens"), '<h1 class="title"><style>@scope { :scope { font-size: 2rem; } }</style>Uma página'] });
+  const both = wrote(join(root, page), { from: start(page), lines: "4 1", has: [gained("card", ":scope { font-size: 2rem; }", "Tokens"), '<h1 class="title" data-name="Text 1"><style>@scope { :scope { font-size: 2rem; } }</style>Uma página'] });
   check(changed && shows === "|Mixed" && both.ok && readCss() === origCss && !lint(root).length && sizes === "32px 32px" && after.startsWith("2rem|"),
     `font-size "2rem" with card 1 and the h1 (field "${shows}") → ${page} ${both.lines}: +(${added(html5, origHtml)}) · sizes ${sizes} · field now "${after}"`);
   await undo();

@@ -617,7 +617,7 @@
       }
     }
     const label = el.tagName.toLowerCase() + classes(el).map((c) => `.${c}`).join("");
-    const data = { page: src, width, label, selector: `:root${path.map((i) => ` > :nth-child(${i + 1})`).join("")}`,
+    const data = { page: src, width, label, ...(el.getAttribute("data-name") && { name: el.getAttribute("data-name") }), selector: `:root${path.map((i) => ` > :nth-child(${i + 1})`).join("")}`,
       box: [r.left + scrollX, r.top + scrollY, r.width, r.height].map(Math.round), padding, margin };
     // What the style panel shows when a property has no value of its own.
     const computed = Object.fromEntries(["font-family", "font-size", "font-weight", "line-height", "color", "display", "gap", "margin", "position", "flex-direction", "flex-wrap", "justify-content", "align-items", "justify-items", "width", "height", "max-width", "inset",

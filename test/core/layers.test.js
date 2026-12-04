@@ -51,3 +51,11 @@ test("rename: trims, keeps the rest byte for byte, refuses empty and <body>", ()
   assert.throws(() => rename(page, [1, 0], "  "), /empty/);
   assert.throws(() => rename(page, [1], "Page"), /not a layer/);
 });
+
+test("unnamedLayers: every unnamed element of <body> that draws, by file and line; a component's own and its insides, <style> and what is in an <svg> left out", async () => {
+  const { unnamedLayers } = await import("../../src/core/library.js");
+  const list = unnamedLayers(new URL("../fixtures/site-formato", import.meta.url).pathname);
+  assert.deepEqual(list.filter((u) => u.file === "sobre.html").map((u) => `${u.line} ${u.text}`),
+    ["17 <main> has no data-name", '19 <h1 class="title"> has no data-name', '20 <p class="lead"> has no data-name']);
+  assert.ok(list.every((u) => u.rule === "layer-unnamed" && !/class="(btn|header|card)/.test(u.text)));
+});

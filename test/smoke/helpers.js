@@ -77,7 +77,7 @@ export function helpers(t) {
   // A row of the Layers: its path, text, centre, the tag's and the caret's centres, in view or not.
   const rowAt = (q) => js(`(() => { const e = document.querySelector(${JSON.stringify(q)}); if (!e) return null;
     const r = e.getBoundingClientRect(), l = e.closest(".panel__layers").getBoundingClientRect(), c = e.querySelector(".layers__caret").getBoundingClientRect();
-    const t = e.querySelector(".layers__tag").getBoundingClientRect();
+    const t = e.querySelector(".layers__name").getBoundingClientRect();
     return { path: e.dataset.path, text: e.textContent.replace(/\\s+/g, ""), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2),
       tag: { x: Math.round(t.left + t.width / 2), y: Math.round(t.top + t.height / 2) },
       caret: { x: Math.round(c.left + c.width / 2), y: Math.round(c.top + c.height / 2) }, seen: r.top >= l.top - 1 && r.bottom <= l.bottom + 1 }; })()`);

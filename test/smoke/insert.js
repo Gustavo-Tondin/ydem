@@ -55,10 +55,10 @@ export default async function insert(t) {
   const textB = readFileSync(pageFile, "utf8");
   const [l0, l1, l2] = lines.map((l) => l.match(/^[ \t]*/)[0]);
   const shape = /^<div data-name="Frame \d+">\|<style>@scope \{ :scope \{ width: 10rem; height: 10rem; \} \}<\/style>\|<\/div>$/.test(lines.map((l) => l.trim()).join("|")) && l0 === l2 && l1.startsWith(l0) && l1.length > l0.length;
-  const row = await js('document.querySelector(".layers__row[aria-selected=true] .layers__tag")?.textContent ?? null');
+  const row = await js('document.querySelector(".layers__row[aria-selected=true] .layers__name")?.textContent ?? null');
   const drawn = await frames(`fs.filter(({ f }) => f.dataset.src === ${P} && !f.nextElementSibling?.matches("iframe")).map(({ d }) => { const b = d.querySelector(${JSON.stringify(box.selector)});
     return b?.localName === "div" && ![...b.childNodes].filter((n) => n.localName !== "style").map((n) => n.textContent).join("").trim() ? getComputedStyle(b).width + "×" + getComputedStyle(b).height : "none"; }).join(" ")`);
-  const boxOk = divOk && shape && row === "div" && drawn.split(" ").every((d) => d === "160px×160px");
+  const boxOk = divOk && shape && /^Frame \d+$/.test(row) && drawn.split(" ").every((d) => d === "160px×160px");
   console.log(`  Frame: ${shape ? "a <div data-name=Frame>, its <style> one step in, no text" : "NOT THE FRAME'S SHAPE"} · layer row ${row} selected · frames ${drawn} · ${boxOk ? "ok" : "FAIL"}`);
   console.log(`  frames of ${first.page}: scrolls ${await frames(`fs.filter(({ f }) => f.dataset.src === ${P}).map(({ f }) => f.dataset.width + ":" + f.dataset.scrolls + ":" + f.offsetHeight).join(" ")`)}`);
   await png("smoke-inserir.png");

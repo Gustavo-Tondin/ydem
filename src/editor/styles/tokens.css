@@ -29,6 +29,8 @@
   --gap: #cf2d8e; /* paleta/magenta: gap ticks of the selection */
   --guide: #f24822; /* as in Figma: the magnet's guides and Alt's distances */
   --selection: light-dark(#2e61d926, #2e61d959); /* the selected row, the lit position button */
+  --palette-red: #e8542f; /* paleta/vermelhão: a guide of the Layers */
+  --palette-purple: #9163d5; /* paleta/roxo: a guide of the Layers */
   --danger: #d33944; /* sinal/erro */
   --ok: #0da85b; /* sinal/ok */
   --warn: #ed9e0c; /* sinal/atenção */

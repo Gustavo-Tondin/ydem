@@ -53,7 +53,7 @@ try { fixture: {
   });
 
   const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-  await step(`tools: ${tools.join(" ")}`, () => assert.deepEqual(tools, ["breakpoint", "check", "compare", "component", "open", "page", "project_info", "rules", "screenshot", "selection", "show", "styles", "tokens", "tree"]));
+  await step(`tools: ${tools.join(" ")}`, () => assert.deepEqual(tools, ["breakpoint", "check", "compare", "component", "open", "page", "project_info", "rename", "rules", "screenshot", "selection", "show", "styles", "tokens", "tree"]));
 
   // App closed: the MCP starts it with no window; the tools work on the files, off screen.
   const closed = `${folder} is not open in ydem: worked on the files, rendered off screen, no window. To see it on the canvas, offer the user to open it (show or open).`;
@@ -242,9 +242,12 @@ try { fixture: {
     return `\n${r.text.replace(/^/gm, "     ")}`;
   });
 
-  await step("check sobre.html at two widths: no problems", async () => {
+  // The fixture's layers with no data-name: a warning after the format (F1, D5), not a problem.
+  const unnamed = (lines) => `layers: ${lines.length} layers with no name (a warning; give each data-name="…")\n${lines.map((l) => `  - ${l} has no data-name`).join("\n")}\n`;
+  const sobreUnnamed = unnamed(["sobre.html:17 layer-unnamed: <main>", 'sobre.html:19 layer-unnamed: <h1 class="title">', 'sobre.html:20 layer-unnamed: <p class="lead">']);
+  await step("check sobre.html at two widths: no problems, its unnamed layers warned", async () => {
     const r = await call("check", { page: "sobre.html", widths: [360, 1440] });
-    assert.equal(r.text, "format: clean\nno problems in sobre.html at 360 1440");
+    assert.equal(r.text, `format: clean\n${sobreUnnamed}no problems in sobre.html at 360 1440`);
   });
 
   await step("check with no page: every page, the clean one listed", async () => {
@@ -258,7 +261,9 @@ try { fixture: {
 
   await step("check index.html: only the hero button's contrast (light text on the accent, a real AA failure)", async () => {
     const r = await call("check", { page: "index.html" });
-    assert.equal(r.text, `format: clean\n5 problems in index.html (type · selector · widths · detail at the first width):\nlow-contrast · section.section:nth-of-type(1) > a.btn · ${WIDTHS.join(" ")} · 3.01:1, needs 4.5:1 (#f1ede9 on #f74b2a, 16 px)`);
+    const indexUnnamed = unnamed(["index.html:17 layer-unnamed: <main>", 'index.html:19 layer-unnamed: <h1 class="title">', 'index.html:20 layer-unnamed: <p class="lead">',
+      'index.html:47 layer-unnamed: <h2 class="h4">', "index.html:48 layer-unnamed: <p>", 'index.html:52 layer-unnamed: <h2 class="title">']);
+    assert.equal(r.text, `format: clean\n${indexUnnamed}5 problems in index.html (type · selector · widths · detail at the first width):\nlow-contrast · section.section:nth-of-type(1) > a.btn · ${WIDTHS.join(" ")} · 3.01:1, needs 4.5:1 (#f1ede9 on #f74b2a, 16 px)`);
     return ` · ${r.ms} ms`;
   });
 
@@ -270,7 +275,7 @@ try { fixture: {
 
   await step("check sobre.html: no problems", async () => {
     const r = await call("check", { page: "sobre.html" });
-    assert.equal(r.text, `format: clean\nno problems in sobre.html at ${WIDTHS.join(" ")}`);
+    assert.equal(r.text, `format: clean\n${sobreUnnamed}no problems in sobre.html at ${WIDTHS.join(" ")}`);
     return ` · ${r.ms} ms`;
   });
 
@@ -388,7 +393,7 @@ try { fixture: {
       assert.equal(pngWidth(shot.content[0].data), 360);
       assert.ok(!shot.content.some((c) => c.text?.startsWith("wave")), "no wave with no window");
       const tree = (await second.callTool({ name: "tree", arguments: { page: "index.html", width: 360, depth: 3 } })).content[0].text;
-      assert.match(tree, /^ {6}h1 \[[\d,]+\] "Primeiro o celular\."$/m, tree); // site-formato-mobile's page, not site-formato's
+      assert.match(tree, /^ {6}h1 \(hero__title\) \[[\d,]+\] "Primeiro o celular\."$/m, tree); // site-formato-mobile's page, not site-formato's
       assert.equal((await info(client)).match(/^windows .*$/m)[0], windows, "a window opened for the second session");
       const r = await call("open", { folder: sock }); // the first session moves; the second stays
       assert.ok(!r.isError, r.text);
@@ -433,7 +438,7 @@ try { fixture: {
 
   // The commands (D7) in a session on a copy no window shows (D6): written straight to disk, in
   // the format still; a bad name comes back as an error and writes nothing.
-  await step("commands on a folder with no window: page, breakpoint, component", async () => {
+  await step("commands on a folder with no window: page, breakpoint, component, rename", async () => {
     const copy = join(sock, "copia");
     cpSync(folder, copy, { recursive: true });
     const fourth = new Client({ name: "mcp-client-test-4", version: "1" });
@@ -467,6 +472,17 @@ try { fixture: {
       assert.match(main, /data-src="contato\.html" data-widths="800 390" data-x="\d+" data-y="0" data-range="max"/, main);
       const bad = await run("component", { page: "index.html", selector: "p", name: "y" });
       assert.ok(bad.error && /matches \d+ elements, not one/.test(bad.text), bad.text);
+      // rename (F2): only the data-name in the start tag; check of the page with every layer named has no warning
+      const before = readFileSync(join(copy, "sobre.html"), "utf8");
+      const rn = await run("rename", { page: "sobre.html", selector: "main", name: "Conteúdo" });
+      assert.match(rn.text, /^sobre\.html: path 1 \d+ is "Conteúdo"/, rn.text);
+      await run("rename", { page: "sobre.html", selector: "h1.title", name: "Título" });
+      await run("rename", { page: "sobre.html", path: rn.text.match(/path ([\d ]+) is/)[1].split(" ").map(Number).concat([0, 1]), name: "  Linha   fina " });
+      assert.equal(readFileSync(join(copy, "sobre.html"), "utf8"), before.replace("<main>", '<main data-name="Conteúdo">').replace('<h1 class="title">', '<h1 class="title" data-name="Título">').replace('<p class="lead">', '<p class="lead" data-name="Linha fina">'));
+      const empty = await run("rename", { page: "sobre.html", selector: "main", name: " " });
+      assert.ok(empty.error && /cannot be empty/.test(empty.text), empty.text);
+      const named = await run("check", { page: "sobre.html", widths: [1440] });
+      assert.equal(named.text.split("\n").slice(0, 2).join("\n"), "format: clean\nno problems in sobre.html at 1440", named.text);
       const info = (await fourth.callTool({ name: "project_info", arguments: {} })).content[0].text;
       assert.match(info, /^format: clean$/m, info);
       assert.match(info, /^Components canvas \(1 group\): Avisos \.ydem\/components\/avisos\.html 320: \.aviso$/m, info);

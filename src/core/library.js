@@ -550,6 +550,30 @@ export function componentProblems(root) {
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 }
 
+// The layers with no name (F1, D5: a warning, not the format's), on every page and group page →
+// [{file, line, rule: "layer-unnamed", text}] by file and line. A layer is an element of <body> that
+// draws; an instance and what is inside it, and a part, take the component's names; inside an
+// <svg> only the <svg> is a layer.
+const SKIP = new Set(["style", "script", "template", "noscript", "link", "meta", "br", "wbr"]);
+export function unnamedLayers(root) {
+  const blocks = blocksOf(read(root, SHEET) ?? "");
+  const out = [];
+  for (const file of pagesOf(root)) {
+    const html = read(root, file);
+    if (html == null) continue;
+    const walk = (n) => kids(n).forEach((k) => {
+      if (SKIP.has(k.tagName)) return;
+      const named = k.attrs.some((a) => a.name === "data-name");
+      if (classesOf(k).some((c) => blocks.includes(c.split("__")[0].split("--")[0]))) return; // the component names it and what is inside
+      if (!named) out.push({ file, line: k.sourceCodeLocation?.startLine ?? 0, rule: "layer-unnamed", text: `<${k.tagName}${classesOf(k).length ? ` class="${classesOf(k).join(" ")}"` : ""}> has no data-name` });
+      if (k.tagName !== "svg") walk(k);
+    });
+    const body = kids(kids(parse(html, { sourceCodeLocationInfo: true }))[0]).find((k) => k.tagName === "body");
+    if (body) walk(body);
+  }
+  return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+}
+
 // The instance `node` at `path` of `html` → {block, variant (its row's), variants, blocks}.
 function instanceAt(root, html, path, el) {
   const css = read(root, SHEET) ?? "";

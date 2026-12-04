@@ -1,5 +1,5 @@
 // Runs inside a rendered page (serialized with toString): no imports, no closures.
-// `box` returns [x,y,w,h]; `path` {path, tag, classes}; `tree` returns lines `tag.classes [x,y,w,h] "text…"`; `check` returns {type, selector, detail}.
+// `box` returns [x,y,w,h]; `path` {path, tag, classes}; `tree` returns lines `tag.classes (layer name) [x,y,w,h] "text…"`; `check` returns {type, selector, detail}.
 export function probe(kind, { selector = null, depth = 6, limit = 300 } = {}) {
   const skip = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "LINK", "META", "BR", "WBR"]);
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((c) => `.${CSS.escape(c)}`).join("");
@@ -40,7 +40,8 @@ export function probe(kind, { selector = null, depth = 6, limit = 300 } = {}) {
       if (lines.length >= limit) return void omitted++;
       const hidden = getComputedStyle(el).display === "none";
       const text = ownText(el);
-      lines.push(`${"  ".repeat(level)}${name(el)} [${box(el.getBoundingClientRect())}]${hidden ? " hidden" : ""}${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ""}`);
+      const layer = el.getAttribute("data-name");
+      lines.push(`${"  ".repeat(level)}${name(el)}${layer ? ` (${layer})` : ""} [${box(el.getBoundingClientRect())}]${hidden ? " hidden" : ""}${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ""}`);
       if (hidden) return;
       const kids = [...el.children].filter((c) => !skip.has(c.tagName));
       if (level + 1 > depth) return kids.length && lines.push(`${"  ".repeat(level + 1)}… ${kids.length} children`);

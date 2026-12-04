@@ -144,7 +144,7 @@ tool("compare", "Pixels that differ between a page rendered at `width` and an im
     return text([`${r.all.length} references on the canvas:`, "", ...lines, "a map of one: compare with its page, width and image"].join("\n"));
   }, 120000);
 
-tool("tree", 'Layout tree of a page at `width`: one line per element, `tag.classes [x,y,w,h] "own text…"`, indented by depth.',
+tool("tree", 'Layout tree of a page at `width`: one line per element, `tag.classes (its data-name) [x,y,w,h] "own text…"`, indented by depth.',
   { page, width, selector, depth: z.number().int().optional().describe("levels below the root (default 6)") },
   (lines) => text(lines.join("\n")));
 
@@ -173,17 +173,18 @@ tool("rules", "CSS rules that match an element at `width`, highest priority firs
 tool("selection", "What the user selected on the canvas: page, frame width, element, its box with padding and margin, a selector that matches only it, and its CSS rules (as `rules`). With several selected: the one clicked last, then a line for each of the others.", {}, (s) => {
   if (!s) return text("nothing selected on the canvas");
   const sides = (v) => v.join(" ");
-  return text([`selected: ${s.label} in ${s.page} at ${s.width}`,
+  return text([`selected: ${s.label}${s.name ? ` (${s.name})` : ""} in ${s.page} at ${s.width}`,
     `box: [${s.box}] · padding ${sides(s.padding)} · margin ${sides(s.margin)}`,
-    `selector: ${s.selector}`, ...(s.also ? [`also selected (${s.also.length}):`, ...s.also.map((o) => `  ${o.label} [${o.box}] · ${o.selector}`)] : []), ...ruleLines(s.selector, s.rules)].join("\n"));
+    `selector: ${s.selector}`, ...(s.also ? [`also selected (${s.also.length}):`, ...s.also.map((o) => `  ${o.label}${o.name ? ` (${o.name})` : ""} [${o.box}] · ${o.selector}`)] : []), ...ruleLines(s.selector, s.rules)].join("\n"));
 });
 
-tool("check", "Problems of a page (or of every page and component group page, without `page`): first what breaks the format (the lint of project_info, all of it; with a page, its own and the sheets') and what the components do not allow (instance-shape: an instance not as its main; part-outside: a .c__p inside no .c; component-var: a component's --variable set outside one), then at each width: overflow-x, outside-parent, text-clipped, zero-size, overlap (a positioned element on top of a link, button or field), squashed (a field or button lower than a line of its own text), low-contrast (text against the background-color behind it below WCAG AA; not over images or gradients), no-alt (img without alt), no-name (link, button or field with no accessible name), broken-link (a link to a file not in the project, or to a #fragment the page lacks), duplicate-id, no-title, no-lang, small-target (a link, button or field under 24×24 px with another one closer than 24 px; WCAG 2.5.8), broken-image, load-error, load-timeout, console-error.",
+tool("check", "Problems of a page (or of every page and component group page, without `page`): first what breaks the format (the lint of project_info, all of it; with a page, its own and the sheets') and what the components do not allow (instance-shape: an instance not as its main; part-outside: a .c__p inside no .c; component-var: a component's --variable set outside one), the layers with no data-name (a warning: the app still edits), then at each width: overflow-x, outside-parent, text-clipped, zero-size, overlap (a positioned element on top of a link, button or field), squashed (a field or button lower than a line of its own text), low-contrast (text against the background-color behind it below WCAG AA; not over images or gradients), no-alt (img without alt), no-name (link, button or field with no accessible name), broken-link (a link to a file not in the project, or to a #fragment the page lacks), duplicate-id, no-title, no-lang, small-target (a link, button or field under 24×24 px with another one closer than 24 px; WCAG 2.5.8), broken-image, load-error, load-timeout, console-error.",
   { page: page.optional().describe("page path relative to the project, e.g. index.html; without it, every page (about 0.7 s per page and width: pass widths to cut it)"),
     widths: z.array(z.number().int()).optional().describe("default 1440 1024 768 540 360") },
-  ({ pages, issues, format, components }, input) => {
+  ({ pages, issues, format, components, unnamed = [] }, input) => {
     const widths = (input.widths ?? [1440, 1024, 768, 540, 360]).join(" ");
-    const top = formatLines(format, 50, components);
+    const top = [...formatLines(format, 50, components),
+      ...(unnamed.length ? [`layers: ${plural(unnamed.length, "layer")} with no name (a warning; give each data-name="…")`, ...problems(unnamed, 20)] : [])];
     const lines = (list) => Object.values(Object.groupBy(list, (i) => `${i.type}|${i.selector}`))
       .map((g) => `${g[0].type} · ${g[0].selector || "-"} · ${g.map((i) => i.width).join(" ")} · ${g[0].detail}`);
     const head = "(type · selector · widths · detail at the first width)";
@@ -263,6 +264,12 @@ tool("component", `Create component, as the app's button does: the element becom
     name: z.string().describe("the component's class: lowercase letters, digits and single hyphens"),
     group: z.string().optional().describe("its group, a page of the Components canvas (default Components)") },
   (r) => text(`.${r.name}: main in ${r.main.file} (path ${r.main.path.join(" ")}) · the element is its instance at path ${r.path.join(" ")}`));
+
+tool("rename", `Rename a layer, as a double click on its row in Layers does: its data-name, the rest of the file as it was. Name the element by \`selector\` (one match) or \`path\`. ${undo}`,
+  { page, selector: z.string().optional().describe("CSS selector of the one element"),
+    path: z.array(z.number().int()).optional().describe("child indices from <html>, the <style> counted (e.g. [1, 0, 2])"),
+    name: z.string().describe("the layer's name, as the user reads it (\"Hero\", \"Card grid\")") },
+  (r) => text(`${r.page}: path ${r.path.join(" ")} is "${r.name}"`));
 
 tool("page", `A new page, as the dock's Page does: <name>.html at the project's root, in the format (the sheets linked, an empty body), with one frame on a canvas, to the right of what is there. ${undo}`,
   { name: z.string().describe("the page's name; its file is the name in lowercase with hyphens"),

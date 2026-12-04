@@ -9,7 +9,8 @@
 
 ### Added
 - **Renomear camada:** duplo clique na linha ou Enter na linha com foco; Enter grava, Esc ou nome vazio desistem. Só o `data-name` muda no arquivo.
-- **MCP:** comando `rename` (o mesmo do duplo clique); o `check` avisa as camadas sem nome (`layers: N layers with no name`, sem tirar a pasta do formato); `tree` e `selection` mostram o nome.
+- **MCP:** comando `rename` (o mesmo do duplo clique); o `check` avisa as camadas sem nome (`layers: N layers with no name`, sem tirar a pasta do formato, também nas páginas de grupo do canvas Components); `tree` e `selection` mostram o nome.
+- **Organize e Export** não tiram nome de classe de um nome que o app deu pelo tipo (Text 12, Frame 3); um nome dado (Painel) segue virando a classe.
 
 ## 0.107.1 · 2026-12-03
 

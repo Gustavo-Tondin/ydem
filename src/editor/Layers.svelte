@@ -27,11 +27,14 @@
   // (`group`) a box of <body> holding instances is the component's variations (magenta, D16).
   // A double click or Enter on a row renames it: `onrename(node, name)` (Esc keeps the name). The
   // eye at the end hides or shows the layer at this width (`oneye(node)`).
-  let { tree = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye } = $props();
+  // The root row is the frame's breakpoint (left.html "layer-row--breakpoint"), standing for <body>:
+  // `head` = {icon, name, end, title, shown}; it shows before the tree is read too (a click selects
+  // <body>). Every row starts closed; a selection opens its path, <body> included.
+  let { tree = null, head = null, key = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye } = $props();
   let list = $state();
-  const open = $state({}); // path id → open; <body> is open until closed
+  const open = $state({}); // path id → open
   const id = (p) => p.join(" ");
-  const isOpen = (n) => open[id(n.path)] ?? n === tree;
+  const isOpen = (n) => !!open[id(n.path)];
   const current = $derived(path && id(path));
   const picked = $derived(new Set(paths.map(id)));
   let anchor = null; // id of the row clicked last without Shift
@@ -69,6 +72,7 @@
     const p = path;
     if (!p) return;
     for (let n = 1; n < p.length; n++) open[id(p.slice(0, n))] = true;
+    if (p.length === 1) open[id(p)] = true; // <body>: its breakpoint row opens
     tick().then(() => list?.querySelector(`[data-path="${id(p)}"]`)?.scrollIntoView({ block: "nearest" }));
   });
 
@@ -168,11 +172,11 @@
     e.preventDefault(); // an arrow at the end of the tree must not scroll the panel either
   }
 
-  // Every row with kids opened (`all`), or closed but <body>, the selection and its ancestors.
+  // Every row with kids opened (`all`), or closed but the selection and its ancestors.
   export function fold(all) {
     if (!tree) return;
     const keep = new Set(path ? path.map((_, n) => id(path.slice(0, n + 1))) : []);
-    const walk = (n) => n.kids.length && ((open[id(n.path)] = all || n === tree || keep.has(id(n.path))), n.kids.forEach(walk));
+    const walk = (n) => n.kids.length && ((open[id(n.path)] = all || keep.has(id(n.path))), n.kids.forEach(walk));
     walk(tree);
     if (path) tick().then(() => list?.querySelector(`[data-path="${id(path)}"]`)?.scrollIntoView({ block: "nearest" }));
   }
@@ -185,17 +189,27 @@
 
 <svelte:window onkeydowncapture={cancel} />
 
-{#if tree}
-  <div class="layers" class:is-dragging={drag?.on} class:is-refused={variation && drag?.on && !drag.drop} role="tree" tabindex="-1" aria-label="Layers" bind:this={list} onpointerleave={() => drag || onhover(null)}
+{#snippet headEnd()}
+  <b class="layers__end">{head?.end}</b>
+{/snippet}
+
+{#if !tree}
+  <div class="layers" data-key={key}>
+    <button class="layers__row layers__row--breakpoint" class:is-off={head?.shown === false} title={head?.title} onclick={() => onselect(null)}>
+      <span class="layers__caret"></span><span class="layers__type"><Icon name={head?.icon} /></span><span class="layers__name">{head?.name}</span>{@render headEnd()}
+    </button>
+  </div>
+{:else}
+  <div class="layers" data-key={key} class:is-dragging={drag?.on} class:is-refused={variation && drag?.on && !drag.drop} role="tree" tabindex="-1" aria-label="Layers" bind:this={list} onpointerleave={() => drag || onhover(null)}
     onpointermove={over} onpointerup={up} onpointercancel={() => (drag = null)} onkeydown={keys}>
     {#each rows as row (id(row.n.path))}
       {@const { n, depth } = row}
       {@const [label, unnamed] = nameOf(n)}
-      {@const kind = kindOf(n, row.parent)}
+      {@const kind = n === tree ? "breakpoint" : kindOf(n, row.parent)}
       {@const editingName = renaming === id(n.path)}
       <svelte:element this={editingName ? "div" : "button"} class="layers__row layers__row--{kind}" class:is-dragged={drag?.on && drag.nodes.includes(n)} class:is-drop={drag?.drop?.zone === "inside" && drag.drop.row.n === n} class:is-hidden={n.hidden}
-        class:is-renaming={editingName} role="treeitem" tabindex={editingName ? -1 : undefined} aria-selected={current === id(n.path) || picked.has(id(n.path))} aria-expanded={n.kids.length ? isOpen(n) : undefined}
-        title={refused?.id === id(n.path) ? refused.why : unnamed && n !== tree ? `${n.type ?? n.tag} with no name (double click: name it)` : undefined}
+        class:is-off={n === tree && head?.shown === false} class:is-renaming={editingName} role="treeitem" tabindex={editingName ? -1 : undefined} aria-selected={current === id(n.path) || picked.has(id(n.path))} aria-expanded={n.kids.length ? isOpen(n) : undefined}
+        title={refused?.id === id(n.path) ? refused.why : n === tree ? head?.title : unnamed ? `${n.type ?? n.tag} with no name (double click: name it)` : undefined}
         data-path={id(n.path)} style:--depth={depth} onpointerenter={() => drag || onhover(n.path)} onpointerdown={(e) => editingName || down(e, row)}
         onclick={(e) => dragged || editingName || pick(e, n)} ondblclick={(e) => e.target.closest(".layers__caret, .layers__eye") || startRename(n)} oncontextmenu={(e) => (e.preventDefault(), onmenu?.(n, e))}>
         {#each { length: depth } as _, i (i)}<i class="layers__guide" style:--i={i}></i>{/each}
@@ -204,15 +218,16 @@
         {:else}
           <span class="layers__caret"></span>
         {/if}
-        {#if n !== tree}<span class="layers__type"><Icon name={kind === "variants" ? "diamonds-four" : kind === "instance" ? "diamond" : n.icon} /></span>{/if}
+        <span class="layers__type"><Icon name={n === tree ? head?.icon : kind === "variants" ? "diamonds-four" : kind === "instance" ? "diamond" : n.icon} /></span>
         {#if editingName}
           <input class="layers__field" value={n.name || label} aria-label="Layer name" spellcheck="false" {@attach (el) => (el.focus(), el.select())}
             onkeydown={(e) => (e.stopPropagation(), e.key === "Enter" ? named(n, e.currentTarget.value) : e.key === "Escape" && ((renaming = null), focusRow(n)))}
             onblur={(e) => named(n, e.currentTarget.value)} />
         {:else}
-          <span class="layers__name">{n === tree ? "Body" : label}</span>
+          <span class="layers__name">{n === tree ? (head?.name ?? "Body") : label}</span>
         {/if}
         {#if collections.some((c) => n.modes?.[c])}<span class="layers__mode" title="its mode; what is inside follows it"><Icon name="circle-half" />{collections.filter((c) => n.modes?.[c]).map((c) => modeName(n.modes[c])).join(" · ")}</span>{/if}
+        {#if n === tree}{@render headEnd()}{/if}
         {#if n !== tree && oneye && !editingName}
           <span class="layers__eye" role="presentation" title={n.hidden ? "Hidden at this width: show" : "Hide at this width"} onpointerdown={(e) => e.stopPropagation()}
             onclick={(e) => (e.stopPropagation(), oneye(n))}><Icon name={n.hidden ? "eye-slash" : "eye"} /></span>
@@ -250,8 +265,9 @@
     --icon-size: 0.875rem;
   }
 
+  /* in the page's grey box (.fold) the hover lightens, as a box's row does */
   .layers__row:hover {
-    background: var(--control);
+    background: var(--chrome);
   }
 
   .layers__row[aria-selected="true"],
@@ -276,7 +292,9 @@
 
   .layers__row--unnamed,
   .layers__row--unnamed .layers__type,
-  .layers__row.is-hidden .layers__type {
+  .layers__row.is-hidden .layers__type,
+  .layers__row.is-off,
+  .layers__row.is-off .layers__type {
     color: var(--on-chrome-weak);
   }
 
@@ -285,6 +303,19 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* the breakpoint at the end of its row, as the frame's bar marks it (≤ 768; the primary its width) */
+  .layers__end {
+    flex: none;
+    margin-left: auto;
+    padding-right: 0.25rem;
+    color: var(--on-chrome-weak);
+    font: 400 0.6875rem / 1 var(--font-mono);
+  }
+
+  .layers__mode ~ .layers__end {
+    margin-left: 0;
   }
 
   .layers__field {

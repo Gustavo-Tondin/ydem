@@ -14,7 +14,7 @@ export default async function screens(t) {
     marks: [...document.querySelectorAll(".frame")].filter((f) => f.querySelector("iframe")?.dataset.src === "index.html").map((f) => f.querySelector(".frame__bar b").textContent),
     spans: [...document.querySelectorAll(".frame__span")].map((e) => e.textContent),
     wide: [...document.querySelectorAll(".frame")].filter((f) => f.querySelector(".frame__bar").offsetWidth !== f.offsetWidth).length,
-    rows: [...document.querySelectorAll(".panel__frame")].map((r) => r.querySelector(".panel__at").textContent),
+    rows: [...document.querySelectorAll(".layers__row--breakpoint")].map((r) => r.querySelector(".layers__end").textContent),
     active: [...document.querySelectorAll(".frame__bar.is-active")].map((b) => b.closest(".frame").querySelector("iframe").dataset.src + "@" + b.closest(".frame").querySelector("iframe").dataset.width),
   })`).then(JSON.parse);
   const ready = () => until('fs.every(({ d }) => d?.readyState === "complete" && d.body)');
@@ -33,7 +33,7 @@ export default async function screens(t) {
   await ready();
   const single = await state();
   await png("smoke-telas-single.png");
-  click(await center('document.querySelector(\'.panel__frame[data-key^="sobre.html|360|"]\')', 60)); // past the caret
+  click(await center('document.querySelector(\'.layers[data-key^="sobre.html|360|"] .layers__row--breakpoint\')', 60)); // past the caret
   await until('fs.some(({ f, d }) => f.dataset.src === "sobre.html" && f.dataset.width === "360" && d?.readyState === "complete" && d.body)');
   await wait(300);
   const viaRow = [await state(), await selected()];

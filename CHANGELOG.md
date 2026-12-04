@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.109.0 · 2026-12-04
+
+### Changed
+- **Aba Layers no desenho:** cada página numa caixa cinza, com seta para dobrar e o nome em negrito; os breakpoints como linhas de camada (ícone do aparelho, nome e a largura no fim, `≤ 768`). A linha Body saiu: o breakpoint é ela, e clicar nele seleciona a página inteira naquela largura.
+- **Só a seleção fica marcada, sempre em azul:** sai o preto do quadro e da página abertos. O canvas aberto na lista Canvases continua em cinza.
 ## 0.108.0 · 2026-12-04
 
 ### Changed

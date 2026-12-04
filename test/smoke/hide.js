@@ -50,7 +50,7 @@ export default async function hide(t) {
     return s.selector.match(/\d+/g).map((n) => n - 1).join(" "); // the layer's data-path
   };
   const expand = async () => (click(await at('document.querySelector(\'.panel__action[aria-label="Expand all"]\')')), await wait(300));
-  const row = (w, path) => `[...document.querySelectorAll(".panel__frame")].find((b) => b.dataset.key.startsWith("${page}|${w}|"))?.nextElementSibling?.querySelector('.layers__row[data-path="${path}"]')`;
+  const row = (w, path) => `document.querySelector('.layers[data-key^="${page}|${w}|"] .layers__row[data-path="${path}"]')`;
   // By its row in the frame's tree (an element below the frame's fold): selected at that width.
   const pickRow = async (w, path, label) => {
     await expand();
@@ -60,7 +60,7 @@ export default async function hide(t) {
   };
   const del = () => act(async () => (await js("document.activeElement?.blur()"), send({ type: "keyDown", keyCode: "Delete" })));
   // The widths whose row of `path` is muted, and those whose frame computes display none.
-  const muted = async (path) => (await expand(), js(`[...document.querySelectorAll(".panel__frame")].filter((b) => b.dataset.key.startsWith("${page}|") && b.nextElementSibling?.querySelector('.layers__row[data-path="${path}"].is-hidden')).map((b) => b.dataset.key.split("|")[1]).join(" ")`));
+  const muted = async (path) => (await expand(), js(`[...document.querySelectorAll(".layers[data-key]")].filter((b) => b.dataset.key.startsWith("${page}|") && b.querySelector('.layers__row[data-path="${path}"].is-hidden')).map((b) => b.dataset.key.split("|")[1]).join(" ")`));
   const none = (q) => frames(`fs.filter(({ f }) => f.dataset.src === ${JSON.stringify(page)} && !f.nextElementSibling?.matches("iframe")).filter(({ d }) => { const e = d.querySelector(${JSON.stringify(q)}); return e && getComputedStyle(e).display === "none"; }).map(({ f }) => f.dataset.width).join(" ")`);
   const sorted = (list) => [...list].map(Number).sort((a, b) => b - a).join(" ");
   const right = async (q) => {
@@ -114,8 +114,8 @@ export default async function hide(t) {
   check(hidCards && numstat() === "1 1", `Delete #cards at ${V} → ${numstat()} (${added()}): display none in the @media that exists`);
   const only768 = read();
   await press('.dock__view[aria-label="Single"]');
-  await press(`.panel__frame[data-key^="${page}|${next}|"]`);
-  await until(`fs.length && fs.every(({ d }) => d?.readyState === "complete") && !!${F(next)} && !${F(src)} && !!document.querySelector('.panel__frame[data-key^="${page}|${next}|"]').nextElementSibling?.querySelector(".layers__row")`);
+  await press(`.layers[data-key^="${page}|${next}|"] .layers__row--breakpoint`);
+  await until(`fs.length && fs.every(({ d }) => d?.readyState === "complete") && !!${F(next)} && !${F(src)} && !!document.querySelector('.layers[data-key^="${page}|${next}|"] .layers__row:not(.layers__row--breakpoint)')`);
   await muted(cards);
   await press('.dock__view[aria-label="Side by side"]');
   await until(`!!${F(src)} && fs.every(({ d }) => d?.readyState === "complete" && d.body)`);

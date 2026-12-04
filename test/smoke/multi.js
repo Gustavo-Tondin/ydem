@@ -34,7 +34,7 @@ export default async function multi(t) {
   const point = (w, q, fx, fy) => frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector(${JSON.stringify(q)}).getBoundingClientRect();
     return { x: Math.round(r.left + (b.left + b.width * ${fx}) * z), y: Math.round(r.top + (b.top + b.height * ${fy}) * z) }; })(${F(w)})`);
   // The row of path `p` in the Layers of the frame `w`, brought into view: the middle of its tag.
-  const row = (w, p) => js(`(() => { const e = document.querySelector('.panel__frame[data-key^="${page}|${w}|"] + .layers .layers__row[data-path="${p}"]'); if (!e) return null;
+  const row = (w, p) => js(`(() => { const e = document.querySelector('.layers[data-key^="${page}|${w}|"] .layers__row[data-path="${p}"]'); if (!e) return null;
     e.scrollIntoView({ block: "nearest" }); const t = e.querySelector(".layers__name").getBoundingClientRect(); return { x: Math.round(t.left + t.width / 2), y: Math.round(t.top + t.height / 2) }; })()`);
   const choose = async (w, q, label) => {
     click(await point(w, q, 0.5, 0.5), 1, ["control"]);

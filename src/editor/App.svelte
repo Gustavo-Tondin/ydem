@@ -168,16 +168,16 @@
   });
   $effect(() => void (selected && (styleOpen = null)));
   const editStyle = (name) => (selected && canvas.selectPaths(selected.key, []), (styleOpen = name));
-  // Layers, as in Figma: every frame is a top row, open on its tree; the selection's frame opens
-  // by itself. `opened`: frame key → open; `trees`: each frame's Layers, for fold().
-  let opened = $state({});
+  // Layers, as in Figma: each page a grey box (left.html "page-group"), its breakpoints the roots of
+  // their trees; the selection's opens by itself. `folded`: section → page closed by its caret;
+  // `trees`: each frame's Layers, for fold().
+  let folded = $state({});
   let trees = $state({});
-  $effect(() => void (selected && (opened[selected.key] = true)));
-  async function foldAll(all) {
-    for (const f of frames) opened[f.key] = all || f.key === selected?.key;
-    await tick();
-    for (const f of frames) if (opened[f.key]) trees[f.key]?.fold(all);
-  }
+  $effect(() => {
+    const k = selected?.key;
+    untrack(() => k && Object.keys(folded).forEach((s) => groups.find((g) => g.section === s)?.all.some((f) => f.key === k) && delete folded[s]));
+  });
+  const foldAll = (all) => frames.forEach((f) => trees[f.key]?.fold(all));
   // Right button on a layer: Copy HTML and Copy CSS (as Export writes it); hidden at its width,
   // shown there again first (D4).
   function layerMenu(f, n, e) {
@@ -318,25 +318,24 @@
         </h2>
         <div class="panel__layers">
           {#each groups as g (g.section)}
-            <div class="page-group" class:is-active={g.all.some((f) => f.key === selected?.key)}>
-              <button class="panel__page" class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} onclick={() => canvas.show(g.src)}
-                onpointerdown={(e) => carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && pageMenu(g.src, e))}><Icon name="file" /><span>{g.src}</span></button>
-              {#each g.all as f (f.key)}
-                {@const tree = canvas?.tree(f.key)}
-                {@const [name, icon] = kind(f.width)}
-                <button class="panel__frame" data-key={f.key} data-shown={canvas?.isShown(f.key)} aria-expanded={!!opened[f.key]} aria-current={selected?.key === f.key ? "true" : undefined}
-                  onclick={() => canvas.selectPath(f.key, tree?.path)} onpointerenter={() => tree && canvas.hover(f.key, tree.path)} onpointerleave={() => canvas.hover(f.key, null)}>
-                  <span class="panel__caret" class:is-closed={!opened[f.key]} role="presentation" onclick={(e) => (e.stopPropagation(), (opened[f.key] = !opened[f.key]))}><Icon name="caret-down" /></span>
-                  <Icon name={icon} /><span class="panel__frame-page">{name}</span><b class="panel__at" title={f.source ? "primary" : g.spans[f.width]}>{mark(f.width, f.spec)}</b>
-                </button>
-                {#if opened[f.key] && tree}
-                  <Layers bind:this={trees[f.key]} {tree} collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key ? selected.path : null} paths={selected?.key === f.key ? selection.map((s) => s.path) : []}
+            {@const closed = !!folded[g.section]}
+            <div class="page-group fold">
+              <button class="panel__page" class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => canvas.show(g.src)}
+                onpointerdown={(e) => carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && pageMenu(g.src, e))}>
+                <span class="panel__caret" class:is-closed={closed} role="presentation" onclick={(e) => (e.stopPropagation(), (folded[g.section] = !closed))}><Icon name="caret-down" /></span><span class="panel__name">{g.src}</span>
+              </button>
+              <div class="page-group__frames" hidden={closed}>
+                {#each g.all as f (f.key)}
+                  {@const tree = canvas?.tree(f.key)}
+                  {@const [name, icon] = kind(f.width)}
+                  <Layers bind:this={trees[f.key]} {tree} key={f.key} head={{ icon, name, end: mark(f.width, f.spec), title: f.source ? "primary" : g.spans[f.width], shown: canvas?.isShown(f.key) }}
+                    collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key ? selected.path : null} paths={selected?.key === f.key ? selection.map((s) => s.path) : []}
                     onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
                     variation={!f.source} onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
                     onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} group={library.groups.some((x) => x.file === f.src)}
                     onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
-                {/if}
-              {/each}
+                {/each}
+              </div>
             </div>
           {/each}
         </div>
@@ -479,6 +478,7 @@
   .panel__layers {
     display: flex;
     flex-direction: column;
+    gap: 0.375rem;
     min-height: 0;
     overflow-y: auto;
   }
@@ -490,103 +490,41 @@
     scrollbar-gutter: stable;
   }
 
-  .page-group > :global(.layers) {
-    margin-left: 0.875rem;
-  }
-
-  /* a frame's top row: caret, width, page */
-  .panel__frame {
+  /* a page's box (.fold): its row, then its breakpoints as the roots of their trees */
+  .page-group__frames {
     display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.375rem;
-    height: 1.75rem;
-    padding: 0 0.625rem;
-    border-radius: var(--radius-pill);
-    color: var(--on-chrome);
-    white-space: nowrap;
-    transition: background-color var(--transition);
-  }
-
-  .panel__frame:hover,
-  .panel__page:hover {
-    background: var(--control);
-  }
-
-  /* a plate of the canvas: its page, then its widths as roots; the one being edited outlined */
-  .page-group {
-    display: flex;
-    flex: none;
     flex-direction: column;
-    padding: 0.125rem;
-    border-radius: calc(var(--radius-field) + 0.125rem);
   }
 
-  .page-group.is-active {
-    box-shadow: inset 0 0 0 1px var(--line);
+  .page-group__frames[hidden] {
+    display: none;
   }
 
+  /* a page's row (left.html "layer-row--page"): caret, name in 600 */
   .panel__page {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 0.375rem;
-    height: 1.75rem;
-    padding: 0 0.625rem;
+    gap: 0.5rem;
+    height: 1.875rem;
+    padding: 0 0.25rem;
     border-radius: var(--radius-field);
     color: var(--on-chrome);
+    font-size: 0.8125rem;
     font-weight: 600;
     white-space: nowrap;
+    text-align: left;
     transition: background-color var(--transition);
   }
 
-  .panel__page span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .panel__page:hover {
+    background: var(--chrome);
   }
 
-  .panel__page :global(.icon) {
+  .panel__page .panel__caret {
+    width: 0.625rem;
+    margin-right: -0.25rem;
     color: var(--on-chrome-weak);
-  }
-
-  /* a width hidden on the canvas (Single, or its plate collapsed) */
-  .panel__frame[data-shown="false"] {
-    color: var(--on-chrome-weak);
-  }
-
-  /* the breakpoint as the frame's bar marks it (≤ 768; the primary its width alone) */
-  .panel__at {
-    flex: none;
-    margin-left: auto;
-    color: var(--on-chrome-weak);
-    font: 400 0.6875rem / 1 var(--font-mono);
-  }
-
-  .panel__frame[aria-current] .panel__at {
-    color: inherit;
-  }
-
-  /* the open page in black; the accent stays for the selection */
-  .panel__frame[aria-current],
-  .panel__row[aria-current] {
-    background: var(--inverse);
-    color: var(--on-inverse);
-  }
-
-  .panel__frame[aria-current] :global(.icon),
-  .panel__frame[aria-current] .panel__frame-page,
-  .panel__row[aria-current] :global(.icon) {
-    color: inherit;
-  }
-
-  .panel__frame :global(.icon) {
-    color: var(--on-chrome-weak);
-  }
-
-  .panel__frame-page {
-    overflow: hidden;
-    min-width: 0;
-    color: var(--on-chrome-weak);
-    text-overflow: ellipsis;
   }
 
   .panel__caret {
@@ -753,7 +691,7 @@
     font-weight: 500;
   }
 
-  /* a canvas of the list: the open one in grey (the black is the open page's, in Layers) */
+  /* a canvas of the list: the open one in grey (only the selection is marked in blue, in Layers) */
   .panel__row--canvas[aria-current] {
     background: var(--control);
     color: var(--on-chrome);

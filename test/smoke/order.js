@@ -28,7 +28,7 @@ export default async function order(t) {
   };
   const undo = () => act(async () => (await js("document.activeElement?.blur()"), send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] })));
   const pos = (q, scroll) => js(`(() => { const e = ${q}; if (!e) return null; ${scroll ? 'e.scrollIntoView({ block: "nearest" });' : ""} const r = e.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(r.width / 2, 40)), y: Math.round(r.top + r.height / 2), h: r.height }; })()`);
-  const row = (w, path) => `[...document.querySelectorAll(".panel__frame")].find((b) => b.dataset.key.startsWith("${page}|${w}|"))?.nextElementSibling?.querySelector('.layers__row[data-path="${path}"]')`;
+  const row = (w, path) => `document.querySelector('.layers[data-key^="${page}|${w}|"] .layers__row[data-path="${path}"]')`;
   const rows = (w, parent) => js(`[...(${row(w, parent)})?.parentElement.querySelectorAll(".layers__row")].map((r) => r.dataset.path).filter((p) => p.split(" ").length === ${parent.split(" ").length + 1} && p.startsWith("${parent} ")).join(",")`);
   const F = (w) => `fs.find(({ f }) => f.dataset.src === ${JSON.stringify(page)} && f.dataset.width === "${w}" && !f.nextElementSibling?.matches("iframe"))`;
   const pathOf = (q) => frames(`(({ d }) => { const path = []; for (let p = d.querySelector(${JSON.stringify(q)}); p.parentElement; p = p.parentElement) path.unshift([...p.parentElement.children].indexOf(p)); return path.join(" "); })(${F(V)})`);

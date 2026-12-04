@@ -21,7 +21,7 @@ export default async function rename(t) {
   const point = (q) => frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector(${JSON.stringify(q)}).getBoundingClientRect();
     return { x: Math.round(r.left + (b.left + 24) * z), y: Math.round(r.top + (b.top + Math.min(b.height / 2, 20)) * z) }; })(${F})`);
   const at = (q) => js(`(() => { const e = ${q}; if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(r.width / 2, 60)), y: Math.round(r.top + r.height / 2) }; })()`);
-  const row = (p) => `document.querySelector('.panel__frame[data-key^="${page}|1440|"] + .layers .layers__row[data-path="${p}"]')`;
+  const row = (p) => `document.querySelector('.layers[data-key^="${page}|1440|"] .layers__row[data-path="${p}"]')`;
   const changed = async (before, ms = 4000) => {
     for (const t0 = Date.now(); read() === before && Date.now() - t0 < ms; ) await wait(20);
     await wait(400);
@@ -37,7 +37,7 @@ export default async function rename(t) {
   // A: names, never a tag or a class; the heading's text in grey.
   const h1 = await pickOn("h1.title");
   await until(row(h1), 2000);
-  const names = await js(`[...document.querySelectorAll('.panel__frame[data-key^="${page}|1440|"] + .layers .layers__row:not(.layers__row--instance) .layers__name')].map((e) => e.textContent)`); // an instance shows its component's name
+  const names = await js(`[...document.querySelectorAll('.layers[data-key^="${page}|1440|"] .layers__row:not(.layers__row--instance) .layers__name')].map((e) => e.textContent)`); // an instance shows its component's name
   const tags = new Set("html body header main section footer nav div p h1 h2 h3 a span ul li img button form input".split(" "));
   const clean = names.length > 3 && names.every((n) => !tags.has(n) && !/^[.#]|\.\w/.test(n.replace(/[.!?…]$/, "")));
   const grey = await js(`${row(h1)}.classList.contains("layers__row--unnamed") && ${row(h1)}.textContent.trim() === "Uma página para o canvas."`);

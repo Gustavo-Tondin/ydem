@@ -266,14 +266,20 @@ async function main() {
     await press(".panel__tab:nth-child(1)");
     // With nothing selected (Esc out), the layers still list every frame, the last one still open.
     for (let i = 0; i < 8 && (await selected()); i++) send({ type: "keyDown", keyCode: "Escape" }), await wait(50);
-    const bare = await js('JSON.stringify([document.querySelectorAll(".panel__frame").length, document.querySelectorAll(".layers__row").length])').then(JSON.parse);
-    const foldOk = n3 > n0 && n4 <= n0 && n4 < n3 && folded?.path === up && folded.seen && withComponents === 0 && !(await selected()) && bare[0] === list.length && bare[1] > 0;
+    const bare = await js('JSON.stringify([document.querySelectorAll(".layers__row--breakpoint").length, document.querySelectorAll(".layers__row").length])').then(JSON.parse);
+    // The caret of a page's row folds its breakpoints away and back (8b).
+    const shownRows = () => js('[...document.querySelectorAll(".layers__row--breakpoint")].filter((r) => r.offsetParent).length');
+    await press(".panel__page .panel__caret");
+    const pageFolded = await shownRows();
+    await press(".panel__page .panel__caret");
+    const pageOk = pageFolded < bare[0] && (await shownRows()) === bare[0] && !(await selected());
+    const foldOk = n3 > n0 && n4 <= n0 && n4 < n3 && folded?.path === up && folded.seen && withComponents === 0 && !(await selected()) && bare[0] === list.length && bare[1] > 0 && pageOk;
     send({ type: "mouseMove", x: target.x, y: target.y });
     await wait(50);
     const left = await hovs();
     layersOk = hovered === 1 && viaRow === selectorOf(up) && marked === up && n1 < n0 && n2 === n0 && kept === viaRow && left === 0 && foldOk && keysOk;
     await png("smoke-camadas.png");
-    console.log(`layers: Ctrl+click → row "${mark.text}" marked${mark.seen ? ", in view" : ""} · pointer on "${parentRow.text}" → ${hovered} outline · click → selection ${viaRow === selectorOf(up) ? "same selector" : `WRONG ${viaRow}`}, row ${marked === up ? "marked" : "NOT marked"} · caret ${n0} → ${n1} → ${n2} rows · keys ↓ ${down1[0] === nextPath ? "next row" : `WRONG ${down1}`}${down1[1] === nextPath ? " (focused)" : " NOT FOCUSED"} ↑ ${up1[0] === up ? "back" : `WRONG ${up1}`} ← ${nL} → ${nR} rows · pointer out → ${left} outline · open all ${n3}, close all ${n4} rows, selection's row ${folded?.path === up && folded.seen ? "shown" : "NOT shown"} · Components tab → ${withComponents} layer rows, canvases kept · nothing selected → ${bare[0]}/${list.length} frame rows, ${bare[1]} layer rows · ${layersOk ? "ok" : "FAIL"}`);
+    console.log(`layers: Ctrl+click → row "${mark.text}" marked${mark.seen ? ", in view" : ""} · pointer on "${parentRow.text}" → ${hovered} outline · click → selection ${viaRow === selectorOf(up) ? "same selector" : `WRONG ${viaRow}`}, row ${marked === up ? "marked" : "NOT marked"} · caret ${n0} → ${n1} → ${n2} rows · keys ↓ ${down1[0] === nextPath ? "next row" : `WRONG ${down1}`}${down1[1] === nextPath ? " (focused)" : " NOT FOCUSED"} ↑ ${up1[0] === up ? "back" : `WRONG ${up1}`} ← ${nL} → ${nR} rows · pointer out → ${left} outline · open all ${n3}, close all ${n4} rows, selection's row ${folded?.path === up && folded.seen ? "shown" : "NOT shown"} · Components tab → ${withComponents} layer rows, canvases kept · nothing selected → ${bare[0]}/${list.length} frame rows, ${bare[1]} layer rows · page caret → ${pageFolded} frame rows, again → all${pageOk ? "" : " WRONG"} · ${layersOk ? "ok" : "FAIL"}`);
     click(target, 1, ["control"]);
     await wait(100);
     sel = await selected();

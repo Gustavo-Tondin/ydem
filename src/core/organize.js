@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parse } from "parse5";
+import { autoBase } from "./layers.js";
 import { takesStyle } from "./format.js";
 import { readClasses } from "./classes.js";
 import { addClass, ownStyle, setOwnStyle } from "./html-edit.js";
@@ -75,6 +76,8 @@ const baseOf = (decls) => Object.fromEntries(decls.flatMap((d) => ((v) => (v.for
 
 // Every element of the site's pages with its own CSS → [{file, path, el, html, line, layer, decls,
 // form, frozen}]: `frozen` inside a component's instance (the component holds its shape).
+// The name a layer was given, for a class (not one the app gave by type, "Text 12": F2).
+const given = (el) => { const v = attr(el, "data-name"); return v && !autoBase(v) ? v.split(/\s+/)[0] : undefined; };
 function elements(root, blocks) {
   const out = [];
   const name = (el) => attr(el, "data-name") ?? classesOf(el)[0] ?? el.tagName;
@@ -176,7 +179,7 @@ export function proposals(root) {
       (groups.get(key) ?? groups.set(key, []).get(key)).push(e);
     }
     for (const [key, list] of groups)
-      if (list.length >= 2) out.push({ id: `style:${kind}:${createHash("sha1").update(key).digest("hex").slice(0, 12)}`, kind: "style", icon: "style", section: kind, value: key, want: attr(list[0].el, "data-name")?.split(/\s+/)[0], places: list.map((e) => place(e)) });
+      if (list.length >= 2) out.push({ id: `style:${kind}:${createHash("sha1").update(key).digest("hex").slice(0, 12)}`, kind: "style", icon: "style", section: kind, value: key, want: given(list[0].el), places: list.map((e) => place(e)) });
   }
 
   // Components: the same tree of tags and source values (and no class: a Style would lose to the
@@ -208,7 +211,7 @@ export function proposals(root) {
     if (ok.length < 2) continue;
     chosen.push(...ok);
     const count = s.match(/\}\[/g).length; // one `}[` per element: tag{values}[children]
-    out.push({ id: `component:${createHash("sha1").update(s).digest("hex").slice(0, 12)}`, kind: "component", icon: "component", value: `${list[0].el.tagName} · ${count} layers`, want: attr(ok[0].el, "data-name")?.split(/\s+/)[0], places: ok.map((e) => place(e)) });
+    out.push({ id: `component:${createHash("sha1").update(s).digest("hex").slice(0, 12)}`, kind: "component", icon: "component", value: `${list[0].el.tagName} · ${count} layers`, want: given(ok[0].el), places: ok.map((e) => place(e)) });
   }
 
   const order = ["link", "token", "style", "component"];

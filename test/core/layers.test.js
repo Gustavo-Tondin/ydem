@@ -59,3 +59,35 @@ test("unnamedLayers: every unnamed element of <body> that draws, by file and lin
     ["17 <main> has no data-name", '19 <h1 class="title"> has no data-name', '20 <p class="lead"> has no data-name']);
   assert.ok(list.every((u) => u.rule === "layer-unnamed" && !/class="(btn|header|card)/.test(u.text)));
 });
+
+test("unnamedLayers: a group page too; an implicit <tbody> and a <source> are no layers", async () => {
+  const { cpSync, mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { unnamedLayers } = await import("../../src/core/library.js");
+  const root = mkdtempSync(join(tmpdir(), "layers-"));
+  cpSync(new URL("../fixtures/site-formato", import.meta.url).pathname, root, { recursive: true });
+  mkdirSync(join(root, ".ydem/components"), { recursive: true });
+  writeFileSync(join(root, ".ydem/components/g.html"), "<!DOCTYPE html>\n<html>\n<body>\n<div data-name=\"g\"><span>a</span></div>\n</body>\n</html>\n");
+  writeFileSync(join(root, "t.html"), '<!DOCTYPE html>\n<html>\n<body>\n<table data-name="T"><tr data-name="R"><td data-name="D">1</td></tr></table>\n<picture data-name="P"><source srcset="a.webp"><img data-name="I" src="a.png" alt=""></picture>\n</body>\n</html>\n');
+  const list = unnamedLayers(root);
+  assert.deepEqual(list.filter((u) => u.file.startsWith(".ydem")).map((u) => `${u.line} ${u.text}`), ["4 <span> has no data-name"]);
+  assert.deepEqual(list.filter((u) => u.file === "t.html"), []);
+});
+
+test("a name the app gave by type names no proposal of the Organize; a given one does", async () => {
+  const { cpSync, mkdtempSync, readFileSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { proposals } = await import("../../src/core/organize.js");
+  const card = (name) => `<article data-name="${name}"><style>@scope { :scope { display: grid; padding: 1.25rem; } }</style><h3>t</h3></article>`;
+  const want = (name) => {
+    const root = mkdtempSync(join(tmpdir(), "layers-"));
+    cpSync(new URL("../fixtures/site-formato", import.meta.url).pathname, root, { recursive: true });
+    const f = join(root, "sobre.html");
+    writeFileSync(f, readFileSync(f, "utf8").replace("<main>", `<main>${card(name)}${card(name)}`));
+    return proposals(root).find((p) => p.kind === "component")?.name;
+  };
+  assert.equal(want("Painel"), "painel");
+  assert.match(want("Frame 3"), /^component-\d+$|^article-\d+$/);
+});

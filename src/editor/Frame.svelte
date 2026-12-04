@@ -659,6 +659,8 @@
   // main refuses to put one in ("<div> holds text"). MIXED is format.js's list (parse5, not for the browser).
   const MIXED = new Set([...TEXT, ..."li td th dt dd figcaption blockquote caption summary".split(" ")]);
   const holdsText = (e) => e.namespaceURI === HTML && !MIXED.has(e.localName) && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+  // The text an element shows: its text nodes and its kids', not a <style>'s or a <script>'s.
+  const textOf = (e) => [...e.childNodes].map((n) => (n.nodeType === 3 ? n.data : n.nodeType === 1 && n.localName !== "style" && n.localName !== "script" ? textOf(n) : "")).join("");
   // The layer's type (F1; core layers.js), null for <body> (its breakpoint's row stands for it).
   const typeOf = (el, display) => (el.localName === "body" ? null : layerType({ tag: el.localName, display, text: holdsText(el) }));
   const tree = $derived.by(() => {
@@ -671,7 +673,7 @@
       const kids = [...el.children].flatMap((k, i) => (hidden.has(k.tagName) ? [] : [node(k, [...path, i])]));
       if (flow) kids.sort((a, b) => a.order - b.order || a.path.at(-1) - b.path.at(-1));
       return { tag: el.tagName.toLowerCase(), classes: classes(el), path, name: el.getAttribute("data-name") ?? "", type, icon: typeIcon(type, flexDirection.startsWith("row")),
-        sample: type === "Text" ? el.textContent.trim().replace(/\s+/g, " ").slice(0, 60) : "", hidden: display === "none", order: +order || 0, flow, text: holdsText(el), styled: el.firstElementChild?.localName === "style", modes: modesOf(el, true), kids };
+        sample: type === "Text" ? textOf(el).trim().replace(/\s+/g, " ").slice(0, 60) : "", hidden: display === "none", order: +order || 0, flow, text: holdsText(el), styled: el.firstElementChild?.localName === "style", modes: modesOf(el, true), kids };
     };
     return body ? node(body, [[...body.parentElement.children].indexOf(body)]) : null;
   });

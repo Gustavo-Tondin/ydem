@@ -5,6 +5,7 @@ import { elementsOf, rebase } from "./convert.js";
 import { SHEETS, scopeDecls, takesStyle } from "./format.js";
 import { NONE, parse as parseValue, parseRange } from "./width-value.js";
 import { encode, pagesOf } from "./canvas.js";
+import { autoBase } from "./layers.js";
 
 // The format → a plain site (Export, Copy HTML/CSS; docs/formato.md): each element's own CSS (its
 // <style>@scope or style="") becomes a class, equal ones one class, in `local.css`, unlayered and
@@ -105,7 +106,7 @@ export function exportPage(html, name, { dir = "", within = null } = {}) {
     decls = decls.map((d) => ({ name: d.name, value: rebase(d.value, dir, "") }));
     const rules = localRules(decls);
     if (!rules.length) continue;
-    const { cls, fresh } = name(JSON.stringify(rules), attrOf(el, "data-name") ?? attrOf(el, "class")?.trim().split(/\s+/)[0], el.tagName);
+    const { cls, fresh } = name(JSON.stringify(rules), (autoBase(attrOf(el, "data-name")) ? null : attrOf(el, "data-name")) ?? attrOf(el, "class")?.trim().split(/\s+/)[0], el.tagName); // a name the app gave by type (Text 12) names no class
     if (fresh) css.push([cls, rules]);
     used = true;
     const c = loc.startTag.attrs?.class;

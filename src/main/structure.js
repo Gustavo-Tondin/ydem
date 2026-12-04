@@ -250,7 +250,7 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
     // A layer renamed, as a double click on its row (F2): the data-name of the element at `path` or
     // the one `selector` matches (rendered at the page's source width).
     rename: async ({ page, selector, path, name }) => {
-      named(page);
+      if (!(isGroup(page) && typeof read(page) === "string")) named(page); // a group page of the Components canvas too
       if ((selector === undefined) === (path === undefined)) throw new Error("pass selector or path, one of them");
       let el;
       if (selector !== undefined)

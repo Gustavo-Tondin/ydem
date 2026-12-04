@@ -6,6 +6,7 @@
   import { kind, mark } from "./breakpoint.js";
   import { TEXT, VOID, distances, dropAt, snap } from "../core/layout.js";
   import { condAt, parseRange, ranges } from "../core/width-value.js";
+  import { layerType, typeIcon } from "../core/layers.js";
 
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
   // pages get the pointer (Use mode) and the selection is hidden.
@@ -624,7 +625,7 @@
     // Fill, as in Figma: as wide as the parent's content box.
     const up = el.parentElement && frame.contentWindow.getComputedStyle(el.parentElement);
     const fill = !!up && Math.abs(r.width - (el.parentElement.clientWidth - parseFloat(up.paddingLeft) - parseFloat(up.paddingRight))) < 1;
-    return { rect: r, ticks, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "" }, path,
+    return { rect: r, ticks, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "", type: typeOf(el, cs.display) }, path,
       text: `${label} · ${Math.round(r.width)} × ${Math.round(r.height)}` };
   }
 
@@ -650,7 +651,7 @@
   }
 
   // The live tree under <body> for the layers panel, read again after each applied change:
-  // {tag, classes, path, kids, hidden, order, flow, text, styled}; elements that never draw (script, style…) are
+  // {tag, classes, path, name (data-name, "" if none), type, icon, sample (a Text's start), kids, hidden, order, flow, text, styled}; elements that never draw (script, style…) are
   // left out; `hidden`: display none at this width (D4); `flow`: a flex or grid parent, whose kids
   // come as they show, by their computed `order` (D6); `text`: `holdsText`, nothing goes into it; `styled`: its first child is its <style>.
   const hidden = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "LINK", "META"]);
@@ -658,15 +659,19 @@
   // main refuses to put one in ("<div> holds text"). MIXED is format.js's list (parse5, not for the browser).
   const MIXED = new Set([...TEXT, ..."li td th dt dd figcaption blockquote caption summary".split(" ")]);
   const holdsText = (e) => e.namespaceURI === HTML && !MIXED.has(e.localName) && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+  // The layer's type (F1; core layers.js), null for <body> (its breakpoint's row stands for it).
+  const typeOf = (el, display) => (el.localName === "body" ? null : layerType({ tag: el.localName, display, text: holdsText(el) }));
   const tree = $derived.by(() => {
     version;
     const body = frame?.contentDocument?.body;
     const node = (el, path) => {
-      const { display, order } = getComputedStyle(el);
+      const { display, order, flexDirection } = getComputedStyle(el);
+      const type = typeOf(el, display);
       const flow = /flex|grid/.test(display);
       const kids = [...el.children].flatMap((k, i) => (hidden.has(k.tagName) ? [] : [node(k, [...path, i])]));
       if (flow) kids.sort((a, b) => a.order - b.order || a.path.at(-1) - b.path.at(-1));
-      return { tag: el.tagName.toLowerCase(), classes: classes(el), path, hidden: display === "none", order: +order || 0, flow, text: holdsText(el), styled: el.firstElementChild?.localName === "style", modes: modesOf(el, true), kids };
+      return { tag: el.tagName.toLowerCase(), classes: classes(el), path, name: el.getAttribute("data-name") ?? "", type, icon: typeIcon(type, flexDirection.startsWith("row")),
+        sample: type === "Text" ? el.textContent.trim().replace(/\s+/g, " ").slice(0, 60) : "", hidden: display === "none", order: +order || 0, flow, text: holdsText(el), styled: el.firstElementChild?.localName === "style", modes: modesOf(el, true), kids };
     };
     return body ? node(body, [[...body.parentElement.children].indexOf(body)]) : null;
   });

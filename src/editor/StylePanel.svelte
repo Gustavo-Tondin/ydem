@@ -15,7 +15,7 @@
   import { refusal } from "./refusal.js";
   import { urlFrom } from "../core/shapes.js";
   import { valueAt } from "../core/width-value.js";
-  import { SIDES, SPREAD, Style, clean, giver, hint, modeName, parts, round, shown, summary, variable } from "./style.svelte.js";
+  import { SIDES, SPREAD, Style, clean, giver, hint, modeName, namedOf, parts, round, shown, summary, variable } from "./style.svelte.js";
 
   // Style panel of the selection (D7: text size, weight, line height and color; gap, padding
   // and margin), written on the element: its <style>@scope, at the width of the frame it was
@@ -144,7 +144,7 @@
   async function retag(tag) {
     tagList = false;
     if (tag === selected.node.tag) return;
-    const r = await window.bridge.editHtml({ page: selected.page, op: "tag", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, tag });
+    const r = await window.bridge.editHtml({ page: selected.page, op: "tag", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, tag, ...namedOf(selected) });
     tagFailed = r.error ? refusal(r.error) : "";
   }
   const family = $derived(selected?.computed["font-family"]?.split(",")[0].trim().replace(/^["']|["']$/g, "") ?? "");

@@ -59,7 +59,7 @@
   async function add(t, all = false) {
     if (!selection || !selected?.node) return say("Select where it goes on the canvas");
     const only = !all && offSource();
-    if (!(await insertHtml(selection.key, selection.path, selected.node, SHAPES[t], all)) && only) say(`At ${frames.find((f) => f.key === selection.key).width} only; right-click the tool for every width`);
+    if (!(await insertHtml(selection.key, selection.path, selected.node, SHAPES[t], all, t[0].toUpperCase() + t.slice(1))) && only) say(`At ${frames.find((f) => f.key === selection.key).width} only; right-click the tool for every width`);
   }
   // Ctrl+V (D28): image files copied in a file manager, or a picture, put into img/ and each added
   // as an Image (a Rectangle with it as Fill) at the selection, at its size up to the frame's width.
@@ -72,7 +72,7 @@
     const f = frames.find((g) => g.key === key);
     for (const { file, width, height } of r) {
       const k = Math.min(1, f.width / width);
-      if (await insertHtml(key, path, node, imageShape(urlFrom(f.src, file), Math.round(width * k), Math.round(height * k)))) return;
+      if (await insertHtml(key, path, node, imageShape(urlFrom(f.src, file), Math.round(width * k), Math.round(height * k)), false, "Image")) return;
     }
   }
   function addEvery(e, t) {
@@ -380,11 +380,11 @@
   // A basic (`html`) inserted beside the element at `path` (D6): written by html-edit, done at
   // once in every frame of the page, and the new element selected. Off the source only at this
   // width (D5; `all`: every width): hidden in the base, shown in this width's range with the
-  // display it gets there (D14).
-  export async function insertHtml(k, path, node, html, all = false) {
+  // display it gets there (D14). `named` (a layer type): written as "<type> <n>" (F2).
+  export async function insertHtml(k, path, node, html, all = false, named = null) {
     const f = frames.find((g) => g.key === k);
     const only = !all && !f.source && { width: f.width, display: frameRefs[k]?.probe(path, html) || "block" };
-    const r = await edit({ page: f.src, op: "insert", path: [...path], el: elOf(node), html, only });
+    const r = await edit({ page: f.src, op: "insert", path: [...path], el: elOf(node), html, only, ...(named && { named }) });
     if (r.error) return say(refusal(r.error));
     // Inserted at this width only: hidden at once in the other frames.
     for (const g of frames) if (g.src === f.src) frameRefs[g.key]?.insertLive(r.path, html, only && g.width !== f.width);

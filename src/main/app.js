@@ -12,7 +12,7 @@ import { fontFamilies } from "../core/fonts.js";
 import { SHEETS, lint } from "../core/format.js";
 import { exportFolder, exportSelection } from "../core/export.js";
 import { createHistory } from "../core/history.js";
-import { insert, locate, move, ownStyle, remove, setOwnStyle, setTag, slot } from "../core/html-edit.js";
+import { insert, locate, move, nameLayer, ownStyle, remove, rename, setOwnStyle, setTag, slot } from "../core/html-edit.js";
 import { listFiles, resolveInside } from "../core/paths.js";
 import { movedPath, shiftPath } from "../core/selectors.js";
 import { productName } from "../core/socket.js";
@@ -519,6 +519,8 @@ export async function openProject(root, { dev = false, show = true, focus = true
     style: (html, { path, el, prop, value, width, all }, spec) => (locate(html, path, el), setOwnStyle(html, path, prop, value, { width, ...spec, all })),
     // Tag in Typography (D27): a text element made another (`setTag`), the rest as written.
     tag: (html, { path, el, tag }) => (locate(html, path, el), setTag(html, path, tag)),
+    // A layer renamed (F2): its data-name.
+    name: (html, { path, el, name }) => (locate(html, path, el), rename(html, path, name)),
     // `html` inside or after the element at `path` (D6). `only` {width, display}: shown at that
     // width only, `display: none` in the base and `display` in that width's range.
     insert: (html, { path, el, html: snippet, only }, spec) => {
@@ -578,7 +580,9 @@ export async function openProject(root, { dev = false, show = true, focus = true
         }
         guard[op]?.(text, x);
         const r = ops[op](text, x, spec);
-        text = r.text;
+        // `named` (a type): what the dock or Ctrl+V put in is named "<type> <n>"; a layer with no
+        // name, when the panel first touches it (D5).
+        text = e.named ? nameLayer(r.text, r.path, e.named, op === "insert").text : r.text;
         const f = after(op, x, r);
         if (f) fixes.push(f), all.forEach((a) => (a.path = f(a.path)));
         all.push({ path: r.path, ...(r.shift && { shift: r.shift }) });

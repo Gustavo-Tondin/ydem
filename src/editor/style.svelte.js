@@ -5,7 +5,7 @@ import { KINDS } from "../core/style-kinds.js";
 import { NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../core/width-value.js";
 import { mark } from "./breakpoint.js";
 import { refusal } from "./refusal.js";
-import { inInstance, stateOf } from "./library.svelte.js";
+import { inInstance, isComponent, stateOf } from "./library.svelte.js";
 
 // Reading and writing of the style panel: one `Style` per selected element, shared by the panel's pieces.
 // One target, the element (docs/formato.md): its own CSS is the <style>@scope that is its first
@@ -13,6 +13,8 @@ import { inInstance, stateOf } from "./library.svelte.js";
 
 // A variable shows by its name, var(--x) as x (D3); `isName(x)` says whether x is a variable here,
 // so x typed is written as var(--x) and auto stays auto (D7). --x typed is var(--x) always.
+// A layer with no name, when the panel first touches it, is named by its type (D5): `named` for edit-html; a component's element keeps the component's name.
+export const namedOf = (sel) => (!sel.node.name && sel.node.type && !isComponent(sel.node.classes) ? { named: sel.node.type } : {});
 export const shown = (v) => v.replace(/^var\(--([\w-]+)\)$/, "$1");
 export const variable = (v) => /^var\(--[\w-]+\)$/.test(v);
 export const css = (t, isName = () => false) => (/^--[\w-]+$/.test(t) ? `var(${t})` : /^[a-z_][\w-]*$/i.test(t) && isName(t) ? `var(--${t})` : t);
@@ -268,7 +270,7 @@ export class Style {
     const pages = Map.groupBy(list, (e) => e.o.selected.page);
     const [done, shifts] = [new Map(), []];
     for (const [page, edits] of pages) {
-      const ops = edits.map(({ o, prop, value, all, width }) => ({ op: "style", path: [...o.selected.path], el: { tag: o.selected.node.tag, classes: [...o.selected.node.classes] }, prop, value, width: width ?? o.at, source: o.source, ...(all && { all }), ...(stateOf(o.selected) && { state: stateOf(o.selected) }) }));
+      const ops = edits.map(({ o, prop, value, all, width }) => ({ op: "style", path: [...o.selected.path], el: { tag: o.selected.node.tag, classes: [...o.selected.node.classes] }, prop, value, width: width ?? o.at, source: o.source, ...(all && { all }), ...(stateOf(o.selected) && { state: stateOf(o.selected) }), ...namedOf(o.selected) }));
       const r = await window.bridge.editHtml(ops.length === 1 ? { page, ...ops[0] } : { page, op: "batch", edits: ops });
       if (r.error) throw new Error(r.error);
       (r.all ?? [r]).forEach((a, i) => (done.set(edits[i].o, a.path), a.shift && shifts.push({ page, at: a.path, by: a.shift })));

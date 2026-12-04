@@ -8,7 +8,7 @@ export default async function insert(t) {
   const { aim, click, frames, js, png, root, selected, send, until } = t;
   // Real input: Ctrl + click the text of the first frame, then the dock's Text, then its Frame (D22).
   // Text takes no children, so each goes right after the selection, one block at its indentation,
-  // selected. The Frame is a <div data-name="Frame"> with its <style>@scope (10rem × 10rem) and no
+  // selected, each named by its type ("Text 3", "Frame 2", F2). The Frame is a <div data-name="Frame <n>"> with its <style>@scope (10rem × 10rem) and no
   // text, its layer selected, every frame of the page drawing it; Delete takes it out, Ctrl+Z puts
   // it back, two more Ctrl+Z give the page as it was. The lint stays empty.
   click(await aim(), 1, ["control"]);
@@ -45,7 +45,8 @@ export default async function insert(t) {
     console.log(`  ${row}: +${n} line(s) at ${i + 1}, after "${prev.trim().slice(0, 60)}" · ${added.map((l) => JSON.stringify(l)).join(" ")} · selected ${now.label} in ${ms} ms · ${ok ? "ok" : "FAIL"}`);
     return [ok, now, added];
   };
-  const [pOk, p] = await step("text", "p", first);
+  const [pOk0, p, pLines] = await step("text", "p", first);
+  const pOk = pOk0 && /^<p data-name="Text \d+">Texto<\/p>$/.test(pLines.join("").trim()); // named by type (F2)
   const textP = readFileSync(pageFile, "utf8");
   console.log(`  frames of ${first.page} before: ${await frames(`fs.filter(({ f }) => f.dataset.src === ${P}).map(({ f }) => f.dataset.width + ":" + f.dataset.scrolls + ":" + f.offsetHeight).join(" ")`)}`);
   await wait(1100); // its own undo step
@@ -53,7 +54,7 @@ export default async function insert(t) {
   await until(`document.querySelector(".style")?.dataset.for?.endsWith(${JSON.stringify(`|${box.selector}`)})`); // the style panel reads the new element
   const textB = readFileSync(pageFile, "utf8");
   const [l0, l1, l2] = lines.map((l) => l.match(/^[ \t]*/)[0]);
-  const shape = lines.map((l) => l.trim()).join("|") === '<div data-name="Frame">|<style>@scope { :scope { width: 10rem; height: 10rem; } }</style>|</div>' && l0 === l2 && l1.startsWith(l0) && l1.length > l0.length;
+  const shape = /^<div data-name="Frame \d+">\|<style>@scope \{ :scope \{ width: 10rem; height: 10rem; \} \}<\/style>\|<\/div>$/.test(lines.map((l) => l.trim()).join("|")) && l0 === l2 && l1.startsWith(l0) && l1.length > l0.length;
   const row = await js('document.querySelector(".layers__row[aria-selected=true] .layers__tag")?.textContent ?? null');
   const drawn = await frames(`fs.filter(({ f }) => f.dataset.src === ${P} && !f.nextElementSibling?.matches("iframe")).map(({ d }) => { const b = d.querySelector(${JSON.stringify(box.selector)});
     return b?.localName === "div" && ![...b.childNodes].filter((n) => n.localName !== "style").map((n) => n.textContent).join("").trim() ? getComputedStyle(b).width + "×" + getComputedStyle(b).height : "none"; }).join(" ")`);

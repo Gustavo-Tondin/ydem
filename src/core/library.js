@@ -11,6 +11,7 @@ import { extract, instanceEdits, instanceOf, keyOf, leaf, partsOf, syncAt, syncP
 import { pageSpecs, pagesOf } from "./canvas.js";
 import { conditionsOf, copyVariant, rangeOf, readVariant, rerange, setState, statesOf, widthsOf, writeVariants } from "./variants.js";
 import { resolveInside } from "./paths.js";
+import { autoBase } from "./layers.js";
 import { NONE, condAt, parse as parseValue, ranges, serialize } from "./width-value.js";
 
 // The components of a project (D9, D16; docs/formato.md › Componentes): the rules live in
@@ -85,10 +86,12 @@ export function readComponents(root) {
   return { groups, loose: blocks.filter((b) => !seen.has(b)).map((name) => ({ name, ...use(name) })) };
 }
 
-// A part's name from its layer name, else its tag (a heading is a title, a <p> a text…), kebab.
+// A part's name from its layer name (one the app gave without its number: "Text 3" → text), else
+// its tag (a heading is a title, a <p> a text…), kebab.
 const ROLE = { h1: "title", h2: "title", h3: "title", h4: "title", h5: "title", h6: "title", p: "text", a: "link", img: "image", span: "label", ul: "list", ol: "list", li: "item" };
 const partName = (el) => {
-  const named = el.attrs.find((a) => a.name === "data-name")?.value;
+  const given = el.attrs.find((a) => a.name === "data-name")?.value;
+  const named = autoBase(given) ?? given;
   const kebab = named && named.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return kebab && /^[a-z]/.test(kebab) ? kebab : ROLE[el.tagName] ?? el.tagName;
 };

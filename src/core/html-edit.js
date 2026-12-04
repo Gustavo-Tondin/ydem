@@ -5,6 +5,7 @@ import { movedPath } from "./selectors.js";
 import { TEXT, VOID } from "./layout.js";
 import { looseText, scopeDecls, takesStyle } from "./format.js";
 import { newStyle, rebreak, scopeStyle, setOwn, widthRules } from "./width-value.js";
+import { autoBase, nextName } from "./layers.js";
 
 // Edits a page's HTML by slices of the original text: only the touched element's lines
 // change; comments, blank lines and the rest of the formatting come back byte for byte.
@@ -235,6 +236,31 @@ export function setAttr(html, path, name, value) {
     edit = [a, a, ` ${str}`];
   }
   return { text: splice(html, [edit]), path };
+}
+
+// The data-name of every element of the page, in its order.
+export function layerNames(html) {
+  const out = [];
+  const walk = (n) => (n.attrs?.forEach((a) => a.name === "data-name" && out.push(a.value)), n.childNodes?.forEach(walk), n.content && walk(n.content));
+  walk(tree(html));
+  return out;
+}
+
+// The element at `path` named "<base> <n>" (nextName) if it has no name (D5: an old layer is named
+// when first touched); `force`: even if it has one (what the dock and Ctrl+V put in, named by type).
+export function nameLayer(html, path, base, force = false) {
+  if (!autoBase(`${base} 1`)) throw new Error(`"${base}" is not a layer type`);
+  if (!force && get(tree(html), path).attrs.some((a) => a.name === "data-name")) return { text: html, path };
+  return setAttr(html, path, "data-name", nextName(base, layerNames(html)));
+}
+
+// A layer renamed (F2, Enter in the Layers, MCP `rename`): its data-name, never empty.
+export function rename(html, path, name) {
+  const v = String(name ?? "").trim().replace(/\s+/g, " ");
+  if (!v) throw new Error("a layer's name cannot be empty");
+  const { tagName } = get(tree(html), path);
+  if (FIXED.has(tagName)) throw new Error(`<${tagName}> is not a layer`);
+  return setAttr(html, path, "data-name", v);
 }
 
 // The tag of a text element (D27, Tag in Typography): Paragraph or Heading 1 to 6 to another; only

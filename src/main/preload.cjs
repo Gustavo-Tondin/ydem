@@ -107,6 +107,9 @@ contextBridge.exposeInMainWorld("bridge", {
   //   {page, op: "insert", path, el, html, only?}: `html` (one element) inside or after the one at
   //     `path`; `only` {width, source, widths, display}: shown at `width` only (`display` there,
   //     `none` at the source and at the next width of `widths` farther from it).
+  //   {page, op: "name", path, el, name}: the layer renamed (its data-name).
+  //   Any of them with `named` (a layer type, "Text"): the element it leaves at `path` named
+  //   "<type> <n>"; an insert always, the others only if it has no name (D5).
   //   {page, op: "batch", edits: [{op, …}]}: several of those, every path as before the batch;
   //     one write, one undo step → {all: [{path, shift?}]}, each where it ends.
   editHtml: (edit) => ipcRenderer.invoke("edit-html", edit),

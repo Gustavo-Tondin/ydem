@@ -27,7 +27,7 @@ export default async function image(t) {
   await changed(before);
   const rect = await selected();
   await until(`document.querySelector(".style")?.dataset.for?.endsWith(${JSON.stringify(`|${rect.selector}`)})`);
-  const line = () => read().match(/<div data-name="Rectangle">\s*<style>([^<]*)<\/style>/)?.[1] ?? ""; // the Rectangle's own CSS
+  const line = () => read().match(/<div data-name="Rectangle \d+">\s*<style>([^<]*)<\/style>/)?.[1] ?? ""; // the Rectangle's own CSS
   await tap("[data-fill-image]");
   await until('document.querySelector(".image-list [data-pick-image]")');
   const list = await js('[...document.querySelectorAll(".image-list [data-pick-image]")].map((b) => b.dataset.pickImage).join(" ")');
@@ -65,7 +65,7 @@ export default async function image(t) {
   before = read();
   send({ type: "keyDown", keyCode: "V", modifiers: ["control"] });
   await changed(before);
-  const pasted = read().match(/<div data-name="Image">\s*<style>([^<]*)<\/style>/)?.[1] ?? "";
+  const pasted = read().match(/<div data-name="Image \d+">\s*<style>([^<]*)<\/style>/)?.[1] ?? "";
   const sel = await selected();
   const pasteOk = existsSync(join(root, "img/pasted.png")) && /width: 3rem; height: 2rem; background-image: url\("img\/pasted\.png"\); background-size: cover;/.test(pasted) && sel?.label === "div" && sel.selector !== rect.selector;
   console.log(`  Ctrl+V: img/pasted.png ${existsSync(join(root, "img/pasted.png")) ? "made" : "MISSING"} · ${pasted.slice(0, 140) || "NO IMAGE"} · selected ${sel?.label} · ${pasteOk ? "ok" : "FAIL"}`);

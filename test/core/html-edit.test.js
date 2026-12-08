@@ -464,6 +464,11 @@ test("setTag: Paragraph ↔ Heading, only the names in the tags; what the browse
   assert.equal(setTag(r.text, [1, 0], "p").text, html);
   assert.equal(setTag(html, [1, 1], "h6").text, html.replace("<h2>Título</h2>", "<h6>Título</h6>"));
   assert.throws(() => setTag(html, [1, 0], "div"), /cannot become <div>/);
+  // Another of its group (D6): a text's (span, blockquote…), a frame's (section, nav…).
+  assert.equal(setTag(html, [1, 1], "blockquote").text, html.replace("<h2>Título</h2>", "<blockquote>Título</blockquote>"));
+  const frame = html.replace("<h2>Título</h2>", '<div class="x"><p>a</p></div>');
+  assert.equal(setTag(frame, [1, 1], "section").text, frame.replace('<div class="x"><p>a</p></div>', '<section class="x"><p>a</p></section>'));
+  assert.throws(() => setTag(frame, [1, 1], "p"), /cannot become <p>/);
   assert.throws(() => setTag(html, [1], "h1"), /<body> cannot become/);
   const block = html.replace("<h2>Título</h2>", "<h2><span>a</span><div>b</div></h2>");
   assert.throws(() => setTag(block, [1, 1], "p"), /does not keep/);

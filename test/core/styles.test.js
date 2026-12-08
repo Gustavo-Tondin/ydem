@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lint } from "../../src/core/format.js";
-import { fluid, fluidAt, kindOf } from "../../src/core/style-kinds.js";
+import { KINDS, SECTIONS, fluid, fluidAt, kindOf, sectionOf } from "../../src/core/style-kinds.js";
 import { readStyles, styleEdit } from "../../src/core/styles.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
@@ -53,6 +53,9 @@ const one = { page: "t.html", path: [1, 0], el: { tag: "p", classes: [] }, sourc
 test("kinds and Fluid", () => {
   assert.equal(kindOf(["font-size", "line-height"]), "Typography");
   assert.equal(kindOf(["font-size", "color"]), null); // a text Style takes no color (D19)
+  // One table (K2): the Styles' Fill, Border and Effects are the panel's; margin has no field, so Other.
+  for (const k of ["Fill", "Border", "Effects"]) assert.deepEqual(KINDS[k], SECTIONS[k]);
+  assert.deepEqual([sectionOf("gap"), sectionOf("rotate"), sectionOf("margin"), sectionOf("aspect-ratio"), sectionOf("--card-pad")], ["Layout", "Position", "Other", "Other", "Component"]);
   assert.equal(kindOf(["box-shadow"]), "Effects");
   const v = fluid([1440, "3.5rem"], [360, "2rem"]);
   assert.equal(v, "clamp(2rem, 1.5rem + 2.2222vw, 3.5rem)");

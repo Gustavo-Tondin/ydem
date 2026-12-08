@@ -1,12 +1,33 @@
-// The Styles' sections and Fluid (D17, D19), with no Node import: the editor uses them too.
+// The panel's sections, the Styles' and Fluid (D17, D19), and the tags an element can take, with no
+// Node import: the editor uses them too.
 
-// A Style is a preset of one section of the panel: only that section's properties, and an element
-// has at most one Style per section. Typography takes no color (D19: the color stays on the element).
-export const KINDS = {
-  Typography: ["font", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-transform", "text-decoration"],
+// The panel's fields by section (K2), in the panel's order: a property here has a field of its own;
+// any other one the element declares shows in Other, as text. The lint does not check names.
+export const SECTIONS = {
+  Position: ["position", "left", "top", "rotate", "z-index"],
+  Layout: ["display", "flex-direction", "flex-wrap", "justify-content", "align-items", "justify-items", "width", "height", "min-width", "max-width", "min-height", "max-height", "gap", "padding", "overflow"],
+  Appearance: ["opacity", "border-radius", "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"],
+  Typography: ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-align", "color"],
   Fill: ["background", "background-color", "background-image", "background-size", "background-position"],
   Border: ["border", "border-top", "border-right", "border-bottom", "border-left", "border-width", "border-style", "border-color"],
   Effects: ["box-shadow"],
+};
+// The tags an element can take (D27, D6 of the panel's Accessibility): another of its group, a
+// frame's or a text's; a heading is a text.
+export const TAGS = [["div", "section", "header", "footer", "nav", "main", "article", "aside", "figure"], ["p", "span", "blockquote", "figcaption", "label", "h1", "h2", "h3", "h4", "h5", "h6"]];
+export const tagsFor = (tag) => TAGS.find((g) => g.includes(tag)) ?? [];
+
+// The section a property's field is in; a variable (--x) is the Component section's, the rest Other.
+export const sectionOf = (name) => Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(name)) ?? (name.startsWith("--") ? "Component" : "Other");
+
+// A Style is a preset of one section of the panel: only that section's properties, and an element
+// has at most one Style per section. Typography takes no color (D19: the color stays on the element),
+// nor the alignment, and it takes the text properties with no field of their own.
+export const KINDS = {
+  Typography: ["font", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-transform", "text-decoration"],
+  Fill: SECTIONS.Fill,
+  Border: SECTIONS.Border,
+  Effects: SECTIONS.Effects,
 };
 // The section of a Style's properties, or null when they are not all of one.
 export const kindOf = (props) => Object.keys(KINDS).find((k) => props.length && props.every((p) => KINDS[k].includes(p))) ?? null;

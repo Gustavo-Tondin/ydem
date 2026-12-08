@@ -6,6 +6,7 @@ import { TEXT, VOID } from "./layout.js";
 import { looseText, scopeDecls, takesStyle } from "./format.js";
 import { newStyle, rebreak, scopeStyle, setOwn, widthRules } from "./width-value.js";
 import { autoBase, nextName } from "./layers.js";
+import { tagsFor } from "./style-kinds.js";
 
 // Edits a page's HTML by slices of the original text: only the touched element's lines
 // change; comments, blank lines and the rest of the formatting come back byte for byte.
@@ -265,10 +266,10 @@ export function rename(html, path, name) {
 
 // The tag of a text element (D27, Tag in Typography): Paragraph or Heading 1 to 6 to another; only
 // the name in its start and end tags changes, its attributes, its <style> and its content stay.
-export const TAGS = ["p", "h1", "h2", "h3", "h4", "h5", "h6"];
+// Another tag of the element's group (`tagsFor`, D27).
 export function setTag(html, path, tag) {
   const el = get(tree(html), path);
-  if (!TAGS.includes(el.tagName) || !TAGS.includes(tag)) throw new Error(`<${el.tagName}> cannot become <${tag}>`);
+  if (!tagsFor(el.tagName).includes(tag)) throw new Error(`<${el.tagName}> cannot become <${tag}>`);
   end(el);
   const [s, e] = [loc(el).startTag.startOffset + 1, loc(el).endTag.startOffset + 2];
   const r = kept(splice(html, [[s, s + el.tagName.length, tag], [e, e + el.tagName.length, tag]]), path, tag, el.parentNode.tagName);

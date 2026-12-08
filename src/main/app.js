@@ -12,7 +12,7 @@ import { fontFamilies } from "../core/fonts.js";
 import { SHEETS, lint } from "../core/format.js";
 import { exportFolder, exportSelection } from "../core/export.js";
 import { createHistory } from "../core/history.js";
-import { insert, locate, move, nameLayer, ownStyle, remove, rename, setOwnStyle, setTag, slot } from "../core/html-edit.js";
+import { insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, slot } from "../core/html-edit.js";
 import { listFiles, resolveInside } from "../core/paths.js";
 import { movedPath, shiftPath } from "../core/selectors.js";
 import { productName } from "../core/socket.js";
@@ -519,6 +519,12 @@ export async function openProject(root, { dev = false, show = true, focus = true
     style: (html, { path, el, prop, value, width, all }, spec) => (locate(html, path, el), setOwnStyle(html, path, prop, value, { width, ...spec, all })),
     // Tag in Typography (D27): a text element made another (`setTag`), the rest as written.
     tag: (html, { path, el, tag }) => (locate(html, path, el), setTag(html, path, tag)),
+    // Accessibility (D6): the alt of an <img> ("" = decorative) or the aria-label ("" takes it off).
+    attr: (html, { path, el, name, value }) => {
+      if (!["alt", "aria-label"].includes(name)) throw new Error(`the panel does not write ${name}`);
+      locate(html, path, el);
+      return setAttr(html, path, name, value || name === "alt" ? value : null);
+    },
     // A layer renamed (F2): its data-name.
     name: (html, { path, el, name }) => (locate(html, path, el), rename(html, path, name)),
     // `html` inside or after the element at `path` (D6). `only` {width, display}: shown at that

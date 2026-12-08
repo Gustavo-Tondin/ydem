@@ -118,6 +118,8 @@
   // selection or a Style open (as pen.dev), and never when collapsed by hand.
   let pageKey = $state(null);
   const page = $derived(pageKey && frames.find((f) => f.key === pageKey));
+  const content = $derived(!!(selected || styles.some((st) => st.name === styleOpen)));
+  const right = $derived(open.right && content); // collapsed by hand, its reopen button shows only when there is something to show
   let twins = $state([]); // the same in the other breakpoints picked with it (C4)
   // The width of the selection's frame when it is not its plate's source, else 0.
   const variation = $derived(selected && !frames.find((f) => f.key === selected.key)?.source ? selected.width : 0);
@@ -251,7 +253,7 @@
 
 <svelte:window onkeydowncapture={carryKey} onkeyupcapture={carryKey} />
 
-<div class="app" class:is-left-closed={!open.left} class:is-right-closed={!open.right} style:--left-w="{ui.left}rem" style:--right-w="{ui.right}rem" style:--split={ui.split == null ? null : `${ui.split}%`}>
+<div class="app" class:is-left-closed={!open.left} class:is-right-closed={!right} style:--left-w="{ui.left}rem" style:--right-w="{ui.right}rem" style:--split={ui.split == null ? null : `${ui.split}%`}>
   <TitleBar onorganize={organize} />
 
   <!-- the drag of a page onto a canvas, from any of its rows (carryDown) -->
@@ -353,10 +355,10 @@
     {#if !open.left}<button class="app__reopen" aria-label="Show left panel" title="Show left panel" onclick={() => toggle("left")}><Icon name="sidebar-simple" /></button>{/if}
     {#if table && editing}<VariablesTable {vars} {tokens} bind:box={ui.vars} onbox={keep} onclose={() => (table = false)} />{/if}
     {#if access?.access === "read"}<ConvertNotice count={access.count} />{/if}
-    {#if !open.right}<button class="app__reopen app__reopen--right" aria-label="Show right panel" title="Show right panel" onclick={() => toggle("right")}><Icon name="sidebar-simple" /></button>{/if}
+    {#if !open.right && content}<button class="app__reopen app__reopen--right" aria-label="Show right panel" title="Show right panel" onclick={() => toggle("right")}><Icon name="sidebar-simple" /></button>{/if}
   </main>
 
-  <aside class="panel panel--right" hidden={!open.right || !(selected || styles.some((st) => st.name === styleOpen))}>
+  <aside class="panel panel--right" hidden={!right}>
     <div class="panel__top">
       <div class="panel__tabs" role="tablist">
         <button class="panel__tab" role="tab" aria-selected={side === "style"} onclick={() => (side = "style")}>Design</button>

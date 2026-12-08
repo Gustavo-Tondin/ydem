@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.112.1 · 2026-12-08
+
+### Fixed
+- **Painel direito fechado sem seleção:** o canvas ocupa o lugar dele, em vez de deixar uma faixa preta; o botão de reabrir só aparece quando há algo para mostrar.
+
 ## 0.112.0 · 2026-12-08
 
 ### Added

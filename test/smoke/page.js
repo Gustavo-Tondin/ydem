@@ -163,10 +163,28 @@ export default async function page(t) {
     return null; })()`);
   click(bare);
   await wait(300);
-  const gone = !(await rightShown()) && !(await js('!!document.querySelector(".plate.is-selected")'));
+  // the canvas takes the panel's place (no empty column left where it was)
+  const wide = await js('Math.round(innerWidth - document.querySelector(".app__canvas").getBoundingClientRect().right)');
+  const reopen = () => js('!!document.querySelector(".app__reopen--right")');
+  const gone = !(await rightShown()) && !(await js('!!document.querySelector(".plate.is-selected")')) && wide < 16 && !(await reopen());
+  // Collapsed by hand: its reopen button shows with a selection only; it brings the panel back.
+  click(await nameAt("index.html"));
+  await until('document.querySelector(\'.style [data-section="Page"]\')');
+  await tap('.panel--right [aria-label="Collapse right panel"]');
+  const handButton = await reopen();
+  click(bare);
+  await wait(300);
+  const noneButton = await reopen();
+  click(await nameAt("index.html"));
+  await until('document.querySelector(".app__reopen--right")');
+  await tap(".app__reopen--right");
+  const back = await rightShown();
+  click(bare);
+  await wait(300);
+  const handOk = handButton && !noneButton && back;
   const sectionOk = shown && panel.blue === "index.html" && panel.sections === "Selection Page Breakpoints" && panel.title && panel.widths === "1440* ≤ 1024 ≤ 768 ≤ 540 ≤ 360"
-    && title === "<title>Início</title>" && lang === '<html lang="en">' && bg === "<style>@scope { | :scope { background-color: #fafafa; } | }</style>" && gone;
-  console.log(`  Page section: plate ${panel.blue} in blue · right panel ${shown ? "shown" : "HIDDEN"} · ${panel.sections} · title "${panel.title}" lang "${panel.lang}" · breakpoints ${panel.widths} · Title → ${title} · Language → ${lang} · Background → ${bg} · each Ctrl+Z · empty canvas → ${gone ? "nothing selected, panel gone" : "PANEL STAYS"} · ${sectionOk ? "ok" : "FAIL"}`);
+    && handOk && title === "<title>Início</title>" && lang === '<html lang="en">' && bg === "<style>@scope { | :scope { background-color: #fafafa; } | }</style>" && gone;
+  console.log(`  Page section: plate ${panel.blue} in blue · right panel ${shown ? "shown" : "HIDDEN"} · ${panel.sections} · title "${panel.title}" lang "${panel.lang}" · breakpoints ${panel.widths} · Title → ${title} · Language → ${lang} · Background → ${bg} · each Ctrl+Z · empty canvas → ${gone ? "nothing selected, panel gone" : "PANEL STAYS"}, canvas ${wide} px from the window's edge, no reopen button · collapsed by hand: button ${handButton ? "shown" : "MISSING"}, nothing selected ${noneButton ? "BUTTON STAYS" : "no button"}, reopened ${back ? "ok" : "NO"} · ${sectionOk ? "ok" : "FAIL"}`);
 
   // Duplicate page (B3): right button on sobre.html's name, Duplicate page: sobre-copy.html the same
   // bytes but its title, its section beside the original's with the same widths, the lint empty;

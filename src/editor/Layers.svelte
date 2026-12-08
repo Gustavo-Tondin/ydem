@@ -364,7 +364,7 @@
     left: calc(0.5625rem + var(--i) * 0.75rem);
     width: 1px;
     height: 100%;
-    background: color-mix(in srgb, var(--guide-color, var(--accent)) 60%, transparent);
+    background: color-mix(in srgb, var(--guide-color, var(--accent)) 35%, transparent);
   }
 
   .layers__guide:nth-of-type(6n + 2) {

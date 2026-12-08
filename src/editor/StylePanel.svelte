@@ -163,10 +163,12 @@
     added = "";
     s.writeAll(names.map((n) => [n, ""]));
   }
-  // Typography on a text element or an inline one, or one that sets a text property itself (sessão 9:
-  // a container shows none).
+  // Typography open by itself on a text element or an inline one, or one that sets a text property
+  // itself; folded on a container (its text inherits it); a click decides for that element while the app is open.
   const TEXT = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "a", "span", "li", "label", "button", "strong", "em", "small", "blockquote", "figcaption"];
-  const typography = $derived(!!selected && (TEXT.includes(selected.node.tag) || /^inline(-block)?$/.test(selected.computed.display) || SECTIONS.Typography.some((n) => /here|source/.test(s.p[n].tag))));
+  const folds = $state({});
+  const spot = $derived(selected && `${selected.page}|${selected.selector}`);
+  const typography = $derived(folds[spot] ?? (!!selected && (TEXT.includes(selected.node.tag) || /^inline(-block)?$/.test(selected.computed.display) || SECTIONS.Typography.some((n) => /here|source/.test(s.p[n].tag)))));
   // Tag (D27, D6): Typography's heading level (a Paragraph made a Heading 1 to 6 and back) and
   // Accessibility's tag, another of its group (headings are Typography's); one element at a time, only
   // the tag changes in the file (html-edit's `setTag`), the page reloads with the selection where it was.
@@ -600,7 +602,7 @@
     <div class="style__section" data-section="Selection">
       <!-- the layer: its type's icon, name and breakpoint; off the source, the chip counts this width's own values and opens in place -->
       <h2 class="style__title style__title--selection" title={selected.node.type ?? selected.node.tag}><span class="style__type"><Icon name={typeIcon(selected.node.type, row)} /></span>
-        {#if many > 1}{many} selected{:else}<span class="style__name">{selected.label}</span>{/if}<span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
+        <span class="style__name">{many > 1 ? `${many} selected` : selected.label}</span><span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
         {#if s.overrides.length}
           {@const n = s.overrides.length}
           <span class="style__chip" class:is-open={chip === s.el || applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (chip = null)}>
@@ -750,9 +752,10 @@
       {/if}
     </div>
 
-    {#if typography}
-      <div class="style__section" data-section="Typography">
-        <h2 class="style__title">Typography<span class="style__tools">{@render styleButton("Typography")}</span></h2>
+    <div class="style__section" data-section="Typography" data-typography={typography ? "open" : "closed"}>
+      <h2 class="style__title"><button class="style__fold" aria-expanded={typography} onclick={() => (folds[spot] = !typography)}><Icon name={typography ? "caret-down" : "caret-right"} />Typography</button>
+        <span class="style__tools">{@render styleButton("Typography")}</span></h2>
+      {#if typography}
         {@render applied("Typography")}
         {@render fields([["font-family", { tokens: "font" }]])}
         {@render fields([["font-weight", {}], ["font-size", { icon: "text-aa", tokens: "length", extra: hint(selected.computed["font-size"], s.p["font-size"].value) }]])}
@@ -769,8 +772,8 @@
         </div>
         {#if tagFailed}<p class="style__note style__note--failed">{tagFailed}</p>{/if}
         {@render fields([["color", { tokens: "color" }]])}
-      </div>
-    {/if}
+      {/if}
+    </div>
     {@render section("Fill", FILL.slice(0, 3), ["background-color", firstColor], fill)}
     <div class="style__section" data-section="Border" data-open="true">
       <h2 class="style__title">Border<span class="style__tools">{@render styleButton("Border")}</span></h2>

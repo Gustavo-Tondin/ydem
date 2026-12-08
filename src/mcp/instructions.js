@@ -15,16 +15,16 @@ When to call each tool:
 - \`project_info\`: first; format, pages, sheets, canvases, frames, components.
 - \`screenshot\`: a page or one element at a width, or in a state (\`:hover\`, \`.is-open\`); says what came or went since \`check\`.
 - \`check\`: what breaks the format, then layout, accessibility and loading, per width; no \`page\`: every page and group.
-- \`compare\`: pixels differing from a reference image.
+- \`compare\`: pixels against a reference image.
 - \`tree\`: boxes, when a place or size is off.
 - \`rules\`: which rule wins, before changing one.
-- \`tokens\`: before a colour, font or radius.
-- \`styles\`: before giving a class; Styles, components, their use; \`organize\`: what repeats.
-- \`selection\`: the user's selection ("this").
-- \`open\`: to work on another folder.
+- \`tokens\`: before a colour, font, radius.
+- \`styles\`: before giving a class; Styles, components; \`organize\`: what repeats.
+- \`selection\`: "this", the user's.
+- \`open\`: another folder.
 - Commands (the app's own edit, one Ctrl+Z): \`breakpoint\` (add, remove, source, sense, move), \`component\`, \`page\`, \`rename\`.
 
-Work as the app does: structure by command, content by file. One board per page, a frame per breakpoint. A breakpoint only where the layout changes; a layout per width is never a variation (\`.c--x\`).
+Work as the app does: structure by command, content by file. One board per page, a frame per breakpoint. A breakpoint only where the layout changes; a layout per width is never a variation (\`.c--x\`). Space: gap and padding, centre by the parent; never margin.
 
 The format (\`format: clean\` in \`project_info\`; else it opens only to view):
 1. Every page links \`tokens.css\`, \`components.css\`, \`styles.css\`, in this order, each in \`@layer <name> { }\`.
@@ -35,6 +35,6 @@ The format (\`format: clean\` in \`project_info\`; else it opens only to view):
 6. Forbidden: JavaScript (\`<script>\`, \`on…=\`), a class no sheet defines.
 7. A component's main is in \`.ydem/components/<group>.html\`; its class on a page = an instance. Its own: text, \`src\`/\`alt\`/\`href\`, \`data-*\`, a part's \`<style>\`, a variable \`--c-x\` on its root. Parts, tags, order: the main's; change them there.
 
-Canvases: \`.ydem/canvas/<name>.html\`; ask before creating \`.ydem/\`. A board: \`<section class="frame" data-src="index.html" data-widths="1440 768 360" data-x="0" data-y="0">\` (widths, \`data-source\`, \`data-range\`: by \`breakpoint\`). Loose frames, on request: \`data-at="768 1540 200"\`, \`data-size="w h"\`.
+Canvases: \`.ydem/canvas/<name>.html\`; ask before creating \`.ydem/\`. A board: \`<section class="frame" data-src="index.html" data-widths="1440 360" data-x="0" data-y="0">\` (widths, \`data-source\`, \`data-range\`: by \`breakpoint\`). Loose frames: \`data-at="768 1540 200"\`, \`data-size="w h"\`.
 A reference: \`<figure class="ref" data-src="ref.png" data-x="1600" data-y="0">\`; \`compare\` takes the frame on its left.
 `;

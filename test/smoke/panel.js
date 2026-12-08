@@ -11,7 +11,7 @@ export default async function panel(t) {
   // refused, the ↕ scrubbed (live while held, one line on release); the h1.title of sobre.html,
   // which has no <style> (the 1st write puts one as its 1st child, the selection stays on the h1);
   // the field's origin (here black, class and inherited grey with the title); an opacity of "0.5 !important"
-// and "0.5</style><b>" refused (file and live page kept); a component variable
+// and "0.5</style><b>" refused (file and live page kept); Other's rows (K2) of what the "AI" wrote; a component variable
   // typed as a property of the element (--btn-bg on two a.btn, one with a style="" that moves into
   // the <style>) and --card-pad dragged; each undone with Ctrl+Z. --undo: a panel write and an "AI"
   // write, Ctrl+Z twice and Ctrl+Shift+Z.
@@ -192,6 +192,46 @@ export default async function panel(t) {
   for (let i = 0; i < 4; i++) await undo(index);
   check(read(index) === orig[index], `Ctrl+Z × 4 → index.html ${read(index) === orig[index] ? "the original" : "DIFFERENT"}`);
 
+  // 4. Other (K2): declarations with no field, written on disk by the "AI" into the h1's <style>: a row
+  // each, in mono, the one the browser refuses struck (multiplyy); its value edited = one line; "+",
+  // a name and a value = one more; its − takes one away; Ctrl+Z × 3 → the "AI"'s page again.
+  const ai = orig[sobre].replace('<h1 class="title">', '<h1 class="title"><style>@scope { :scope { aspect-ratio: 16 / 9; mix-blend-mode: multiplyy; } }</style>');
+  writeFileSync(join(root, sobre), ai);
+  await settled();
+  await wait(600);
+  await choose(sobre, 1440, ".section > h1", "h1");
+  await until(`!!document.querySelector('.style [data-other="aspect-ratio"]')`);
+  const rows = () => js(`[...document.querySelectorAll(".style [data-other]")].map((r) => r.dataset.other + "=" + r.querySelector("input").value + (r.classList.contains("is-ignored") ? " (ignored)" : "")).join(" · ")`);
+  const r0 = await rows();
+  await js(`document.querySelector(".style [data-other]").scrollIntoView({ block: "center" })`), await painted(), await png("smoke-other.png");
+  const o1 = await type(sobre, `document.querySelector('.style [data-other="aspect-ratio"] input')`, "4 / 3");
+  const has = (s) => read(sobre).includes(s);
+  const o1ok = o1.changed && has("aspect-ratio: 4 / 3; mix-blend-mode: multiplyy;");
+  const [before4, v4] = [read(sobre), await frames(versions(sobre))];
+  click(await at(`document.querySelector('.style [data-other-add]')`));
+  await until(`document.activeElement?.matches("[data-other-name]")`);
+  await win.webContents.insertText("filter");
+  send({ type: "keyDown", keyCode: "Return" });
+  await until(`document.activeElement?.matches("[data-other-value]")`);
+  await win.webContents.insertText("grayscale(1)");
+  await painted();
+  send({ type: "keyDown", keyCode: "Return" });
+  const o2 = await saved(sobre, before4, v4);
+  await until(`!!document.querySelector('.style [data-other="filter"]') && !document.querySelector(".style [data-other-new]")`);
+  const o2ok = o2.changed && has("mix-blend-mode: multiplyy; filter: grayscale(1); } }") && (await frames(`getComputedStyle(${F(sobre, 1440)}.d.querySelector(".section > h1")).filter`)) === "grayscale(1)";
+  const [before5, v5] = [read(sobre), await frames(versions(sobre))];
+  click(await at(`document.querySelector('.style [data-other-remove="mix-blend-mode"]')`));
+  const o3 = await saved(sobre, before5, v5);
+  const r3 = await rows();
+  const o3ok = o3.changed && !has("mix-blend-mode") && r3 === "aspect-ratio=4 / 3 · filter=grayscale(1)";
+  for (let i = 0; i < 3; i++) await undo(sobre);
+  const aiBack = read(sobre) === ai;
+  check(r0 === "aspect-ratio=16 / 9 · mix-blend-mode=multiplyy (ignored)" && o1ok && o2ok && o3ok && aiBack,
+    `Other: ${r0} · aspect-ratio "4 / 3" ${o1ok ? "one line" : "WRONG"} · + filter grayscale(1) ${o2ok ? "written, shown" : "WRONG"} · − mix-blend-mode → ${r3} · Ctrl+Z × 3 → ${aiBack ? "the AI's page" : "DIFFERENT"}`);
+  writeFileSync(join(root, sobre), orig[sobre]);
+  await settled();
+  await wait(600);
+
   if (t.undo) {
     // The panel writes a padding; 1.5 s later the "AI" writes the page by hand (more than 1 s:
     // otherwise both are one step). Ctrl+Z undoes the AI's, Ctrl+Z the panel's, Ctrl+Shift+Z
@@ -206,7 +246,7 @@ export default async function panel(t) {
     await until(`${versions(sobre)} !== ${JSON.stringify(v)}`, 8000);
     await settled();
     await wait(400);
-    const iaRow = () => js('[...document.querySelectorAll(".layers__row")].some((r) => r.textContent.replace(/\\s+/g, "") === "p.h4")');
+    const iaRow = () => js('[...document.querySelectorAll(".layers__row")].some((r) => r.textContent.replace(/\\s+/g, "") === "ia")'); // an unnamed text's row shows its text (0.108.0)
     const iaIn = await iaRow();
     const steps = [];
     for (const [redo, want] of [[false, page1], [false, orig[sobre]], [true, page1], [false, orig[sobre]]]) {

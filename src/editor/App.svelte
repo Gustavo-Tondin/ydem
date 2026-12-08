@@ -364,7 +364,8 @@
     <div class="panel__pane" class:is-inert={!editing} inert={!editing} hidden={side !== "style"}>
     <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
       previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
-      onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)} {source} {spec} {tokens} {vars} {styles} />
+      onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)}
+      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {tokens} {vars} {styles} />
     {#if !selected && styles.find((st) => st.name === styleOpen)}
       <StyleEdit st={styles.find((st) => st.name === styleOpen)} widths={[...new Set(frames.map((f) => f.width).filter(Boolean))].sort((a, b) => b - a)} onselect={(name) => canvas.selectClass(name)} onclose={() => (styleOpen = null)} />
     {:else if !selected}<Tokens {tokens} {vars} bind:modes ontable={() => (table = !table)} />{/if}

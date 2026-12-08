@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.110.0 · 2026-12-08
+
+### Changed
+- **Painel direito no padrão do desenho:** Selection (ícone do tipo, nome, breakpoint), Position (X, Y, rotação, Z), Layout (Block, Stack para a direita ou para baixo, Grid, e Wrap), Appearance (olho para ocultar, opacidade, raio por canto), Typography, Fill, Border (sempre aberto), Effects, Other e Accessibility. Cada linha com o rótulo, os campos e o botão da linha ao passar o mouse; o que não está declarado aparece em cinza (o valor que o Chrome calculou).
+- **W e H com Fill, Fit e Fixed:** Fill grava `100%`, Fit tira a declaração, Fixed grava o tamanho atual em rem. Min e Max na mesma lista.
+- **Padding e raio por lado:** o botão da linha abre os quatro lados; Clip content liga e desliga o `overflow: hidden`.
+- **Typography fechada num contêiner** (o texto dentro herda dela) e aberta num texto ou quando o elemento declara uma propriedade de texto.
+- **Sem campo de margin:** espaço por gap e padding, centrar pelo alinhamento do pai. A margin que já existe aparece no Other.
+- **Linhas de nível das camadas mais claras.**
+
+### Added
+- **Other:** as declarações do `<style>` do elemento que não têm campo, com nome e valor como texto; a linha fica riscada quando o Chrome não aceita. O `+` abre uma linha nova já em edição; o `−` tira a declaração.
+- **Accessibility (recolhida):** Tag numa lista pelo tipo (Frame: div, section, header, footer, nav, main, article, aside, figure; Text: p, span, blockquote, figcaption, label; os títulos ficam na Typography), Name (`aria-label`, vazio mostra None) e Alt (só numa imagem).
+- **MCP:** as instructions dizem para usar gap e padding e nunca margin.
+
 ## 0.109.0 · 2026-12-04
 
 ### Changed

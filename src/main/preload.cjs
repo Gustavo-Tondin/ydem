@@ -130,9 +130,9 @@ contextBridge.exposeInMainWorld("bridge", {
   // background (B1); {op: "tidy", line, src}: back in a row.
   editCanvas: (edit) => ipcRenderer.invoke("edit-canvas", edit),
   // editCanvases({op: "create", name} | {op: "rename", file, name} | {op: "add" | "remove", file,
-  // src} | {op: "move", file, to, src} | {op: "page", file, name, width, x, y}) → {file, moved} |
-  // {error}; `src` one page or several; "page": a page drawn with the dock (D26), `file` the new
-  // page; `moved`: the legacy .canvas.html moved into .ydem/canvas/ first, else null.
+  // src} | {op: "move", file, to, src} | {op: "page", file, name, width, x, y} | {op: "duplicate",
+  // file, src}) → {file, moved} | {error}; `src` one page or several; "page": a page drawn with the
+  // dock (D26), "duplicate": Duplicate page (B3), `file` the new page; `moved`: the legacy .canvas.html moved into .ydem/canvas/ first, else null.
   editCanvases: (edit) => ipcRenderer.invoke("edit-canvases", edit),
   // images() → the project's image files (D28); importImages() → the ones picked in a dialog, copied
   // into img/; pasteImages() → the clipboard's image files or picture, put into img/. Both →

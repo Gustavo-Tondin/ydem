@@ -54,11 +54,11 @@ export default async function page(t) {
   console.log(`  Page: mode ${mode} · drag ${dx}×${dy} at zoom ${z} → field "${field.value}"${field.all ? " selected" : " NOT SELECTED"} · "Contato" Enter → contato.html ${made ? "in the format" : "MISSING"}, frame ${frame ? `${frame.width} wide at ${frame.x}, ${frame.y}` : "NONE"} (want ${want}) shown at ${at.x}, ${at.y} (drag from ${p0.x}, ${p0.y}) · Frame button ${button} · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · ${drawOk ? "ok" : "FAIL"}`);
   await png("smoke-page.png");
 
-  const key = async (keyCode, modifiers = []) => {
-    const before = readFileSync(canvasFile, "utf8");
+  const key = async (keyCode, modifiers = [], file = canvasFile) => {
+    const before = existsSync(file) && readFileSync(file, "utf8");
     await js("document.activeElement?.blur()");
     send({ type: "keyDown", keyCode, modifiers });
-    for (const t0 = Date.now(); readFileSync(canvasFile, "utf8") === before && Date.now() - t0 < 5000; ) await wait(10);
+    for (const t0 = Date.now(); (existsSync(file) && readFileSync(file, "utf8")) === before && Date.now() - t0 < 5000; ) await wait(10);
     await wait(300);
   };
   await wait(1100); // its own undo step
@@ -101,5 +101,96 @@ export default async function page(t) {
   const dropped = !(await js('!!document.querySelector(".draw")')) && readFileSync(canvasFile, "utf8") === canvas0 && !existsSync(pageFile);
   const pageOk = drawOk && undone && redone && firstOk && firstUndone && dropped;
   console.log(`page: Ctrl+Z → ${undone ? "page and frame gone" : "WRONG"} · Ctrl+Shift+Z → ${redone ? "back" : "WRONG"} · first breakpoint Ctrl+Z → ${firstUndone ? "one step" : "WRONG"} · click alone, Esc → ${dropped ? "nothing written" : "WRONG"} · ${pageOk ? "ok" : "FAIL"}`);
-  if (!pageOk) return 1;
+
+  // Page in the panel (D6): a click on a plate's name selects the page (the plate in blue, the right
+  // panel with only the Page section, Title, Language and Background, and the breakpoints, the
+  // primary starred); Title, Language and Background each write one line of index.html, Ctrl+Z each;
+  // a click on the empty canvas selects nothing and the right panel goes (as pen.dev).
+  const indexFile = join(root, "index.html");
+  const index0 = readFileSync(indexFile, "utf8");
+  const nameAt = (src) => js(`(() => { const e = [...document.querySelectorAll(".plate__name")].find((n) => n.textContent === ${JSON.stringify(src)});
+    const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+  const rightShown = () => js('!document.querySelector(".panel--right").hidden');
+  click(await nameAt("index.html"));
+  await until('document.querySelector(\'.style [data-section="Page"] [data-head="title"]\')?.value');
+  const panel = await js(`(() => ({ blue: [...document.querySelectorAll(".plate.is-selected .plate__name")].map((e) => e.textContent).join(), title: document.querySelector('[data-head="title"]').value,
+    lang: document.querySelector('[data-head="lang"]').value, sections: [...document.querySelectorAll(".style [data-section]")].map((e) => e.dataset.section).join(" "),
+    widths: [...document.querySelectorAll(".style [data-breakpoint]")].map((r) => r.querySelector(".style__breakpoint-width").textContent.trim() + (r.querySelector("[data-primary].is-on") ? "*" : "")).join(" ") }))()`);
+  const shown = await rightShown();
+  await png("smoke-page-section.png");
+  const head = async (q, value) => {
+    const before = readFileSync(indexFile, "utf8");
+    await js(`(() => { const i = document.querySelector('.style [data-section="Page"] ${q}'); i.focus(); i.select(); })()`);
+    await t.win.webContents.insertText(value);
+    send({ type: "keyDown", keyCode: "Enter" }), send({ type: "keyUp", keyCode: "Enter" });
+    for (const t0 = Date.now(); readFileSync(indexFile, "utf8") === before && Date.now() - t0 < 5000; ) await wait(10);
+    const [a, b] = [before.split("\n"), readFileSync(indexFile, "utf8").split("\n")];
+    const changed = b.filter((l) => !a.includes(l)).map((l) => l.trim()).join(" | ");
+    const kept = !lint(root).length;
+    await wait(1100);
+    await key("Z", ["control"], indexFile);
+    return `${changed}${kept ? "" : " LINT"}${readFileSync(indexFile, "utf8") === index0 ? "" : " NOT UNDONE"}`;
+  };
+  const title = await head('[data-head="title"]', "Início");
+  const lang = await head('[data-head="lang"]', "en");
+  const bg = await head('[data-prop="background-color"]', "#fafafa");
+  // The breakpoints' buttons: − on 540 takes it off index.html's section, the star on 1024 makes it
+  // the primary (data-source), Ctrl+Z each; + opens the frame menu's Add breakpoint.
+  const centre = (q) => js(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+  const indexLine = () => readFileSync(canvasFile, "utf8").split("\n").find((l) => l.includes('data-src="index.html"')).trim();
+  const line0 = indexLine();
+  const press = async (q) => {
+    const before = readFileSync(canvasFile, "utf8");
+    click(await centre(q));
+    for (const t0 = Date.now(); readFileSync(canvasFile, "utf8") === before && Date.now() - t0 < 5000; ) await wait(10);
+    const got = indexLine().match(/data-widths="([^"]*)"|data-source="(\d+)"/g).join(" ");
+    await wait(1100);
+    await key("Z", ["control"]);
+    await until('document.querySelector(\'.style [data-section="Breakpoints"] [data-breakpoint="540"]\')');
+    return got + (indexLine() === line0 ? "" : " NOT UNDONE");
+  };
+  const removed = await press('.style [data-breakpoint="540"] [data-remove]');
+  const primary = await press('.style [data-breakpoint="1024"] [data-primary]');
+  click(await centre(".style [data-add-breakpoint]"));
+  await until('document.querySelector(".ctx:popover-open")');
+  const adds = await js(`document.querySelector('.ctx:popover-open .ctx__widths[aria-label="Add breakpoint"]') ? "Add breakpoint" : "NO MENU"`);
+  send({ type: "keyDown", keyCode: "Escape" });
+  await wait(200);
+  const widthsOk = removed === 'data-widths="1440 1024 768 360" data-source="1440"' && primary === 'data-widths="1440 1024 768 540 360" data-source="1024"' && adds === "Add breakpoint";
+  console.log(`  Page breakpoints: − 540 → ${removed} · star 1024 → ${primary} · each Ctrl+Z · + → ${adds} · ${widthsOk ? "ok" : "FAIL"}`);
+  const bare = await js(`(() => { const c = document.querySelector(".canvas"), r = c.getBoundingClientRect();
+    for (let y = r.bottom - 30; y > r.top + 30; y -= 20) for (let x = r.left + 20; x < r.right - 20; x += 20) { const e = document.elementFromPoint(x, y); if (e === c || e?.classList.contains("canvas__plane")) return { x: Math.round(x), y: Math.round(y) }; }
+    return null; })()`);
+  click(bare);
+  await wait(300);
+  const gone = !(await rightShown()) && !(await js('!!document.querySelector(".plate.is-selected")'));
+  const sectionOk = shown && panel.blue === "index.html" && panel.sections === "Selection Page Breakpoints" && panel.title && panel.widths === "1440* ≤ 1024 ≤ 768 ≤ 540 ≤ 360"
+    && title === "<title>Início</title>" && lang === '<html lang="en">' && bg === "<style>@scope { | :scope { background-color: #fafafa; } | }</style>" && gone;
+  console.log(`  Page section: plate ${panel.blue} in blue · right panel ${shown ? "shown" : "HIDDEN"} · ${panel.sections} · title "${panel.title}" lang "${panel.lang}" · breakpoints ${panel.widths} · Title → ${title} · Language → ${lang} · Background → ${bg} · each Ctrl+Z · empty canvas → ${gone ? "nothing selected, panel gone" : "PANEL STAYS"} · ${sectionOk ? "ok" : "FAIL"}`);
+
+  // Duplicate page (B3): right button on sobre.html's name, Duplicate page: sobre-copy.html the same
+  // bytes but its title, its section beside the original's with the same widths, the lint empty;
+  // Ctrl+Z takes both away (the file too).
+  const sobre = readFileSync(join(root, "sobre.html"), "utf8");
+  const copyFile = join(root, "sobre-copy.html");
+  const at2 = await nameAt("sobre.html");
+  send({ type: "mouseDown", ...at2, button: "right", clickCount: 1 }), send({ type: "mouseUp", ...at2, button: "right", clickCount: 1 });
+  await until('document.querySelector(".ctx:popover-open")');
+  const plateMenu = await items(".dock__item");
+  click(await js(`(() => { const r = [...document.querySelectorAll(".ctx:popover-open .dock__item")].find((b) => b.textContent.includes("Duplicate page")).getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`));
+  for (const t0 = Date.now(); !existsSync(copyFile) && Date.now() - t0 < 5000; ) await wait(10);
+  await until('document.querySelector(\'iframe[data-src="sobre-copy.html"]\')');
+  const title2 = sobre.match(/<title>(.*)<\/title>/)[1];
+  const bytes = existsSync(copyFile) && readFileSync(copyFile, "utf8") === sobre.replace(`<title>${title2}</title>`, `<title>${title2} copy</title>`);
+  const after = parseCanvas(readFileSync(canvasFile, "utf8")).frames;
+  const [orig, dup] = ["sobre.html", "sobre-copy.html"].map((s) => after.filter((f) => f.src === s).map((f) => f.width).join(" "));
+  const dupLint = lint(root);
+  await png("smoke-duplicate-page.png");
+  await wait(1100);
+  await key("Z", ["control"]);
+  const dupUndone = !existsSync(copyFile) && readFileSync(canvasFile, "utf8") === canvas0;
+  const dupOk = plateMenu.includes("Duplicate page") && bytes && orig && dup === orig && !dupLint.length && dupUndone;
+  console.log(`  Duplicate page: plate menu ${plateMenu.join(" / ")} · sobre-copy.html ${bytes ? "the same bytes but the title" : "DIFFERS"} · widths ${dup} (original ${orig}) · lint ${dupLint.length ? JSON.stringify(dupLint).slice(0, 200) : "empty"} · Ctrl+Z → ${dupUndone ? "both gone" : "WRONG"} · ${dupOk ? "ok" : "FAIL"}`);
+  if (!pageOk || !sectionOk || !widthsOk || !dupOk) return 1;
 }

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom } from "../core/canvas.js";
 import { addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeld, setRange, setSource, setWidth, tidy } from "../core/canvas-edit.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/library.js";
-import { createPage, pageFile } from "../core/page.js";
+import { createPage, duplicatePage, pageFile } from "../core/page.js";
 import { lint } from "../core/format.js";
 import { rebreak, senseIn } from "../core/width-value.js";
 import { locate, rebreakPage, rename } from "../core/html-edit.js";
@@ -133,7 +133,8 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // The canvases themselves (D13): {op: "create", name} (an empty canvas, D6) → {file}; {op:
   // "rename", file, name} → {file}; {op: "add" | "remove", file, src} (a page put on canvas `file`
   // or taken off); {op: "move", file, to, src} (taken off `file`, put on `to`); {op: "page", file,
-  // name, width, x, y} (D26: the page and its frame). Only files in CANVAS_DIR; every text is made
+  // name, width, x, y} (D26: the page and its frame); {op: "duplicate", file, src} (B3: `<src>-copy.html`
+  // beside it, `duplicatePage`) → {file: the copy}. Only files in CANVAS_DIR; every text is made
   // before the first write. A folder with its canvas still in `.canvas.html` (no canvas in
   // CANVAS_DIR) has it moved in first (`migrate`), so no canvas made hides it. → {file, moved}.
   const canvases = (edit) => {
@@ -183,7 +184,8 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
       : op === "add" ? [[own(file), add(file)]]
       : op === "remove" ? [[own(file), remove(file)]]
       : op === "move" ? [[own(to), add(to, file)], [own(file), remove(file)]]
-      : op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit).map((w) => (made.add(w.file), [w.file, w.text]))
+      : op === "page" || op === "duplicate" ? (op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit) : duplicatePage(root, { file: own(file), text: read(own(file)) }, pages()[0], refWidth))
+        .map((w) => (made.add(w.file), [w.file, w.text]))
       : (() => { throw new Error(`no canvas op "${op}"`); })();
     write(relist(new Map(writes)));
     return { file: writes[0][0], moved };
@@ -264,8 +266,19 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
     },
     // A new page with the dock's Page: `name`.html at the root, `width` wide, on canvas `canvas`
     // (its name or file; the one on screen, else the first) to the right of what is on it.
-    page: ({ name, width = 1440, canvas: c }) => {
+    // `duplicate`: that page copied instead (Duplicate page, B3), on the canvas given or one that
+    // shows it (the one on screen first).
+    page: ({ name, width = 1440, canvas: c, duplicate }) => {
       const list = loadCanvases(root).filter((x) => x.file.startsWith(`${CANVAS_DIR}/`) && x.file !== COMPONENTS);
+      if (duplicate !== undefined) {
+        named(duplicate);
+        const on = list.filter((x) => (c === undefined || x.name === c || x.file === c) && x.frames.some((f) => f.src === duplicate)).sort((a) => (a.file === shown() ? -1 : 0));
+        if (!on.length) throw new Error(`${duplicate} is on no canvas${c === undefined ? "" : ` ${c}`}: put it on one first`);
+        const r = canvases({ op: "duplicate", file: on[0].file, src: duplicate });
+        const f = parseCanvas(read(on[0].file)).frames.find((x) => x.src === r.file);
+        return { page: r.file, canvas: on[0].file, x: f.ox, y: f.oy };
+      }
+      if (typeof name !== "string") throw new Error("pass name (a new page) or duplicate (a page to copy)");
       const pick = c === undefined ? list.find((x) => x.file === shown()) ?? list[0] : list.find((x) => x.name === c || x.file === c);
       if (c !== undefined && !pick) throw new Error(`no canvas ${c}; canvases: ${list.map((x) => x.name).join(", ") || "none"}`);
       const { frames } = pick ?? loadCanvas(root);

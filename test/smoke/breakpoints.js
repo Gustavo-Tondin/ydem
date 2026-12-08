@@ -42,7 +42,7 @@ export default async function breakpoints(t) {
     return check(good(s), `${what} → bars ${s.bars} · outlined also in ${s.picked || "none"} · title "${s.title}"`);
   };
   const field = `document.querySelector('.style [data-prop="gap"]')`;
-  const gapField = () => js(`(() => { const i = ${field}; return { value: i.value, hint: i.closest(".style__field").querySelector(".style__hint")?.textContent ?? "", title: i.title }; })()`);
+  const gapField = () => js(`(() => { const i = ${field}; return { value: i.value, hint: i.placeholder, title: i.title }; })()`);
   const saved = async (before, v) => {
     for (const t0 = Date.now(); read() === before; await wait(20)) if (Date.now() - t0 > 6000) return false;
     await until(`${versions} !== ${JSON.stringify(v)}`, 8000);
@@ -112,7 +112,7 @@ export default async function breakpoints(t) {
   let gf = await gapField();
   for (const t0 = Date.now(); gf.hint !== "Mixed" && Date.now() - t0 < 3000; gf = await gapField()) await wait(30);
   await png("smoke-breakpoints-mixed.png");
-  const mixedOnes = await js('[...document.querySelectorAll(".style .style__hint")].filter((h) => h.textContent === "Mixed").map((h) => h.closest(".style__field").querySelector("input").dataset.prop).join(" ")');
+  const mixedOnes = await js('[...document.querySelectorAll(".style input")].filter((i) => i.placeholder === "Mixed").map((i) => i.dataset.prop).join(" ")');
   check(mixedOnes === "gap", `Mixed only where the values differ: ${mixedOnes || "none"} (not width, height nor padding, whose computed values follow the width)`);
   check(gf.value === "" && gf.hint === "Mixed" && gf.title === "≤ 768 · 2rem\n≤ 540 · 1.5rem\n≤ 360 · 2rem", `gap field "${gf.value}" · hint ${gf.hint} · hover ${JSON.stringify(gf.title)}`);
   await shift(540);

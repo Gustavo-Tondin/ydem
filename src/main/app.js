@@ -13,7 +13,7 @@ import { SHEETS, lint } from "../core/format.js";
 import { ATTRS } from "../core/style-kinds.js";
 import { exportFolder, exportSelection } from "../core/export.js";
 import { createHistory } from "../core/history.js";
-import { insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, slot } from "../core/html-edit.js";
+import { insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, setTitle, slot } from "../core/html-edit.js";
 import { listFiles, resolveInside } from "../core/paths.js";
 import { movedPath, shiftPath } from "../core/selectors.js";
 import { productName } from "../core/socket.js";
@@ -528,6 +528,8 @@ export async function openProject(root, { dev = false, show = true, focus = true
       locate(html, path, el);
       return setAttr(html, path, name, value === false || (value === "" && name !== "alt") ? null : value);
     },
+    // The page's <title> (Page in the panel, D6).
+    title: (html, { value }) => setTitle(html, value),
     // A layer renamed (F2): its data-name.
     name: (html, { path, el, name }) => (locate(html, path, el), rename(html, path, name)),
     // `html` inside or after the element at `path` (D6). `only` {width, display}: shown at that

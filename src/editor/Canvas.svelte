@@ -18,7 +18,7 @@
   // drag nor right-button menu, nothing written but Ctrl+Z of earlier writes, and no dock (the shell puts its bar there).
   // `canvasFile`: the file of the canvas on screen (D13; the main's choice until `open(file)`); `list`:
   // every canvas {name, file, pages} and the pages on none (`outside`), read again as .html files change.
-  let { canvasFile = $bindable(), list = $bindable({ canvases: [], outside: [] }), frames = $bindable([]), view = $bindable({ x: 0, y: 0, z: 1 }), selected = $bindable(null), selectedAll = $bindable([]), selectedWidths = $bindable([]), modes = {}, grip, editing = false } = $props(); // modes: Frame's; grip: StylePanel's
+  let { canvasFile = $bindable(), list = $bindable({ canvases: [], outside: [] }), frames = $bindable([]), view = $bindable({ x: 0, y: 0, z: 1 }), selected = $bindable(null), selectedAll = $bindable([]), selectedWidths = $bindable([]), selectedPage = $bindable(null), modes = {}, grip, editing = false } = $props(); // modes: Frame's; grip: StylePanel's
   let el;
   let heights = $state({});
   let refs = $state([]); // reference images: [{src, x, y, key}]
@@ -92,6 +92,7 @@
     selected = last;
     selectedAll = last ? [...f.selectionInfos(), last].sort((a, b) => byPath(a.path, b.path)) : [];
     selectedWidths = last ? (selection.also ?? NONE).flatMap((k) => (frameRefs[k] ? [frameRefs[k].selectionInfo(), ...frameRefs[k].selectionInfos()].filter(Boolean) : [])) : [];
+    selectedPage = last && selection.page ? selection.key : null;
   });
 
   // Plates: each <section> of `.canvas.html` one plate holding its widths. Side by side shows
@@ -267,6 +268,16 @@
     await reveal(k);
     const hit = frameRefs[k]?.at(path ?? frameRefs[k]?.layers()?.path);
     if (hit) selection = { key: k, ...hit, ...keepAlso(k) };
+  }
+  // The page selected (D6, Page in the panel): a click on its plate's name or its row in the Layers
+  // selects its <body> in its source frame (the shown one, else the first shown), the plate in blue.
+  export async function selectPage(section) {
+    const own = shown.filter((g) => g.section === section);
+    const f = own.find((g) => g.source) ?? own[0];
+    if (!f) return;
+    await reveal(f.key);
+    const hit = frameRefs[f.key]?.pick();
+    if (hit) selection = { key: f.key, path: hit.path.slice(0, hit.levels[0]), levels: hit.levels, page: true };
   }
   // Several layers of one frame (the Layers' Ctrl and Shift), the last of `paths` as the one clicked last; none selects nothing.
   export async function selectPaths(k, paths) {
@@ -854,7 +865,7 @@
     const stop = () => ((guides = []), [["pointermove", move], ["pointerup", up], ["keydown", esc, true]].forEach(([n, f, c]) => removeEventListener(n, f, c)));
     const up = async () => {
       stop();
-      if (!held) return;
+      if (!held) return id.click?.();
       let r;
       if (id.frame) {
         const f = frames.find((g) => g.key === id.frame);
@@ -983,6 +994,20 @@
     if (r.moved) say(`${r.moved.from ?? "The canvas"} moved to ${r.moved.created}`);
   }
 
+  // The Page section's breakpoints (D6): the frame menu's Make primary and Remove breakpoint on the page's plate.
+  export async function pageWidth(section, op, width) {
+    const f = frames.find((g) => g.section === section);
+    const r = f && (await window.bridge.editCanvas({ file: canvasFile, op, line: f.line, src: f.src, width }));
+    if (r?.error) say(refusal(r.error));
+  }
+  // Duplicate page (B3): `<src>-copy.html` beside it, its frames like the original's.
+  async function duplicate(src) {
+    ctxMenu.hidePopover();
+    const r = await window.bridge.editCanvases({ op: "duplicate", file: canvasFile, src });
+    if (r.error) say(refusal(r.error));
+    else if (r.moved) say(`${r.moved.from ?? "The canvas"} moved to ${r.moved.created}`);
+  }
+
   // Hand (or space) + drag pans; with Select, a plate's head or a reference is carried.
   function down(e) {
     if (editing && mode === "page" && e.button === 0 && !panning) draw(e);
@@ -993,7 +1018,7 @@
       const [head, image, border, back] = [e.target.closest?.(".plate__head"), e.target.closest?.(".ref img"), e.target.closest?.(".frame__edge"), e.target.closest?.(".plate__edge")];
       if (border) e.preventDefault(), size(e, shown.find((f) => f.key === border.closest(".frame").dataset.key));
       else if (back) e.preventDefault(), stretch(e, +back.closest(".plate").dataset.section, back.dataset.axis);
-      else if (head) carry(e, { section: +head.closest(".plate").dataset.section });
+      else if (head) carry(e, { section: +head.closest(".plate").dataset.section, click: () => selectPage(+head.closest(".plate").dataset.section) });
       else if (image) carry(e, { ref: image.closest(".ref").dataset.key });
     }
   }
@@ -1031,7 +1056,7 @@
   >
     {#each plates.list as p (p.section)}
       {@const more = p.all.length - p.shown.length}
-      <div class="plate" class:is-active={p.section === activeSection} class:is-stretched={stretching?.section === p.section} data-section={p.section}
+      <div class="plate" class:is-active={p.section === activeSection} class:is-selected={selection?.page && p.shown.some((f) => f.key === selection.key)} class:is-stretched={stretching?.section === p.section} data-section={p.section}
         style:left="calc({p.x}px - {SIDE} * var(--u))" style:top="calc({p.y}px - {TOP} * var(--u))"
         style:width="calc({p.width}px + {2 * SIDE} * var(--u))" style:height="calc({p.height}px + {TOP + BOTTOM} * var(--u))">
         <p class="plate__head">
@@ -1183,6 +1208,12 @@
             <span></span><Icon name="arrows-left-right" /><span class="dock__name">Switch to {to === "max" ? "≤" : "≥"}</span>
           </button>
         {/each}
+        {#if !ctxFrame && !ctxGroup}
+          <span class="ctx__divider"></span>
+          <button class="dock__item" role="menuitem" onclick={() => duplicate(ctxFrames[0].src)} onpointerenter={() => (ctx.sub = false)}>
+            <span></span><Icon name="copy" /><span class="dock__name">Duplicate page</span>
+          </button>
+        {/if}
         <!-- a page let loose (B1): back in a row, the background as large as its frames -->
         {#if !ctxFrame && (ctxFrames[0]?.loose || ctxFrames[0]?.size)}
           <span class="ctx__divider"></span>
@@ -1326,6 +1357,11 @@
   .plate.is-active {
     background: var(--chrome);
     box-shadow: 0 calc(0.25 * var(--u)) calc(1 * var(--u)) rgb(0 0 0 / 8%), 0 0 0 calc(1px / var(--z)) rgb(0 0 0 / 6%);
+  }
+
+  /* the page selected (D6): its plate outlined in the accent */
+  .plate.is-selected {
+    box-shadow: 0 calc(0.25 * var(--u)) calc(1 * var(--u)) rgb(0 0 0 / 8%), 0 0 0 calc(1.5px / var(--z)) var(--accent);
   }
 
   /* The background's borders (B1): strips across its right and bottom edges and their corner; the

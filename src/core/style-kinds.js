@@ -27,9 +27,9 @@ export const blurOf = (value) => String(value).trim().match(/^blur\(([^()]*)\)$/
 export const sectionOf = (name, value = "") =>
   Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(name)) ?? (BLURS[name] && blurOf(value) !== null ? "Effects" : name.startsWith("--") ? "Component" : "Other");
 
-// The attributes the panel writes (op attr of edit-html): Accessibility's, Image's and Form field's (D6).
+// The attributes the panel writes (op attr of edit-html): Accessibility's, Image's, Form field's and Page's lang (D6).
 // `required` is a boolean one: present or not.
-export const ATTRS = ["alt", "aria-label", "src", "type", "placeholder", "name", "required"];
+export const ATTRS = ["alt", "aria-label", "src", "type", "placeholder", "name", "required", "lang"];
 
 // A Style is a preset of one section of the panel: only that section's properties, and an element
 // has at most one Style per section. Typography takes no color (D19: the color stays on the element),

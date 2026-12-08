@@ -264,6 +264,18 @@ export function rename(html, path, name) {
   return setAttr(html, path, "data-name", v);
 }
 
+// The page's <title> (Page in the panel, D6): its text replaced, or a <title> put last in <head>.
+export function setTitle(html, value) {
+  const v = String(value ?? "").replace(/\s+/g, " ").trim().replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const head = at(tree(html), [0]);
+  const title = kids(head).find((k) => k.tagName === "title");
+  if (title) return end(title), { text: splice(html, [[loc(title).startTag.endOffset, loc(title).endTag.startOffset, v]]), path: [] };
+  const close = loc(head).endTag?.startOffset;
+  if (close == null) throw new Error("<head> has no end tag in the file");
+  const pad = indentAt(html, close) ?? "";
+  return { text: splice(html, [[close - pad.length, close - pad.length, `${pad}${unit(html)}<title>${v}</title>\n`]]), path: [] };
+}
+
 // The tag of a text element (D27, Tag in Typography): Paragraph or Heading 1 to 6 to another; only
 // the name in its start and end tags changes, its attributes, its <style> and its content stay.
 // Another tag of the element's group (`tagsFor`, D27).

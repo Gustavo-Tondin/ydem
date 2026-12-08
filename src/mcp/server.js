@@ -271,8 +271,9 @@ tool("rename", `Rename a layer, as a double click on its row in Layers does: its
     name: z.string().describe("the layer's name, as the user reads it (\"Hero\", \"Card grid\")") },
   (r) => text(`${r.page}: path ${r.path.join(" ")} is "${r.name}"`));
 
-tool("page", `A new page, as the dock's Page does: <name>.html at the project's root, in the format (the sheets linked, an empty body), with one frame on a canvas, to the right of what is there. ${undo}`,
-  { name: z.string().describe("the page's name; its file is the name in lowercase with hyphens"),
+tool("page", `A new page, as the dock's Page does: <name>.html at the project's root, in the format (the sheets linked, an empty body), with one frame on a canvas, to the right of what is there. With \`duplicate\`, Duplicate page instead: that page copied as <page>-copy.html beside it (its title with " copy"), its frames like the original's. ${undo}`,
+  { name: z.string().optional().describe("the page's name; its file is the name in lowercase with hyphens (not with duplicate)"),
+    duplicate: page.optional().describe("a page to copy instead of a new one"),
     width: z.number().int().optional().describe("the frame's width in px (default 1440)"),
     canvas: z.string().optional().describe("the canvas's name or file (default the one the window shows, else the first)") },
   (r) => text(`${r.page} on ${r.canvas} at ${r.x},${r.y}${r.moved ? ` (the canvas moved from ${r.moved.from ?? "the default"} to ${r.moved.created})` : ""}`));

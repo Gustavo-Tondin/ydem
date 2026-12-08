@@ -6,8 +6,8 @@ import { wait, wrote } from "./helpers.js";
 
 export default async function library(t) {
   const { click, frames, js, original, out, painted, png, root, selected, send, settled, until, win } = t;
-  // Variables and modes on site-formato (D20): with nothing selected the right panel lists the
-  // variables by collection (mode: 12 of its 13, "Show all"); --color-accent typed there = 1 line
+  // Variables and modes on site-formato (D20): with nothing selected the right panel is gone (D6 of
+  // uxui-2) and the Assets tab lists the variables by collection (mode: 12 of its 13, "Show all"); --color-accent typed there = 1 line
   // of its default rule, every frame computes it; the collection's picker on Escuro = data-mode on the <html> of the 10 frames, the body's background dark in
   // all, the disk as it was, the list showing the mode's values; --color-surface typed then = 1
   // line of [data-mode="escuro"]; the mode holds over a reload; Claro (the default) takes it off; the Styles
@@ -66,10 +66,12 @@ export default async function library(t) {
 
   await js("document.activeElement?.blur()");
   for (let i = 0; i < 12 && (await selected()); i++) send({ type: "keyDown", keyCode: "Escape" }), await wait(30);
-  const right = ".panel--right";
+  const right = "nav.panel"; // the variables' list, in the Assets tab
+  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Assets")`));
   await until(`document.querySelector("${right} .tokens [data-collection]")`);
   const list = await rows(right);
-  check(!(await selected()) && list === "mode 12", `nothing selected → right panel: ${list}`);
+  const gone = await js('document.querySelector(".panel--right").hidden');
+  check(!(await selected()) && gone && list === "mode 12", `nothing selected → right panel ${gone ? "gone" : "SHOWN"} · Assets: ${list}`);
   await type(right, "--color-accent", "#3b5bdb");
   const accent = await all(`w.getComputedStyle(d.documentElement).getPropertyValue("--color-accent")`);
   check(inFile("1 1", [':root, [data-mode="claro"] {\n        color: var(--color-text);\n        --color-bg: #f1ede9;', "        --color-accent: #3b5bdb;\n"]) && accent === every("#3b5bdb"),

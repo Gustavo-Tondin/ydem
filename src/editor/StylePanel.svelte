@@ -143,6 +143,24 @@
     const r = await window.bridge.editHtml({ page: selected.page, op: "attr", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, name, value, ...namedOf(selected) });
     attrFailed = r.error ? refusal(r.error) : "";
   }
+  // Page (D6): the page selected (`props.page`, its frame: {key, src, section, spec}) shows its
+  // Title (<title>), Language (<html lang>) and Background (the <body>'s), then its breakpoints,
+  // each edit the frame's menu's (`props.onwidth(op, width, button)`), instead of the sections.
+  let head = $state({ title: "", lang: "" });
+  let pageFailed = $state("");
+  $effect(() => {
+    const src = props.page?.src;
+    void selected?.version; // read again once the frame shows a change
+    if (src) fetch(new URL(`/project/${src}`, location.href)).then((r) => r.text()).then((t) => {
+      const d = new DOMParser().parseFromString(t, "text/html");
+      if (props.page?.src === src) head = { title: d.title, lang: d.documentElement.lang };
+    }, (e) => console.warn(e.message));
+  });
+  async function writeHead(name, value) {
+    const edit = name === "title" ? { op: "title", value } : { op: "attr", path: [], el: { tag: "html" }, name, value };
+    const r = await window.bridge.editHtml({ page: props.page.src, ...edit });
+    pageFailed = r.error ? refusal(r.error) : "";
+  }
   // Image (D6, only an <img>): Source (its src, from the project's images), Fit, Focus and Alt.
   const FITS = { cover: "Cover", contain: "Contain", fill: "Stretch", none: "None" };
   const FOCI = { center: "Center", top: "Top", bottom: "Bottom", left: "Left", right: "Right", "left top": "Top left", "right top": "Top right", "left bottom": "Bottom left", "right bottom": "Bottom right" };
@@ -563,6 +581,51 @@
   </label>
 {/snippet}
 
+<!-- Page (D6): Title, Language and Background, then the breakpoints with the frame menu's edits -->
+{#snippet headField(name, value)}
+  <label class="style__field" data-origin={value ? "here" : "none"} title={name === "title" ? "<title>" : "<html lang>"}>
+    <input class="style__input" data-head={name} {value} placeholder="None" spellcheck="false" disabled={!s.can}
+      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = value), e.currentTarget.blur()))}
+      onchange={(e) => writeHead(name, e.currentTarget.value.trim())} />
+  </label>
+{/snippet}
+{#snippet pageSection()}
+  {@const spec = props.page.spec}
+  <div class="style__section" data-section="Page">
+    <h2 class="style__title">Page</h2>
+    <div class="prop-row prop-row--default" data-page="title">
+      <span class="prop-row__label">Title</span>
+      <div class="prop-row__controls">{@render headField("title", head.title)}</div>
+    </div>
+    <div class="prop-row prop-row--default" data-page="lang">
+      <span class="prop-row__label">Language</span>
+      <div class="prop-row__controls">{@render headField("lang", head.lang)}</div>
+    </div>
+    <div class="prop-row prop-row--default" data-page="background">
+      <span class="prop-row__label">Background</span>
+      <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
+    </div>
+    {#if pageFailed}<p class="style__note style__note--failed">{pageFailed}</p>{/if}
+  </div>
+  <div class="style__section" data-section="Breakpoints">
+    <h2 class="style__title">Breakpoints<span class="style__tools">
+      <button class="style__action" data-add-breakpoint aria-label="Add breakpoint" title="Add breakpoint" disabled={!s.can} onclick={(e) => props.onwidth("add", null, e.currentTarget)}><Icon name="plus" /></button>
+    </span></h2>
+    {#each [...spec.widths].sort((a, b) => b - a) as w (w)}
+      {@const primary = w === spec.source}
+      <div class="prop-row prop-row--default" data-breakpoint={w}>
+        <span class="prop-row__label style__breakpoint"><Icon name={kind(w)[1]} />{kind(w)[0]}</span>
+        <div class="prop-row__controls"><span class="style__breakpoint-width">{mark(w, spec)}
+          <button class="style__action" class:is-on={primary} data-primary={w} aria-pressed={primary} aria-label={primary ? "The primary" : "Make primary"} title={primary ? "The primary" : "Make primary"}
+            disabled={!s.can} onclick={() => primary || props.onwidth("source", w)}><Icon name="star" /></button>
+        </span></div>
+        <button class="style__action prop-row__tool" data-remove="Remove breakpoint" aria-label="Remove breakpoint" title={primary ? "The primary stays: make another width primary first" : "Remove breakpoint"}
+          disabled={!s.can || primary} onclick={() => props.onwidth("remove", w)}><Icon name="minus" /></button>
+      </div>
+    {/each}
+  </div>
+{/snippet}
+
 <!-- the color under the Fill's image or gradient, with the row's − that takes the whole Fill away -->
 {#snippet fillColor()}
   <div class="prop-row prop-row--fields">
@@ -694,6 +757,9 @@
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
     <div class="style__section" data-section="Selection">
       <!-- the layer: its type's icon, name and breakpoint; off the source, the chip counts this width's own values and opens in place -->
+      {#if props.page}
+      <h2 class="style__title style__title--selection" title="the page"><span class="style__type"><Icon name="file" /></span><span class="style__name">{props.page.src}</span></h2>
+      {:else}
       <h2 class="style__title style__title--selection" title={selected.node.type ?? selected.node.tag}><span class="style__type"><Icon name={typeIcon(selected.node.type, row)} /></span>
         <span class="style__name">{many > 1 ? `${many} selected` : selected.label}</span><span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
         {#if s.overrides.length}
@@ -714,9 +780,11 @@
           <button class="style__action" data-match aria-label="Select matching layers" title="Select matching layers" onclick={() => props.onmatch()}><Icon name="selection-all" /></button>
         </span>
       </h2>
+      {/if}
       {#if s.failed?.prop === ""}<p class="style__note style__note--failed">{s.failed.message}</p>{/if}
       {#if s.own.error}<p class="style__note style__note--failed">{s.own.error}</p>{/if}
     </div>
+    {#if props.page}{@render pageSection()}{:else}
     <Variants {selected} onpick={props.onpick} onhold={props.onhold} own={s.own} source={props.source} />
 
     {#if s.vars.list.length}
@@ -994,6 +1062,7 @@
         {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
       {/if}
     </div>
+    {/if}
     <datalist id="style-weights">{#each [100, 200, 300, 400, 500, 600, 700, 800, 900] as w (w)}<option value={w}></option>{/each}</datalist>
     {#if modeList}
       {@const c = modal.find((x) => x.name === modeList.collection)}
@@ -1121,6 +1190,29 @@
   /* Fill's layer rows (sessão 9): the picked one ringed while there are several */
   .fill-layer.is-active .style__tag-pick {
     box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  /* a breakpoint of the page (Page, D6): its kind with the icon, its mark and the primary's star */
+  .style__breakpoint,
+  .style__breakpoint-width {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .style__breakpoint-width {
+    justify-content: space-between;
+    color: var(--on-chrome);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .style__breakpoint-width .style__action:not(.is-on) {
+    opacity: 0%;
+  }
+
+  .prop-row:is(:hover, :focus-within) .style__breakpoint-width .style__action {
+    opacity: 100%;
   }
 
   .style__mode-name {

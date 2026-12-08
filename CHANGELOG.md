@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.112.0 · 2026-12-08
+
+### Added
+- **Seção Page:** um clique no nome da página no topo da placa (ou na linha dela em Layers) seleciona a página, com a placa em azul. O painel direito mostra Title, Language e Background da página e a lista de breakpoints: a estrela marca a Primary e torna outra a Primary, o `−` tira o breakpoint, o `+` abre o mesmo Add breakpoint do menu do quadro.
+- **Duplicate page:** no botão direito do nome da página (na placa e em Layers). A cópia é `<nome>-copy.html` (depois `-copy-2`), igual à original com " copy" no título, ao lado dela no mesmo canvas, com os mesmos breakpoints. Ctrl+Z apaga a cópia.
+- **MCP:** o comando `page` duplica uma página com `duplicate`.
+
+### Changed
+- **Painel direito fecha sozinho sem seleção** (como no pen.dev) e volta ao selecionar; recolhido à mão, só volta pelo botão. As variáveis ficam só na aba Assets.
+
 ## 0.111.0 · 2026-12-08
 
 ### Added

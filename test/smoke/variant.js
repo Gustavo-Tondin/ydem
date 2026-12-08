@@ -123,7 +123,7 @@ export default async function variant(t) {
   await drawn(before);
   const d1 = diff(t0, t1), d3 = diff(t2, t3), d4 = diff(t3, t4);
   const ok = same(before, ["1440★", "1024", "768", "540", "360"]) && same(onFrame, ["Add breakpoint", "Make primary", "Switch to ≥", "Remove breakpoint"])
-    && same(onHead, ["Add breakpoint", "Switch to ≥"]) && same(widths, ["1440 primary (off)", "≤ 1024 added (off)", "≤ 768 added (off)", "≤ 540 361–540", "≤ 360 added (off)", "Other width…"])
+    && same(onHead, ["Add breakpoint", "Switch to ≥", "Duplicate page"]) && same(widths, ["1440 primary (off)", "≤ 1024 added (off)", "≤ 768 added (off)", "≤ 540 361–540", "≤ 360 added (off)", "Other width…"])
     && d1.length === 1 && d1[0][1].includes('data-src="sobre.html" data-widths="1440 1024 768 360"') && t2 === t0
     && d3.length === 1 && d3[0][1].includes('data-widths="1440 1024 768 600 540 360"') && d4.length === 1 && d4[0][1].includes('data-source="360"')
     && same(onSource, ["Add breakpoint", "The primary (off)", "Switch to ≥", "Remove breakpoint (off)"]) && same(onBp, onFrame.with(1, "Make primary")) && switched && unswitched

@@ -244,6 +244,25 @@ export function addPage(html, src, refWidth, widths = "1440", at = null) {
   return `${html.slice(0, lineStart)}${indent}${tag}\n${html.slice(lineStart)}`;
 }
 
+// Duplicate page (B3): page `src`'s first section copied for page `to` (widths, source, sense,
+// loose frames, background and held states as written), to the right of every section and
+// reference of the original's row (`refWidth` as addPage's), on a line of its own after the original.
+export function copyPage(html, src, to, refWidth = () => 1440) {
+  const all = frameSections(html);
+  const s = all.find((x) => x.src === src);
+  if (!s) throw new Error(`${src} is not on this canvas`);
+  if (all.some((x) => x.src === to)) throw new Error(`${to} is on this canvas already`);
+  const { frames, refs } = parseCanvas(html);
+  const line = html.slice(0, s.start).split("\n").length;
+  const head = frames.find((f) => f.src === src && f.line === line);
+  const row = headsOf(frames).filter((f) => sameRow({ y: f.oy }, { y: head.oy })).map((f) => edgeOf(frames.filter((g) => g.section === f.section)));
+  const x = Math.max(...row, ...refs.filter((r) => sameRow(r, { y: head.oy })).map((r) => r.x + refWidth(r.src))) + GAP;
+  const attrs = tagAt(html, line, src).attrs.map(([name, v]) => `${name}="${encode(name === "data-src" ? to : name === "data-x" ? x : name === "data-y" ? head.oy : v)}"`);
+  const tag = `<section ${attrs.join(" ")}></section>`;
+  const at = s.alone ? s.lineEnd : s.end;
+  return html.slice(0, at) + (s.alone ? `${html.slice(0, at).endsWith("\n") ? "" : "\n"}${s.indent}${tag}\n` : `\n${s.indent}${tag}`) + html.slice(at);
+}
+
 // Page `src` taken off the canvas: each of its sections, with its line when it is alone on it and
 // the comment lines right above it (they talk about it); the rest stays as written.
 export function removePage(html, src) {

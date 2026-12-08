@@ -15,7 +15,7 @@
 //   --rename       layers by name, renamed by a double click or Enter; the panel names an unnamed layer (D5)
 //   --tag          Tag in Typography: Paragraph ↔ Heading 1-6, only the tag in the file (D27)
 //   --image        Fill's Image from the folder, Fit, Import, Ctrl+V of a picture on the canvas (D28)
-//   --page         the dock's Page: a drag draws a new page, named in place; Ctrl+Z takes it away (D26)
+//   --page         the dock's Page: a drag draws a new page, named in place; Ctrl+Z takes it away (D26); the page selected by its plate's name: the Page section (Title, Language, Background, breakpoints), the right panel gone with nothing selected; Duplicate page (B3)
 //   --commands     the MCP's breakpoint, component and page write what their buttons write; one Ctrl+Z each; no window: straight to disk (D6, D7)
 //   --code         the Code tab of a selected element
 //   --export       the folder's menu in the title bar, Export… and its dialog: the folder as a plain site beside it

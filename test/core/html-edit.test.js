@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse } from "parse5";
-import { addClass, copy, insert, instance, locate, move, ownStyle, rebreakPage, remove, removeClass, setAttr, setOwnStyle, setStyleProp, setTag, slot, source, stylesheets } from "../../src/core/html-edit.js";
+import { addClass, copy, insert, instance, locate, move, ownStyle, rebreakPage, remove, removeClass, setAttr, setOwnStyle, setStyleProp, setTag, setTitle, slot, source, stylesheets } from "../../src/core/html-edit.js";
 import { NONE, scopeStyle, valueAt, widthRules } from "../../src/core/width-value.js";
 
 const page = readFileSync(new URL("../fixtures/html-edit/page.html", import.meta.url), "utf8");
@@ -527,4 +527,12 @@ test("rebreakPage, sense switched (Switch to ≥ / ≤): each frame shows the sa
   // a page with its source alone: the first breakpoint's sense writes nothing
   const one = "<body>\n  <div><style>@scope { :scope { gap: 0; } }</style>a</div>\n</body>\n";
   assert.deepEqual(rebreakPage(one, { sense: "min" }, { widths: [1440], source: 1440, sense: null }), { text: one, changed: 0 });
+});
+
+test("setTitle: the <title>'s text alone, or a <title> last in <head>", () => {
+  const page = `<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="utf-8">\n    <title>Old</title>\n</head>\n<body>\n</body>\n</html>\n`;
+  assert.equal(setTitle(page, "  A & <b>  ").text, page.replace("Old", "A &amp; &lt;b>"));
+  const none = page.replace("    <title>Old</title>\n", "");
+  assert.equal(setTitle(none, "New").text, page.replace("Old", "New"));
+  assert.equal(setTitle(page, "").text, page.replace("Old", ""));
 });

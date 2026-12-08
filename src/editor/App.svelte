@@ -9,7 +9,6 @@
   import Layers from "./Layers.svelte";
   import StylePanel from "./StylePanel.svelte";
   import TitleBar from "./TitleBar.svelte";
-  import Tokens from "./Tokens.svelte";
   import VariablesTable from "./VariablesTable.svelte";
   import StyleEdit from "./StyleEdit.svelte";
   import Assets from "./Assets.svelte";
@@ -100,7 +99,8 @@
   const targets = (src, op) => [...list.canvases.filter((c) => !c.reserved && ![src].flat().some((s) => c.pages.includes(s))).map((c) => ({ name: c.name, run: () => pageOp(op, src, c) })),
     { icon: "plus", name: "New canvas…", divide: true, run: () => nameCanvas(null, { src, move: op === "move" }) }];
   const pageMenu = (src, e) => canvas.actionMenu(e.clientX, e.clientY, src, [
-    { icon: "arrow-right", name: "Move to canvas", items: targets(src, "move") },
+    ...(library.groups.some((g) => g.file === src) ? [] : [{ icon: "copy", name: "Duplicate page", run: () => canvasEdit({ op: "duplicate", file: canvasFile, src }) }]),
+    { icon: "arrow-right", name: "Move to canvas", items: targets(src, "move"), divide: true },
     { icon: "copy", name: "Copy to canvas", items: targets(src, "add") },
     { icon: "minus", name: `Remove from ${current?.name}`, divide: true, run: () => pageOp("remove", src, current) },
   ]);
@@ -114,6 +114,10 @@
   let view = $state({ x: 0, y: 0, z: 1 });
   let selected = $state(null);
   let selection = $state([]); // every selected element, in the file's order; `selected` the one clicked last
+  // The page selected (D6): its frame, for the Page section; the right panel shows only with a
+  // selection or a Style open (as pen.dev), and never when collapsed by hand.
+  let pageKey = $state(null);
+  const page = $derived(pageKey && frames.find((f) => f.key === pageKey));
   let twins = $state([]); // the same in the other breakpoints picked with it (C4)
   // The width of the selection's frame when it is not its plate's source, else 0.
   const variation = $derived(selected && !frames.find((f) => f.key === selected.key)?.source ? selected.width : 0);
@@ -320,7 +324,7 @@
           {#each groups as g (g.section)}
             {@const closed = !!folded[g.section]}
             <div class="page-group fold">
-              <button class="panel__page" class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => canvas.show(g.src)}
+              <button class="panel__page" class:is-selected={page?.section === g.section} class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => (canvas.show(g.src), canvas.selectPage(g.section))}
                 onpointerdown={(e) => carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && pageMenu(g.src, e))}>
                 <span class="panel__caret" class:is-closed={closed} role="presentation" onclick={(e) => (e.stopPropagation(), (folded[g.section] = !closed))}><Icon name="caret-down" /></span><span class="panel__name">{g.src}</span>
               </button>
@@ -329,7 +333,7 @@
                   {@const tree = canvas?.tree(f.key)}
                   {@const [name, icon] = kind(f.width)}
                   <Layers bind:this={trees[f.key]} {tree} key={f.key} head={{ icon, name, end: mark(f.width, f.spec), title: f.source ? "primary" : g.spans[f.width], shown: canvas?.isShown(f.key) }}
-                    collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key ? selected.path : null} paths={selected?.key === f.key ? selection.map((s) => s.path) : []}
+                    collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key && !page ? selected.path : null} paths={selected?.key === f.key && !page ? selection.map((s) => s.path) : []}
                     onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
                     variation={!f.source} onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
                     onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} group={library.groups.some((x) => x.file === f.src)}
@@ -345,14 +349,14 @@
   </nav>
 
   <main class="app__canvas" bind:this={main}>
-    <Canvas bind:this={canvas} bind:canvasFile bind:list bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
+    <Canvas bind:this={canvas} bind:canvasFile bind:list bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} bind:selectedPage={pageKey} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
     {#if !open.left}<button class="app__reopen" aria-label="Show left panel" title="Show left panel" onclick={() => toggle("left")}><Icon name="sidebar-simple" /></button>{/if}
     {#if table && editing}<VariablesTable {vars} {tokens} bind:box={ui.vars} onbox={keep} onclose={() => (table = false)} />{/if}
     {#if access?.access === "read"}<ConvertNotice count={access.count} />{/if}
     {#if !open.right}<button class="app__reopen app__reopen--right" aria-label="Show right panel" title="Show right panel" onclick={() => toggle("right")}><Icon name="sidebar-simple" /></button>{/if}
   </main>
 
-  <aside class="panel panel--right" hidden={!open.right}>
+  <aside class="panel panel--right" hidden={!open.right || !(selected || styles.some((st) => st.name === styleOpen))}>
     <div class="panel__top">
       <div class="panel__tabs" role="tablist">
         <button class="panel__tab" role="tab" aria-selected={side === "style"} onclick={() => (side = "style")}>Design</button>
@@ -365,10 +369,11 @@
     <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
       previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
       onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)}
-      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {tokens} {vars} {styles} />
+      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {tokens} {vars} {styles}
+      {page} onwidth={(op, width, button) => (op === "add" ? canvas.addMenu(page.key, button) : canvas.pageWidth(page.section, op, width))} />
     {#if !selected && styles.find((st) => st.name === styleOpen)}
       <StyleEdit st={styles.find((st) => st.name === styleOpen)} widths={[...new Set(frames.map((f) => f.width).filter(Boolean))].sort((a, b) => b - a)} onselect={(name) => canvas.selectClass(name)} onclose={() => (styleOpen = null)} />
-    {:else if !selected}<Tokens {tokens} {vars} bind:modes ontable={() => (table = !table)} />{/if}
+    {/if}
     </div>
     {#if side === "code" && selected}<CodeView {rules} {selected} />{/if}
     {@render edge("right", "Resize right panel")}
@@ -754,6 +759,11 @@
   .panel__row--outside.is-picked {
     background: var(--selection);
     color: var(--on-chrome);
+  }
+
+  /* the page selected (D6): its row in blue, as a layer's */
+  .panel__page.is-selected {
+    background: var(--selection);
   }
 
   /* a page dragged onto a canvas (canvas-lista.html, 3): it lifts, the canvas under it is outlined

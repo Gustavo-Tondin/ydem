@@ -438,7 +438,7 @@ try { fixture: {
 
   // The commands (D7) in a session on a copy no window shows (D6): written straight to disk, in
   // the format still; a bad name comes back as an error and writes nothing.
-  await step("commands on a folder with no window: page, breakpoint, component, rename", async () => {
+  await step("commands on a folder with no window: page, breakpoint, component, rename, duplicate", async () => {
     const copy = join(sock, "copia");
     cpSync(folder, copy, { recursive: true });
     const fourth = new Client({ name: "mcp-client-test-4", version: "1" });
@@ -483,6 +483,13 @@ try { fixture: {
       assert.ok(empty.error && /cannot be empty/.test(empty.text), empty.text);
       const named = await run("check", { page: "sobre.html", widths: [1440] });
       assert.equal(named.text.split("\n").slice(0, 2).join("\n"), "format: clean\nno problems in sobre.html at 1440", named.text);
+      // Duplicate page (B3): <page>-copy.html, its title with " copy", its section like the original's
+      const dup = await run("page", { duplicate: "contato.html" });
+      assert.match(dup.text, /^contato-copy\.html on \.ydem\/canvas\/main\.html at \d+,0/, dup.text);
+      assert.match(readFileSync(join(copy, ".ydem/canvas/main.html"), "utf8"), /data-src="contato-copy\.html" data-widths="800 390" data-x="\d+" data-y="0" data-range="max"/);
+      assert.equal(readFileSync(join(copy, "contato-copy.html"), "utf8"), readFileSync(join(copy, "contato.html"), "utf8").replace("<title>Contato</title>", "<title>Contato copy</title>"));
+      const none = await run("page", {});
+      assert.ok(none.error && /pass name \(a new page\) or duplicate/.test(none.text), none.text);
       const info = (await fourth.callTool({ name: "project_info", arguments: {} })).content[0].text;
       assert.match(info, /^format: clean$/m, info);
       assert.match(info, /^Components canvas \(1 group\): Avisos \.ydem\/components\/avisos\.html 320: \.aviso$/m, info);
@@ -510,7 +517,7 @@ try { fixture: {
       assert.ok(!shot.error && shot.image && pngWidth(shot.image) === 320, shot.text);
       const all = await run("check", { widths: [360] });
       assert.match(all.text, /\.ydem\/components\/avisos\.html/, all.text);
-      assert.match(all.text, /in \d+ of 4 pages at 360/, all.text);
+      assert.match(all.text, /in \d+ of 5 pages at 360/, all.text); // index, sobre, contato, contato-copy and the group
       await run("check", { page: "index.html", widths: [360] });
       const file = join(copy, "index.html");
       writeFileSync(file, readFileSync(file, "utf8").replace('href="mailto:exemplo@example.com"', 'href="nada.html"'));

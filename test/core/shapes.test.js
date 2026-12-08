@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SHAPES, imageShape, urlFrom } from "../../src/core/shapes.js";
-import { createPage } from "../../src/core/page.js";
+import { createPage, duplicatePage } from "../../src/core/page.js";
 import { insert, slot } from "../../src/core/html-edit.js";
 import { lint } from "../../src/core/format.js";
 import { parseCanvas } from "../../src/core/canvas.js";
@@ -62,4 +62,21 @@ test("urlFrom: from the page's folder; a Components page reaches from the root",
   assert.equal(urlFrom("blog/post/a.html", "img/a.png"), "../../img/a.png");
   assert.equal(urlFrom(".ydem/components/cards.html", "img/a.png"), "img/a.png");
   assert.equal(urlFrom("index.html", 'img/a#1 "b".png'), "img/a%231%20%22b%22.png");
+});
+
+test("duplicatePage: <name>-copy.html byte for byte but its title, its section beside the original's", () => {
+  const dir = copy();
+  const canvas = { file: ".ydem/canvas/main.html", text: readFileSync(join(dir, ".ydem/canvas/main.html"), "utf8") };
+  const src = readFileSync(join(dir, "sobre.html"), "utf8");
+  const [page, frame] = duplicatePage(dir, canvas, "sobre.html");
+  assert.equal(page.file, "sobre-copy.html");
+  const title = src.match(/<title>(.*)<\/title>/)[1];
+  assert.equal(page.text, src.replace(`<title>${title}</title>`, `<title>${title} copy</title>`));
+  const [a, c] = ["sobre.html", "sobre-copy.html"].map((s) => parseCanvas(frame.text).frames.filter((f) => f.src === s));
+  assert.deepEqual(c.map((f) => f.width), a.map((f) => f.width));
+  writeFileSync(join(dir, page.file), page.text);
+  writeFileSync(join(dir, frame.file), frame.text);
+  assert.deepEqual(lint(dir), []);
+  assert.equal(duplicatePage(dir, frame, "sobre.html")[0].file, "sobre-copy-2.html");
+  assert.throws(() => duplicatePage(dir, canvas, ".ydem/components/x.html"), /is not a page/);
 });

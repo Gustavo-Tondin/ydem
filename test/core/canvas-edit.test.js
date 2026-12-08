@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas-edit.js";
+import { addPage, addWidth, canvasName, copyPage, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas-edit.js";
 import { GAP, parseCanvas } from "../../src/core/canvas.js";
 
 const FILE = `<!DOCTYPE html>
@@ -327,4 +327,27 @@ test("addPage beside a loose page: right of its frames and its background, at it
   const L = placeFrames(H, { line: 3, src: "a.html" }, [[360, 0, 1000]], [0, 0, 2728, 1900]);
   const c = parseCanvas(addPage(L, "c.html", () => 0)).frames.find((f) => f.src === "c.html");
   assert.deepEqual([c.x, c.y], [2728 + GAP, 0]);
+});
+
+test("copyPage: the original's section for the copy (widths, source, sense, loose frames, background), right of its row", () => {
+  const H = `<!DOCTYPE html>
+<body>
+    <section class="frame" data-src="a.html" data-widths="1440 768 360" data-source="768" data-range="min" data-x="0" data-y="0"></section>
+    <section class="frame" data-src="b.html" data-x="${1440 + 768 + 360 + 3 * GAP}" data-y="0"></section>
+    <section class="frame" data-src="z.html" data-x="0" data-y="2000"></section>
+</body>
+`;
+  const out = copyPage(H, "a.html", "a-copy.html");
+  const added = out.split("\n").filter((l) => !H.split("\n").includes(l));
+  const x = 1440 + 768 + 360 + 3 * GAP + 1440 + GAP;
+  assert.deepEqual(added, [`    <section class="frame" data-src="a-copy.html" data-widths="1440 768 360" data-source="768" data-range="min" data-x="${x}" data-y="0"></section>`]);
+  assert.equal(out.split("\n").indexOf(added[0]), 3, "right after the original's line");
+  assert.equal(removePage(out, "a-copy.html"), H);
+  const [a, c] = ["a.html", "a-copy.html"].map((s) => parseCanvas(out).frames.filter((f) => f.src === s));
+  assert.deepEqual(c.map((f) => [f.width, f.source, f.range, f.x - x]), a.map((f) => [f.width, f.source, f.range, f.x]));
+  const L = placeFrames(H, { line: 3, src: "a.html" }, [[360, 0, 1000]], [0, 0, 2728, 1900]);
+  const loose = parseCanvas(copyPage(L, "a.html", "a-copy.html")).frames.filter((f) => f.src === "a-copy.html");
+  assert.deepEqual(loose.map((f) => [f.width, f.y, f.size]), [[1440, 0, [2728, 1900]], [768, 0, [2728, 1900]], [360, 1000, [2728, 1900]]]);
+  assert.throws(() => copyPage(H, "c.html", "c-copy.html"), /c\.html is not on this canvas/);
+  assert.throws(() => copyPage(out, "a.html", "a-copy.html"), /already/);
 });

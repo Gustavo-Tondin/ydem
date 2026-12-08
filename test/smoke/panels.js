@@ -28,7 +28,8 @@ export default async function panels(t) {
     send({ type: "mouseUp", x: p.x + dx, y: p.y + dy, button: "left", clickCount: 1 });
     await wait(150);
   };
-  const reopened = async () => (await project.open(root), await until('document.querySelector(".canvas")?.dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete")'), await painted(), sizes());
+  // Opened again with the target selected: the right panel shows only with a selection (D6 of uxui-2).
+  const reopened = async () => (await project.open(root), await until('document.querySelector(".canvas")?.dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete")'), await t.pick(), await painted(), sizes());
   // From the editor as it opens: a module before may have left rows open in the top pane (its height is its content's).
   await reopened(), await t.settled(), await wait(500);
   const look = await js(`(() => { const st = (q) => getComputedStyle(document.querySelector(q)), at = (q) => document.querySelector(q).getBoundingClientRect();

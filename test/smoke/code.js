@@ -62,9 +62,9 @@ export default async function code(t) {
   const h1 = [await shownCode("html"), await shownCode("css")];
   check(h1[0][0].text.startsWith('<h1 class="title">') && h1[1].some((l) => l.text === ".title {") && !h1[1].some((l) => /^\.title-\d/.test(l.text)), `h1.title → ${JSON.stringify(h1[0][0].text)}, CSS ${h1[1].length} lines`);
   click(await at(".panel--right .panel__tab:nth-child(1)"));
-  await until(`document.querySelector('.style__group:has([data-prop="font-size"]) .style__tag')`);
-  const sizeTag = JSON.parse(await js(`JSON.stringify((({ className, title }) => ({ className, title }))(document.querySelector('.style__group:has([data-prop="font-size"]) .style__tag')))`));
-  check(sizeTag.className.includes("style__tag--class") && sizeTag.title === "from .title (font)", `size tag "${sizeTag.title}" (${sizeTag.className})`);
+  await until(`document.querySelector('.style input[data-prop="font-size"]')`);
+  const sizeTag = JSON.parse(await js(`JSON.stringify((({ dataset, title }) => ({ origin: dataset.origin, title }))(document.querySelector('.style input[data-prop="font-size"]').closest(".style__field")))`));
+  check(sizeTag.origin === "class" && sizeTag.title === "from .title (font)", `size field "${sizeTag.title}" (${sizeTag.origin})`);
   click(await at(".panel--right .panel__tab:nth-child(2)"));
   // The live section without its class: the file has no such element there.
   await frames(`${SRC}.d.querySelector('[data-name="Cards"]').classList.remove("section")`);

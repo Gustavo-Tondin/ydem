@@ -12,7 +12,7 @@ export default async function bp(t) {
   // inherits only from the source. On index.html's #cards (its <style> has a branch per width):
   // gap typed at 768 (the @media that exists), the chip "≤ 768 · N", the field here at 768 and
   // "from the source" at 540, a 540 value (in 540's own @media), the field's ↺, the chip's Apply
-  // to all and ↺; on sobre.html's h1.title (no <style>): margin at 768 (a new <style> with only
+  // to all and ↺; on sobre.html's h1.title (no <style>): letter-spacing at 768 (a new <style> with only
   // the range @media) and its font-size scrubbed by the label (one write on release). Each undone
   // with Ctrl+Z.
   let ok = true;
@@ -150,15 +150,15 @@ export default async function bp(t) {
   // sobre.html's h1.title at 768, no <style>: a new one with only the 768 branch.
   await choose(sobre, 768, ".section > h1", "h1");
   from = snap(sobre);
-  await type(sobre, "margin", "0 0 0.5rem");
+  await type(sobre, "letter-spacing", "0.125rem");
   const [B1, fromB1] = [read(sobre), snap(sobre)];
-  const w5 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title"><style>@scope { @media (540px < width <= 768px) { :scope { margin: 0 0 0.5rem; } } }</style>Sobre.</h1>' });
-  const m1 = await cs(sobre, ".section > h1", "margin-bottom");
-  check(w5.ok && m1 === "1440 16px · 1024 16px · 768 8px · 540 16px · 360 16px" && (await chip()) === "≤ 768 · 1", `h1 at 768 margin "0 0 0.5rem" → sobre.html ${w5.lines} · margin-bottom ${m1} · chip ${await chip()}`);
-  // Its font-size scrubbed by the label 8 px: 4 steps of 0.0625rem from the computed px, live at 768
+  const w5 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title" data-name="Text 1"><style>@scope { @media (540px < width <= 768px) { :scope { letter-spacing: 0.125rem; } } }</style>Sobre.</h1>' }); // named on its first touch (D5)
+  const m1 = await cs(sobre, ".section > h1", "letter-spacing");
+  check(w5.ok && m1 === "1440 normal · 1024 normal · 768 2px · 540 normal · 360 normal" && (await chip()) === "≤ 768 · 1", `h1 at 768 letter-spacing "0.125rem" → sobre.html ${w5.lines} · letter-spacing ${m1} · chip ${await chip()}`);
+  // Its font-size scrubbed by the prefix 8 px: 4 steps of 0.0625rem from the computed px, live at 768
   // only (540 and 360 keep the source's), the file untouched until the release.
   const size0 = await cs(sobre, ".section > h1", "font-size");
-  const h = await at(`${field("font-size")}.closest(".style__group").querySelector(".style__tag")`);
+  const h = await at(`${field("font-size")}.closest(".style__field").querySelector(".style__prefix")`);
   const v = await frames(versions(sobre));
   send({ type: "mouseDown", ...h, button: "left", clickCount: 1 });
   for (let x = 2; x <= 8; x += 2) send({ type: "mouseMove", x: h.x + x, y: h.y, button: "left" }), await wait(10);
@@ -169,7 +169,7 @@ export default async function bp(t) {
   await saved(sobre, B1, v);
   const px = (s, w) => parseFloat(s.split(" · ").find((x) => x.startsWith(`${w} `)).split(" ")[1]);
   const rem = Math.round((px(size0, 768) / 16 + 0.25) / 0.0625) * 0.0625; // the scrub's steps land on 0.0625rem
-  const w6 = wrote(join(root, sobre), { from: fromB1, lines: "1 1", has: `@media (540px < width <= 768px) { :scope { margin: 0 0 0.5rem; font-size: ${rem}rem; } }` });
+  const w6 = wrote(join(root, sobre), { from: fromB1, lines: "1 1", has: `@media (540px < width <= 768px) { :scope { letter-spacing: 0.125rem; font-size: ${rem}rem; } }` });
   const after = await cs(sobre, ".section > h1", "font-size");
   check(untouched && px(held, 768) === rem * 16 && px(held, 540) === px(size0, 540) && px(held, 1440) === px(size0, 1440) && w6.ok && after === held && (await chip()) === "≤ 768 · 2",
     `h1 font-size ${size0} scrubbed 8 px → while held ${held}, file ${untouched ? "untouched" : "WRITTEN"} · release ${w6.lines} (${rem}rem in the 768 branch) · after ${after}`);

@@ -66,7 +66,8 @@ export default async function tokenField(t) {
   await wait(300);
   await type("font-family", "font-text");
   const [c1, h1] = await enter();
-  const moved = read(page).includes("<p><style>@scope { :scope { margin: 1rem 0; font-family: var(--font-text); } }</style>Altura") && !read(page).includes("<p style=");
+  // The <p> named on its first touch (D5).
+  const moved = read(page).includes(`<p data-name="Text 1"><style>@scope { :scope { margin: 1rem 0; font-family: var(--font-text); } }</style>Altura`) && !read(page).includes("<p style=");
   check(c1 === " ← " && moved && h1.split(" ← ").every((x) => !x.includes(" | ")) && (await shows("font-family")) === "font-text true",
     `"font-text" in Family → ${page} ${h1} · ${file} ${c1 === " ← " ? "as it was" : c1} · field "${await shows("font-family")}"`);
   const html1 = read(page);
@@ -88,7 +89,7 @@ export default async function tokenField(t) {
   click(await at('document.querySelector(".style__suggest--tokens .style__option.is-detach")'));
   await settle(v2);
   const d2 = delta(html1, page);
-  check(first === "true · Detach · Verdana, sans-serif" && d2 === "<p><style>@scope { :scope { margin: 1rem 0; font-family: Verdana, sans-serif; } }</style>Altura de sobra para testar a rolagem antes e depois de gravar.</p> ← <p><style>@scope { :scope { margin: 1rem 0; font-family: var(--font-text); } }</style>Altura de sobra para testar a rolagem antes e depois de gravar.</p>"
+  check(first === "true · Detach · Verdana, sans-serif" && d2 === `<p data-name="Text 1"><style>@scope { :scope { margin: 1rem 0; font-family: Verdana, sans-serif; } }</style>Altura de sobra para testar a rolagem antes e depois de gravar.</p> ← <p data-name="Text 1"><style>@scope { :scope { margin: 1rem 0; font-family: var(--font-text); } }</style>Altura de sobra para testar a rolagem antes e depois de gravar.</p>`
     && read() === css1 && (await shows("font-family")) === "Verdana, sans-serif false",
     `the list's 1st row "${first}" → ${d2} · ${file} ${read() === css1 ? "as it was" : "CHANGED"} · field "${await shows("font-family")}"`);
   const html2 = read(page);
@@ -97,8 +98,8 @@ export default async function tokenField(t) {
   const [, h3] = await enter();
   check(h3.includes("font-family: Verdana, sans-serif; color: var(--color-surface); }") && (await shows("color")) === "color-surface true", `"color-surface" in Color → ${h3.split(" ← ")[0]} · field "${await shows("color")}"`);
   const html3 = read(page);
-  // The mode from the Styles tab (the right panel is the selection's).
-  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Styles")`));
+  // The mode from the Assets tab (the right panel is the selection's).
+  click(await at(`[...document.querySelectorAll(".panel__tab")].find((b) => b.textContent === "Assets")`));
   await wait(200);
   await theme("escuro");
   await type("color", "#eeeeee");

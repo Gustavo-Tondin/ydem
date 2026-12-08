@@ -41,7 +41,7 @@ export default async function tokens(t) {
   };
   const changed = (before, f = file) => read(f).split("\n").filter((l) => !before.split("\n").includes(l)).map((l) => l.trim());
   // The <p>'s own CSS as its <style> holds it.
-  const own = () => read(page).match(/<p class="lead"><style>@scope \{ :scope \{ (.*?) \} \}<\/style>Pequena/)?.[1] ?? null;
+  const own = () => read(page).match(/<p class="lead"[^>]*><style>@scope \{ :scope \{ (.*?) \} \}<\/style>Pequena/)?.[1] ?? null;
   // Waits for the files the choice writes (a woff2 written into fonts/ reloads the frames
   // before them), the frames showing it, and its own undo step.
   const written = async (text, v, ms = 5000) => {
@@ -97,9 +97,9 @@ export default async function tokens(t) {
     await written(css, v);
     return own();
   };
-  const auto = await typeIn("margin", "auto");
-  const pad = await typeIn("margin", "pad-section");
-  check(auto === "color: var(--color-accent); margin: auto;" && pad === "color: var(--color-accent); margin: var(--pad-section);" && read() === css0, `margin "auto" → "${auto}" · "pad-section" → "${pad}"`);
+  const auto = await typeIn("width", "auto");
+  const pad = await typeIn("width", "pad-section");
+  check(auto === "color: var(--color-accent); width: auto;" && pad === "color: var(--color-accent); width: var(--pad-section);" && read() === css0, `width "auto" → "${auto}" · "pad-section" → "${pad}"`);
   // Size: lengths only.
   await caret("font-size");
   const sizes = await names();
@@ -141,7 +141,7 @@ export default async function tokens(t) {
   await painted();
   click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option")].find((o) => o.querySelector(".style__option-name").textContent === "font-titles")'));
   await written(before, v);
-  check(own() === "color: var(--color-accent); margin: var(--pad-section); font-family: var(--font-titles);" && read() === css0 && (await cs("font-family")) === "Georgia, serif", `"titles" clicked → "${own()}" · font ${await cs("font-family")}`);
+  check(own() === "color: var(--color-accent); width: var(--pad-section); font-family: var(--font-titles);" && read() === css0 && (await cs("font-family")) === "Georgia, serif", `"titles" clicked → "${own()}" · font ${await cs("font-family")}`);
   // A Google family: woff2 into fonts/, @font-face above, then the value; one undo step.
   await caret("font-family");
   [before, v] = [read(), await frames(versions)];

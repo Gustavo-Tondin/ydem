@@ -265,8 +265,9 @@ export default async function multi(t) {
   // The panel: a value typed goes to each one's <style>, one batch, one Ctrl+Z step.
   const input = (prop) => `document.querySelector('.style [data-prop="${prop}"]')`;
   // A field as "value|hint", waited for (4 s) to be `want`.
+  // value|hint; an empty field's hint is its grey placeholder (Mixed, the computed value).
   const field = async (prop, want) => {
-    const read = () => js(`(() => { const i = ${input(prop)}; return i ? i.value + "|" + (i.closest(".style__field").querySelector(".style__hint")?.textContent ?? "") : "none"; })()`);
+    const read = () => js(`(() => { const i = ${input(prop)}; return i ? i.value + "|" + (i.closest(".style__field").querySelector(".style__hint")?.textContent || (i.value ? "" : i.placeholder)) : "none"; })()`);
     let f = await read();
     for (const t0 = Date.now(); !(want instanceof RegExp ? want.test(f) : f === want) && Date.now() - t0 < 4000; f = await read()) await wait(50);
     return f;

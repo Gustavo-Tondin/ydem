@@ -10,12 +10,12 @@
   import { kind, mark } from "./breakpoint.js";
   import { componentAt, multiEdit } from "./library.svelte.js";
   import { tick, untrack } from "svelte";
-  import { gradient, parseGradient, positions } from "../core/gradient.js";
+  import { gradient, layersOf, parseGradient, positions } from "../core/gradient.js";
   import { shiftPath } from "../core/selectors.js";
   import { refusal } from "./refusal.js";
   import { urlFrom } from "../core/shapes.js";
   import { typeIcon } from "../core/layers.js";
-  import { SECTIONS, tagsFor } from "../core/style-kinds.js";
+  import { BLURS, SECTIONS, blurOf, tagsFor } from "../core/style-kinds.js";
   import { valueAt } from "../core/width-value.js";
   import { SIDES, SPREAD, Style, clean, giver, hint, modeName, namedOf, parts, round, shown, summary, variable } from "./style.svelte.js";
 
@@ -114,7 +114,7 @@
   let added = $state("");
   // The section whose Style list is open (D21); another selection closes it.
   let listOf = $state(null);
-  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (applyList = false), (tagFailed = ""), (imageList = null), (imageFailed = ""), (adding = null), (otherFailed = ""), (attrFailed = "")));
+  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (applyList = false), (tagFailed = ""), (imageList = null), (imageFailed = ""), (effectList = false), (adding = null), (otherFailed = ""), (attrFailed = "")));
   // The rows' buttons (sessão 9): padding, radius and border per side, on for an element while the app is open.
   const sidePads = $state({});
   const corners = $state({});
@@ -167,6 +167,31 @@
   }
   const firstColor = async () => (await s.choices("color")).items[0]?.text ?? "transparent";
   const firstShadow = async () => (await s.choices("shadow")).items[0]?.text ?? "0 0.25rem 1rem rgb(0 0 0 / 15%)";
+  // Effects (D6, sessão 9): a row per effect, Drop and Inner shadow the items of box-shadow, Layer
+  // and Background blur a filter or backdrop-filter that is one blur(); + opens the list under it.
+  const EFFECTS = { drop: "Drop shadow", inner: "Inner shadow", filter: BLURS.filter, "backdrop-filter": BLURS["backdrop-filter"] };
+  let effectList = $state(false);
+  const shadows = $derived(selected ? layersOf(s.p["box-shadow"].value).filter((x) => x !== "none") : []);
+  const blurs = $derived(selected ? Object.keys(BLURS).filter((n) => blurOf(s.p[n]?.value ?? "") !== null) : []);
+  const inset = (x) => /(^|\s)inset(\s|$)/.test(x);
+  const putShadows = (list, input) => s.write("box-shadow", list.join(", "), input);
+  async function addEffect(k) {
+    effectList = false;
+    added = `${s.el}|Effects`;
+    if (k === "drop") return putShadows([...shadows, s.css(await firstShadow())]);
+    if (k === "inner") return putShadows([...shadows, "inset 0 0.125rem 0.25rem rgb(0 0 0 / 15%)"]);
+    await s.write(k, k === "filter" ? "blur(0.25rem)" : "blur(0.5rem)");
+  }
+  function setShadow(i, input) {
+    const v = s.css(input.value.trim());
+    if (!v) return void (input.value = shown(shadows[i]));
+    putShadows(shadows.with(i, v), input);
+  }
+  function setBlur(n, input) {
+    const v = input.value.trim();
+    if (!v) return void (input.value = blurOf(s.p[n].value));
+    s.write(n, `blur(${s.css(v)})`, input);
+  }
   // "−" on an open section: each of its declarations in the target taken away, one write.
   function drop(names) {
     added = "";
@@ -204,33 +229,60 @@
     const text = s.p[name].value || selected.computed["background-image"];
     return { name, text, g: parseGradient(text) };
   });
+  // The image's layers (sessão 9: Fill in layers, the color under them), top first; one picked
+  // (`layerPick`) is the one the controls edit. A `background` shorthand is one layer, as written.
+  const layers = $derived(!image ? [] : image.name === "background" ? [image.text] : layersOf(image.text));
+  let layerPick = $state(null); // {el, i}
+  const li = $derived(layerPick?.el === s.el ? Math.min(layerPick.i, layers.length - 1) : 0);
+  const layer = $derived(layers[li] ?? "");
+  const shownLayers = $derived(selected ? layersOf(selected.computed["background-image"]) : []); // as the frame resolves them (urls whole)
+  const withLayer = (text) => (layers.length ? layers.with(li, text) : [text]).join(", ");
+  // The write of the picked layer as `text`: a shorthand's image goes to background-image, as before layers.
+  const layerWrite = (text) => (image?.name === "background" ? ["background-image", text] : [image?.name ?? "background-image", withLayer(text)]);
+  const layerName = (t) => (parseGradient(t) ? "Linear" : t.match(/^url\(\s*["']?([^"')]+)/)?.[1].split("/").at(-1) ?? t.split("(")[0]);
+  // + on an open Fill: a layer on top, the color to transparent, picked; − on a row takes it away
+  // (with no layer left, the image's declaration goes, or none hides one from elsewhere).
+  async function addLayer() {
+    const g = gradient({ angle: 180, stops: [{ color: await fromColor(), at: null }, { color: "transparent", at: null }] });
+    layerPick = { el: s.el, i: 0 };
+    await s.write(image?.name ?? "background-image", [g, ...layers].join(", "));
+  }
+  function dropLayer(i) {
+    layerPick = { el: s.el, i: Math.max(0, i - 1) };
+    const rest = layers.toSpliced(i, 1);
+    if (rest.length) return s.write(image.name, rest.join(", "));
+    const urls = !!image.text.match(/url\(/);
+    return s.p[image.name].tag === "here" ? s.writeAll([[image.name, ""], ...(urls ? [["background-size", ""], ["background-position", ""]] : [])]) : s.write("background-image", "none");
+  }
   // What the controls show: a drag's or a write's gradient until the file brings the new text.
   let draft = $state(null); // {el, from, g}
-  const lin = $derived(draft?.el === s.el && draft.from === image?.text ? draft.g : image?.g);
+  const lin = $derived(draft?.el === s.el && draft.from === image?.text ? draft.g : parseGradient(layer));
   const spots = $derived(lin ? positions(lin.stops) : []);
   let chosen = $state(null); // {el, i}: the stop picked on the bar or in its row
   const picked = $derived(chosen?.el === s.el ? chosen.i : -1);
   // A var() in a stop as the frame resolves it, for the bar and the swatches.
   const paint = (c) => c.replace(/var\((--[\w-]+)\)/g, (m, n) => selected.value(n) || m);
   const bar = $derived(lin && `linear-gradient(90deg, ${lin.stops.map((st, i) => `${paint(st.color)} ${spots[i]}%`).join(", ")})`);
-  const live = (g) => ((draft = { el: s.el, from: image.text, g }), s.live(image.name, gradient(g)));
-  // One write, the declaration that holds the gradient.
+  const live = (g) => ((draft = { el: s.el, from: image.text, g }), s.live(image.name, withLayer(gradient(g))));
+  // One write, the declaration that holds the gradient, the other layers as they are.
   async function put(g) {
     draft = { el: s.el, from: image.text, g };
-    await s.write(image.name, gradient(g));
+    await s.write(image.name, withLayer(gradient(g)));
     if (s.failed) draft = null;
   }
-  // Linear from a solid: its color to transparent; Solid takes the gradient away and keeps the color.
+  // A new gradient's first color: the Fill's, else the first color token.
+  async function fromColor() {
+    const bg = color(selected.computed["background-color"]);
+    return s.p["background-color"].value || (bg === "transparent" ? s.css(await firstColor()) : hex(bg));
+  }
+  // Linear: the picked layer made a gradient of the color to transparent (the first layer with none).
   async function linear() {
     if (lin) return;
-    const bg = color(selected.computed["background-color"]);
-    const from = s.p["background-color"].value || (bg === "transparent" ? s.css(await firstColor()) : hex(bg));
-    await s.write("background-image", gradient({ angle: 180, stops: [{ color: from, at: null }, { color: "transparent", at: null }] }));
+    await s.write(...layerWrite(gradient({ angle: 180, stops: [{ color: await fromColor(), at: null }, { color: "transparent", at: null }] })));
   }
-  const solid = () => image && (s.p[image.name].tag === "here" ? s.writeAll([[image.name, ""], ...(pic ? [["background-size", ""], ["background-position", ""]] : [])]) : s.write("background-image", "none"));
   // An image as Fill (D28): one of the project's, as `url()` from the page (a page of the
   // Components canvas has its <base> at the root), covering the box; Import puts new ones into img/.
-  const pic = $derived(image && !lin && image.text.match(/^url\(\s*["']?([^"')]+)/)?.[1]);
+  const pic = $derived(image && !lin && layer.match(/^url\(\s*["']?([^"')]+)/)?.[1]);
   let imageList = $state(null); // the project's images while the list is open
   let imageFor = $state("fill"); // which one it picks: the Fill's image or an <img>'s src
   let imageFailed = $state("");
@@ -240,7 +292,7 @@
   async function putPic(file) {
     imageList = null;
     if (imageFor === "src") return writeAttr("src", fromPage(file));
-    await s.writeAll([["background-image", `url("${fromPage(file)}")`], ["background-size", s.p["background-size"].value || "cover"], ["background-position", s.p["background-position"].value || "center"]]);
+    await s.writeAll([layerWrite(`url("${fromPage(file)}")`), ["background-size", s.p["background-size"].value || "cover"], ["background-position", s.p["background-position"].value || "center"]]);
   }
   async function importPics() {
     const r = await window.bridge.importImages();
@@ -458,11 +510,12 @@
     </div>
   {/if}
 {/snippet}
-{#snippet section(title, names, first, body)}
+<!-- a list's section (Fill, Effects): open with a value or after its +; `plus` {label, title, run(e, open)} keeps the + on the open one -->
+{#snippet section(title, names, first, body, plus = null)}
   {@const open = added === `${s.el}|${title}` || names.some((n) => s.p[n].tag !== "none")}
   <div class="style__section" data-section={title} data-open={open}>
-    <h2 class="style__title">{title}<span class="style__tools">{@render styleButton(title)}{#if !open}<button class="style__add" aria-label="Add {title.toLowerCase()}" title="{first[0]}: {typeof first[1] === 'string' ? first[1] : `the first ${first[0] === 'box-shadow' ? 'shadow' : 'color'} token`}"
-      disabled={!s.can} onclick={(e) => add(e, title, first)}><Icon name="plus" /></button>{/if}</span></h2>
+    <h2 class="style__title">{title}<span class="style__tools">{@render styleButton(title)}{#if !open || plus}<button class="style__add" style:anchor-name="--add-{title}" aria-label={plus?.label ?? `Add ${title.toLowerCase()}`} title={plus?.title ?? `${first[0]}: ${typeof first[1] === "string" ? first[1] : "the first color token"}`}
+      data-add={title} disabled={!s.can} onclick={(e) => (plus ? plus.run(e, open) : add(e, title, first))}><Icon name="plus" /></button>{/if}</span></h2>
     {#if open}{@render applied(title)}{@render body()}{/if}
   </div>
 {/snippet}
@@ -518,9 +571,19 @@
   </div>
 {/snippet}
 {#snippet fill()}
-  <!-- Solid · Linear (D2) · Image (D28): none lit for a background the controls do not read, shown as its text -->
+  <!-- the layers, top first (sessão 9), the picked one's controls under them, the color at the bottom -->
+  {#each layers as t, i (i)}
+    <div class="prop-row prop-row--fields fill-layer" class:is-active={i === li && layers.length > 1} data-layer={i}>
+      <div class="prop-row__controls">
+        <button class="style__field style__tag-pick" aria-pressed={i === li} title={t} onclick={() => (layerPick = { el: s.el, i })}>
+          <span class="style__thumb" style:background-image={shownLayers[i] ?? paint(t)}></span><span class="style__mode-name">{decodeURIComponent(layerName(t))}</span>
+        </button>
+      </div>
+      <button class="style__action prop-row__tool" aria-label="Remove layer" title="Remove layer" data-remove-layer={i} disabled={!s.can} onclick={() => dropLayer(i)}><Icon name="minus" /></button>
+    </div>
+  {/each}
+  <!-- the picked layer: Linear (D2) · Image (D28); none lit for one the controls do not read, shown as its text -->
   <div class="style__segments" data-fill={lin ? "linear" : pic ? "image" : image ? "text" : "solid"}>
-    <button class="style__segment" aria-pressed={!image} title="background-color only" disabled={!s.can} onclick={solid}>Solid</button>
     <button class="style__segment" aria-pressed={!!lin} title="background-image: linear-gradient(…)" disabled={!s.can} onclick={linear}>Linear</button>
     <button class="style__segment" aria-pressed={!!pic} style:anchor-name="--fill-image" title="background-image: url(…), one of the project's images" data-fill-image disabled={!s.can} onclick={() => openImages()}>Image</button>
   </div>
@@ -576,7 +639,7 @@
     </div>
     {@render fillColor()}
   {:else}
-    {#if image}<p class="style__note style__note--mono" data-image title="background image or gradient: edit it in the code">{image.text}</p>{/if}
+    {#if image}<p class="style__note style__note--mono" data-image title="background image or gradient: edit it in the code">{layer}</p>{/if}
     {@render fillColor()}
   {/if}
 {/snippet}
@@ -611,10 +674,20 @@
 {/snippet}
 
 {#snippet effects()}
-  <div class="prop-row prop-row--fields">
-    <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="box-shadow" tokens="shadow" /></div></div>
-    {@render removeTool("Remove effect", ["box-shadow"])}
-  </div>
+  {#each shadows as x, i (i)}
+    <div class="prop-row prop-row--default" data-effect={inset(x) ? "inner" : "drop"}>
+      <span class="prop-row__label">{inset(x) ? EFFECTS.inner : EFFECTS.drop}</span>
+      <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="box-shadow" tokens="shadow" value={x} placeholder="" title="box-shadow · {s.p['box-shadow'].note}" onchange={(e) => setShadow(i, e.currentTarget)} /></div></div>
+      <button class="style__action prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p["box-shadow"].tag !== "here"} onclick={() => ((added = ""), putShadows(shadows.toSpliced(i, 1)))}><Icon name="minus" /></button>
+    </div>
+  {/each}
+  {#each blurs as n (n)}
+    <div class="prop-row prop-row--default" data-effect={n}>
+      <span class="prop-row__label">{BLURS[n]}</span>
+      <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} icon="drop-half" tokens="length" value={blurOf(s.p[n].value)} placeholder="" title="{n} · {s.p[n].note}" onchange={(e) => setBlur(n, e.currentTarget)} /></div></div>
+      <button class="style__action prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p[n].tag !== "here"} onclick={() => ((added = ""), s.write(n, ""))}><Icon name="minus" /></button>
+    </div>
+  {/each}
 {/snippet}
 
 {#if selected && s.ready}
@@ -851,13 +924,20 @@
       {/if}
     </div>
     {/if}
-    {@render section("Fill", FILL.slice(0, 3), ["background-color", firstColor], fill)}
+    {@render section("Fill", FILL.slice(0, 3), ["background-color", firstColor], fill, { label: "Add layer", title: "a layer on top: the color to transparent", run: (e, open) => (open ? addLayer() : add(e, "Fill", ["background-color", firstColor])) })}
     <div class="style__section" data-section="Border" data-open="true">
       <h2 class="style__title">Border<span class="style__tools">{@render styleButton("Border")}</span></h2>
       {@render applied("Border")}
       {@render stroke()}
     </div>
-    {@render section("Effects", ["box-shadow"], ["box-shadow", firstShadow], effects)}
+    {@render section("Effects", ["box-shadow", ...blurs], ["box-shadow", firstShadow], effects, { label: "Add effect", title: "Add effect", run: () => (effectList = !effectList) })}
+    {#if effectList}
+      <FloatList name="effect-list" anchor="--add-Effects" label="Effects" below onclose={() => (effectList = false)}>
+        {#each Object.entries(EFFECTS) as [k, name] (k)}
+          <button class="style__option style__option--pick" data-add-effect={k} disabled={(k === "filter" || k === "backdrop-filter") && !!s.p[k]?.value} title={k === "drop" || k === "inner" ? "box-shadow" : `${k}: blur()`} onclick={() => addEffect(k)}><span class="style__option-name">{name}</span></button>
+        {/each}
+      </FloatList>
+    {/if}
     {#if colors.length}
       <div class="style__section" data-colors>
         <h2 class="style__title">Selection colors</h2>
@@ -1036,6 +1116,11 @@
     border: none;
     font-family: inherit;
     text-align: left;
+  }
+
+  /* Fill's layer rows (sessão 9): the picked one ringed while there are several */
+  .fill-layer.is-active .style__tag-pick {
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 
   .style__mode-name {

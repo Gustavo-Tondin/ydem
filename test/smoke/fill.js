@@ -5,18 +5,21 @@
 // grey, "None"); Fill's "+" = background-color: var(--color-bg) in a new one-line <style> (its text
 // starts on the tag's line: 1 line), the field focused; --color-surface typed = the same line; Border's
 // color "currentColor" typed = border: 1px solid currentColor; Radius (in Appearance) --radius-s;
-// Effects' "+" = box-shadow: the default shadow (no shadow token here), focused; its row's − takes it
-// away (closed again); Opacity's drop (Appearance) dragged 6 px
+// Effects' "+" opens its list under it (sessão 11): Drop shadow = box-shadow: the default shadow (no
+// shadow token here), Inner shadow = a second, inset item, Layer blur = filter: blur(0.25rem), a row
+// each; their rows' − take them away one by one (closed again); Opacity's drop (Appearance) dragged 6 px
 // left = 0.85 shown while held, the file untouched until the release; the 1st .card opens Border
-// with its component's 1px / solid / card-border and shows radius-l in Appearance; Ctrl+Z ×7 = the
+// with its component's 1px / solid / card-border and shows radius-l in Appearance; Ctrl+Z ×11 = the
 // original page. Then the Hero's gradient (D2, its style=""): Linear lit, 135°, two stops; the dial
 // dragged 20 px right = 145deg while held, the file untouched until the release (a new <style> that
 // takes in the style="", the attribute gone); stop 2 picked from the list as color-accent, 90 typed
 // in Angle = `to right`, a click in the middle of the bar = a 3rd stop at 50% with the 1st color,
 // its − = two again, each the same line; stop 2 dragged to 3/4 of the bar = its position written on
-// release; Solid = the declaration gone with its <style> and Fill closed (nothing declared left);
-// its "+" = background-color, Solid lit; Linear = its color to transparent; the color row's − = both gone in
-// one write, one Ctrl+Z brings both; Ctrl+Z ×9 = the original.
+// release; its layer's − = the declaration gone with its <style> and Fill closed (nothing declared left);
+// its "+" = background-color, no layer; Linear = its color to transparent; the open Fill's "+" = a
+// second layer on top (sessão 11: layers), two rows; the 2nd row picked and 90 typed in Angle = only
+// that layer turns; the 1st row's − = the 2nd alone; the color row's − = both gone in one write, one
+// Ctrl+Z brings both; Ctrl+Z ×12 = the original.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lint } from "../../src/core/format.js";
@@ -118,12 +121,30 @@ export default async function fill(t) {
   await type("border-radius", "--radius-s");
   s = step("1 1");
   check(s.ok && own(LEAD).endsWith("border-radius: var(--radius-s); } }") && (await cs(LEAD, "border-radius")) === "8px", `Radius --radius-s → ${s.lines}: "${own(LEAD)}"`);
-  await plus("Effects");
+  const effect = async (k) => {
+    click(await at(panel('[data-section="Effects"] [data-add="Effects"]'))); // opens the list: no write
+    await until('document.querySelector(".effect-list [data-add-effect]")');
+    const list = await js('[...document.querySelectorAll(".effect-list [data-add-effect]")].map((b) => b.textContent.trim()).join(", ")');
+    await act(async () => click(await at(`document.querySelector('.effect-list [data-add-effect="${k}"]')`)));
+    return list;
+  };
+  const rows = () => js(`[...document.querySelectorAll('.style [data-section="Effects"] [data-effect]')].map((e) => e.dataset.effect).join(" ")`);
+  const effects = await effect("drop");
   s = step("1 1");
-  check(s.ok && own(LEAD).endsWith("box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%); } }") && (await focused()) === "box-shadow", `Effects + → ${s.lines}: "${own(LEAD)}" · focused ${await focused()}`);
-  await act(async () => click(await at(panel('[data-section="Effects"] [data-remove="Remove effect"]'))));
+  check(s.ok && effects === "Drop shadow, Inner shadow, Layer blur, Background blur" && own(LEAD).endsWith("box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%); } }") && (await rows()) === "drop",
+    `Effects + → list "${effects}" · Drop shadow → ${s.lines}: "${own(LEAD)}" · rows ${await rows()}`);
+  await effect("inner");
   s = step("1 1");
-  check(s.ok && !own(LEAD).includes("box-shadow") && (await opened()) === "Fill open, Border open, Effects closed", `Effects − → ${s.lines} · ${await opened()}`);
+  check(s.ok && own(LEAD).endsWith("box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%), inset 0 0.125rem 0.25rem rgb(0 0 0 / 15%); } }") && (await rows()) === "drop inner", `Inner shadow → ${s.lines}: rows ${await rows()}`);
+  await effect("filter");
+  s = step("1 1");
+  check(s.ok && own(LEAD).endsWith("filter: blur(0.25rem); } }") && (await rows()) === "drop inner filter" && !(await js("!!document.querySelector('.style [data-other=filter]')")), `Layer blur → ${s.lines}: "${own(LEAD).slice(-40)}" · rows ${await rows()}, not in Other`);
+  for (const left of ["inner filter", "filter", ""]) {
+    await act(async () => click(await at(panel('[data-section="Effects"] [data-remove="Remove effect"]'))));
+    s = step("1 1");
+    check(s.ok && (await rows()) === left, `Effects − → ${s.lines} · rows "${await rows()}"`);
+  }
+  check(!/box-shadow|filter/.test(own(LEAD)) && (await opened()) === "Fill open, Border open, Effects closed", `Effects all gone · ${await opened()}`);
   const handle = await at(`${panel('input[data-prop="opacity"]')}.closest(".style__field").querySelector(".style__prefix")`);
   const [before, v0] = [read(), await frames(versions)];
   from = snap();
@@ -142,8 +163,8 @@ export default async function fill(t) {
   const card = await js(`[...document.querySelectorAll('.style [data-section="Border"] input, .style [data-section="Border"] select')].map((e) => e.value).join(" / ")`);
   const radius = await js(`${panel('[data-prop="border-radius"]')}.value`);
   check((await opened()) === "Fill closed, Border open, Effects closed" && card === "card-border / 1px / solid" && radius === "radius-l", `.card: ${await opened()} · Border "${card}" · Radius "${radius}"`);
-  for (let i = 0; i < 7; i++) await undo();
-  check(read() === orig, `Ctrl+Z ×7 → file ${read() === orig ? "as the original" : "DIFFERENT"}`);
+  for (let i = 0; i < 11; i++) await undo();
+  check(read() === orig, `Ctrl+Z ×11 → file ${read() === orig ? "as the original" : "DIFFERENT"}`);
 
   await select(HERO);
   const fillQ = (q) => panel(`[data-section="Fill"] ${q}`);
@@ -200,10 +221,10 @@ export default async function fill(t) {
   check(untouched3 && s.ok && line(`linear-gradient(to right, var(--color-bg), var(--color-accent) ${to.p}%)`), `stop 2 dragged to ${to.p}% → file ${untouched3 ? "untouched" : "WRITTEN"} while held · ${s.lines}: "${own(HERO)}"`);
   await png("smoke-fill-gradient.png");
   const seg = (label) => act(async () => click(await at(`[...document.querySelectorAll('.style [data-fill] button')].find((b) => b.textContent === "${label}")`)));
-  await seg("Solid");
+  await act(async () => click(await at(fillQ('[data-remove-layer="0"]'))));
   const bgi = await cs(HERO, "background-image");
   s = step("0 3");
-  check(s.ok && own(HERO) === "" && (await opened()).startsWith("Fill closed") && bgi === "none", `Solid → ${s.lines}, the <style> gone · ${await opened()} · background-image ${bgi}`);
+  check(s.ok && own(HERO) === "" && (await opened()).startsWith("Fill closed") && bgi === "none", `layer − → ${s.lines}, the <style> gone · ${await opened()} · background-image ${bgi}`);
   await plus("Fill");
   const mode = await js(`${fillQ("[data-fill]")}.dataset.fill`);
   s = step("3 0");
@@ -212,16 +233,30 @@ export default async function fill(t) {
   s = step("1 1");
   check(s.ok && own(HERO) === "@scope { :scope { background-color: var(--color-bg); background-image: linear-gradient(to bottom, var(--color-bg), transparent); } }" && (await grad()) === "linear · 180° · color-bg transparent",
     `Linear → ${s.lines}: "${own(HERO)}"`);
+  const layerRows = () => js(`[...document.querySelectorAll('.style [data-section="Fill"] [data-layer]')].map((e) => e.textContent.trim()).join(", ")`);
+  await plus("Fill");
+  s = step("1 1");
+  const two = "linear-gradient(to bottom, var(--color-bg), transparent)";
+  check(s.ok && own(HERO) === `@scope { :scope { background-color: var(--color-bg); background-image: ${two}, ${two}; } }` && (await layerRows()) === "Linear, Linear", `open Fill + → ${s.lines}: a layer on top · rows "${await layerRows()}"`);
+  click(await at(fillQ('[data-layer="1"] button'))); // picks it: no write
+  await wait(200);
+  await type("angle", "90");
+  s = step("1 1");
+  check(s.ok && own(HERO) === `@scope { :scope { background-color: var(--color-bg); background-image: ${two}, linear-gradient(to right, var(--color-bg), transparent); } }`, `2nd row picked, Angle 90 → ${s.lines}: only it turns`);
+  await png("smoke-fill-layers.png");
+  await act(async () => click(await at(fillQ('[data-remove-layer="0"]'))));
+  s = step("1 1");
+  check(s.ok && own(HERO) === "@scope { :scope { background-color: var(--color-bg); background-image: linear-gradient(to right, var(--color-bg), transparent); } }" && (await layerRows()) === "Linear", `1st row − → ${s.lines}: the 2nd alone · rows "${await layerRows()}"`);
   // Fill's − with two declarations: both gone in one write (the <style> with them), one step.
   await act(async () => click(await at(fillQ('[data-remove="Remove fill"]'))));
   s = step("0 3");
   check(s.ok && count === 1 && own(HERO) === "" && (await opened()).startsWith("Fill closed"), `Fill − (color and image) → ${s.lines}, ${count} write(s) · ${await opened()}`);
   await undo();
   check(own(HERO).includes("background-color") && own(HERO).includes("background-image"), `Ctrl+Z → both back in one step: "${own(HERO)}"`);
-  for (let i = 0; i < 9; i++) await undo();
+  for (let i = 0; i < 12; i++) await undo();
   const back = read() === orig && read() === readFileSync(join(original, page), "utf8");
   const problems = lint(root);
-  check(back && !problems.length, `Ctrl+Z ×9 → file ${back ? "as the original" : "DIFFERENT"} · lint ${problems.length ? JSON.stringify(problems).slice(0, 300) : "empty"}`);
+  check(back && !problems.length, `Ctrl+Z ×12 → file ${back ? "as the original" : "DIFFERENT"} · lint ${problems.length ? JSON.stringify(problems).slice(0, 300) : "empty"}`);
   send({ type: "keyDown", keyCode: "F" });
   console.log(`fill: ${page}\n${log.join("\n")}\nfill: ${ok ? "ok" : "FAIL"}`);
   if (!ok) return 1;

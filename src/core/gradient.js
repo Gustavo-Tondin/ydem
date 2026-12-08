@@ -21,6 +21,9 @@ function split(text, cut) {
   return out.map((s) => s.trim());
 }
 
+// The layers of a background-image or the shadows of a box-shadow: its top-level comma pieces.
+export const layersOf = (text) => split(String(text), /,/).filter(Boolean);
+
 // An angle as written → degrees in [0, 360), or null: `135deg`, `0.25turn`, `to right`, `0`.
 export function angleOf(text) {
   const side = text.match(/^to (top|right|bottom|left)$/);

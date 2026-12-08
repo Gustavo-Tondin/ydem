@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.111.0 · 2026-12-08
+
+### Added
+- **Seção Image (numa imagem, no lugar da Typography):** Source (a lista de imagens do projeto, com Import…), Fit (Cover, Contain, Stretch, None), Focus (Center, os lados e os cantos) e Alt, que sai da Accessibility.
+- **Seção Form field (campo, área de texto, lista):** Type (Text, Email, Number, Phone, URL, Password, Search, Date, Time, Checkbox, Radio), Placeholder, Name e Required.
+- **Fill em camadas:** cada imagem ou degradê numa linha, de cima para baixo, com a cor embaixo; o `+` da seção aberta põe uma camada em cima, um clique na linha escolhe a que os controles editam, o `−` da linha tira só ela.
+- **Effects por linha:** o `+` abre uma lista embaixo dele, com Drop shadow, Inner shadow, Layer blur e Background blur; cada efeito numa linha, com o seu `−`. Um `filter` que não é só blur continua no Other.
+
+### Changed
+- **Fill sem o botão Solid:** a cor fica sempre na linha de baixo; Linear e Image trocam a camada escolhida.
+- **Nome de imagem comprido** termina em `…` no seletor, em vez de quebrar a linha.
+
 ## 0.110.0 · 2026-12-08
 
 ### Changed

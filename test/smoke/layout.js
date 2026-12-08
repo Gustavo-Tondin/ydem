@@ -1,11 +1,11 @@
 // model · --layout
 // Layout (sessão 5, the panel of the sessão 10 of UX/UI 2), real input on index.html (site-formato), the
 // source frame (1440), each write read in the element's own <style>@scope: #cards shows Grid pressed
-// (display: grid in its <style>); the h1's and the Hero's W and H (Fill, Fit, Fixed); on the Hero
+// (display: grid in its <style>); the h1's and the Hero's W and H (Fill, Hug, Fixed); on the Hero
 // (block, style="" with its gradient) Stack right = display: flex in a new <style> that takes in the
 // style="" (the attribute goes), Stack down its column, Position relative (the <select> of the Position
-// section, set by script: its popup is native) and W "40rem" (Fixed) each the same :scope line; Fit
-// from the W list takes it away; Min width from it adds the row; Ctrl+Z puts them back, Ctrl+Z ×4 more
+// section, set by script: its popup is native) and W "40rem" (Fixed) each the same :scope line; Hug
+// contents from the W menu takes it away; Add min height… from the H menu adds the row; Ctrl+Z puts them back, Ctrl+Z ×4 more
 // = the original page. Then the align pad, Gap's spread, Stretch and Wrap on .header (flex row,
 // space-between from its component), #cards (grid) and the 1st .card (flex column).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -83,10 +83,10 @@ export default async function layout(t) {
     [...document.querySelectorAll(".style [data-limit]")].map((r) => r.dataset.limit + " " + r.querySelector("input").value).join(" ") || "no limits"].join(" · ")`);
   await select(H1, true);
   const h1 = [Math.round(await frames(`${F}.d.querySelector(${JSON.stringify(H1)}).getBoundingClientRect().width`)), Math.round(await frames(`${F}.d.querySelector(${JSON.stringify(H1)}).getBoundingClientRect().height`))];
-  check((await dimensions()) === `W ${h1[0]} Fill · H ${h1[1]} Fit · no limits`, `h1.title: W/H "${await dimensions()}"`);
+  check((await dimensions()) === `W ${h1[0]} Fill · H ${h1[1]} Hug · no limits`, `h1.title: W/H "${await dimensions()}"`);
   await select(HERO);
   const dims = await dimensions();
-  check(/^W 1200 Fit · H \d+ Fit · max-width max-width$/.test(dims) && !(await js(`!!${panel('[data-prop="flex-wrap"]')}`)), `Hero: W/H "${dims}" · Wrap hidden while block`);
+  check(/^W 1200 Hug · H \d+ Hug · max-width max-width$/.test(dims) && !(await js(`!!${panel('[data-prop="flex-wrap"]')}`)), `Hero: W/H "${dims}" · Wrap hidden while block`);
   const grad = "background-image: linear-gradient(135deg, var(--color-bg), var(--color-surface));";
   await act(async () => click(await at(panel('[data-prop="display"] [data-value="row"]'))));
   const s1 = step("4 1");
@@ -116,20 +116,20 @@ export default async function layout(t) {
   await png("smoke-layout.png");
   await act(async () => {
     click(await at(`${panel('[data-prop="width"]')}.closest(".style__field").querySelector(".style__var")`));
-    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Fit")');
-    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Fit").closest("li")'));
+    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Hug contents")');
+    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Hug contents").closest("li")'));
   });
   const s5 = step("1 1");
-  check(s5.ok && !own(HERO).includes("width:") && (await cs(HERO, "width")) === "1200px", `Fit from the W list → ${s5.lines} · width ${await cs(HERO, "width")}`);
+  check(s5.ok && !own(HERO).includes("width:") && (await cs(HERO, "width")) === "1200px", `Hug contents from the W menu → ${s5.lines} · width ${await cs(HERO, "width")}`);
   await act(async () => {
     click(await at(`${panel('[data-prop="height"]')}.closest(".style__field").querySelector(".style__var")`));
-    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Min height")');
-    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Min height").closest("li")'));
+    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Add min height…")');
+    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Add min height…").closest("li")'));
   });
   const s5b = step("1 1");
   const hRem = `${+(parseFloat(await cs(HERO, "height")) / 16).toFixed(4)}rem`;
   await until(`!!document.querySelector('.style [data-limit="min-height"]')`);
-  check(s5b.ok && own(HERO).endsWith(`min-height: ${hRem}; } }`) && (await dimensions()).endsWith(`min-height ${hRem}`), `Min height from the H list → ${s5b.lines}: "${own(HERO)}" · ${await dimensions()}`);
+  check(s5b.ok && own(HERO).endsWith(`min-height: ${hRem}; } }`) && (await dimensions()).endsWith(`min-height ${hRem}`), `Add min height… from the H menu → ${s5b.lines}: "${own(HERO)}" · ${await dimensions()}`);
   await undo();
   await undo();
   check(own(HERO).includes("width: 40rem;"), `Ctrl+Z ×2 → width ${own(HERO).includes("width: 40rem;") ? "back" : "NOT back"}`);

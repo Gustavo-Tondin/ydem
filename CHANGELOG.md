@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.113.0 · 2026-12-08
+
+### Changed
+- **W, H e Gap como no Figma:** o valor aparece como texto mesmo quando é o calculado (em cinza), então dá para selecionar; o primeiro clique seleciona tudo, o segundo põe o cursor. Um número sem unidade é px e grava em rem (`900` → `56.25rem`). Arrastar o `W`/`H` parte do tamanho calculado e mostra os px ao vivo. A seta troca de lugar com o modo (Fill, Hug, Fixed) ao passar o mouse.
+- **Menu escuro da seta:** Fixed width (N), Hug contents e Fill container, com ícone e o modo atual marcado; uma linha; Add min width… e Add max width…; depois as variáveis. No H os ícones giram; no Gap, Auto, Around e Evenly.
+- **Fit virou Hug** no modo do W/H.
+
 ## 0.112.2 · 2026-12-08
 
 ### Fixed

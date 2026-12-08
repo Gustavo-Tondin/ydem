@@ -497,12 +497,12 @@
   }
   // The canvas's handles of gap, padding, width and height and its move of an absolute element write through the panel's own `Style`.
   export const grip = (name, i) => (name === "move" ? s.move() : name === "width" || name === "height" ? s.size(name) : s.grip(name, i));
-  // W and H as Framer's (D6): Fill when it fills its parent (or 100%), Fit with no declaration, Fixed a length.
-  const size = (name) => ((name === "width" && selected.fill) || s.p[name].value === "100%" ? "Fill" : s.p[name].tag === "none" ? "Fit" : /^-?[\d.]+(rem|px|em)$/.test(s.p[name].value) ? "Fixed" : "");
+  // W and H as Figma's (D6): Fill when it fills its parent (or 100%), Hug with no declaration, Fixed a length.
+  const size = (name) => ((name === "width" && selected.fill) || s.p[name].value === "100%" ? "Fill" : s.p[name].tag === "none" ? "Hug" : /^-?[\d.]+(rem|px|em)$/.test(s.p[name].value) ? "Fixed" : "");
   // Their list also adds a minimum or a maximum, from the size it has now; a row each, with its remove.
   const LIMITS = ["min-width", "max-width", "min-height", "max-height"];
   const rem = (n) => `${+(parseFloat(selected.computed[n]) / 16).toFixed(4) || 0}rem`;
-  const limits = (n) => [`min-${n}`, `max-${n}`].filter((l) => s.p[l].tag === "none").map((l) => ({ label: `${l.startsWith("min") ? "Min" : "Max"} ${n}`, text: "", group: "", hint: "", run: () => s.write(l, rem(n)) }));
+  const limits = (n) => [`min-${n}`, `max-${n}`].filter((l) => s.p[l].tag === "none").map((l) => ({ label: `Add ${l.replace("-", " ")}…`, text: "", group: "", icon: l.startsWith("min") ? "arrows-in-line-horizontal" : "size-max", turn: n === "height", run: () => s.write(l, rem(n)) }));
 </script>
 
 {#snippet choice(name, list, now, pick = (v, on) => press(name, v, on))}
@@ -818,7 +818,7 @@
       <div class="prop-row prop-row--fields">
         <div class="prop-row__controls">
           {#each ["width", "height"] as n (n)}
-            <div class="prop-row__cell"><StyleField {s} name={n} label={n === "width" ? "W" : "H"} tokens="size" mark="caret-down" extra={size(n)} more={limits(n)} /></div>
+            <div class="prop-row__cell"><StyleField {s} name={n} label={n === "width" ? "W" : "H"} tokens="size" menu extra={size(n)} more={limits(n)} /></div>
           {/each}
         </div>
       </div>
@@ -845,7 +845,7 @@
             </div>
             <div class="prop-row__cell">
               {#if pad.grid}<StyleField {s} name="gap" icon="gap-vertical" tokens="length" extra={hint(selected.computed.gap, s.p.gap.value)} />
-              {:else}<StyleField {s} name="gap" icon="gap-vertical" tokens="gap" mark="caret-down" value={spread} origin={spread && s.p["justify-content"].tag} extra={spread ? "" : hint(selected.computed.gap, s.p.gap.value)} onchange={gapTo} />{/if}
+              {:else}<StyleField {s} name="gap" icon="gap-vertical" tokens="gap" menu value={spread} origin={spread && s.p["justify-content"].tag} extra={spread ? "" : hint(selected.computed.gap, s.p.gap.value)} onchange={gapTo} />{/if}
               <div class="style__segments">
                 <button class="style__segment" class:is-computed={s.p["align-items"].tag === "none"} aria-pressed={pad.x === -1} title="align-items: stretch" data-prop="align-items" data-value="stretch"
                   disabled={!s.can} onclick={() => s.write("align-items", pad.x === -1 ? pad.words[0] : "stretch")}><Icon name={pad.across ? "arrows-out-line-vertical" : "arrows-out-line-horizontal"} />Stretch</button>

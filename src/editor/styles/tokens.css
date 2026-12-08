@@ -20,6 +20,10 @@
   --canvas: light-dark(#f1efec, #000000);
   --outline: light-dark(#d8d4cf, #302d29);
   --inverse: light-dark(#000000, #ffffff);
+  --menu: light-dark(#1e1e1e, #2c2a27); /* a field's dark menu (W, H, Gap), as Figma's, in both themes */
+  --on-menu: #ffffff;
+  --on-menu-weak: #a3a3a3;
+  --menu-edge: rgb(255 255 255 / 12%);
   --on-inverse: light-dark(#ffffff, #000000);
   --text: light-dark(#000000, #ffffff);
   --text-weak: light-dark(#74706b, #a09b94);

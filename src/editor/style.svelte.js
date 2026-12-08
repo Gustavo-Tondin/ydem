@@ -164,7 +164,7 @@ export class Style {
 
   // What a field's list offers (D8) → {items: [{label, text, group, hint?, swatch?, font?,
   // source?}], note}: the project's tokens of `kind`, once each ("radius" = the --radius-*, left
-  // out of "length"; "shadow" = the ones named *shadow*; "size" = "length" after Fill (100%), Fit (no value) and Fixed (the size `name` has now, in rem); "gap" = "length" after Auto, Around and Evenly, the spread of `justify-content`); for "font" also the families of the project's @font-face, Google's and the
+  // out of "length"; "shadow" = the ones named *shadow*; "size" = "length" after Fixed (the size `name` has now, in rem), Hug (no value) and Fill (100%), each with its `mode`; "gap" = "length" after Auto, Around and Evenly, the spread of `justify-content`); for "font" also the families of the project's @font-face, Google's and the
   // computer's (a family on Google comes from there: latin subsets, a web license). `text` is
   // what the field gets; `source` marks a family to copy into the project first.
   async choices(kind, name) {
@@ -175,8 +175,11 @@ export class Style {
     const items = (await window.bridge.tokens()).filter((t) => !seen.has(t.name) && seen.add(t.name) && of(t))
       .map((t) => ({ label: shown(`var(${t.name})`), text: shown(`var(${t.name})`), group: "Tokens", hint: shown(t.value), swatch: kind === "color" && (this.selected.value(t.name) || t.value), font: kind === "font" && t.value }));
     if (kind === "size") {
-      const fixed = `${+(parseFloat(this.selected.computed[name]) / 16).toFixed(4) || 0}rem`;
-      items.unshift({ label: "Fill", text: "100%", group: "", hint: "100%" }, { label: "Fit", text: "", group: "", hint: "no value" }, { label: "Fixed", text: fixed, group: "", hint: fixed });
+      const px = parseFloat(this.selected.computed[name]) || 0;
+      const turn = name === "height";
+      items.unshift({ label: `Fixed ${name} (${Math.round(px)})`, text: `${+(px / 16).toFixed(4)}rem`, group: "", mode: "Fixed", icon: "size-fixed", turn },
+        { label: "Hug contents", text: "", group: "", mode: "Hug", icon: "size-hug", turn, title: "no value: the content's size" },
+        { label: "Fill container", text: "100%", group: "", mode: "Fill", icon: "arrows-horizontal", turn, title: "100%" });
     }
     if (kind === "gap") items.unshift(...Object.entries(SPREAD).map(([v, label]) => ({ label, text: label, group: "", hint: "", title: `justify-content: ${v}` })));
     if (kind !== "font") return { items, note: "" };
@@ -415,14 +418,14 @@ export class Style {
   // Drag on a field's label or icon, as in Figma: the number follows the pointer and the frames
   // show it live (no write); the release writes once. Steps: 0.25rem for space, 1px (0.0625rem)
   // for text size, 100 for weight, 0.05 for a unitless line height and the opacity (0-1); Shift × 10.
-  // An empty field starts from the computed px, in rem (weight and opacity: the number). Only a single number (with unit) scrubs. A variable: 1 per
+  // An empty field (or one showing the computed size, `data-computed`) starts from the computed px, in rem (weight and opacity: the number). Only a single number (with unit) scrubs. A variable: 1 per
   // step (1px, 1%, 1), 0.0625 in rem or em.
   scrub = (name, side) => (handle) => {
     const down = (e) => {
       if (e.button !== 0 || !this.can) return;
       const input = handle.closest(".style__field, .style__group").querySelector("input");
       const px = side ? this.selected.padding[{ v: 0, h: 3 }[side] ?? +side] : parseFloat(this.selected.computed[name]);
-      const from = input.value;
+      const from = "computed" in input.dataset ? "" : input.value;
       const bare = name === "font-weight" || name === "opacity";
       const m = from ? from.trim().match(/^(-?\d*\.?\d+)([a-z%]*)$/) : !isNaN(px) && [, bare ? px : px / 16, bare ? "" : "rem"];
       if (!m) return;
@@ -431,17 +434,21 @@ export class Style {
       const [step, per] = isVar(name) ? [/^r?em$/.test(unit) ? 0.0625 : 1, 2] : name === "font-weight" ? [100, 10] : !unit ? [0.05, 2] : unit === "px" ? [1, 2] : space ? [0.25, 4] : [0.0625, 2];
       const value = (text) => (side ? this.padding(side, text) : this.css(text));
       const [x0, before] = [e.clientX, input.value];
+      // A field showing the computed size follows the frames live, in px, as Figma's; the others show the number.
+      const live = "computed" in input.dataset;
+      let last = before;
       e.preventDefault();
       const move = (e) => {
         const n = Math.round((n0 + Math.trunc((e.clientX - x0) / per) * step * (e.shiftKey ? 10 : 1)) / step) * step;
         const v = name === "font-weight" ? Math.min(900, Math.max(100, n)) : name === "opacity" ? Math.min(1, Math.max(0, n)) : name === "margin" ? n : Math.max(0, n);
-        input.value = `${+v.toFixed(4)}${unit}`;
-        this.live(name, value(input.value));
+        last = `${+v.toFixed(4)}${unit}`;
+        if (!live) input.value = last;
+        this.live(name, value(last));
       };
       const up = () => {
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
-        if (input.value !== before) side ? this.writePad(side, input.value, input) : this.write(name, input.value, input);
+        if (last !== before) side ? this.writePad(side, last, input) : this.write(name, last, input);
       };
       // On the window, so the drag goes on past the label.
       addEventListener("pointermove", move);

@@ -70,6 +70,8 @@ export default async function fieldMenu(t) {
   await wait(80);
 
   // The caret: the dark menu, Fill checked, a line before the Add rows.
+  send({ type: "mouseMove", ...(await at(W)) });
+  await until(`getComputedStyle(${W}.closest(".style__field").querySelector(".style__var")).display !== "none"`);
   click(await at(`${W}.closest(".style__field").querySelector(".style__var")`));
   await until('!!document.querySelector(".style__suggest--menu .style__option")');
   const menu = await js(`(() => { const m = document.querySelector(".style__suggest--menu"), rows = [...m.querySelectorAll(".style__option")];

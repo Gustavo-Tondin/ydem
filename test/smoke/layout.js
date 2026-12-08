@@ -39,6 +39,12 @@ export default async function layout(t) {
   let n = 0;
   const snap = () => { const p = join(out, `layout-${n++}.html`); writeFileSync(p, read()); return p; };
   const panel = (q) => `document.querySelector('.style ${q}')`;
+  // A menu field's caret shows on its hover (as Figma's): the pointer over the field, then the click.
+  const caret = async (input) => {
+    send({ type: "mouseMove", ...(await at(input)) });
+    await until(`getComputedStyle(${input}.closest(".style__field").querySelector(".style__var")).display !== "none"`);
+    click(await at(`${input}.closest(".style__field").querySelector(".style__var")`));
+  };
   const pressed = (prop) => js(`[...document.querySelectorAll('.style [data-prop="${prop}"] [aria-pressed="true"]')].map((b) => b.dataset.value).join() || "none"`);
   // One step: what `fn` does, waited for (the frames reload, 1.1 s: its own undo step) → `wrote` against the text before it.
   let [from, count] = [null, 0]; // count: the file's writes in the last act
@@ -115,14 +121,14 @@ export default async function layout(t) {
     `W "40rem" → ${s4.lines}: "${own(HERO)}" · width ${await cs(HERO, "width")} · hint "${wHint}"`);
   await png("smoke-layout.png");
   await act(async () => {
-    click(await at(`${panel('[data-prop="width"]')}.closest(".style__field").querySelector(".style__var")`));
+    await caret(panel('[data-prop="width"]'));
     await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Hug contents")');
     click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Hug contents").closest("li")'));
   });
   const s5 = step("1 1");
   check(s5.ok && !own(HERO).includes("width:") && (await cs(HERO, "width")) === "1200px", `Hug contents from the W menu → ${s5.lines} · width ${await cs(HERO, "width")}`);
   await act(async () => {
-    click(await at(`${panel('[data-prop="height"]')}.closest(".style__field").querySelector(".style__var")`));
+    await caret(panel('[data-prop="height"]'));
     await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Add min height…")');
     click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Add min height…").closest("li")'));
   });
@@ -156,7 +162,7 @@ export default async function layout(t) {
   check((await gapValue()) === "Auto" && (await cells()) === "0,1 1,1 2,1" && (await pressed("display")) === "row",
     `.header: Gap "${await gapValue()}" · pad "${await cells()}" · Layout ${await pressed("display")}`);
   await act(async () => {
-    click(await at(`${panel('input[data-prop="gap"]')}.closest(".style__field").querySelector(".style__var")`));
+    await caret(panel('input[data-prop="gap"]'));
     await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Around")');
     click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Around").closest("li")'));
   });

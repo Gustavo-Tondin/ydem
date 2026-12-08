@@ -1635,6 +1635,7 @@
     .align-pad {
         display: grid;
         grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+        min-width: 6.25rem;
         height: 5rem;
         padding: 0.25rem;
         border-radius: var(--raio-campo);
@@ -1701,6 +1702,21 @@
         flex-direction: column;
         height: auto;
         width: 100%;
+    }
+
+    .align-pad--column .align-pad__text {
+        width: 100%;
+        height: 0.1875rem;
+    }
+
+    .align-pad--column .align-pad__text-2 {
+        width: 100%;
+        height: 0.1875rem;
+    }
+
+    .align-pad--column .align-pad__text-3 {
+        width: 100%;
+        height: 0.1875rem;
     }
 
     .token-line {

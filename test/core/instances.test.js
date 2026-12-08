@@ -609,3 +609,13 @@ test("componentProblems: an instance out of its main's shape, a part outside its
   assert.match(componentProblems(root)[0].text, /^\.alto: not as its main in \.ydem\/components\/blocos\.html/);
   assert.deepEqual(lint(root), [], "none of them takes the folder out of the format");
 });
+
+test("componentProblems: two mains of one variation (a state drawn as a main) are a duplicate-variant", () => {
+  const { root, read } = alto();
+  const group = ".ydem/components/blocos.html", html = read(group);
+  const main = html.match(/<section[^>]*class="[^"]*\balto\b[\s\S]*?<\/section>/)[0];
+  writeFileSync(join(root, group), html.replace(main, `${main}\n${main.replace(/class="([^"]*)"/, 'class="$1 is-on"')}`));
+  const found = componentProblems(root).filter((p) => p.rule === "duplicate-variant");
+  assert.deepEqual(found.map((p) => [p.file, p.line]), [[group, read(group).split("\n").findLastIndex((l) => /<section[^>]*\balto\b/.test(l)) + 1]]);
+  assert.match(found[0].text, /^\.alto: 2 mains are the variation "\(no name\)"/);
+});

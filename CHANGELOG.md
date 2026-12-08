@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.113.1 · 2026-12-08
+
+### Fixed
+- **Painel vazio num componente com duas variações de mesmo nome:** selecionar o principal de um componente que tem dois principais da mesma variação (um estado, como `.is-on`, desenhado como outro principal) deixava o painel direito em branco; agora o painel aparece.
+
+### Added
+- **`check` avisa `duplicate-variant`:** dois principais da mesma variação no grupo; as instâncias seguem o último. Um estado se vê pelo State, outro visual é uma variação nova.
+
 ## 0.113.0 · 2026-12-08
 
 ### Changed

@@ -510,7 +510,9 @@ function mainsOf(html, blocks) {
 //   instance-shape: an instance not as its variation's main (parts, tags, attributes, order): the
 //     app rewrites it at the next change of the main (`syncPages`);
 //   part-outside: a part's class (.c__p) on an element inside no .c;
-//   component-var: a component's variable (declared on a .c rule) set outside every .c.
+//   component-var: a component's variable (declared on a .c rule) set outside every .c;
+//   duplicate-variant: two mains of a component on its group page with the same variation (the
+//     second one, as `.c--x.is-on`, is a state: held on the canvas, not drawn as a main).
 export function componentProblems(root) {
   const css = read(root, SHEET) ?? "";
   const blocks = blocksOf(css);
@@ -540,6 +542,13 @@ export function componentProblems(root) {
       walk(k.tagName === "template" ? k.content : k, here);
     });
     walk(parse(html, { sourceCodeLocationInfo: true }), new Set());
+  }
+  for (const block of mainBlocks(root)) {
+    const { file, html, variants } = variantsOf(root, block), names = variants.map((v) => v.name);
+    const twice = variants.find((v, j) => names.indexOf(v.name) !== j);
+    if (!twice) continue;
+    const el = twice.path.reduce((n, i) => kids(n)[i], kids(parse(html, { sourceCodeLocationInfo: true }))[0]);
+    add(file, el.sourceCodeLocation?.startLine ?? 0, "duplicate-variant", `.${block}: ${names.filter((x) => x === twice.name).length} mains are the variation "${twice.name || "(no name)"}", instances follow the last; a state (.is-x, :hover) is not a main, another look is a new variant`);
   }
   for (const group of groupFiles(root))
     for (const [block, mainOf] of mainsOf(read(root, group), blocks))

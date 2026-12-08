@@ -72,7 +72,7 @@
         <span class="style__tag">Variant</span>
         <label class="style__field">
           <select class="style__select" data-variant-set aria-label="Variant" value={here.variant?.name ?? ""} onchange={(e) => set(e.currentTarget.value)}>
-            {#each here.c.variants as v (v.name)}<option value={v.name}>{v.name || "(no name)"}</option>{/each}
+            {#each here.c.variants as v, i (i)}<option value={v.name}>{v.name || "(no name)"}</option>{/each}
           </select>
         </label>
       </div>
@@ -99,7 +99,7 @@
       <button class="style__action variants__end" data-new-variant aria-label="New variant" title="New variant: a copy of {here.variant.name || 'this one'}" onclick={add}><Icon name="plus" /></button>
     </h2>
     <ul class="variants">
-      {#each here.c.variants as v (v.name)}
+      {#each here.c.variants as v, i (i)}
         <li class="variants__row" class:is-current={v === here.variant} data-variant={v.name}>
           {#if ui.naming === v.name && v.name}
             <input class="variants__name-field" value={v.name} aria-label="Variant name" spellcheck="false" {@attach (el) => (el.focus(), el.select())}

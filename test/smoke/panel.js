@@ -123,16 +123,16 @@ export default async function panel(t) {
 
   // 2. The h1.title of sobre.html has no <style>: the 1st write makes one, its 1st child.
   const h1 = await choose(sobre, 1440, ".section > h1", "h1");
-  const [oMargin, oColor, oPad] = [await origin("margin"), await origin("color"), await origin("padding")];
-  check(oMargin === "class · from .title" && /^inherited · inherited from body/.test(oColor) && oPad.startsWith("none"), `h1 origins: margin "${oMargin}" · color "${oColor}" · padding "${oPad}"`);
-  const grey = await js(`getComputedStyle(${field("margin")}).color !== getComputedStyle(${field("padding")}).color`);
+  const [oSize, oColor, oPad] = [await origin("font-size"), await origin("color"), await origin("padding")];
+  check(oSize === "class · from .title (font)" && /^inherited · inherited from body/.test(oColor) && oPad.startsWith("none"), `h1 origins: font-size "${oSize}" · color "${oColor}" · padding "${oPad}"`);
+  const grey = await js(`getComputedStyle(${field("font-size")}).color !== getComputedStyle(${field("padding")}).color`);
   from = snap(sobre);
   const h1Typed = await type(sobre, field("padding"), "1rem");
   const w3 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title" data-name="Text 1"><style>@scope { :scope { padding: 1rem 0; } }</style>Sobre.</h1>' }); // named on its first touch (D5)
   const now = await selected();
   const styleRow = await js('[...document.querySelectorAll(".layers__name")].some((t) => t.textContent === "style")');
   const h1Tops = await cs(sobre, ".section > h1", "padding-top");
-  const black = await js(`getComputedStyle(${field("padding")}).color`) !== (await js(`getComputedStyle(${field("margin")}).color`));
+  const black = await js(`getComputedStyle(${field("padding")}).color`) !== (await js(`getComputedStyle(${field("font-size")}).color`));
   check(h1Typed.changed && w3.ok && now?.label.startsWith("h1") && now.selector === h1.selector && !styleRow && h1Tops === "16px 16px 16px 16px 16px" && (await origin("padding")).startsWith("here") && grey && black,
     `h1 ↕ "1rem" → sobre.html ${w3.lines} (<style> as its 1st child) · selection ${now?.label} ${now?.selector === h1.selector ? "same" : "MOVED"} · style layer ${styleRow ? "SHOWN" : "none"} · padding-top ${h1Tops} · field ${await origin("padding")} · class grey, here black ${grey && black ? "yes" : "NO"}`);
   check((await undo(sobre)) && read(sobre) === orig[sobre], `Ctrl+Z → sobre.html ${read(sobre) === orig[sobre] ? "the original" : "DIFFERENT"}`);

@@ -59,9 +59,7 @@ export default async function styles(t) {
     await painted();
     send({ type: "keyDown", keyCode: "Return" });
   };
-  const typography = async () => {
-    if (await js(`document.querySelector(".style [data-typography]").dataset.typography === "closed"`)) click(await at(`document.querySelector('.style [data-typography] .style__fold')`)), await wait(100);
-  };
+  const typography = () => until(`!!document.querySelector('.style [data-section="Typography"]')`); // a text shows it open
 
   // The 1st .card__text with a size of its own, on disk (as the AI would write it).
   writeFileSync(join(root, page), read().replace('<p class="card__text">Cor, fonte', '<p class="card__text"><style>@scope { :scope { font-size: 1.125rem; line-height: 1.5; } }</style>Cor, fonte'));

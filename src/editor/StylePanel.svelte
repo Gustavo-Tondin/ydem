@@ -7,13 +7,15 @@
   import FloatList from "./FloatList.svelte";
   import StyleList from "./StyleList.svelte";
   import Variants from "./Variants.svelte";
-  import { mark } from "./breakpoint.js";
+  import { kind, mark } from "./breakpoint.js";
   import { componentAt, multiEdit } from "./library.svelte.js";
   import { tick, untrack } from "svelte";
   import { gradient, parseGradient, positions } from "../core/gradient.js";
   import { shiftPath } from "../core/selectors.js";
   import { refusal } from "./refusal.js";
   import { urlFrom } from "../core/shapes.js";
+  import { typeIcon } from "../core/layers.js";
+  import { SECTIONS, tagsFor } from "../core/style-kinds.js";
   import { valueAt } from "../core/width-value.js";
   import { SIDES, SPREAD, Style, clean, giver, hint, modeName, namedOf, parts, round, shown, summary, variable } from "./style.svelte.js";
 
@@ -46,14 +48,21 @@
   // The elements selected, each once: the same one in several breakpoints (C4) is one.
   const many = $derived(new Set([selected, ...(props.others ?? [])].filter(Boolean).map((o) => `${o.page}|${o.path.join()}`)).size);
 
-  // Display and Direction as segments: the computed value pressed (another one, as inline or
-  // contents, presses none and shows as the hint); a click writes it, on the pressed one
-  // declared here takes it away.
-  const displays = [["block", "square", "Block"], ["flex", "columns", "Flex"], ["grid", "grid-four", "Grid"], ["none", "eye-slash", "None"]];
+  // A segment pressed by the computed value (another one, as inline or contents, presses none and
+  // shows as the hint); a click writes it, on the pressed one declared here takes it away.
   const press = (name, v, on) => s.write(name, on && s.p[name].tag === "here" ? "" : v);
-  // Direction (D3): → ↓ and Figma's ↩, a row that wraps (flex-wrap: wrap); leaving it takes the wrap away.
-  const directions = [["row", "arrows-left-right", "Row"], ["column", "arrows-down-up", "Column"], ["wrap", "arrow-u-down-left", "Wrap", "flex-wrap: wrap"]];
+  // Layout as Framer's four (sessão 9): Block, Stack down, Stack right, Grid; Wrap is the row's button.
+  const stacks = [["block", "square", "Block", "display: block"], ["column", "rows", "Stack down", "display: flex; flex-direction: column"], ["row", "columns", "Stack right", "display: flex"], ["grid", "grid-four", "Grid", "display: grid"]];
   const row = $derived(!selected?.computed["flex-direction"].startsWith("column"));
+  const layout = $derived(!selected ? "" : /grid/.test(selected.computed.display) ? "grid" : /flex/.test(selected.computed.display) ? (row ? "row" : "column") : selected.computed.display);
+  function stack(v, on) {
+    if (on) return s.p.display.tag === "here" && s.write("display", "");
+    const unwrap = direction === "wrap" && v !== "row" ? [["flex-wrap", s.p["flex-wrap"].tag === "here" ? "" : "nowrap"]] : []; // a wrap is a row's
+    s.writeAll([["display", v === "row" || v === "column" ? "flex" : v], ...unwrap, ...(v === "column" ? [["flex-direction", "column"]] : v === "row" && !row ? [["flex-direction", "row"]] : [])]);
+  }
+  // Text align: the computed one pressed (start is left).
+  const ALIGNS = [["left", "text-align-left", "Left"], ["center", "text-align-center", "Center"], ["right", "text-align-right", "Right"]];
+  const aligned = $derived({ start: "left", end: "right" }[selected?.computed["text-align"]] ?? selected?.computed["text-align"]);
   const direction = $derived(row && selected?.computed["flex-wrap"] === "wrap" ? "wrap" : selected?.computed["flex-direction"]);
   function direct(v, on) {
     const wrapped = direction === "wrap";
@@ -105,7 +114,34 @@
   let added = $state("");
   // The section whose Style list is open (D21); another selection closes it.
   let listOf = $state(null);
-  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (applyList = false), (tagFailed = ""), (imageList = null), (imageFailed = "")));
+  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (applyList = false), (tagFailed = ""), (imageList = null), (imageFailed = ""), (adding = null), (otherFailed = ""), (attrFailed = "")));
+  // The rows' buttons (sessão 9): padding, radius and border per side, on for an element while the app is open.
+  const sidePads = $state({});
+  const corners = $state({});
+  const sideBorders = $state({});
+  const CORNERS = ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"];
+  const perSide = $derived(sidePads[s.el] ?? s.pad.length > 2);
+  const perCorner = $derived(corners[s.el] ?? CORNERS.some((n) => s.p[n].tag !== "none"));
+  const clip = $derived(/hidden|clip/.test(selected?.computed.overflow ?? ""));
+  const FILL = SECTIONS.Fill;
+  // Other (K2): `+` opens a row with the name and value to type; Enter on the value writes it.
+  let adding = $state(null); // the element whose new row is open
+  let otherFailed = $state("");
+  async function addOther(input) {
+    const name = input.closest(".other-row").querySelector("[data-other-name]").value.trim().toLowerCase();
+    if (!/^-?[a-z][a-z0-9-]*$/.test(name)) return void (otherFailed = `"${name}" is not a property name`);
+    if (!input.value.trim()) return;
+    await s.write(name, input.value);
+    otherFailed = s.failed?.prop === name ? s.failed.message : "";
+    if (!otherFailed) adding = null;
+  }
+  // Accessibility (D6), folded until opened: the tag in its group, the <img>'s alt, the aria-label.
+  const a11y = $state({ open: false });
+  let attrFailed = $state("");
+  async function writeAttr(name, input) {
+    const r = await window.bridge.editHtml({ page: selected.page, op: "attr", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, name, value: input.value.trim(), ...namedOf(selected) });
+    attrFailed = r.error ? refusal(r.error) : "";
+  }
   // Modes (D20; formato-modos.html, 3): a row per collection the element sets; + picks a collection,
   // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
   let modeList = $state(null);
@@ -127,16 +163,16 @@
     added = "";
     s.writeAll(names.map((n) => [n, ""]));
   }
-  // Typography open on a text element or an inline one, folded on a container (D5); a click
-  // decides for that element while the app is open.
+  // Typography on a text element or an inline one, or one that sets a text property itself (sessão 9:
+  // a container shows none).
   const TEXT = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "a", "span", "li", "label", "button", "strong", "em", "small", "blockquote", "figcaption"];
-  const folds = $state({});
-  const spot = $derived(selected && `${selected.page}|${selected.selector}`);
-  const typography = $derived(folds[spot] ?? (TEXT.includes(selected?.node.tag) || /^inline(-block)?$/.test(selected?.computed.display ?? "")));
-  // Tag (D27): a Paragraph made a Heading 1 to 6 and back, one element at a time; only the tag
-  // changes in the file (html-edit's `setTag`), the page reloads with the selection where it was.
-  const TAGS = { p: "Paragraph", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6" };
-  let tagList = $state(false);
+  const typography = $derived(!!selected && (TEXT.includes(selected.node.tag) || /^inline(-block)?$/.test(selected.computed.display) || SECTIONS.Typography.some((n) => /here|source/.test(s.p[n].tag))));
+  // Tag (D27, D6): Typography's heading level (a Paragraph made a Heading 1 to 6 and back) and
+  // Accessibility's tag, another of its group (headings are Typography's); one element at a time, only
+  // the tag changes in the file (html-edit's `setTag`), the page reloads with the selection where it was.
+  const HEADS = { p: "Paragraph", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6" };
+  const tags = $derived(selected ? tagsFor(selected.node.tag).filter((t) => !HEADS[t] || t === "p" || t === selected.node.tag) : []);
+  let tagList = $state(false); // "heading" | "a11y" while one is open
   // The chip's Apply to… (C4): its list open, the other breakpoints of the page widest first, then All.
   let applyList = $state(false);
   const applyTo = (w) => ((applyList = false), (chip = null), s.applyTo(w));
@@ -297,6 +333,7 @@
   // One part changed, `border` written whole; a width or color with no style gets solid.
   function setBorder(part, text, input) {
     const b = { ...border, [part]: s.css(text.trim()) };
+    if (part !== "width" && b[part] && !b.width) b.width = "1px";
     s.write("border", [b.width, b.style || (b.width || b.color ? "solid" : ""), b.color].filter(Boolean).join(" "), input, shown(border[part]));
   }
   const hex = (c) => c.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).reduce((h, n) => h + (+n).toString(16).padStart(2, "0"), "#") ?? c;
@@ -377,8 +414,12 @@
   }
   // The canvas's handles of gap, padding, width and height and its move of an absolute element write through the panel's own `Style`.
   export const grip = (name, i) => (name === "move" ? s.move() : name === "width" || name === "height" ? s.size(name) : s.grip(name, i));
-  // Size's hint, as in Figma: Fill when it fills its parent, Hug with no declaration.
-  const size = (name) => (name === "width" && selected.fill ? "Fill" : s.p[name].tag === "none" && name !== "max-width" ? "Hug" : hint(selected.computed[name], s.p[name].value));
+  // W and H as Framer's (D6): Fill when it fills its parent (or 100%), Fit with no declaration, Fixed a length.
+  const size = (name) => ((name === "width" && selected.fill) || s.p[name].value === "100%" ? "Fill" : s.p[name].tag === "none" ? "Fit" : /^-?[\d.]+(rem|px|em)$/.test(s.p[name].value) ? "Fixed" : "");
+  // Their list also adds a minimum or a maximum, from the size it has now; a row each, with its remove.
+  const LIMITS = ["min-width", "max-width", "min-height", "max-height"];
+  const rem = (n) => `${+(parseFloat(selected.computed[n]) / 16).toFixed(4) || 0}rem`;
+  const limits = (n) => [`min-${n}`, `max-${n}`].filter((l) => s.p[l].tag === "none").map((l) => ({ label: `${l.startsWith("min") ? "Min" : "Max"} ${n}`, text: "", group: "", hint: "", run: () => s.write(l, rem(n)) }));
 </script>
 
 {#snippet choice(name, list, now, pick = (v, on) => press(name, v, on))}
@@ -406,16 +447,54 @@
 {/snippet}
 {#snippet section(title, names, first, body)}
   {@const open = added === `${s.el}|${title}` || names.some((n) => s.p[n].tag !== "none")}
-  {@const own = names.filter((n) => s.p[n].tag === "here")}
   <div class="style__section" data-section={title} data-open={open}>
-    <h2 class="style__title">{title}{@render styleButton(title)}{#if !open}<button class="style__add" aria-label="Add {title.toLowerCase()}" title="{first[0]}: {typeof first[1] === 'string' ? first[1] : `the first ${first[0] === 'box-shadow' ? 'shadow' : 'color'} token`}"
-      disabled={!s.can} onclick={(e) => add(e, title, first)}><Icon name="plus" /></button>
-      {:else}<button class="style__add" aria-label="Remove {title.toLowerCase()}" title={own.length ? `removes ${own.join(", ")}` : "nothing set here"}
-        disabled={!own.length || !s.can} onclick={() => drop(own)}><Icon name="minus" /></button>{/if}</h2>
+    <h2 class="style__title">{title}<span class="style__tools">{@render styleButton(title)}{#if !open}<button class="style__add" aria-label="Add {title.toLowerCase()}" title="{first[0]}: {typeof first[1] === 'string' ? first[1] : `the first ${first[0] === 'box-shadow' ? 'shadow' : 'color'} token`}"
+      disabled={!s.can} onclick={(e) => add(e, title, first)}><Icon name="plus" /></button>{/if}</span></h2>
     {#if open}{@render applied(title)}{@render body()}{/if}
   </div>
 {/snippet}
+<!-- the row's button that takes a list's item away: its declarations here, one write -->
+{#snippet removeTool(label, names)}
+  {@const own = names.filter((n) => s.p[n].tag === "here")}
+  <button class="style__action prop-row__tool" aria-label={label} title={own.length ? `${label}: ${own.join(", ")}` : "nothing set here"} data-remove={label} disabled={!own.length || !s.can} onclick={() => drop(own)}><Icon name="minus" /></button>
+{/snippet}
+<!-- a row of fields over the first two columns: [[name, StyleField's props]] -->
+{#snippet fields(list)}
+  <div class="prop-row prop-row--fields">
+    <div class="prop-row__controls">
+      {#each list as [n, o] (n)}<div class="prop-row__cell"><StyleField {s} name={n} {...o} /></div>{/each}
+    </div>
+  </div>
+{/snippet}
+<!-- a select in a field (Position, Border's style): the value pressed, capitalized -->
+{#snippet pick(name, list, now, onpick)}
+  <label class="style__field style__field--pick" data-origin={s.p[name].tag} title="{name} · {s.p[name].note}">
+    <select class="style__select" data-prop={name} aria-label={name} disabled={!s.can} value={now} onchange={(e) => onpick(e.currentTarget.value)}>
+      {#each [...new Set([...list, now])] as v (v)}<option value={v}>{v[0].toUpperCase() + v.slice(1)}</option>{/each}
+    </select>
+    <Icon name="caret-down" />
+  </label>
+{/snippet}
+{#snippet padField(i, icon)}
+  <div class="prop-row__cell"><StyleField {s} name="padding" tokens="length" {icon} side={i} value={s.sideOf(i)} placeholder={`${selected.padding[+i]}`} onchange={(e) => s.writePad(i, e.currentTarget.value, e.currentTarget)} /></div>
+{/snippet}
+<!-- an attribute of the element (Accessibility): Enter writes it, Escape gives it back -->
+{#snippet attrField(name, prefix, none)}
+  {@const v = (name === "alt" ? selected.node.alt : selected.node.label) ?? ""}
+  <label class="style__field" data-origin={v || (name === "alt" && selected.node.alt === "") ? "here" : "none"} title={name}>
+    {#if prefix}<span class="style__prefix">{prefix}</span>{/if}
+    <input class="style__input" data-attr={name} value={v} placeholder={none} spellcheck="false" disabled={!s.can || many > 1}
+      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = v), e.currentTarget.blur()))} onchange={(e) => writeAttr(name, e.currentTarget)} />
+  </label>
+{/snippet}
 
+<!-- the color under the Fill's image or gradient, with the row's − that takes the whole Fill away -->
+{#snippet fillColor()}
+  <div class="prop-row prop-row--fields">
+    <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
+    {@render removeTool("Remove fill", FILL)}
+  </div>
+{/snippet}
 {#snippet fill()}
   <!-- Solid · Linear (D2) · Image (D28): none lit for a background the controls do not read, shown as its text -->
   <div class="style__segments" data-fill={lin ? "linear" : pic ? "image" : image ? "text" : "solid"}>
@@ -460,6 +539,7 @@
         </div>
       {/each}
     </div>
+    {@render fillColor()}
   {:else if pic}
     <div class="style__group">
       <span class="style__tag">Image</span>
@@ -472,47 +552,55 @@
         <button class="style__segment" aria-pressed={selected.computed["background-size"] === v} title="background-size: {v}: {note}" disabled={!s.can} onclick={() => s.write("background-size", v)}>{name}</button>
       {/each}
     </div>
-    <StyleGroup {s} name="background-color" label="Color" scrubs={false}>
-      <StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} />
-    </StyleGroup>
+    {@render fillColor()}
   {:else}
     {#if image}<p class="style__note style__note--mono" data-image title="background image or gradient: edit it in the code">{image.text}</p>{/if}
-    <StyleGroup {s} name="background-color" label="Color" scrubs={false}>
-      <StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} />
-    </StyleGroup>
+    {@render fillColor()}
   {/if}
 {/snippet}
 
 {#snippet stroke()}
   {#if border}
-    <StyleGroup {s} name="border" label="Border" scrubs={false}>
-      <div class="style__row">
-        <StyleField {s} name="border" side="width" tokens="length" value={border.width} placeholder={round(selected.computed["border-top-width"])} onchange={(e) => setBorder("width", e.currentTarget.value, e.currentTarget)} />
-        <label class="style__field style__field--pick" data-origin={s.p.border.tag} title={s.p.border.note}>
+    {@const none = selected.computed["border-top-style"] === "none"}
+    <div class="prop-row prop-row--fields"><div class="prop-row__controls"><div class="prop-row__cell">
+      <StyleField {s} name="border" side="color" tokens="color" value={border.color} swatch={none ? "" : selected.computed["border-top-color"]} placeholder={none ? "None" : selected.computed["border-top-color"]} onchange={(e) => setBorder("color", e.currentTarget.value, e.currentTarget)} />
+    </div></div></div>
+    <div class="prop-row prop-row--fields">
+      <div class="prop-row__controls">
+        <div class="prop-row__cell"><StyleField {s} name="border" side="width" icon="line-vertical" tokens="length" value={border.width} placeholder={round(selected.computed["border-top-width"])} onchange={(e) => setBorder("width", e.currentTarget.value, e.currentTarget)} /></div>
+        <label class="style__field style__field--pick" data-origin={s.p.border.tag} title="border style · {s.p.border.note}">
           <select class="style__select" data-prop="border" data-side="style" disabled={!s.can} value={border.style || selected.computed["border-top-style"]} onchange={(e) => setBorder("style", e.currentTarget.value)}>
-            {#each [...new Set(["solid", "dashed", "dotted", "double", "none", border.style || selected.computed["border-top-style"]])] as v (v)}<option value={v}>{v}</option>{/each}
+            {#each [...new Set(["solid", "dashed", "dotted", "double", "none", border.style || selected.computed["border-top-style"]])] as v (v)}<option value={v}>{v[0].toUpperCase() + v.slice(1)}</option>{/each}
           </select>
           <Icon name="caret-down" />
         </label>
       </div>
-      <StyleField {s} name="border" side="color" tokens="color" value={border.color} swatch={selected.computed["border-top-color"]} placeholder={selected.computed["border-top-color"]} onchange={(e) => setBorder("color", e.currentTarget.value, e.currentTarget)} />
-    </StyleGroup>
-  {:else}
-    {#each s.p.border.tag === "none" ? sides : ["border", ...sides] as n (n)}
-      <StyleGroup {s} name={n} label={n} scrubs={false}><StyleField {s} name={n} placeholder="" /></StyleGroup>
+      <button class="style__action prop-row__tool" class:is-on={sideBorders[s.el]} data-sides="border" aria-pressed={!!sideBorders[s.el]} aria-label="Border per side" title="Border per side" onclick={() => (sideBorders[s.el] = !sideBorders[s.el])}><Icon name="frame-corners" /></button>
+    </div>
+  {/if}
+  {#if !border || sideBorders[s.el]}
+    {#each border ? SIDES.slice(0, 4) : [...(s.p.border.tag === "none" ? [] : ["border"]), ...sides] as n (n)}
+      <div class="prop-row" data-border={n}>
+        <span class="prop-row__label">{n}</span>
+        <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} placeholder="" /></div></div>
+      </div>
     {/each}
   {/if}
 {/snippet}
 
 {#snippet effects()}
-  <StyleGroup {s} name="box-shadow" label="Shadow" scrubs={false}><StyleField {s} name="box-shadow" tokens="shadow" /></StyleGroup>
+  <div class="prop-row prop-row--fields">
+    <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="box-shadow" tokens="shadow" /></div></div>
+    {@render removeTool("Remove effect", ["box-shadow"])}
+  </div>
 {/snippet}
 
 {#if selected && s.ready}
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
-    <div class="style__section">
-      <!-- the element's name; off the source, the chip counts this width's own values and opens in place -->
-      <h2 class="style__title">{#if many > 1}{many} selected{:else}<span class="style__name">{selected.label}</span>{/if}
+    <div class="style__section" data-section="Selection">
+      <!-- the layer: its type's icon, name and breakpoint; off the source, the chip counts this width's own values and opens in place -->
+      <h2 class="style__title style__title--selection" title={selected.node.type ?? selected.node.tag}><span class="style__type"><Icon name={typeIcon(selected.node.type, row)} /></span>
+        {#if many > 1}{many} selected{:else}<span class="style__name">{selected.label}</span>{/if}<span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
         {#if s.overrides.length}
           {@const n = s.overrides.length}
           <span class="style__chip" class:is-open={chip === s.el || applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (chip = null)}>
@@ -523,11 +611,13 @@
             </span>
           </span>
         {/if}
-        {#if componentAt(selected) && !componentAt(selected).instance && componentAt(selected).c.variants.length > 1}
-          <button class="style__action style__action--end" class:is-on={multiEdit.on} data-multi aria-pressed={multiEdit.on} aria-label="Multi-edit variants"
-            title="Multi-edit variants: the same part in every variant" onclick={() => (multiEdit.on = !multiEdit.on)}><Icon name="stack" /></button>
-        {/if}
-        <button class="style__action" class:style__action--end={!componentAt(selected) || componentAt(selected).instance || componentAt(selected).c.variants.length < 2} data-match aria-label="Select matching layers" title="Select matching layers" onclick={() => props.onmatch()}><Icon name="selection-all" /></button>
+        <span class="style__tools">
+          {#if componentAt(selected) && !componentAt(selected).instance && componentAt(selected).c.variants.length > 1}
+            <button class="style__action" class:is-on={multiEdit.on} data-multi aria-pressed={multiEdit.on} aria-label="Multi-edit variants"
+              title="Multi-edit variants: the same part in every variant" onclick={() => (multiEdit.on = !multiEdit.on)}><Icon name="stack" /></button>
+          {/if}
+          <button class="style__action" data-match aria-label="Select matching layers" title="Select matching layers" onclick={() => props.onmatch()}><Icon name="selection-all" /></button>
+        </span>
       </h2>
       {#if s.failed?.prop === ""}<p class="style__note style__note--failed">{s.failed.message}</p>{/if}
       {#if s.own.error}<p class="style__note style__note--failed">{s.own.error}</p>{/if}
@@ -543,31 +633,44 @@
       </div>
     {/if}
 
-    <div class="style__section">
-      <!-- position as a small button on the title, as in Figma: a transparent select over it; lit with its name out of static -->
-      <h2 class="style__title">Layout
-        <label class="style__position" class:is-on={selected.computed.position !== "static"} title="Position: {selected.computed.position} · {s.p.position.note}">
-          <Icon name="crosshair" />{#if selected.computed.position !== "static"}<span data-position>{selected.computed.position}</span>{/if}
-          <select class="style__select" data-prop="position" aria-label="Position" disabled={!s.can} value={selected.computed.position} onchange={(e) => s.write("position", e.currentTarget.value)}>
-            {#each ["static", "relative", "absolute", "fixed", "sticky"] as v (v)}<option value={v}>{v}</option>{/each}
-          </select>
-        </label>
-      </h2>
-      <div class="style__row">
-        <StyleGroup {s} name="display" label="Display" scrubs={false}>
-          {@render choice("display", displays, selected.computed.display)}
-        </StyleGroup>
+    <div class="style__section" data-section="Position">
+      <h2 class="style__title">Position</h2>
+      <div class="prop-row">
+        <span class="prop-row__label">Position</span>
+        <div class="prop-row__controls">{@render pick("position", ["static", "relative", "absolute", "fixed", "sticky"], selected.computed.position, (v) => s.write("position", v))}</div>
+      </div>
+      {@render fields([["left", { label: "X", tokens: "length" }], ["top", { label: "Y", tokens: "length" }]])}
+      {@render fields([["rotate", { icon: "arrow-clockwise" }], ["z-index", { label: "Z" }]])}
+    </div>
+
+    <div class="style__section" data-section="Layout">
+      <h2 class="style__title">Layout</h2>
+      <div class="prop-row prop-row--fields">
+        <div class="prop-row__controls">{@render choice("display", stacks, layout, stack)}</div>
         {#if pad && !pad.grid}
-          <StyleGroup {s} name="flex-direction" names={["flex-direction", "flex-wrap"]} label="Direction" scrubs={false}>
-            {@render choice("flex-direction", directions, direction, direct)}
-          </StyleGroup>
+          <button class="style__action prop-row__tool" class:is-on={direction === "wrap"} data-prop="flex-wrap" aria-pressed={direction === "wrap"} aria-label="Wrap" title="flex-wrap: wrap · {s.p['flex-wrap'].note}"
+            disabled={!s.can} onclick={() => direct("wrap", direction === "wrap")}><Icon name="arrow-u-down-left" /></button>
         {/if}
       </div>
+      <div class="prop-row prop-row--fields">
+        <div class="prop-row__controls">
+          {#each ["width", "height"] as n (n)}
+            <div class="prop-row__cell"><StyleField {s} name={n} label={n === "width" ? "W" : "H"} tokens="size" mark="caret-down" extra={size(n)} more={limits(n)} /></div>
+          {/each}
+        </div>
+      </div>
+      {#each LIMITS.filter((n) => s.p[n].tag !== "none") as n (n)}
+        <div class="prop-row" data-limit={n}>
+          <span class="prop-row__label">{n[0].toUpperCase() + n.slice(1).replace("-", " ")}</span>
+          <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} tokens="length" /></div></div>
+          {@render removeTool(`Remove ${n.replace("-", " ")}`, [n])}
+        </div>
+      {/each}
       {#if pad}
         <!-- the pad at the left; Gap and Stretch at the right (D3) -->
-        <div class="style__row">
-          <StyleGroup {s} name={pad.main} names={[pad.main, pad.cross]} label="Align" scrubs={false}>
-            <div class="style__pad" class:style__pad--column={!pad.across} data-prop="align" data-origin={pad.origin} role="group" aria-label="Align">
+        <div class="prop-row prop-row--fields">
+          <div class="prop-row__controls">
+            <div class="style__pad" class:style__pad--column={!pad.across} data-prop="align" data-origin={pad.origin} role="group" aria-label="Align" title="{pad.main} · {pad.cross}">
               {#each NAMES as label, i (label)}
                 {@const [col, line] = [i % 3, Math.floor(i / 3)]}
                 {@const [m, x] = pad.across ? [col, line] : [line, col]}
@@ -577,56 +680,59 @@
               <span class="style__bars" class:is-stretch={pad.x === -1} aria-hidden="true" style:grid-area={pad.area}
                 style:justify-content={pad.m === -1 && !pad.grid ? selected.computed["justify-content"] : "center"} style:align-items={["flex-start", "center", "flex-end"][pad.x] ?? "stretch"}><i></i><i></i><i></i></span>
             </div>
-          </StyleGroup>
-          <div class="style__stack">
-            <StyleGroup {s} name="gap" names={pad.grid ? ["gap"] : ["gap", "justify-content"]} label="Gap">
-              {#if pad.grid}<StyleField {s} name="gap" tokens="length" extra={hint(selected.computed.gap, s.p.gap.value)} />
-              {:else}<StyleField {s} name="gap" tokens="gap" mark="caret-down" value={spread} origin={spread && s.p["justify-content"].tag} extra={spread ? "" : hint(selected.computed.gap, s.p.gap.value)} onchange={gapTo} />{/if}
-            </StyleGroup>
-            <div class="style__segments">
-              <button class="style__segment" class:is-computed={s.p["align-items"].tag === "none"} aria-pressed={pad.x === -1} title="align-items: stretch" data-prop="align-items" data-value="stretch"
-                disabled={!s.can} onclick={() => s.write("align-items", pad.x === -1 ? pad.words[0] : "stretch")}><Icon name={pad.across ? "arrows-out-line-vertical" : "arrows-out-line-horizontal"} />Stretch</button>
+            <div class="prop-row__cell">
+              {#if pad.grid}<StyleField {s} name="gap" icon="gap-vertical" tokens="length" extra={hint(selected.computed.gap, s.p.gap.value)} />
+              {:else}<StyleField {s} name="gap" icon="gap-vertical" tokens="gap" mark="caret-down" value={spread} origin={spread && s.p["justify-content"].tag} extra={spread ? "" : hint(selected.computed.gap, s.p.gap.value)} onchange={gapTo} />{/if}
+              <div class="style__segments">
+                <button class="style__segment" class:is-computed={s.p["align-items"].tag === "none"} aria-pressed={pad.x === -1} title="align-items: stretch" data-prop="align-items" data-value="stretch"
+                  disabled={!s.can} onclick={() => s.write("align-items", pad.x === -1 ? pad.words[0] : "stretch")}><Icon name={pad.across ? "arrows-out-line-vertical" : "arrows-out-line-horizontal"} />Stretch</button>
+              </div>
             </div>
           </div>
         </div>
-      {:else}
-        <StyleGroup {s} name="gap" label="Gap"><StyleField {s} name="gap" tokens="length" extra="in flex or grid" /></StyleGroup>
       {/if}
-      {#if selected.computed.position !== "static"}
-        <StyleGroup {s} name="inset" label="Inset" scrubs={false}><StyleField {s} name="inset" tokens="length" /></StyleGroup>
-      {/if}
-    </div>
-
-    <div class="style__section">
-      <h2 class="style__title">Spacing</h2>
-      <StyleGroup {s} name="padding" label="Padding" scrubs={false}>
-        <div class="style__row">
-          {#if !s.split}
-            <StyleField {s} name="padding" tokens="length" />
+      <div class="prop-row prop-row--fields" data-padding={perSide ? "sides" : s.split ? "pair" : "one"}>
+        <div class="prop-row__controls">
+          {#if perSide}
+            {#each [["0", "padding-top"], ["1", "padding-right"]] as [i, icon] (i)}{@render padField(i, icon)}{/each}
+          {:else if s.split}
+            <div class="prop-row__cell"><StyleField {s} name="padding" tokens="length" icon="padding-y" side="v" value={s.sideOf("v")} placeholder={`${selected.padding[0]}`} onchange={(e) => s.writePad("v", e.currentTarget.value, e.currentTarget)} /></div>
+            <div class="prop-row__cell"><StyleField {s} name="padding" tokens="length" icon="padding-x" side="h" value={s.sideOf("h")} placeholder={`${selected.padding[3]}`} onchange={(e) => s.writePad("h", e.currentTarget.value, e.currentTarget)} /></div>
           {:else}
-            <StyleField {s} name="padding" tokens="length" label="↕" side="v" value={s.sideOf("v")} placeholder={`${selected.padding[0]}`} onchange={(e) => s.writePad("v", e.currentTarget.value, e.currentTarget)} />
-            <StyleField {s} name="padding" tokens="length" label="↔" side="h" value={s.sideOf("h")} placeholder={`${selected.padding[3]}`} onchange={(e) => s.writePad("h", e.currentTarget.value, e.currentTarget)} />
+            <div class="prop-row__cell"><StyleField {s} name="padding" icon="padding-x" tokens="length" /></div>
           {/if}
         </div>
-      </StyleGroup>
-      <StyleGroup {s} name="margin" label="Margin"><StyleField {s} name="margin" tokens="length" extra={hint(selected.computed.margin, s.p.margin.value)} /></StyleGroup>
+        <button class="style__action prop-row__tool" class:is-on={perSide} data-sides="padding" aria-pressed={perSide} aria-label="Padding per side" title="Padding per side" onclick={() => (sidePads[s.el] = !perSide)}><Icon name="frame-corners" /></button>
+      </div>
+      {#if perSide}
+        <div class="prop-row prop-row--fields"><div class="prop-row__controls">{#each [["2", "padding-bottom"], ["3", "padding-left"]] as [i, icon] (i)}{@render padField(i, icon)}{/each}</div></div>
+      {/if}
+      <div class="prop-row prop-row--fields">
+        <div class="prop-row__controls">
+          <button class="check" role="checkbox" aria-checked={clip} data-prop="overflow" title="overflow: hidden · {s.p.overflow.note}" disabled={!s.can}
+            onclick={() => s.write("overflow", clip && s.p.overflow.tag === "here" ? "" : clip ? "visible" : "hidden")}><span class="check__box"><Icon name="check" /></span>Clip content</button>
+        </div>
+      </div>
     </div>
 
-    <div class="style__section">
-      <h2 class="style__title">Size</h2>
-      <div class="style__row">
-        <StyleGroup {s} name="width" label="Width"><StyleField {s} name="width" tokens="size" extra={size("width")} /></StyleGroup>
-        <StyleGroup {s} name="height" label="Height"><StyleField {s} name="height" tokens="size" extra={size("height")} /></StyleGroup>
+    <div class="style__section" data-section="Appearance">
+      <h2 class="style__title">Appearance<span class="style__tools">
+        <button class="style__action" data-hide aria-pressed={selected.computed.display === "none"} aria-label={selected.computed.display === "none" ? "Show" : "Hide"} title="{selected.computed.display === 'none' ? 'Hidden at this width: show' : 'Hide at this width'}" disabled={!s.can || !props.onhide} onclick={() => props.onhide()}><Icon name={selected.computed.display === "none" ? "eye-slash" : "eye"} /></button>
+      </span></h2>
+      <div class="prop-row prop-row--fields">
+        <div class="prop-row__controls">
+          <div class="prop-row__cell"><StyleField {s} name="opacity" icon="drop-half" /></div>
+          <div class="prop-row__cell"><StyleField {s} name="border-radius" icon="radius" tokens="radius" /></div>
+        </div>
+        <button class="style__action prop-row__tool" class:is-on={perCorner} data-sides="radius" aria-pressed={perCorner} aria-label="Radius per corner" title="Radius per corner" onclick={() => (corners[s.el] = !perCorner)}><Icon name="corners-out" /></button>
       </div>
-      <StyleGroup {s} name="max-width" label="Max width"><StyleField {s} name="max-width" tokens="size" extra={size("max-width")} /></StyleGroup>
-    </div>
-
-    <div class="style__section">
-      <h2 class="style__title">Appearance</h2>
-      <div class="style__row">
-        <StyleGroup {s} name="opacity" label="Opacity"><StyleField {s} name="opacity" /></StyleGroup>
-        <StyleGroup {s} name="border-radius" label="Radius"><StyleField {s} name="border-radius" tokens="radius" /></StyleGroup>
-      </div>
+      {#if perCorner}
+        {#each [CORNERS.slice(0, 2), CORNERS.slice(2)] as pair, j (j)}
+          <div class="prop-row prop-row--fields"><div class="prop-row__controls">
+            {#each pair as n, i (n)}<div class="prop-row__cell"><StyleField {s} name={n} label={["↖", "↗", "↘", "↙"][j * 2 + i]} tokens="radius" title="{n} · {s.p[n].note}" /></div>{/each}
+          </div></div>
+        {/each}
+      {/if}
       {#if modal.length}
         <div class="style__modes" data-modes>
           <span class="style__tag style__modes-label">Modes<button class="style__add" aria-label="Set a mode" title="Set a mode" data-mode-add style:anchor-name="--modes-add"
@@ -644,35 +750,33 @@
       {/if}
     </div>
 
-    <div class="style__section" data-typography={typography ? "open" : "closed"}>
-      <h2 class="style__title"><button class="style__fold" aria-expanded={typography} onclick={() => (folds[spot] = !typography)}>
-        <Icon name={typography ? "caret-down" : "caret-right"} />Typography
-        {#if !typography}<span class="style__summary" title="what its text gets: {s.p['font-family'].note}">{family} · {round(selected.computed["font-size"])}<i class="style__swatch" style:background={selected.computed.color}></i></span>{/if}
-      </button>{@render styleButton("Typography")}</h2>
-      {#if typography}
+    {#if typography}
+      <div class="style__section" data-section="Typography">
+        <h2 class="style__title">Typography<span class="style__tools">{@render styleButton("Typography")}</span></h2>
         {@render applied("Typography")}
-        {#if TAGS[selected.node.tag]}
-          <div class="style__group" data-tag-row>
-            <span class="style__tag">Tag</span>
-            <button class="style__field style__tag-pick" style:anchor-name="--tag-pick" disabled={!s.can || many > 1} data-tag={selected.node.tag} onclick={() => (tagList = !tagList)}>
-              <Icon name="text-t" /><span class="style__mode-name">{TAGS[selected.node.tag]}</span><Icon name="caret-down" />
-            </button>
+        {@render fields([["font-family", { tokens: "font" }]])}
+        {@render fields([["font-weight", {}], ["font-size", { icon: "text-aa", tokens: "length", extra: hint(selected.computed["font-size"], s.p["font-size"].value) }]])}
+        {@render fields([["line-height", { icon: "arrows-vertical", tokens: "length", extra: hint(selected.computed["line-height"], s.p["line-height"].value) }], ["letter-spacing", { icon: "arrows-horizontal", tokens: "length" }]])}
+        <div class="prop-row prop-row--fields" data-tag-row>
+          <div class="prop-row__controls">
+            {@render choice("text-align", ALIGNS, aligned)}
+            {#if HEADS[selected.node.tag]}
+              <button class="style__field style__tag-pick" style:anchor-name="--tag-pick" title="heading level" disabled={!s.can || many > 1} data-tag={selected.node.tag} onclick={() => (tagList = tagList === "heading" ? false : "heading")}>
+                <span class="style__mode-name">{HEADS[selected.node.tag]}</span><Icon name="caret-down" />
+              </button>
+            {/if}
           </div>
-          {#if tagFailed}<p class="style__note style__note--failed">{tagFailed}</p>{/if}
-        {/if}
-        <StyleGroup {s} name="font-family" label="Family" scrubs={false}><StyleField {s} name="font-family" tokens="font" /></StyleGroup>
-        <div class="style__row">
-          <StyleGroup {s} name="font-weight" label="Weight"><StyleField {s} name="font-weight" /></StyleGroup>
-          <StyleGroup {s} name="font-size" label="Size"><StyleField {s} name="font-size" tokens="length" extra={hint(selected.computed["font-size"], s.p["font-size"].value)} /></StyleGroup>
         </div>
-        <div class="style__row">
-          <StyleGroup {s} name="line-height" label="Line height"><StyleField {s} name="line-height" tokens="length" extra={hint(selected.computed["line-height"], s.p["line-height"].value)} /></StyleGroup>
-          <StyleGroup {s} name="color" label="Color" scrubs={false}><StyleField {s} name="color" tokens="color" /></StyleGroup>
-        </div>
-      {/if}
+        {#if tagFailed}<p class="style__note style__note--failed">{tagFailed}</p>{/if}
+        {@render fields([["color", { tokens: "color" }]])}
+      </div>
+    {/if}
+    {@render section("Fill", FILL.slice(0, 3), ["background-color", firstColor], fill)}
+    <div class="style__section" data-section="Border" data-open="true">
+      <h2 class="style__title">Border<span class="style__tools">{@render styleButton("Border")}</span></h2>
+      {@render applied("Border")}
+      {@render stroke()}
     </div>
-    {@render section("Fill", ["background-color", "background", "background-image"], ["background-color", firstColor], fill)}
-    {@render section("Border", ["border", ...SIDES], ["border", "1px solid currentColor"], stroke)}
     {@render section("Effects", ["box-shadow"], ["box-shadow", firstShadow], effects)}
     {#if colors.length}
       <div class="style__section" data-colors>
@@ -687,6 +791,55 @@
         {#if recolored?.el === s.el}<p class="style__note style__note--failed">{recolored.message}</p>{/if}
       </div>
     {/if}
+
+    <div class="style__section" data-section="Other">
+      <h2 class="style__title">Other<span class="style__tools">
+        <button class="style__add" aria-label="Add property" title="Add property: a declaration with no field" data-other-add disabled={!s.can} onclick={() => (adding = s.el)}><Icon name="plus" /></button>
+      </span></h2>
+      {#each s.other as d (d.name)}
+        {@const ignored = !CSS.supports(d.name, d.value)}
+        <div class="other-row" class:is-ignored={ignored} data-other={d.name} title={ignored ? "the browser ignores this" : null}>
+          <span class="other-row__name" title="{d.name} · {d.note}">{d.name}</span>
+          <StyleField {s} name={d.name} placeholder="" />
+          <button class="style__action other-row__remove" aria-label="Remove {d.name}" title="Remove" data-other-remove={d.name} disabled={!s.can} onclick={() => s.write(d.name, "")}><Icon name="minus" /></button>
+        </div>
+      {/each}
+      {#if adding === s.el}
+        <div class="other-row other-row--new" data-other-new>
+          <label class="style__field"><input class="style__input" data-other-name placeholder="property" spellcheck="false" aria-label="Property" {@attach (el) => el.focus()}
+            onkeydown={(e) => (e.key === "Enter" || e.key === "Tab") && e.currentTarget.value.trim() && (e.preventDefault(), e.currentTarget.closest(".other-row").querySelector("[data-other-value]").focus())} /></label>
+          <label class="style__field"><input class="style__input" data-other-value placeholder="value" spellcheck="false" aria-label="Value" onkeydown={(e) => e.key === "Enter" && addOther(e.currentTarget)} /></label>
+          <button class="style__action other-row__remove" aria-label="Cancel" title="Cancel" onclick={() => (adding = null)}><Icon name="x" /></button>
+        </div>
+        {#if otherFailed}<p class="style__note style__note--failed">{otherFailed}</p>{/if}
+      {/if}
+    </div>
+
+    <div class="style__section" data-section="Accessibility" data-open={a11y.open}>
+      <h2 class="style__title"><button class="style__fold" aria-expanded={a11y.open} onclick={() => (a11y.open = !a11y.open)}><Icon name={a11y.open ? "caret-down" : "caret-right"} />Accessibility</button></h2>
+      {#if a11y.open}
+        {@const tags = tagsFor(selected.node.tag).filter((t) => !HEADS[t] || t === "p" || t === selected.node.tag)}
+        <div class="prop-row" data-a11y="tag">
+          <span class="prop-row__label">Tag</span>
+          <div class="prop-row__controls">
+            <button class="style__field style__tag-pick" style:anchor-name="--a11y-tag" title="the element" disabled={!s.can || many > 1 || tags.length < 2} data-a11y-tag={selected.node.tag} onclick={() => (tagList = tagList === "a11y" ? false : "a11y")}>
+              <span class="style__mode-name">{selected.node.tag}</span>{#if tags.length > 1}<Icon name="caret-down" />{/if}
+            </button>
+          </div>
+        </div>
+        {#if selected.node.tag === "img"}
+          <div class="prop-row prop-row--stacked" data-a11y="alt">
+            <span class="prop-row__label">Alt</span>
+            <div class="prop-row__controls">{@render attrField("alt", "Aa", "Decorative")}</div>
+          </div>
+        {/if}
+        <div class="prop-row" data-a11y="name">
+          <span class="prop-row__label">Name</span>
+          <div class="prop-row__controls">{@render attrField("aria-label", "", "None")}</div>
+        </div>
+        {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
+      {/if}
+    </div>
     <datalist id="style-weights">{#each [100, 200, 300, 400, 500, 600, 700, 800, 900] as w (w)}<option value={w}></option>{/each}</datalist>
     {#if modeList}
       {@const c = modal.find((x) => x.name === modeList.collection)}
@@ -716,8 +869,8 @@
       </FloatList>
     {/if}
     {#if tagList}
-      <FloatList name="tag-list" anchor="--tag-pick" label="Tag" onclose={() => (tagList = false)}>
-        {#each Object.entries(TAGS) as [t, name] (t)}
+      <FloatList name="tag-list" anchor={tagList === "a11y" ? "--a11y-tag" : "--tag-pick"} label="Tag" onclose={() => (tagList = false)}>
+        {#each tagList === "a11y" ? tags.map((t) => [t, t]) : Object.entries(HEADS) as [t, name] (t)}
           <button class="style__option style__option--pick" class:is-active={selected.node.tag === t} data-pick-tag={t} onclick={() => retag(t)}>
             <span class="style__option-name">{name}</span>{#if selected.node.tag === t}<Icon name="check" />{/if}
           </button>
@@ -828,9 +981,32 @@
     color: var(--on-chrome-weak);
   }
 
-  /* the section's Style button, before its + or − */
-  .style__styles + .style__add {
+  /* a title's buttons at its end (Styles, +, the eye, the Selection's) */
+  .style__tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .style__tools .style__add {
     margin-left: 0;
+  }
+
+  /* the Selection's title (section-head--selection): the type's icon, the name, the breakpoint in grey */
+  .style__title--selection {
+    height: 2rem;
+  }
+
+  .style__type {
+    display: flex;
+    color: var(--on-chrome-weak);
+  }
+
+  .style__weak {
+    flex: none;
+    color: var(--on-chrome-weak);
+    font-weight: 400;
   }
 
   /* the section's Style: its name, Detach at the right */
@@ -861,46 +1037,7 @@
     opacity: 50%;
   }
 
-  /* position: a small button on the Layout title, its select transparent over it; .is-on out of static, with the name */
-  .style__position {
-    --icon-size: 0.75rem;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    margin-left: auto;
-    border-radius: var(--radius-group);
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--on-chrome-weak);
-    font-size: 0.6875rem;
-    font-weight: 500;
-  }
-
-  .style__position.is-on {
-    padding: 0 0.5rem;
-    background: var(--selection);
-    box-shadow: none;
-    color: var(--accent);
-  }
-
-  .style__position:focus-within {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-
-  .style__position:hover {
-    color: var(--on-chrome);
-  }
-
-  .style__position .style__select {
-    position: absolute;
-    inset: 0;
-    opacity: 0%;
-  }
-
-  /* Typography's title: folds the section; folded, the summary of what its text gets */
+  /* Accessibility's title: folds the section */
   .style__fold {
     --icon-size: 0.625rem;
     display: flex;
@@ -916,23 +1053,6 @@
   .style__fold > :global(.icon) {
     margin-left: -0.125rem;
     color: var(--on-chrome-weak);
-  }
-
-  .style__summary {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    overflow: hidden;
-    margin-left: auto;
-    color: var(--on-chrome-weak);
-    font-size: 0.6875rem;
-    font-weight: 400;
-    white-space: nowrap;
-  }
-
-  .style__summary .style__swatch {
-    width: 0.625rem;
-    height: 0.625rem;
   }
 
   .style__where {
@@ -1012,22 +1132,10 @@
     color: var(--on-chrome-weak);
   }
 
-  /* Gap over Stretch, beside the pad */
-  .style__stack {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-
-  .style__stack > :global(.style__group) {
-    flex: none;
-  }
-
   /* alignment pad, as Figma's: 3 × 3 cells, a dot each; the bars draw the children where they sit
      (--column: a column, the bars lie across); grey with nothing declared here */
   .style__pad {
+    align-self: stretch;
     display: grid;
     grid-template: repeat(3, 1fr) / repeat(3, 1fr);
     width: 100%;
@@ -1250,11 +1358,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  /* an icon button on a title: ↺ in the chip, Select matching layers at the end */
-  .style__action--end {
-    margin-left: auto;
   }
 
   /* Multi-edit variants, lit while on */

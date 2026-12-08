@@ -38,7 +38,9 @@
   // Black = its own value at this width; grey = from the source, a class or an ancestor (`s.p[name].note`).
   // With several selected, a property that is not the same in all of them (`s.mixed`) shows empty
   // with the hint "Mixed", as Figma's, and each one's value on hover (`s.spread`); what is typed goes to all.
-  let { s, name, label = "", side = "", extra = "", tokens = "", pick = false, mark = "diamond", ...o } = $props();
+  // `icon`: the prefix as a glyph (opacity's drop, padding's sides); `more`: rows of the list before the variables,
+  // each {label, hint, run} doing its own (W's Min width).
+  let { s, name, label = "", icon = "", side = "", extra = "", tokens = "", pick = false, mark = "diamond", ...o } = $props();
   const can = $derived(o.can ?? s.can);
   // Off the source, a value of its own at this width has ↺ on hover: the width follows the source
   // again; on an instance, at any width: the component's value shows again (an override, D6).
@@ -47,7 +49,7 @@
   const raw = $derived(mixed ? "" : (o.value ?? s.p[name].value));
   const value = $derived(shown(raw));
   const placeholder = $derived(mixed ? "Mixed" : (o.placeholder ?? round(s.selected.computed[name])));
-  const tip = $derived([value ? "" : placeholder, mixed ? "" : extra].filter(Boolean).join(" "));
+  const tip = $derived(mixed ? "" : extra);
   const swatch = $derived(!mixed && (o.swatch ?? (name === "color" && s.selected.computed.color)));
   const bound = $derived(!mixed && o.value === undefined && !o.onchange && s.token(name));
   let text = $state(null); // what is typed, until the field is let go
@@ -102,7 +104,8 @@
     top = 0;
     if (select) input.select();
     if (!all.length) note = "carregando…"; // the computer's and Google's fonts: seconds the first time
-    ({ items: all, note } = await s.choices(tokens));
+    ({ items: all, note } = await s.choices(tokens, name));
+    if (o.more) all = [...all.filter((i) => !i.group), ...o.more, ...all.filter((i) => i.group)];
     const to = bound && s.resolve(raw);
     if (to) all = [{ label: "Detach", text: to, group: "", hint: shown(to), icon: "link-break", detach: true, title: "the value here, without the variable" }, ...all];
     active = Math.max(0, items.findIndex((i) => i.text === input.value || i.label === input.value));
@@ -113,6 +116,7 @@
     open = false;
     picking = true;
     try {
+      if (item.run) return void (input.blur(), await item.run());
       if (item.detach) return void (await s.write(name, item.text, input, value, true), input.blur());
       const text = item.source ? await s.install(name, item) : item.text;
       input.value = text ?? value;
@@ -145,7 +149,7 @@
 </script>
 
 <label class="style__field" class:is-token={changes} data-origin={o.origin ?? s.p[name].tag} style:anchor-name={tokens ? `--list-${id}` : null} class:is-failed={s.failed?.prop === name} title={s.failed?.prop === name ? s.failed.message : (o.title ?? s.p[name].note)}>
-  {#if label}<span class="style__prefix style__scrub" {@attach s.scrub(name, side)}>{label}</span>{/if}
+  {#if label || icon}<span class="style__prefix style__scrub" {@attach s.scrub(name, side)}>{#if icon}<Icon name={icon} />{:else}{label}{/if}</span>{/if}
   {#if swatch}<i class="style__swatch" style:background={swatch}></i>{/if}
   <input
     class="style__input"
@@ -154,7 +158,7 @@
     data-side={side || null}
     title={mixed ? s.spread(name) : undefined}
     {value}
-    placeholder="—"
+    placeholder={placeholder || "—"}
     disabled={!can || s.busy === name}
     list={name === "font-weight" ? "style-weights" : undefined}
     spellcheck="false"

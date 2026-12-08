@@ -1,11 +1,12 @@
 // model · --fill
 // Fill, Border, Effects (sessão 6; painel novo 1), real input on index.html (site-formato), the
 // source frame (1440), each write read in the element's own <style>@scope: the Hero's p.lead
-// declares none of them → the three closed, only the title and "+"; Fill's "+" = background-color:
-// var(--color-bg) in a new one-line <style> (its text starts on the tag's line: 1 line), the field
-// focused; --color-surface typed = the same line; Border's "+" = border: 1px solid currentColor;
-// Radius (in Appearance) --radius-s; Effects' "+" = box-shadow: the default shadow (no shadow token
-// here), focused; its "−" takes it away (closed again); Opacity's label (Appearance) dragged 6 px
+// declares none of them → Fill and Effects closed, only the title and "+", Border open (its fields
+// grey, "None"); Fill's "+" = background-color: var(--color-bg) in a new one-line <style> (its text
+// starts on the tag's line: 1 line), the field focused; --color-surface typed = the same line; Border's
+// color "currentColor" typed = border: 1px solid currentColor; Radius (in Appearance) --radius-s;
+// Effects' "+" = box-shadow: the default shadow (no shadow token here), focused; its row's − takes it
+// away (closed again); Opacity's drop (Appearance) dragged 6 px
 // left = 0.85 shown while held, the file untouched until the release; the 1st .card opens Border
 // with its component's 1px / solid / card-border and shows radius-l in Appearance; Ctrl+Z ×7 = the
 // original page. Then the Hero's gradient (D2, its style=""): Linear lit, 135°, two stops; the dial
@@ -14,7 +15,7 @@
 // in Angle = `to right`, a click in the middle of the bar = a 3rd stop at 50% with the 1st color,
 // its − = two again, each the same line; stop 2 dragged to 3/4 of the bar = its position written on
 // release; Solid = the declaration gone with its <style> and Fill closed (nothing declared left);
-// its "+" = background-color, Solid lit; Linear = its color to transparent; Fill's − = both gone in
+// its "+" = background-color, Solid lit; Linear = its color to transparent; the color row's − = both gone in
 // one write, one Ctrl+Z brings both; Ctrl+Z ×9 = the original.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -69,7 +70,7 @@ export default async function fill(t) {
     await until(`document.querySelector(".style")?.dataset.for === ${JSON.stringify(`${page}|1440|${want}`)} && document.querySelector('.style [data-section="Effects"]')`);
     await wait(300);
   };
-  const opened = () => js(`[...document.querySelectorAll(".style [data-section]")].map((e) => e.dataset.section + (e.dataset.open === "true" ? " open" : " closed")).join(", ")`);
+  const opened = () => js(`[...document.querySelectorAll('.style :is([data-section="Fill"], [data-section="Border"], [data-section="Effects"])')].map((e) => e.dataset.section + (e.dataset.open === "true" ? " open" : " closed")).join(", ")`);
   const plus = (title) => act(async () => click(await at(panel(`[data-section="${title}"] .style__add:not(.style__styles)`))));
   const focused = () => js(`document.activeElement?.dataset.prop ?? ""`);
   const type = (prop, text) => act(async () => {
@@ -93,31 +94,37 @@ export default async function fill(t) {
   const lead = (decls) => `@scope { :scope { ${decls} } }`;
 
   await select(LEAD);
-  check((await opened()) === "Fill closed, Border closed, Effects closed", `p.lead: ${await opened()}`);
+  check((await opened()) === "Fill closed, Border open, Effects closed", `p.lead: ${await opened()}`);
   await plus("Fill");
   const f1 = await focused();
   let s = step("1 1");
-  check(s.ok && read().includes('<p class="lead"><style>@scope { :scope { background-color: var(--color-bg); } }</style>Pequena') && f1 === "background-color" && (await cs(LEAD, "background-color")) === "rgb(241, 237, 233)",
+  check(s.ok && /<p class="lead"[^>]*><style>@scope \{ :scope \{ background-color: var\(--color-bg\); \} \}<\/style>Pequena/.test(read()) && f1 === "background-color" && (await cs(LEAD, "background-color")) === "rgb(241, 237, 233)",
     `Fill + → ${s.lines}: "${own(LEAD)}" · focused ${f1} · open: ${await opened()}`);
   await type("background-color", "--color-surface");
   s = step("1 1");
   check(s.ok && own(LEAD) === lead("background-color: var(--color-surface);") && (await cs(LEAD, "background-color")) === "rgb(212, 207, 201)", `--color-surface → ${s.lines}: "${own(LEAD)}"`);
-  await plus("Border");
-  const f2 = await js(`document.activeElement?.dataset.prop + "/" + document.activeElement?.dataset.side`);
-  const parts = () => js(`[...document.querySelectorAll('.style [data-section="Border"] [data-prop="border"]')].map((e) => e.value).join(" / ")`);
+  const parts = () => js(`[...document.querySelectorAll('.style [data-section="Border"] [data-prop="border"]')].map((e) => e.value || e.placeholder).join(" / ")`);
+  const none = await parts();
+  await act(async () => {
+    click(await at(panel('[data-section="Border"] input[data-side="color"]')));
+    await wait(50);
+    await win.webContents.insertText("currentColor");
+    await painted();
+    send({ type: "keyDown", keyCode: "Return" });
+  });
   s = step("1 1");
-  check(s.ok && own(LEAD) === lead("background-color: var(--color-surface); border: 1px solid currentColor;") && f2 === "border/width" && (await parts()) === "1px / solid / currentColor",
-    `Border + → ${s.lines}: "${own(LEAD)}" · focused ${f2} · parts "${await parts()}"`);
+  check(s.ok && none === "None / 0 / none" && own(LEAD) === lead("background-color: var(--color-surface); border: 1px solid currentColor;") && (await parts()) === "currentColor / 1px / solid",
+    `Border "${none}", color "currentColor" typed → ${s.lines}: "${own(LEAD)}" · parts "${await parts()}"`);
   await type("border-radius", "--radius-s");
   s = step("1 1");
   check(s.ok && own(LEAD).endsWith("border-radius: var(--radius-s); } }") && (await cs(LEAD, "border-radius")) === "8px", `Radius --radius-s → ${s.lines}: "${own(LEAD)}"`);
   await plus("Effects");
   s = step("1 1");
   check(s.ok && own(LEAD).endsWith("box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%); } }") && (await focused()) === "box-shadow", `Effects + → ${s.lines}: "${own(LEAD)}" · focused ${await focused()}`);
-  await act(async () => click(await at(panel('[data-section="Effects"] .style__add:not(.style__styles)'))));
+  await act(async () => click(await at(panel('[data-section="Effects"] [data-remove="Remove effect"]'))));
   s = step("1 1");
   check(s.ok && !own(LEAD).includes("box-shadow") && (await opened()) === "Fill open, Border open, Effects closed", `Effects − → ${s.lines} · ${await opened()}`);
-  const handle = await at(panel('.style__group:has([data-prop="opacity"]) .style__tag'));
+  const handle = await at(`${panel('input[data-prop="opacity"]')}.closest(".style__field").querySelector(".style__prefix")`);
   const [before, v0] = [read(), await frames(versions)];
   from = snap();
   send({ type: "mouseDown", ...handle, button: "left", clickCount: 1 });
@@ -134,7 +141,7 @@ export default async function fill(t) {
   await select(CARD);
   const card = await js(`[...document.querySelectorAll('.style [data-section="Border"] input, .style [data-section="Border"] select')].map((e) => e.value).join(" / ")`);
   const radius = await js(`${panel('[data-prop="border-radius"]')}.value`);
-  check((await opened()) === "Fill closed, Border open, Effects closed" && card === "1px / solid / card-border" && radius === "radius-l", `.card: ${await opened()} · Border "${card}" · Radius "${radius}"`);
+  check((await opened()) === "Fill closed, Border open, Effects closed" && card === "card-border / 1px / solid" && radius === "radius-l", `.card: ${await opened()} · Border "${card}" · Radius "${radius}"`);
   for (let i = 0; i < 7; i++) await undo();
   check(read() === orig, `Ctrl+Z ×7 → file ${read() === orig ? "as the original" : "DIFFERENT"}`);
 
@@ -206,7 +213,7 @@ export default async function fill(t) {
   check(s.ok && own(HERO) === "@scope { :scope { background-color: var(--color-bg); background-image: linear-gradient(to bottom, var(--color-bg), transparent); } }" && (await grad()) === "linear · 180° · color-bg transparent",
     `Linear → ${s.lines}: "${own(HERO)}"`);
   // Fill's − with two declarations: both gone in one write (the <style> with them), one step.
-  await act(async () => click(await at(fillQ(".style__add:not(.style__styles)"))));
+  await act(async () => click(await at(fillQ('[data-remove="Remove fill"]'))));
   s = step("0 3");
   check(s.ok && count === 1 && own(HERO) === "" && (await opened()).startsWith("Fill closed"), `Fill − (color and image) → ${s.lines}, ${count} write(s) · ${await opened()}`);
   await undo();

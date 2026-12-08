@@ -1,13 +1,13 @@
 // model · --layout
-// Layout (sessão 5), real input on index.html (site-formato), the source frame (1440), each write
-// read in the element's own <style>@scope: #cards shows grid pressed (display: grid in its
-// <style>); the h1 and the Hero's Size; on the Hero (block, style="" with its gradient) the flex
-// segment = display: flex in a new <style> that takes in the style="" (the attribute goes) and the
-// Direction row shows, its column, Position relative (the <select> over the Layout title's button,
-// set by script: its popup is native; the button lit with its name, the Inset field shown) and W
-// "40rem" each the same :scope line; Hug from the W list takes it away; Ctrl+Z puts it back, Ctrl+Z
-// ×4 more = the original page. Then the align pad, Gap's spread, Stretch and Wrap on .header (flex
-// row, space-between from its component), #cards (grid) and the 1st .card (flex column).
+// Layout (sessão 5, the panel of the sessão 10 of UX/UI 2), real input on index.html (site-formato), the
+// source frame (1440), each write read in the element's own <style>@scope: #cards shows Grid pressed
+// (display: grid in its <style>); the h1's and the Hero's W and H (Fill, Fit, Fixed); on the Hero
+// (block, style="" with its gradient) Stack right = display: flex in a new <style> that takes in the
+// style="" (the attribute goes), Stack down its column, Position relative (the <select> of the Position
+// section, set by script: its popup is native) and W "40rem" (Fixed) each the same :scope line; Fit
+// from the W list takes it away; Min width from it adds the row; Ctrl+Z puts them back, Ctrl+Z ×4 more
+// = the original page. Then the align pad, Gap's spread, Stretch and Wrap on .header (flex row,
+// space-between from its component), #cards (grid) and the 1st .card (flex column).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lint } from "../../src/core/format.js";
@@ -75,31 +75,32 @@ export default async function layout(t) {
   const check = (good, line) => (log.push(`  ${line} ${good ? "ok" : "WRONG"}`), (ok &&= good));
 
   await select(CARDS, true);
-  check((await pressed("display")) === "grid" && (await js(`${panel('[data-prop="display"]')}.closest(".style__group").querySelector(".style__tag").className`)).includes("style__tag--here"),
+  check((await pressed("display")) === "grid" && (await js(`${panel('[data-prop="display"]')}.title`)) === "set here",
     `#cards: Display pressed "${await pressed("display")}" (display ${await cs(CARDS, "display")}, its own)`);
 
-  const dimensions = () => js(`["width", "height", "max-width"].map((n) => document.querySelector(\`.style .style__group:has([data-prop="\${n}"])\`)).map((g) => g.querySelector(".style__tag").textContent + " " + (g.querySelector("input").value || g.querySelector("input").placeholder) + " " + (g.querySelector(".style__hint")?.textContent ?? "")).join(" · ")`);
+  // W and H: the prefix, the value (or the grey computed one) and the mode; then the min/max rows.
+  const dimensions = () => js(`[...["width", "height"].map((n) => { const f = document.querySelector(\`.style input[data-prop="\${n}"]\`).closest(".style__field"); return f.querySelector(".style__prefix").textContent + " " + (f.querySelector("input").value || f.querySelector("input").placeholder) + " " + (f.querySelector(".style__hint")?.textContent ?? ""); }),
+    [...document.querySelectorAll(".style [data-limit]")].map((r) => r.dataset.limit + " " + r.querySelector("input").value).join(" ") || "no limits"].join(" · ")`);
   await select(H1, true);
   const h1 = [Math.round(await frames(`${F}.d.querySelector(${JSON.stringify(H1)}).getBoundingClientRect().width`)), Math.round(await frames(`${F}.d.querySelector(${JSON.stringify(H1)}).getBoundingClientRect().height`))];
-  check((await dimensions()) === `Width — ${h1[0]} Fill · Height — ${h1[1]} Hug · Max width — none`, `h1.title: Size "${await dimensions()}"`);
+  check((await dimensions()) === `W ${h1[0]} Fill · H ${h1[1]} Fit · no limits`, `h1.title: W/H "${await dimensions()}"`);
   await select(HERO);
   const dims = await dimensions();
-  check(/^Width — 1200 Hug · Height — \d+ Hug · Max width max-width 1200$/.test(dims) && !(await js(`!!${panel('[data-prop="flex-direction"]')}`)), `Hero: Size "${dims}" · Direction hidden while block`);
+  check(/^W 1200 Fit · H \d+ Fit · max-width max-width$/.test(dims) && !(await js(`!!${panel('[data-prop="flex-wrap"]')}`)), `Hero: W/H "${dims}" · Wrap hidden while block`);
   const grad = "background-image: linear-gradient(135deg, var(--color-bg), var(--color-surface));";
-  await act(async () => click(await at(panel('[data-prop="display"] [data-value="flex"]'))));
+  await act(async () => click(await at(panel('[data-prop="display"] [data-value="row"]'))));
   const s1 = step("4 1");
   check(s1.ok && own(HERO) === `@scope { :scope { ${grad} display: flex; } }` && !tagOf(HERO).includes("style=") && (await cs(HERO, "display")) === "flex",
-    `flex → ${s1.lines}: "${own(HERO)}", tag ${tagOf(HERO)}`);
-  await until(`!!document.querySelector('.style [data-prop="flex-direction"]')`);
-  await act(async () => click(await at(panel('[data-prop="flex-direction"] [data-value="column"]'))));
+    `Stack right → ${s1.lines}: "${own(HERO)}", tag ${tagOf(HERO)}`);
+  await until(`!!document.querySelector('.style [data-prop="flex-wrap"]')`);
+  await act(async () => click(await at(panel('[data-prop="display"] [data-value="column"]'))));
   const s2 = step("1 1");
-  check(s2.ok && own(HERO) === `@scope { :scope { ${grad} display: flex; flex-direction: column; } }` && (await cs(HERO, "flex-direction")) === "column" && (await pressed("display")) === "flex" && (await pressed("flex-direction")) === "column",
-    `column → ${s2.lines}: "${own(HERO)}" · pressed ${await pressed("display")} / ${await pressed("flex-direction")}`);
+  check(s2.ok && own(HERO) === `@scope { :scope { ${grad} display: flex; flex-direction: column; } }` && (await cs(HERO, "flex-direction")) === "column" && (await pressed("display")) === "column",
+    `Stack down → ${s2.lines}: "${own(HERO)}" · pressed ${await pressed("display")}`);
   await act(() => js(`(() => { const e = ${panel('[data-prop="position"]')}; e.value = "relative"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`));
-  await until(`!!document.querySelector('.style [data-prop="inset"]')`);
-  const lit = await js(`document.querySelector(".style .style__position.is-on [data-position]")?.textContent ?? ""`);
+  const lit = await js(`${panel('[data-prop="position"]')}.value`);
   const s3 = step("1 1");
-  check(s3.ok && own(HERO).endsWith("flex-direction: column; position: relative; } }") && (await cs(HERO, "position")) === "relative" && lit === "relative", `position relative → ${s3.lines} · button "${lit}" lit · Inset field shown`);
+  check(s3.ok && own(HERO).endsWith("flex-direction: column; position: relative; } }") && (await cs(HERO, "position")) === "relative" && lit === "relative", `position relative → ${s3.lines} · select "${lit}"`);
   await act(async () => {
     click(await at(panel('[data-prop="width"]')));
     await wait(50);
@@ -110,18 +111,28 @@ export default async function layout(t) {
   });
   const wHint = await js(`${panel('[data-prop="width"]')}.closest(".style__field").querySelector(".style__hint")?.textContent`);
   const s4 = step("1 1");
-  check(s4.ok && own(HERO) === `@scope { :scope { ${grad} display: flex; flex-direction: column; position: relative; width: 40rem; } }` && (await cs(HERO, "width")) === "640px" && wHint === "640",
+  check(s4.ok && own(HERO) === `@scope { :scope { ${grad} display: flex; flex-direction: column; position: relative; width: 40rem; } }` && (await cs(HERO, "width")) === "640px" && wHint === "Fixed",
     `W "40rem" → ${s4.lines}: "${own(HERO)}" · width ${await cs(HERO, "width")} · hint "${wHint}"`);
   await png("smoke-layout.png");
   await act(async () => {
     click(await at(`${panel('[data-prop="width"]')}.closest(".style__field").querySelector(".style__var")`));
-    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Hug")');
-    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Hug").closest("li")'));
+    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Fit")');
+    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Fit").closest("li")'));
   });
   const s5 = step("1 1");
-  check(s5.ok && !own(HERO).includes("width:") && (await cs(HERO, "width")) === "1200px", `Hug from the W list → ${s5.lines} · width ${await cs(HERO, "width")}`);
+  check(s5.ok && !own(HERO).includes("width:") && (await cs(HERO, "width")) === "1200px", `Fit from the W list → ${s5.lines} · width ${await cs(HERO, "width")}`);
+  await act(async () => {
+    click(await at(`${panel('[data-prop="height"]')}.closest(".style__field").querySelector(".style__var")`));
+    await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Min height")');
+    click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Min height").closest("li")'));
+  });
+  const s5b = step("1 1");
+  const hRem = `${+(parseFloat(await cs(HERO, "height")) / 16).toFixed(4)}rem`;
+  await until(`!!document.querySelector('.style [data-limit="min-height"]')`);
+  check(s5b.ok && own(HERO).endsWith(`min-height: ${hRem}; } }`) && (await dimensions()).endsWith(`min-height ${hRem}`), `Min height from the H list → ${s5b.lines}: "${own(HERO)}" · ${await dimensions()}`);
   await undo();
-  check(own(HERO).includes("width: 40rem;"), `Ctrl+Z → width ${own(HERO).includes("width: 40rem;") ? "back" : "NOT back"}`);
+  await undo();
+  check(own(HERO).includes("width: 40rem;"), `Ctrl+Z ×2 → width ${own(HERO).includes("width: 40rem;") ? "back" : "NOT back"}`);
   for (let i = 0; i < 4; i++) await undo();
   check(read() === orig, `Ctrl+Z ×4 → file ${read() === orig ? "as the original" : "DIFFERENT"}`);
 
@@ -142,8 +153,8 @@ export default async function layout(t) {
   });
   await select(HEADER, true);
   await png("smoke-layout-header.png");
-  check((await gapValue()) === "Auto" && (await cells()) === "0,1 1,1 2,1" && (await pressed("flex-direction")) === "row",
-    `.header: Gap "${await gapValue()}" · pad "${await cells()}" · Direction ${await pressed("flex-direction")}`);
+  check((await gapValue()) === "Auto" && (await cells()) === "0,1 1,1 2,1" && (await pressed("display")) === "row",
+    `.header: Gap "${await gapValue()}" · pad "${await cells()}" · Layout ${await pressed("display")}`);
   await act(async () => {
     click(await at(`${panel('input[data-prop="gap"]')}.closest(".style__field").querySelector(".style__var")`));
     await until('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].some((o) => o.textContent === "Around")');
@@ -172,8 +183,8 @@ export default async function layout(t) {
   // #cards (grid): no Direction, Gap without the list; nothing declared = the whole pad lit
   // (stretch both ways); the center cell = justify-items and align-items on its :scope line, one step.
   await select(CARDS, true);
-  const bare = !(await js(`!!${panel('[data-prop="flex-direction"]')} || !!${panel(".style__var.is-menu")}`));
-  check(bare && (await cells()).split(" ").length === 9, `#cards: no Direction nor Gap list ${bare ? "ok" : "WRONG"} · pad ${(await cells()).split(" ").length} cells lit`);
+  const bare = !(await js(`!!${panel('[data-prop="flex-wrap"]')} || !!${panel('input[data-prop="gap"]')}.closest(".style__field").querySelector(".style__var.is-menu")`));
+  check(bare && (await cells()).split(" ").length === 9, `#cards: no Wrap nor Gap list ${bare ? "ok" : "WRONG"} · pad ${(await cells()).split(" ").length} cells lit`);
   await cell("1,1");
   const s9 = step("1 1");
   check(s9.ok && count === 1 && own(CARDS).startsWith("@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; justify-items: center; align-items: center; } @media") && (await cs(CARDS, "align-items")) === "center" && (await cells()) === "1,1",
@@ -195,14 +206,15 @@ export default async function layout(t) {
   await stretchClick();
   const c2 = step("1 1");
   check(c2.ok && own(CARD) === "@scope { :scope { align-items: stretch; } }" && (await stretch()) === "true", `Stretch on → ${c2.lines}: "${own(CARD)}" · "${await stretch()}"`);
-  await act(async () => click(await at(panel('[data-prop="flex-direction"] [data-value="wrap"]'))));
+  const wrapOn = () => js(`${panel('button[data-prop="flex-wrap"]')}.getAttribute("aria-pressed")`);
+  await act(async () => click(await at(panel('button[data-prop="flex-wrap"]'))));
   const c3 = step("1 1");
-  check(c3.ok && count === 1 && own(CARD) === "@scope { :scope { align-items: stretch; flex-wrap: wrap; flex-direction: row; } }" && (await cs(CARD, "flex-wrap")) === "wrap" && (await cs(CARD, "flex-direction")) === "row" && (await pressed("flex-direction")) === "wrap",
-    `Wrap → ${c3.lines}, ${count} write(s): "${own(CARD)}" · pressed ${await pressed("flex-direction")}`);
-  await act(async () => click(await at(panel('[data-prop="flex-direction"] [data-value="column"]'))));
+  check(c3.ok && count === 1 && own(CARD) === "@scope { :scope { align-items: stretch; flex-wrap: wrap; flex-direction: row; } }" && (await cs(CARD, "flex-wrap")) === "wrap" && (await cs(CARD, "flex-direction")) === "row" && (await wrapOn()) === "true" && (await pressed("display")) === "row",
+    `Wrap → ${c3.lines}, ${count} write(s): "${own(CARD)}" · Wrap ${await wrapOn()} · pressed ${await pressed("display")}`);
+  await act(async () => click(await at(panel('[data-prop="display"] [data-value="column"]'))));
   const c4 = step("1 1");
-  check(c4.ok && count === 1 && !own(CARD).includes("flex-wrap") && (await cs(CARD, "flex-wrap")) === "nowrap" && (await cs(CARD, "flex-direction")) === "column" && (await pressed("flex-direction")) === "column",
-    `Column → ${c4.lines}, ${count} write(s): "${own(CARD)}" · pressed ${await pressed("flex-direction")}`);
+  check(c4.ok && count === 1 && !own(CARD).includes("flex-wrap") && (await cs(CARD, "flex-wrap")) === "nowrap" && (await cs(CARD, "flex-direction")) === "column" && (await pressed("display")) === "column",
+    `Stack down → ${c4.lines}, ${count} write(s): "${own(CARD)}" · pressed ${await pressed("display")}`);
   for (let i = 0; i < 4; i++) await undo();
   const back = read() === orig && read() === readFileSync(join(original, page), "utf8");
   const problems = lint(root);

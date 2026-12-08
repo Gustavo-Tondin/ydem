@@ -91,7 +91,7 @@ body {
   font: 400 0.59375rem / 0.875rem var(--font-mono);
 }
 
-/* style panel field: a white box with a hairline, the one StyleField and the "em" select share; modifiers live in each .svelte */
+/* style panel field: a grey box (right.html "field"), the one StyleField and the "em" select share; modifiers live in each .svelte */
 .style__field {
   display: flex;
   flex: none;
@@ -102,8 +102,7 @@ body {
   height: 1.75rem;
   padding: 0 0.625rem;
   border-radius: var(--radius-field);
-  background: var(--chrome);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--control);
   color: var(--on-chrome-weak);
   font-size: 0.6875rem;
   font-weight: 500;
@@ -111,7 +110,8 @@ body {
 }
 
 .style__field:focus-within {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--chrome);
+  box-shadow: 0 0 0 1.5px var(--accent);
 }
 
 .style__field.is-failed {
@@ -153,6 +153,13 @@ body {
   flex: none;
 }
 
+/* a field's prefix: a letter (W, X) or a glyph (opacity's drop, padding's sides) */
+.style__prefix {
+  --icon-size: 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
 .style__hint {
   font-weight: 400;
 }
@@ -181,9 +188,144 @@ body {
 .style__section {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  padding: 0.5rem 1rem 0.75rem;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem 0.875rem;
   border-bottom: 1px solid var(--line);
+}
+
+/* a property's row (right.html "prop-row"): one grid for the whole panel, label · control · the row's
+   button; --fields: the controls over the first two columns; --stacked: the label above them.
+   The row's button (__tool) shows on hover or focus, or while on (.is-on) */
+.prop-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+.prop-row__label {
+  overflow: hidden;
+  color: var(--on-chrome-weak);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prop-row__controls {
+  display: grid;
+  grid-column: 2;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.prop-row--fields .prop-row__controls,
+.prop-row--stacked .prop-row__controls {
+  grid-column: 1 / 3;
+}
+
+.prop-row--stacked .prop-row__label {
+  grid-column: 1 / -1;
+}
+
+.prop-row__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.prop-row__tool {
+  grid-column: 3;
+  opacity: 0%;
+}
+
+.prop-row:is(:hover, :focus-within) .prop-row__tool,
+.prop-row__tool.is-on {
+  opacity: 100%;
+}
+
+.prop-row__tool.is-on {
+  background: var(--selection);
+  color: var(--accent);
+}
+
+/* a declaration with no field (right.html "other-row"): name and value in mono, remove at the end;
+   .is-ignored: one the browser does not take, struck and red */
+.other-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: -0.01em;
+}
+
+.other-row__name {
+  overflow: hidden;
+  color: var(--on-chrome-weak);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.other-row .style__field {
+  padding: 0 0.5rem 0 0.625rem;
+}
+
+.other-row .style__input {
+  font: inherit;
+}
+
+.other-row__remove {
+  opacity: 0%;
+}
+
+.other-row:is(:hover, :focus-within) .other-row__remove {
+  opacity: 100%;
+}
+
+.other-row.is-ignored .other-row__name {
+  text-decoration: line-through;
+}
+
+.other-row.is-ignored .style__input {
+  color: color-mix(in srgb, var(--danger), black 15%);
+}
+
+/* a box to tick (right.html "check"): Clip content */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.5rem;
+  font-size: 0.75rem;
+}
+
+.check__box {
+  --icon-size: 0.625rem;
+  display: grid;
+  place-items: center;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 0.25rem;
+  box-shadow: inset 0 0 0 1px var(--on-chrome-weak);
+  color: transparent;
+}
+
+.check[aria-checked="true"] .check__box {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+
+.check:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 0.125rem;
 }
 
 .style__title {

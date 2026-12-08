@@ -621,11 +621,13 @@
       box: [r.left + scrollX, r.top + scrollY, r.width, r.height].map(Math.round), padding, margin };
     // What the style panel shows when a property has no value of its own.
     const computed = Object.fromEntries(["font-family", "font-size", "font-weight", "line-height", "color", "display", "gap", "margin", "position", "flex-direction", "flex-wrap", "justify-content", "align-items", "justify-items", "width", "height", "max-width", "inset",
-      "background-color", "background-image", "border-top-width", "border-top-style", "border-top-color", "border-radius", "opacity", "box-shadow"].map((p) => [p, cs.getPropertyValue(p)]));
+      "background-color", "background-image", "border-top-width", "border-top-style", "border-top-color", "border-radius", "opacity", "box-shadow",
+      "left", "top", "rotate", "z-index", "letter-spacing", "text-align", "overflow", "min-width", "min-height", "max-height",
+      "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"].map((p) => [p, cs.getPropertyValue(p)]));
     // Fill, as in Figma: as wide as the parent's content box.
     const up = el.parentElement && frame.contentWindow.getComputedStyle(el.parentElement);
     const fill = !!up && Math.abs(r.width - (el.parentElement.clientWidth - parseFloat(up.paddingLeft) - parseFloat(up.paddingRight))) < 1;
-    return { rect: r, ticks, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "", type: typeOf(el, cs.display) }, path,
+    return { rect: r, ticks, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "", type: typeOf(el, cs.display), alt: el.getAttribute("alt"), label: el.getAttribute("aria-label") }, path,
       text: `${label} · ${Math.round(r.width)} × ${Math.round(r.height)}` };
   }
 

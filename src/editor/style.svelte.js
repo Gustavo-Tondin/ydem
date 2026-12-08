@@ -1,7 +1,7 @@
 import { untrack } from "svelte";
 import { holdsStyle, offsets } from "../core/layout.js";
 import { shiftPath } from "../core/selectors.js";
-import { KINDS } from "../core/style-kinds.js";
+import { KINDS, SECTIONS, sectionOf } from "../core/style-kinds.js";
 import { NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../core/width-value.js";
 import { mark } from "./breakpoint.js";
 import { refusal } from "./refusal.js";
@@ -139,10 +139,11 @@ export class Style {
     });
     return { blocks: rules.map((g) => g.selector), list };
   });
-  p = $derived({ ...Object.fromEntries(["font-family", "font-size", "font-weight", "line-height", "color", "gap", "padding", "margin",
-    "display", "flex-direction", "flex-wrap", "justify-content", "align-items", "justify-items", "position", "inset", "top", "right", "bottom", "left", "width", "height", "max-width", "background-color", "background", "background-image", "background-size", "background-position", "border", ...SIDES,
-    "border-radius", "opacity", "box-shadow"].map((n) => [n, this.prop(n)])),
+  // Each field's property (SECTIONS), the sides a move writes, and whatever else the element declares (Other).
+  p = $derived({ ...Object.fromEntries([...new Set([...Object.values(SECTIONS).flat(), "margin", "inset", "right", "bottom", ...(this.own?.decls ?? []).map((d) => d.name)])].map((n) => [n, this.prop(n)])),
     ...Object.fromEntries(this.vars.list.map((v) => [v.name, v])) });
+  // Other (K2): what the element's own CSS gives at this width that no field shows, in the file's order.
+  other = $derived((this.own?.decls ?? []).filter((d) => sectionOf(d.name) === "Other" && this.p[d.name].value).map((d) => ({ name: d.name, ...this.p[d.name] })));
   // ↕ ↔ only for one or two plain words: a var() may hold several.
   pad = $derived(parts(this.p.padding.value));
   split = $derived(this.pad.length <= 2 && !this.p.padding.value.includes("var("));
@@ -163,17 +164,20 @@ export class Style {
 
   // What a field's list offers (D8) → {items: [{label, text, group, hint?, swatch?, font?,
   // source?}], note}: the project's tokens of `kind`, once each ("radius" = the --radius-*, left
-  // out of "length"; "shadow" = the ones named *shadow*; "size" = "length" after Hug, which empties the field, and Fill, 100%; "gap" = "length" after Auto, Around and Evenly, the spread of `justify-content`); for "font" also the families of the project's @font-face, Google's and the
+  // out of "length"; "shadow" = the ones named *shadow*; "size" = "length" after Fill (100%), Fit (no value) and Fixed (the size `name` has now, in rem); "gap" = "length" after Auto, Around and Evenly, the spread of `justify-content`); for "font" also the families of the project's @font-face, Google's and the
   // computer's (a family on Google comes from there: latin subsets, a web license). `text` is
   // what the field gets; `source` marks a family to copy into the project first.
-  async choices(kind) {
+  async choices(kind, name) {
     const radius = (t) => /^--radius-/.test(t.name);
     const seen = new Set();
     const k = kind === "size" || kind === "gap" ? "length" : kind;
     const of = { radius, shadow: (t) => /shadow/.test(t.name) }[k] ?? ((t) => t.kind === k && !(k === "length" && radius(t)));
     const items = (await window.bridge.tokens()).filter((t) => !seen.has(t.name) && seen.add(t.name) && of(t))
       .map((t) => ({ label: shown(`var(${t.name})`), text: shown(`var(${t.name})`), group: "Tokens", hint: shown(t.value), swatch: kind === "color" && (this.selected.value(t.name) || t.value), font: kind === "font" && t.value }));
-    if (kind === "size") items.unshift({ label: "Hug", text: "", group: "", hint: "no value" }, { label: "Fill", text: "100%", group: "", hint: "100%" });
+    if (kind === "size") {
+      const fixed = `${+(parseFloat(this.selected.computed[name]) / 16).toFixed(4) || 0}rem`;
+      items.unshift({ label: "Fill", text: "100%", group: "", hint: "100%" }, { label: "Fit", text: "", group: "", hint: "no value" }, { label: "Fixed", text: fixed, group: "", hint: fixed });
+    }
     if (kind === "gap") items.unshift(...Object.entries(SPREAD).map(([v, label]) => ({ label, text: label, group: "", hint: "", title: `justify-content: ${v}` })));
     if (kind !== "font") return { items, note: "" };
     const f = await window.bridge.fonts();
@@ -226,13 +230,14 @@ export class Style {
   // one batch (one Ctrl+Z step); "" takes this width's own value away (↺), and off the source, on a
   // field that shows the source's value, writes "none of its own here": the Style's or the
   // component's value shows there (revert-layer, D24).
-  async write(name, text, input, back = shown(this.p[name].value), detach = false) {
+  async write(name, text, input, back = shown(this.p[name]?.value ?? ""), detach = false) {
     const value = this.css(text.trim());
-    const none = (o) => !value && o.off && !o.attr && o.p[name]?.tag === "source";
+    const at = (o) => o.p[name] ?? o.prop(name); // a property the element does not declare yet (Other's +)
+    const none = (o) => !value && o.off && !o.attr && at(o).tag === "source";
     const t = !detach && value && !variable(value) && this.token(name);
     const rest = t ? [] : this.#rest();
     for (const o of rest) for (let i = 0; !o.ready && i < 100; i++) await new Promise((r) => setTimeout(r, 30)); // their rules may still be on their way
-    const todo = [...rest, this].filter((o) => o.can && (none(o) || (value !== o.p[name].value && (value || o.p[name].tag === "here"))));
+    const todo = [...rest, this].filter((o) => o.can && (none(o) || (value !== at(o).value && (value || at(o).tag === "here"))));
     if (!t && !todo.length) return void (input && (input.value = back));
     await this.#try(name, async () => {
       if (t) return await window.bridge.setStyle({ where: `${t.file}:${t.line}`, selector: t.selector, prop: t.name, value });
@@ -328,8 +333,13 @@ export class Style {
     return decls;
   }
 
-  // Padding as ↕ and ↔ (one or two words); the side left empty keeps the computed px.
+  // Padding as ↕ and ↔ (one or two words), or per side ("0" top … "3" left, written as few words as
+  // say the four); the side left empty keeps the computed px.
   padding(side, text) {
+    if (/^\d$/.test(side)) {
+      const [t, r, b, l] = this.sides.with(+side, this.css(text.trim()) || this.sides[+side]);
+      return (t === b && r === l ? (t === r ? [t] : [t, r]) : r === l ? [t, r, b] : [t, r, b, l]).join(" ");
+    }
     const px = (n) => (n ? `${n}px` : "0");
     const [v, h] = this.pad.length ? [this.pad[0], this.pad[1] ?? this.pad[0]] : [px(this.selected.padding[0]), px(this.selected.padding[3])];
     const [nv, nh] = side === "v" ? [this.css(text.trim()) || v, h] : [v, this.css(text.trim()) || h];
@@ -394,7 +404,12 @@ export class Style {
     return (this.#writes = this.#writes.then(() => this.#try(todo[0][0], () => this.#edit(todo.map(([prop, value]) => ({ o: this, prop, value }))))));
   }
   #handle = (name, at) => ({ at, live: (value) => this.live(name, value), done: (value) => this.write(name, value), back: this.#held(name) });
-  sideOf = (side) => shown((side === "v" ? this.pad[0] : (this.pad[1] ?? this.pad[0])) ?? "");
+  // Padding's four sides: the declared words, or the computed px.
+  sides = $derived.by(() => {
+    const w = this.pad.length && !this.p.padding.value.includes("var(") ? this.pad : (this.selected?.padding ?? [0, 0, 0, 0]).map((n) => (n ? `${n}px` : "0"));
+    return [w[0], w[1] ?? w[0], w[2] ?? w[0], w[3] ?? w[1] ?? w[0]];
+  });
+  sideOf = (side) => (/^\d$/.test(side) ? (this.pad.length ? shown(this.sides[+side]) : "") : shown((side === "v" ? this.pad[0] : (this.pad[1] ?? this.pad[0])) ?? ""));
   writePad = (side, text, input) => this.write("padding", this.padding(side, text), input, this.sideOf(side));
 
   // Drag on a field's label or icon, as in Figma: the number follows the pointer and the frames
@@ -406,7 +421,7 @@ export class Style {
     const down = (e) => {
       if (e.button !== 0 || !this.can) return;
       const input = handle.closest(".style__field, .style__group").querySelector("input");
-      const px = side ? this.selected.padding[side === "v" ? 0 : 3] : parseFloat(this.selected.computed[name]);
+      const px = side ? this.selected.padding[{ v: 0, h: 3 }[side] ?? +side] : parseFloat(this.selected.computed[name]);
       const from = input.value;
       const bare = name === "font-weight" || name === "opacity";
       const m = from ? from.trim().match(/^(-?\d*\.?\d+)([a-z%]*)$/) : !isNaN(px) && [, bare ? px : px / 16, bare ? "" : "rem"];

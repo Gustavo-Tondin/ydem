@@ -62,6 +62,10 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
       const to = pick ? want.source : was.source;
       if (pick || (moved && moved.source !== was.source && moved.widths.includes(was.source)))
         for (const s of sections()) s.own.some((x) => x.width === to) ? set(s, setSource, to) : s.own.some((x) => x.marked) && set(s, setSource, null);
+      // Height (H3) is the page's: every section with a width gets the one the page had for it (a section
+      // put, copied or moved in, a width added there), or `want.height` [w, h] (the Page section's edit).
+      const tall = (w) => (want.src === src && want.height?.[0] === w ? want.height[1] : was.heights?.[want.src === src && want.move?.[1] === w ? want.move[0] : w]) ?? null;
+      for (const s of sections()) for (const { width: w, fixed = null } of s.own) if (fixed !== tall(w)) set(s, (html, at, h) => setHeight(html, at, w, h), tall(w));
       const now = specsNow().specs.get(src) ?? { widths: [was.source], source: was.source };
       if (pick && now.source !== to) throw new Error(`${src}: ${to} did not become its source`);
       const ops = want.src === src && want.move ? [{ move: want.move }] : [...(sense !== was.sense ? [{ sense }] : []), ...now.widths.filter((w) => !was.widths.includes(w)).map((w) => ({ add: w })), ...(now.source !== was.source ? [{ source: now.source }] : []),
@@ -133,18 +137,12 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   };
 
   // Width `width` of page `src` takes Height `height` (H3: a number Fixed, null Auto) on every
-  // section that has it, in every canvas, one undo step; the page's file does not change.
+  // section that has it, in every canvas (`relist`), one undo step; the page's file does not change.
   const pageHeight = (src, width, height = null) => {
     writable();
+    if (height != null && (!Number.isInteger(height) || height < 100 || height > 16000)) throw new Error(`bad height "${height}" (100-16000)`);
     if (!specOf(src).widths?.includes(width)) throw new Error(`${src} has no ${width}`);
-    const next = new Map();
-    for (const { file, html } of canvasTexts()) {
-      let text = html;
-      for (const own of Object.values(Object.groupBy(parseCanvas(html).frames.filter((f) => f.src === src), (f) => f.line)))
-        if (own.some((f) => f.width === width)) text = setHeight(text, { line: own[0].line, src }, width, height);
-      if (text !== html) next.set(file, text);
-    }
-    write(relist(next));
+    write(relist(new Map(), { src, height: [width, height] }));
     return {};
   };
 

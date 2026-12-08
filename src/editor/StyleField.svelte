@@ -158,6 +158,7 @@
   function typed(e) {
     text = e.currentTarget.value;
     if (!tokens) return;
+    if (menu && /^-?\d/.test(text)) return void (open = false); // a number typed is the value, not a row's filter
     if (!open && text.startsWith("--")) show(false);
     query = text;
     active = 0;

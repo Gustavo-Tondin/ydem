@@ -149,10 +149,11 @@
     { label: `Fixed height (${props.page?.fixed ?? 900})`, text: String(props.page?.fixed ?? 900), group: "", mode: "Fixed", icon: "size-fixed", turn: true, title: "the window's height: 100vh is it, the frame cut there" },
     { label: "Auto", text: "", group: "", mode: "Auto", icon: "size-hug", turn: true, title: "as tall as the page" },
   ]);
-  function setHeight(v) {
-    const m = v.trim().match(/^(\d*\.?\d+)(px|rem)?$/);
+  function setHeight(v, el) {
+    const m = v.trim().match(/^(-?\d*\.?\d+)(px|rem)?$/);
     const h = m ? Math.round(m[2] === "rem" ? m[1] * 16 : +m[1]) : null;
-    if (v.trim() && !/^auto$/i.test(v.trim()) && !m) return void (pageFailed = `"${v}" is not a height: a number of px, or Auto`);
+    if ((v.trim() && !/^auto$/i.test(v.trim()) && !m) || (m && !(h >= 100 && h <= 16000)))
+      return void ((pageFailed = `${m ? h : `"${v}"`} is not a height: 100 to 16000 px, or Auto`), (el.value = props.page.fixed ?? Math.round(props.pageHeight ?? 0)));
     pageFailed = "";
     props.onwidth("height", props.page.width, h);
   }
@@ -622,7 +623,7 @@
       <span class="prop-row__label" title="Height at {props.page.width}">Height</span>
       <div class="prop-row__controls"><div class="prop-row__cell">
         <StyleField {s} name="height" tokens="height" menu items={heightItems} value={props.page.fixed ? String(props.page.fixed) : ""} origin={props.page.fixed ? "here" : "none"}
-          placeholder={String(Math.round(props.pageHeight ?? 0) || "")} extra={props.page.fixed ? "Fixed" : "Auto"} onchange={(e) => setHeight(e.currentTarget.value)} />
+          placeholder={String(Math.round(props.pageHeight ?? 0) || "")} extra={props.page.fixed ? "Fixed" : "Auto"} onchange={(e) => setHeight(e.currentTarget.value, e.currentTarget)} />
       </div></div>
     </div>
     {#if pageFailed}<p class="style__note style__note--failed">{pageFailed}</p>{/if}

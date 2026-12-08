@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.114.1 · 2026-12-08
+
+### Fixed
+- **Height em mais de um canvas:** pôr, copiar ou mover uma página com Height Fixed para outro canvas, ou adicionar lá uma largura que é Fixed noutro, recusava a edição (`page-height`) ou perdia a altura; agora a seção nova leva a altura da página.
+- **Campo Height:** um número digitado com o menu aberto vale como número (antes o Enter escolhia a linha do menu que o continha); valor fora de 100 a 16000 é recusado com aviso e o campo volta ao que era.
+
 ## 0.114.0 · 2026-12-08
 
 ### Added

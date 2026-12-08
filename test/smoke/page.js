@@ -201,7 +201,27 @@ export default async function page(t) {
   await key("Z", ["control"]);
   const hUndone = indexLine() === line0;
   const bars = await frames(`fs.filter(({ d }) => d?.documentElement).map(({ f, d }) => [f.dataset.width, d.documentElement.clientWidth, getComputedStyle(d.documentElement).scrollbarWidth]).filter(([w, c, b]) => +w !== c || b !== "none").map((x) => x.join(":")).join(" ")`);
-  const heightOk = auto0.endsWith(" | true | Auto") && fixedAttr === `data-height="${hw} 800"` && fixedH === 800 && fixedField === "800 | false | Fixed" && hmenu === "✓Fixed height (800), Auto"
+  // Height is the page's on every canvas: 360 Fixed 700 on main, index.html put on fluxo (1440 only,
+  // Auto) and 360 added there → fluxo's section gets data-height "360 700"; Ctrl+Z × 3, both canvases back.
+  const fluxoFile = join(root, ".ydem/canvas/fluxo.html");
+  const [main0, fluxo0] = [canvasFile, fluxoFile].map((f) => readFileSync(f, "utf8"));
+  const lineOf = (file, src) => parseCanvas(readFileSync(file, "utf8")).frames.find((f) => f.src === src)?.line;
+  const ipc = async (call) => {
+    const r = await js(call);
+    await wait(1100);
+    return r?.error ?? "";
+  };
+  const errs = [
+    await ipc(`window.bridge.editCanvas({ file: ".ydem/canvas/main.html", op: "height", line: ${lineOf(canvasFile, "index.html")}, src: "index.html", width: 360, height: 700 })`),
+    await ipc(`window.bridge.editCanvases({ op: "add", file: ".ydem/canvas/fluxo.html", src: "index.html" })`),
+  ];
+  errs.push(await ipc(`window.bridge.editCanvas({ file: ".ydem/canvas/fluxo.html", op: "add", line: ${lineOf(fluxoFile, "index.html")}, src: "index.html", width: 360 })`));
+  const fluxoLine = readFileSync(fluxoFile, "utf8").split("\n").find((l) => l.includes('data-src="index.html"'))?.trim() ?? "";
+  for (let i = 0; i < 3; i++) await key("Z", ["control"]), await wait(1100);
+  const spread = fluxoLine.match(/data-widths="[^"]*"|data-height="[^"]*"/g)?.join(" ") ?? "none";
+  const spreadOk = !errs.some(Boolean) && spread === 'data-widths="1440 360" data-height="360 700"' && readFileSync(canvasFile, "utf8") === main0 && readFileSync(fluxoFile, "utf8") === fluxo0;
+  console.log(`  Height on every canvas: 360 Fixed 700 on main, index.html put on fluxo, + 360 there → ${spread}${errs.some(Boolean) ? ` · errors ${errs.join(" | ")}` : ""} · Ctrl+Z × 3 → ${readFileSync(canvasFile, "utf8") === main0 && readFileSync(fluxoFile, "utf8") === fluxo0 ? "both as before" : "WRONG"} · ${spreadOk ? "ok" : "FAIL"}`);
+  const heightOk = spreadOk && auto0.endsWith(" | true | Auto") && fixedAttr === `data-height="${hw} 800"` && fixedH === 800 && fixedField === "800 | false | Fixed" && hmenu === "✓Fixed height (800), Auto"
     && autoAttr === "none" && autoH === h0 && hUndone && !bars;
   console.log(`  Height at ${hw}: Auto "${auto0}" (frame ${h0}) · "800" → ${fixedAttr}, frame ${fixedH}, field "${fixedField}" · menu ${hmenu} · Auto → ${autoAttr}, frame ${autoH} · Ctrl+Z × 2 → ${hUndone ? "as before" : "WRONG"} · frames with a scrollbar: ${bars || "none"} · ${heightOk ? "ok" : "FAIL"}`);
   const bare = await js(`(() => { const c = document.querySelector(".canvas"), r = c.getBoundingClientRect();

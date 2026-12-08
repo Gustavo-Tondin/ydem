@@ -143,7 +143,7 @@ export class Style {
   p = $derived({ ...Object.fromEntries([...new Set([...Object.values(SECTIONS).flat(), "margin", "inset", "right", "bottom", ...(this.own?.decls ?? []).map((d) => d.name)])].map((n) => [n, this.prop(n)])),
     ...Object.fromEntries(this.vars.list.map((v) => [v.name, v])) });
   // Other (K2): what the element's own CSS gives at this width that no field shows, in the file's order.
-  other = $derived((this.own?.decls ?? []).filter((d) => sectionOf(d.name) === "Other" && this.p[d.name].value).map((d) => ({ name: d.name, ...this.p[d.name] })));
+  other = $derived((this.own?.decls ?? []).filter((d) => sectionOf(d.name, this.p[d.name].value) === "Other" && this.p[d.name].value).map((d) => ({ name: d.name, ...this.p[d.name] })));
   // ↕ ↔ only for one or two plain words: a var() may hold several.
   pad = $derived(parts(this.p.padding.value));
   split = $derived(this.pad.length <= 2 && !this.p.padding.value.includes("var("));

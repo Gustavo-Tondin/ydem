@@ -56,6 +56,7 @@ test("kinds and Fluid", () => {
   // One table (K2): the Styles' Fill, Border and Effects are the panel's; margin has no field, so Other.
   for (const k of ["Fill", "Border", "Effects"]) assert.deepEqual(KINDS[k], SECTIONS[k]);
   assert.deepEqual([sectionOf("gap"), sectionOf("rotate"), sectionOf("margin"), sectionOf("aspect-ratio"), sectionOf("--card-pad")], ["Layout", "Position", "Other", "Other", "Component"]);
+  assert.deepEqual([sectionOf("object-fit"), sectionOf("filter", "blur(4px)"), sectionOf("backdrop-filter", " blur(0.5rem) "), sectionOf("filter", "grayscale(1)"), sectionOf("filter", "blur(2px) contrast(1.1)")], ["Image", "Effects", "Effects", "Other", "Other"]);
   assert.equal(kindOf(["box-shadow"]), "Effects");
   const v = fluid([1440, "3.5rem"], [360, "2rem"]);
   assert.equal(v, "clamp(2rem, 1.5rem + 2.2222vw, 3.5rem)");

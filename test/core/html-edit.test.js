@@ -30,6 +30,7 @@ test("an attribute changes on its tag's line only", () => {
   assert.deepEqual(changed(page, setAttr(page, h2, "class", "title title--big").text), [[19, '      <h2 class="title title--big">Cards</h2>']]);
   assert.deepEqual(changed(page, setAttr(page, h2, "data-x", 'a "b" & c').text), [[19, `      <h2 class="title" data-x='a "b" &amp; c'>Cards</h2>`]]);
   assert.deepEqual(changed(page, setAttr(page, [1, 2, 0], "hidden", "").text), [[41, '    <p hidden="">Rodapé</p>']]);
+  assert.deepEqual(changed(page, setAttr(page, [1, 2, 0], "hidden", true).text), [[41, "    <p hidden>Rodapé</p>"]]);
   assert.deepEqual(changed(page, setAttr(page, [1, 0, 0], "class", null).text), [[11, '    <a href="/">Logo</a>']]);
   assert.equal(setAttr(page, h2, "id", null).text, page);
   assert.throws(() => setAttr(page, h2, 'x" onclick="y', "1"), /bad attribute name/);

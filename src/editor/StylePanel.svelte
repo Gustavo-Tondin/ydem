@@ -135,13 +135,22 @@
     otherFailed = s.failed?.prop === name ? s.failed.message : "";
     if (!otherFailed) adding = null;
   }
-  // Accessibility (D6), folded until opened: the tag in its group, the <img>'s alt, the aria-label.
+  // Accessibility (D6), folded until opened: the tag in its group and the aria-label. An attribute
+  // of the panel's (ATTRS: Accessibility, Image, Form field) written one element at a time.
   const a11y = $state({ open: false });
   let attrFailed = $state("");
-  async function writeAttr(name, input) {
-    const r = await window.bridge.editHtml({ page: selected.page, op: "attr", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, name, value: input.value.trim(), ...namedOf(selected) });
+  async function writeAttr(name, value) {
+    const r = await window.bridge.editHtml({ page: selected.page, op: "attr", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, name, value, ...namedOf(selected) });
     attrFailed = r.error ? refusal(r.error) : "";
   }
+  // Image (D6, only an <img>): Source (its src, from the project's images), Fit, Focus and Alt.
+  const FITS = { cover: "Cover", contain: "Contain", fill: "Stretch", none: "None" };
+  const FOCI = { center: "Center", top: "Top", bottom: "Bottom", left: "Left", right: "Right", "left top": "Top left", "right top": "Top right", "left bottom": "Bottom left", "right bottom": "Bottom right" };
+  const focus = (v) => ({ "50% 50%": "center", "50% 0%": "top", "50% 100%": "bottom", "0% 50%": "left", "100% 50%": "right", "0% 0%": "left top", "100% 0%": "right top", "0% 100%": "left bottom", "100% 100%": "right bottom" })[v] ?? v;
+  // Form field (D6: input, textarea, select): Type (an input's), Placeholder, Name, Required.
+  const FIELD = ["input", "textarea", "select"];
+  const TYPES = { text: "Text", email: "Email", number: "Number", tel: "Phone", url: "URL", password: "Password", search: "Search", date: "Date", time: "Time", checkbox: "Checkbox", radio: "Radio" };
+  const typed = $derived(selected?.node.attrs?.type?.toLowerCase() || "text");
   // Modes (D20; formato-modos.html, 3): a row per collection the element sets; + picks a collection,
   // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
   let modeList = $state(null);
@@ -223,12 +232,14 @@
   // Components canvas has its <base> at the root), covering the box; Import puts new ones into img/.
   const pic = $derived(image && !lin && image.text.match(/^url\(\s*["']?([^"')]+)/)?.[1]);
   let imageList = $state(null); // the project's images while the list is open
+  let imageFor = $state("fill"); // which one it picks: the Fill's image or an <img>'s src
   let imageFailed = $state("");
   const projectUrl = (file) => `/project/${file.split("/").map(encodeURIComponent).join("/")}`;
   const fromPage = (file) => urlFrom(selected.page, file);
-  const openImages = async () => (imageList = imageList ? null : await window.bridge.images());
+  const openImages = async (to = "fill") => ((imageFor = to), (imageList = imageList ? null : await window.bridge.images()));
   async function putPic(file) {
     imageList = null;
+    if (imageFor === "src") return writeAttr("src", fromPage(file));
     await s.writeAll([["background-image", `url("${fromPage(file)}")`], ["background-size", s.p["background-size"].value || "cover"], ["background-position", s.p["background-position"].value || "center"]]);
   }
   async function importPics() {
@@ -480,13 +491,22 @@
 {#snippet padField(i, icon)}
   <div class="prop-row__cell"><StyleField {s} name="padding" tokens="length" {icon} side={i} value={s.sideOf(i)} placeholder={`${selected.padding[+i]}`} onchange={(e) => s.writePad(i, e.currentTarget.value, e.currentTarget)} /></div>
 {/snippet}
-<!-- an attribute of the element (Accessibility): Enter writes it, Escape gives it back -->
+<!-- an attribute of the element (ATTRS): Enter writes it, Escape gives it back -->
 {#snippet attrField(name, prefix, none)}
-  {@const v = (name === "alt" ? selected.node.alt : selected.node.label) ?? ""}
-  <label class="style__field" data-origin={v || (name === "alt" && selected.node.alt === "") ? "here" : "none"} title={name}>
+  {@const v = selected.node.attrs[name] ?? ""}
+  <label class="style__field" data-origin={selected.node.attrs[name] != null ? "here" : "none"} title={name}>
     {#if prefix}<span class="style__prefix">{prefix}</span>{/if}
     <input class="style__input" data-attr={name} value={v} placeholder={none} spellcheck="false" disabled={!s.can || many > 1}
-      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = v), e.currentTarget.blur()))} onchange={(e) => writeAttr(name, e.currentTarget)} />
+      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = v), e.currentTarget.blur()))} onchange={(e) => writeAttr(name, e.currentTarget.value.trim())} />
+  </label>
+{/snippet}
+<!-- a select of a few values with their names (Image's Fit and Focus, Form field's Type); one not listed shows as it is -->
+{#snippet named(prop, names, now, onpick, origin = s.p[prop]?.tag ?? "none")}
+  <label class="style__field style__field--pick" data-origin={origin} title={prop}>
+    <select class="style__select" data-prop={prop} aria-label={prop} disabled={!s.can || many > 1} value={now} onchange={(e) => onpick(e.currentTarget.value)}>
+      {#each [...new Set([...Object.keys(names), now])] as v (v)}<option value={v}>{names[v] ?? v}</option>{/each}
+    </select>
+    <Icon name="caret-down" />
   </label>
 {/snippet}
 
@@ -502,7 +522,7 @@
   <div class="style__segments" data-fill={lin ? "linear" : pic ? "image" : image ? "text" : "solid"}>
     <button class="style__segment" aria-pressed={!image} title="background-color only" disabled={!s.can} onclick={solid}>Solid</button>
     <button class="style__segment" aria-pressed={!!lin} title="background-image: linear-gradient(…)" disabled={!s.can} onclick={linear}>Linear</button>
-    <button class="style__segment" aria-pressed={!!pic} style:anchor-name="--fill-image" title="background-image: url(…), one of the project's images" data-fill-image disabled={!s.can} onclick={openImages}>Image</button>
+    <button class="style__segment" aria-pressed={!!pic} style:anchor-name="--fill-image" title="background-image: url(…), one of the project's images" data-fill-image disabled={!s.can} onclick={() => openImages()}>Image</button>
   </div>
   {#if imageFailed}<p class="style__note style__note--failed">{imageFailed}</p>{/if}
   {#if lin}
@@ -545,7 +565,7 @@
   {:else if pic}
     <div class="style__group">
       <span class="style__tag">Image</span>
-      <button class="style__field style__tag-pick" data-image-pick={pic} title={pic} disabled={!s.can} onclick={openImages}>
+      <button class="style__field style__tag-pick" data-image-pick={pic} title={pic} disabled={!s.can} onclick={() => openImages()}>
         <span class="style__thumb" style:background-image={selected.computed["background-image"]}></span><span class="style__mode-name">{decodeURIComponent(pic.split("/").at(-1))}</span><Icon name="caret-down" />
       </button>
     </div>
@@ -752,6 +772,62 @@
       {/if}
     </div>
 
+    {#if FIELD.includes(selected.node.tag)}
+      <div class="style__section" data-section="Form field">
+        <h2 class="style__title">Form field</h2>
+        {#if selected.node.tag === "input"}
+          <div class="prop-row prop-row--default" data-field="type">
+            <span class="prop-row__label">Type</span>
+            <div class="prop-row__controls">{@render named("type", TYPES, typed, (v) => writeAttr("type", v === "text" && !selected.node.attrs.type ? "" : v), selected.node.attrs.type ? "here" : "none")}</div>
+          </div>
+        {/if}
+        {#if selected.node.tag !== "select"}
+          <div class="prop-row prop-row--default" data-field="placeholder">
+            <span class="prop-row__label">Placeholder</span>
+            <div class="prop-row__controls">{@render attrField("placeholder", "", "None")}</div>
+          </div>
+        {/if}
+        <div class="prop-row prop-row--default" data-field="name">
+          <span class="prop-row__label">Name</span>
+          <div class="prop-row__controls">{@render attrField("name", "", "None")}</div>
+        </div>
+        <div class="prop-row prop-row--fields" data-field="required">
+          <div class="prop-row__controls">
+            <button class="check" role="checkbox" aria-checked={selected.node.attrs.required != null} data-attr="required" title="required" disabled={!s.can || many > 1}
+              onclick={() => writeAttr("required", selected.node.attrs.required == null)}><span class="check__box"><Icon name="check" /></span>Required</button>
+          </div>
+        </div>
+        {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
+      </div>
+    {/if}
+
+    {#if selected.node.tag === "img"}
+      {@const src = selected.node.attrs.src ?? ""}
+      <div class="style__section" data-section="Image">
+        <h2 class="style__title">Image</h2>
+        <div class="prop-row prop-row--default" data-image-row="src">
+          <span class="prop-row__label">Source</span>
+          <div class="prop-row__controls">
+            <button class="style__field style__tag-pick" style:anchor-name="--image-src" data-image-src={src} title={src} disabled={!s.can || many > 1} onclick={() => openImages("src")}>
+              <span class="style__thumb" style:background-image={src && `url("${new URL(src, location.origin + projectUrl(selected.page)).href}")`}></span><span class="style__mode-name">{decodeURIComponent(src.split("/").at(-1)) || "None"}</span><Icon name="caret-down" />
+            </button>
+          </div>
+        </div>
+        <div class="prop-row prop-row--default" data-image-row="fit">
+          <span class="prop-row__label">Fit</span>
+          <div class="prop-row__controls">{@render named("object-fit", FITS, s.p["object-fit"].value || selected.computed["object-fit"], (v) => s.write("object-fit", v))}</div>
+        </div>
+        <div class="prop-row prop-row--default" data-image-row="focus">
+          <span class="prop-row__label">Focus</span>
+          <div class="prop-row__controls">{@render named("object-position", FOCI, focus(s.p["object-position"].value || selected.computed["object-position"]), (v) => s.write("object-position", v))}</div>
+        </div>
+        <div class="prop-row prop-row--stacked" data-image-row="alt">
+          <span class="prop-row__label">Alt</span>
+          <div class="prop-row__controls">{@render attrField("alt", "Aa", "Decorative")}</div>
+        </div>
+        {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
+      </div>
+    {:else}
     <div class="style__section" data-section="Typography" data-typography={typography ? "open" : "closed"}>
       <h2 class="style__title"><button class="style__fold" aria-expanded={typography} onclick={() => (folds[spot] = !typography)}><Icon name={typography ? "caret-down" : "caret-right"} />Typography</button>
         <span class="style__tools">{@render styleButton("Typography")}</span></h2>
@@ -774,6 +850,7 @@
         {@render fields([["color", { tokens: "color" }]])}
       {/if}
     </div>
+    {/if}
     {@render section("Fill", FILL.slice(0, 3), ["background-color", firstColor], fill)}
     <div class="style__section" data-section="Border" data-open="true">
       <h2 class="style__title">Border<span class="style__tools">{@render styleButton("Border")}</span></h2>
@@ -830,12 +907,6 @@
             </button>
           </div>
         </div>
-        {#if selected.node.tag === "img"}
-          <div class="prop-row prop-row--stacked" data-a11y="alt">
-            <span class="prop-row__label">Alt</span>
-            <div class="prop-row__controls">{@render attrField("alt", "Aa", "Decorative")}</div>
-          </div>
-        {/if}
         <div class="prop-row" data-a11y="name">
           <span class="prop-row__label">Name</span>
           <div class="prop-row__controls">{@render attrField("aria-label", "", "None")}</div>
@@ -851,12 +922,12 @@
     {/if}
     <ExportSection {selected} />
     {#if imageList}
-      <FloatList name="image-list" anchor="--fill-image" label="Images" onclose={() => (imageList = null)}>
+      <FloatList name="image-list" anchor={imageFor === "src" ? "--image-src" : "--fill-image"} label="Images" onclose={() => (imageList = null)}>
         <button class="style__option style__option--pick" data-import onclick={importPics}><Icon name="plus" /><span class="style__option-name">Import…</span></button>
         {#if !imageList.length}<p class="style__note image-list__none">No images in the folder yet</p>{/if}
         <div class="image-list__grid">
           {#each imageList as f (f)}
-            <button class="image-list__item" class:is-active={pic && fromPage(f) === pic} data-pick-image={f} title={f} onclick={() => putPic(f)}>
+            <button class="image-list__item" class:is-active={imageFor === "src" ? fromPage(f) === selected.node.attrs.src : pic && fromPage(f) === pic} data-pick-image={f} title={f} onclick={() => putPic(f)}>
               <img class="image-list__img" src={projectUrl(f)} alt="" loading="lazy" draggable="false" />
             </button>
           {/each}
@@ -969,7 +1040,11 @@
 
   .style__mode-name {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
     color: var(--on-chrome);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .style__add {

@@ -8,6 +8,7 @@ export const SECTIONS = {
   Layout: ["display", "flex-direction", "flex-wrap", "justify-content", "align-items", "justify-items", "width", "height", "min-width", "max-width", "min-height", "max-height", "gap", "padding", "overflow"],
   Appearance: ["opacity", "border-radius", "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"],
   Typography: ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-align", "color"],
+  Image: ["object-fit", "object-position"],
   Fill: ["background", "background-color", "background-image", "background-size", "background-position"],
   Border: ["border", "border-top", "border-right", "border-bottom", "border-left", "border-width", "border-style", "border-color"],
   Effects: ["box-shadow"],
@@ -17,8 +18,18 @@ export const SECTIONS = {
 export const TAGS = [["div", "section", "header", "footer", "nav", "main", "article", "aside", "figure"], ["p", "span", "blockquote", "figcaption", "label", "h1", "h2", "h3", "h4", "h5", "h6"]];
 export const tagsFor = (tag) => TAGS.find((g) => g.includes(tag)) ?? [];
 
-// The section a property's field is in; a variable (--x) is the Component section's, the rest Other.
-export const sectionOf = (name) => Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(name)) ?? (name.startsWith("--") ? "Component" : "Other");
+// Effects' blurs (D6): a filter or backdrop-filter that is one blur() is a row of Effects; any other stays in Other.
+export const BLURS = { filter: "Layer blur", "backdrop-filter": "Background blur" };
+export const blurOf = (value) => String(value).trim().match(/^blur\(([^()]*)\)$/)?.[1].trim() ?? null;
+
+// The section a property's field is in (by its `value` too, for a blur); a variable (--x) is the
+// Component section's, the rest Other.
+export const sectionOf = (name, value = "") =>
+  Object.keys(SECTIONS).find((k) => SECTIONS[k].includes(name)) ?? (BLURS[name] && blurOf(value) !== null ? "Effects" : name.startsWith("--") ? "Component" : "Other");
+
+// The attributes the panel writes (op attr of edit-html): Accessibility's, Image's and Form field's (D6).
+// `required` is a boolean one: present or not.
+export const ATTRS = ["alt", "aria-label", "src", "type", "placeholder", "name", "required"];
 
 // A Style is a preset of one section of the panel: only that section's properties, and an element
 // has at most one Style per section. Typography takes no color (D19: the color stays on the element),

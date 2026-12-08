@@ -222,13 +222,13 @@ export function instance(html, cls) {
   return (indentAt(html, s) ?? "") + html.slice(s, end(el));
 }
 
-// Sets an attribute (null removes it); an existing one keeps its place, a new one goes last.
+// Sets an attribute (null removes it, true writes it bare: `required`); an existing one keeps its place, a new one goes last.
 export function setAttr(html, path, name, value) {
   if (!/^[a-zA-Z_:][\w:.-]*$/.test(name)) throw new Error(`bad attribute name "${name}"`);
   const l = loc(get(tree(html), path));
   const old = l.attrs?.[name.toLowerCase()];
   if (!old && value == null) return { text: html, path };
-  const str = value == null ? "" : `${name}=${quote(String(value))}`;
+  const str = value == null ? "" : value === true ? name : `${name}=${quote(String(value))}`;
   let edit;
   if (old && value == null) edit = [old.startOffset - html.slice(0, old.startOffset).match(/\s*$/)[0].length, old.endOffset, ""];
   else if (old) edit = [old.startOffset, old.endOffset, str];

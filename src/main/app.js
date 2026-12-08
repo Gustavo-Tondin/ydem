@@ -10,6 +10,7 @@ import { IMAGE, images, putImage } from "../core/images.js";
 import { addFonts, editStylesheet } from "../core/css-edit.js";
 import { fontFamilies } from "../core/fonts.js";
 import { SHEETS, lint } from "../core/format.js";
+import { ATTRS } from "../core/style-kinds.js";
 import { exportFolder, exportSelection } from "../core/export.js";
 import { createHistory } from "../core/history.js";
 import { insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, slot } from "../core/html-edit.js";
@@ -519,11 +520,13 @@ export async function openProject(root, { dev = false, show = true, focus = true
     style: (html, { path, el, prop, value, width, all }, spec) => (locate(html, path, el), setOwnStyle(html, path, prop, value, { width, ...spec, all })),
     // Tag in Typography (D27): a text element made another (`setTag`), the rest as written.
     tag: (html, { path, el, tag }) => (locate(html, path, el), setTag(html, path, tag)),
-    // Accessibility (D6): the alt of an <img> ("" = decorative) or the aria-label ("" takes it off).
+    // An attribute of the panel's (ATTRS, D6): the alt of an <img> ("" = decorative), required true
+    // or false, the others "" taken off; an <img> keeps its src.
     attr: (html, { path, el, name, value }) => {
-      if (!["alt", "aria-label"].includes(name)) throw new Error(`the panel does not write ${name}`);
+      if (!ATTRS.includes(name)) throw new Error(`the panel does not write ${name}`);
+      if (name === "src" && !value) throw new Error("an image needs its src");
       locate(html, path, el);
-      return setAttr(html, path, name, value || name === "alt" ? value : null);
+      return setAttr(html, path, name, value === false || (value === "" && name !== "alt") ? null : value);
     },
     // A layer renamed (F2): its data-name.
     name: (html, { path, el, name }) => (locate(html, path, el), rename(html, path, name)),

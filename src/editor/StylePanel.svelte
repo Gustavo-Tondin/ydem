@@ -1441,20 +1441,9 @@
 
   .style__bars i {
     width: 0.1875rem;
+    height: 0.625rem;
     border-radius: var(--radius-pill);
     background: currentColor;
-  }
-
-  .style__bars i:nth-child(1) {
-    height: 0.625rem;
-  }
-
-  .style__bars i:nth-child(2) {
-    height: 1rem;
-  }
-
-  .style__bars i:nth-child(3) {
-    height: 0.4375rem;
   }
 
   .style__pad--column .style__bars {
@@ -1462,19 +1451,8 @@
   }
 
   .style__pad--column .style__bars i {
-    height: 0.1875rem;
-  }
-
-  .style__pad--column .style__bars i:nth-child(1) {
     width: 0.625rem;
-  }
-
-  .style__pad--column .style__bars i:nth-child(2) {
-    width: 1rem;
-  }
-
-  .style__pad--column .style__bars i:nth-child(3) {
-    width: 0.4375rem;
+    height: 0.1875rem;
   }
 
   .style__bars.is-stretch i {

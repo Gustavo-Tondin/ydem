@@ -143,6 +143,19 @@
     const r = await window.bridge.editHtml({ page: selected.page, op: "attr", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, name, value, ...namedOf(selected) });
     attrFailed = r.error ? refusal(r.error) : "";
   }
+  // Height (H3) of the page's width: Auto, as tall as the page; Fixed, the window an app screen stands
+  // for (900 by default), the frame cut there. A bare number is px (the field gives it in rem).
+  const heightItems = $derived([
+    { label: `Fixed height (${props.page?.fixed ?? 900})`, text: String(props.page?.fixed ?? 900), group: "", mode: "Fixed", icon: "size-fixed", turn: true, title: "the window's height: 100vh is it, the frame cut there" },
+    { label: "Auto", text: "", group: "", mode: "Auto", icon: "size-hug", turn: true, title: "as tall as the page" },
+  ]);
+  function setHeight(v) {
+    const m = v.trim().match(/^(\d*\.?\d+)(px|rem)?$/);
+    const h = m ? Math.round(m[2] === "rem" ? m[1] * 16 : +m[1]) : null;
+    if (v.trim() && !/^auto$/i.test(v.trim()) && !m) return void (pageFailed = `"${v}" is not a height: a number of px, or Auto`);
+    pageFailed = "";
+    props.onwidth("height", props.page.width, h);
+  }
   // Page (D6): the page selected (`props.page`, its frame: {key, src, section, spec}) shows its
   // Title (<title>), Language (<html lang>) and Background (the <body>'s), then its breakpoints,
   // each edit the frame's menu's (`props.onwidth(op, width, button)`), instead of the sections.
@@ -604,6 +617,13 @@
     <div class="prop-row prop-row--default" data-page="background">
       <span class="prop-row__label">Background</span>
       <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
+    </div>
+    <div class="prop-row prop-row--default" data-page="height">
+      <span class="prop-row__label" title="Height at {props.page.width}">Height</span>
+      <div class="prop-row__controls"><div class="prop-row__cell">
+        <StyleField {s} name="height" tokens="height" menu items={heightItems} value={props.page.fixed ? String(props.page.fixed) : ""} origin={props.page.fixed ? "here" : "none"}
+          placeholder={String(Math.round(props.pageHeight ?? 0) || "")} extra={props.page.fixed ? "Fixed" : "Auto"} onchange={(e) => setHeight(e.currentTarget.value)} />
+      </div></div>
     </div>
     {#if pageFailed}<p class="style__note style__note--failed">{pageFailed}</p>{/if}
   </div>

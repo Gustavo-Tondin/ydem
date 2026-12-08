@@ -43,7 +43,8 @@
   // With several selected, a property that is not the same in all of them (`s.mixed`) shows empty
   // with the hint "Mixed", as Figma's, and each one's value on hover (`s.spread`); what is typed goes to all.
   // `icon`: the prefix as a glyph (opacity's drop, padding's sides); `more`: rows of the list before the variables,
-  // each {label, hint, run} doing its own (W's Add min width…).
+  // each {label, hint, run} doing its own (W's Add min width…); `items`: the menu's rows in place of the
+  // property's choices (the Page's Height, which is no CSS property).
   let { s, name, label = "", icon = "", side = "", extra = "", tokens = "", pick = false, menu = false, ...o } = $props();
   const can = $derived(o.can ?? s.can);
   // Off the source, a value of its own at this width has ↺ on hover: the width follows the source
@@ -120,7 +121,7 @@
     top = 0;
     if (select) input.select();
     if (!all.length) note = "carregando…"; // the computer's and Google's fonts: seconds the first time
-    ({ items: all, note } = await s.choices(tokens, name));
+    ({ items: all, note } = o.items ? { items: o.items, note: "" } : await s.choices(tokens, name));
     if (o.more) all = [...all.filter((i) => !i.group), ...o.more, ...all.filter((i) => i.group)];
     const to = bound && s.resolve(raw);
     if (to) all = [{ label: "Detach", text: to, group: "", hint: shown(to), icon: "link-break", detach: true, title: "the value here, without the variable" }, ...all];

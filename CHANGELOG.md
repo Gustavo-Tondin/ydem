@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.114.0 · 2026-12-08
+
+### Added
+- **Height na seção Page, por breakpoint:** Auto (a altura do conteúdo, como antes) ou Fixed (a altura da janela que a largura representa, padrão 900; `100vh` vale nela e o quadro corta ali). O campo é o do W/H: o número em cinza no Auto, o menu escuro com Fixed height e Auto. A seção Page mostra a largura do quadro selecionado por último. Grava `data-height="1440 900, 360 760"` na seção do canvas, em todo canvas que tem a página; remover ou arrastar a largura leva a altura junto; o Duplicate page copia.
+- **MCP:** `breakpoint` com `op: "height"` (número = Fixed, `null` = Auto); `screenshot`, `tree`, `check` e `compare` renderizam na altura Fixed, e a captura diz "Height Fixed: a N px window".
+
+### Changed
+- **Quadro sem barra de rolagem:** a página que rola por dentro não mostra mais a barra, e a largura útil volta a ser a do quadro (antes 15 px a menos), igual ao render do MCP.
+
 ## 0.113.1 · 2026-12-08
 
 ### Fixed

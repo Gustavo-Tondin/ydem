@@ -71,13 +71,28 @@ function shiftRow(before, after, { line, src }) {
 
 const raw = (s) => (s.attrs.find((a) => a[0] === "data-widths")?.[1] ?? "1440").trim().split(/\s+/);
 
-// data-at with width `width`'s place renamed `to` (null: taken off; the attribute goes when empty).
-function rePlace(html, line, src, width, to) {
+// data-at (or `name`: data-height) with width `width`'s entry renamed `to` (null: taken off; the
+// attribute goes when empty).
+function rePlace(html, line, src, width, to, name = "data-at") {
+  if (name === "data-at") html = rePlace(html, line, src, width, to, "data-height");
   const s = tagAt(html, line, src);
-  const old = s.attrs.find((a) => a[0] === "data-at")?.[1];
+  const old = s.attrs.find((a) => a[0] === name)?.[1];
   if (old === undefined) return html;
   const list = old.split(",").map((e) => e.trim()).filter(Boolean).flatMap((e) => (Number(e.split(/\s+/)[0]) !== width ? [e] : to == null ? [] : [e.replace(/^\S+/, to)]));
-  return list.length ? write(html, s, "data-at", list.join(", ")) : drop(html, s, "data-at");
+  return list.length ? write(html, s, name, list.join(", ")) : drop(html, s, name);
+}
+
+// Height of width `width` (H3): a number is Fixed, the window it stands for (data-height, in
+// data-widths order); null is Auto (its entry taken off).
+export function setHeight(html, { line, src }, width, height) {
+  if (height != null && (!Number.isInteger(height) || height < 100 || height > 16000)) throw new Error(`bad height "${height}" (100-16000)`);
+  const s = tagAt(html, line, src);
+  if (!s.widths.includes(width)) throw new Error(`${src} has no ${width}`);
+  const now = new Map(s.own.filter((f) => f.fixed).map((f) => [f.width, f.fixed]));
+  if (height == null) now.delete(width);
+  else now.set(width, height);
+  const list = raw(s).map(Number).filter((w) => now.has(w)).map((w) => `${w} ${now.get(w)}`);
+  return list.length ? write(html, s, "data-height", list.join(", ")) : drop(html, s, "data-height");
 }
 
 // Width `width` added in the order the list keeps (wider first, or narrower first); what stands

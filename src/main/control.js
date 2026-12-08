@@ -1,7 +1,7 @@
 import { nativeImage } from "electron";
 import { createServer } from "node:http";
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pagesOf, refFrames } from "../core/canvas.js";
+import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pageSpecs, pagesOf, refFrames } from "../core/canvas.js";
 import { listFiles, resolveInside } from "../core/paths.js";
 import { listening, socketDir, socketPath } from "../core/socket.js";
 import { diffBitmaps, diffRegions, outlineRegions } from "../core/pixel-diff.js";
@@ -54,7 +54,8 @@ function tools(project, windows) {
     if (!Number.isInteger(w) || w < 200 || w > 3840) throw new Error(`bad width ${w} (integer, 200-3840)`);
     return w;
   };
-  const at = (p, w, fn) => render(`http://127.0.0.1:${port}/project/${encodeURI(page(p))}`, width(w), fn);
+  // At the width's Height (H3): Fixed, the window the canvas gives it; Auto, as tall as the page.
+  const at = (p, w, fn) => render(`http://127.0.0.1:${port}/project/${encodeURI(page(p))}`, width(w), fn, { height: pageSpecs(project.root).specs.get(p)?.heights?.[w] });
   // The pages of the component groups (.ydem/components/<group>.html, on the Components canvas).
   const groups = () => readComponents(project.root).groups.map((g) => g.file);
   // The lint's problems and the components' of `p` and of the sheets.
@@ -109,6 +110,7 @@ function tools(project, windows) {
       return at(p, w, async (r) => {
         const notes = [];
         const full = Math.min(r.full, maxHeight);
+        if (r.fixed) notes.push(`Height Fixed: a ${r.height} px window, the page cut there`);
         if (r.scrolls) notes.push(`page height follows the viewport: rendered with a ${r.height} px viewport (as on the canvas), captured all ${r.full} px`);
         if (r.full > full) notes.push(`cut at maxHeight ${maxHeight} px`);
         if (r.pending.length) notes.push(`still loading after 5 s: ${r.pending.join(", ")}`);

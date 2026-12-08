@@ -37,7 +37,7 @@ export const encode = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&qu
 
 const num = (v) => (v === undefined ? 0 : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN);
 
-// `.canvas.html` → frames [{src, width, x, y, ox, oy, line, section, source, range, loose?, size?}] and refs [{src, x, y, line}].
+// `.canvas.html` → frames [{src, width, x, y, ox, oy, line, section, source, range, loose?, size?, fixed?}] and refs [{src, x, y, line}].
 // Each <section class="frame"> becomes one frame per width in `data-widths`, side by side
 // with GAP between them; `section` counts the sections, `source` marks the width in
 // `data-source` (the widest without it; `marked` when data-source names it), `range` the
@@ -73,6 +73,14 @@ export function parseCanvas(html) {
       if (e.split(/\s+/).length !== 3 || [w, ...xy].some(Number.isNaN)) warn(`data-at "${e}" is not "width x y"`);
       else at.set(w, xy);
     }
+    // Height Fixed per width (H3): data-height "1440 900, 360 800" is the window each of those widths
+    // stands for, the frame cut there; a width without one is Auto (as tall as the page).
+    const tall = new Map();
+    for (const e of (a["data-height"] ?? "").split(",").map((t) => t.trim()).filter(Boolean)) {
+      const [w, h, more] = e.split(/\s+/).map(num);
+      if (more !== undefined || !Number.isInteger(w) || !Number.isInteger(h) || h < 100 || h > 16000) warn(`data-height "${e}" is not "width height" (100-16000)`);
+      else tall.set(w, h);
+    }
     const sz = a["data-size"]?.trim().split(/\s+/).map(num);
     const size = sz?.length === 2 && sz.every((v) => v > 0) ? sz : null;
     if (sz && !size) warn(`data-size "${a["data-size"]}" is not "width height"`);
@@ -80,6 +88,7 @@ export function parseCanvas(html) {
     const placed = list.filter((w) => at.has(Number(w)));
     let left = x + Math.max(0, ...placed.map((w) => at.get(Number(w))[0] + Number(w) + GAP));
     for (const w of at.keys()) if (!list.includes(String(w))) warn(`data-at ${w} is not one of data-widths`);
+    for (const w of tall.keys()) if (!list.includes(String(w))) warn(`data-height ${w} is not one of data-widths`);
     // Instances held in a state on this canvas (D23): data-states="1.1.2:hover, 1.1.4.is-open".
     const range = a["data-range"]?.trim() ?? null;
     if (range !== null && range !== "max" && range !== "min") warn(`data-range "${range}" is not max or min`);
@@ -89,7 +98,7 @@ export function parseCanvas(html) {
       if (width < 200 || width > 3840) { warn(`bad width "${w}" (200-3840)`); continue; }
       const place = at.get(width);
       own.push({ src: a["data-src"], width, x: place ? x + place[0] : left, y: place ? y + place[1] : y, ox: x, oy: y, line, section, source: false, range: range === "max" || range === "min" ? range : null,
-        ...(placed.length && { loose: true }), ...(size && { size }), ...(states.length && { states }) });
+        ...(placed.length && { loose: true }), ...(size && { size }), ...(states.length && { states }), ...(tall.has(width) && { fixed: tall.get(width) }) });
       if (!place) left += width + GAP;
     }
     if (!own.length) continue;
@@ -169,18 +178,20 @@ export function specsFrom(canvases) {
   const pages = new Map(), problems = [];
   for (const { file, html } of canvases)
     for (const f of parseCanvas(html).frames) {
-      const p = pages.get(f.src) ?? pages.set(f.src, { widths: new Set(), marks: [], senses: [] }).get(f.src);
+      const p = pages.get(f.src) ?? pages.set(f.src, { widths: new Set(), marks: [], senses: [], heights: new Map() }).get(f.src);
       p.widths.add(f.width);
+      (p.heights.get(f.width) ?? p.heights.set(f.width, []).get(f.width)).push({ v: f.fixed ?? null, file, line: f.line });
       if (f.marked) p.marks.push({ v: f.width, file, line: f.line });
       if (!p.senses.some((s) => s.file === file && s.line === f.line)) p.senses.push({ v: f.range, file, line: f.line });
     }
   const specs = new Map();
   for (const [page, p] of pages) {
-    for (const [rule, list, name] of [["page-source", p.marks, "data-source"], ["page-range", p.senses, "data-range"]])
+    for (const [rule, list, name] of [["page-source", p.marks, "data-source"], ["page-range", p.senses, "data-range"], ...[...p.heights].map(([w, l]) => ["page-height", l, `data-height of ${w}`])])
       for (const s of list.filter((s) => s.v !== list[0].v))
         problems.push({ file: s.file, line: s.line, rule, text: `${page}: ${name} ${s.v ?? "none"} here, ${list[0].v ?? "none"} at ${list[0].file}:${list[0].line}; the frames of a page agree` });
     const widths = [...p.widths].sort((a, b) => a - b);
-    specs.set(page, { widths, source: p.marks[0]?.v ?? widths.at(-1), sense: p.senses[0].v });
+    const heights = Object.fromEntries([...p.heights].filter(([, l]) => l[0].v).map(([w, l]) => [w, l[0].v])); // Fixed ones (H3)
+    specs.set(page, { widths, source: p.marks[0]?.v ?? widths.at(-1), sense: p.senses[0].v, ...(Object.keys(heights).length && { heights }) });
   }
   return { specs, problems };
 }

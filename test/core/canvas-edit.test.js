@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPage, addWidth, canvasName, copyPage, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas-edit.js";
+import { addPage, addWidth, canvasName, copyPage, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas-edit.js";
 import { GAP, parseCanvas } from "../../src/core/canvas.js";
 
 const FILE = `<!DOCTYPE html>
@@ -350,4 +350,17 @@ test("copyPage: the original's section for the copy (widths, source, sense, loos
   assert.deepEqual(loose.map((f) => [f.width, f.y, f.size]), [[1440, 0, [2728, 1900]], [768, 0, [2728, 1900]], [360, 1000, [2728, 1900]]]);
   assert.throws(() => copyPage(H, "c.html", "c-copy.html"), /c\.html is not on this canvas/);
   assert.throws(() => copyPage(out, "a.html", "a-copy.html"), /already/);
+});
+
+test("setHeight: Fixed per width in data-widths order, null back to Auto; removing or renaming a width takes its height with it", () => {
+  let html = setHeight(FILE, index, 360, 800);
+  assert.deepEqual(diff(FILE, html).map(([, b]) => b.match(/data-height="[^"]*"/)?.[0]), ['data-height="360 800"']);
+  html = setHeight(html, index, 1440, 900);
+  assert.match(html, /data-height="1440 900, 360 800"/);
+  assert.deepEqual(parseCanvas(html).frames.filter((f) => f.src === "index.html").map((f) => f.fixed ?? null), [900, null, null, null, 800]);
+  assert.match(setWidth(html, index, 360, 400), /data-height="1440 900, 400 800"/);
+  assert.match(removeWidth(html, index, 360), /data-height="1440 900"/);
+  assert.equal(setHeight(setHeight(html, index, 360, null), index, 1440, null), FILE);
+  assert.throws(() => setHeight(FILE, index, 1440, 50), /bad height "50"/);
+  assert.throws(() => setHeight(FILE, index, 999, 900), /has no 999/);
 });

@@ -51,12 +51,13 @@ const visited = `(async () => {
 const MAX_HEIGHT = 16000;
 
 // Renders `url` off screen at `width`, as tall as the page (same rule as a canvas frame),
-// runs `fn({run, capture, pdf, dbg, height, scrolls, full, errors, pending})` and closes the window.
+// runs `fn({run, capture, pdf, dbg, height, scrolls, full, fixed, errors, pending})` and closes the window.
 // `run(kind, opts)` calls `probe` in the page; `capture(rect?)` returns a PNG buffer of
 // the whole page (`full` px tall, even when it scrolls inside) or of `rect`; `dbg` is the
 // attached webContents.debugger. `opts.session`: the window's session (else the default, or the
 // file one for file://); `opts.html`: for a file:// url, the HTML served in place of the file;
 // `opts.offline`: no WebRTC outside the session's proxy (the converter's run of a site's scripts).
+// `opts.height`: Height Fixed (H3), the window that tall and the page cut there (`full` is it).
 // Scrollbars are hidden: a page screenshot has none, and they would eat 15 px of width.
 export async function render(url, width, fn, opts = {}) {
   const win = new BrowserWindow({
@@ -83,15 +84,19 @@ export async function render(url, width, fn, opts = {}) {
     await win.loadURL(url);
     await js(settled);
     const scrollHeight = () => js("document.documentElement.scrollHeight");
-    const a = await scrollHeight();
-    await resize(VIEWPORT + 100);
-    const { height, scrolls } = fitHeight(a, await scrollHeight());
-    await resize(Math.min(height, MAX_HEIGHT));
+    let height = opts.height, scrolls = false;
+    if (height) await resize(height);
+    else {
+      const a = await scrollHeight();
+      await resize(VIEWPORT + 100);
+      ({ height, scrolls } = fitHeight(a, await scrollHeight()));
+      await resize(Math.min(height, MAX_HEIGHT));
+    }
     await js(visited);
     const pending = await js(settled);
-    const full = Math.min(await scrollHeight(), MAX_HEIGHT);
+    const full = opts.height ?? Math.min(await scrollHeight(), MAX_HEIGHT);
     return await fn({
-      height, scrolls, full, errors, pending, width, dbg: win.webContents.debugger,
+      height, scrolls, full, errors, pending, width, fixed: !!opts.height, dbg: win.webContents.debugger,
       run: async (kind, opts) => {
         const r = await js(`(() => { try { return { ok: (${probe})(${JSON.stringify(kind)}, ${JSON.stringify(opts ?? {})}) }; }
           catch (e) { return { error: e.message }; } })()`);

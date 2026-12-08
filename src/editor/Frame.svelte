@@ -25,7 +25,8 @@
   // `picked`: the frame is one of the breakpoints picked with the selection's (C4): its bar black, its
   // selection outlined there (data-picked, not data-selection), no handles.
   // `edge`: the right border takes the pointer (C2: the canvas drags this width's value).
-  let { src, width, x, y, key, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
+  // `fixed`: the width's Height Fixed (H3), the window's px, the frame cut there; null: Auto.
+  let { src, width, x, y, key, fixed = null, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
     source = false, span = "", active = false, picked = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false, sizing = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
@@ -83,20 +84,29 @@
     for (const st of d.querySelectorAll("style")) walk(st.sheet?.cssRules ?? []);
     version++;
   }
-  $effect(() => void (!sizing && frame && untrack(() => (measure(frame), layout++)))); // let go (Esc): its height again
+  $effect(() => void (!sizing && frame && (fixed, untrack(() => (measure(frame), layout++))))); // let go (Esc), or another Height: its height again
   const HTML = "http://www.w3.org/1999/xhtml";
   const urlOf = (path) => new URL(`/project/${path}`, location.href).pathname;
 
-  // Probes two heights in the same task (same-origin layout is synchronous).
+  // Probes two heights in the same task (same-origin layout is synchronous); Fixed, its height alone.
   function measure(el) {
+    if (fixed) return ((height = fixed), (scrolls = false), (el.style.height = `${fixed}px`));
     const doc = el.contentDocument.documentElement;
     const probe = (h) => ((el.style.height = `${h}px`), doc.scrollHeight);
     ({ height, scrolls } = fitHeight(probe(VIEWPORT), probe(VIEWPORT + 100)));
     el.style.height = `${height}px`;
   }
 
+  // No scrollbar on the canvas (M1): the frame's width is the page's, as the render's (on screen only).
+  const bare = (w) => {
+    const sheet = new w.CSSStyleSheet();
+    sheet.replaceSync(":root { scrollbar-width: none }");
+    w.document.adoptedStyleSheets = [...w.document.adoptedStyleSheets, sheet];
+  };
+
   async function onload(el) {
     const w = el.contentWindow;
+    bare(w);
     w.performance.setResourceTimingBufferSize(10000);
     // Wheel and keys inside the page drive the canvas; a page that scrolls inside keeps
     // its plain wheel. Coordinates go back to the editor window.

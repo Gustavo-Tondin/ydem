@@ -103,6 +103,14 @@ test("pageSpecs: a page's list is the union of its frames on every canvas, Compo
   assert.deepEqual(bad.problems.map((p) => `${p.file}:${p.line} ${p.rule}`), ["b.html:3 page-source", "b.html:3 page-range", "b.html:4 page-range"]);
   assert.equal(bad.problems[0].text, "p.html: data-source 768 here, 1440 at a.html:1; the frames of a page agree");
   assert.deepEqual(bad.specs.get("p.html"), { widths: [360, 540, 768, 1440], source: 1440, sense: "max" });
+  // Height Fixed per width (H3): the page's, from any canvas; two sections that differ are a problem
+  const tall = specsFrom([
+    { file: "a.html", html: f("p.html", "1440 360", ' data-height="1440 900, 360 800"') },
+    { file: "b.html", html: `\n${f("p.html", "360 768", ' data-height="360 700"')}` },
+  ]);
+  assert.deepEqual(tall.specs.get("p.html").heights, { 360: 800, 1440: 900 });
+  assert.deepEqual(tall.problems.map((p) => `${p.file}:${p.line} ${p.rule}`), ["b.html:2 page-height"]);
+  assert.deepEqual(parseCanvas(f("q.html", "1440 768", ' data-height="1440 900, 768 nine, 360 700"')).warnings, ['line 1: data-height "768 nine" is not "width height" (100-16000)', "line 1: data-height 360 is not one of data-widths"]);
   // from the folder: the canvases and the Components one
   const root = join(tmp, "specs");
   mkdirSync(join(root, CANVAS_DIR), { recursive: true });

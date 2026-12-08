@@ -270,10 +270,11 @@
     if (hit) selection = { key: k, ...hit, ...keepAlso(k) };
   }
   // The page selected (D6, Page in the panel): a click on its plate's name or its row in the Layers
-  // selects its <body> in its source frame (the shown one, else the first shown), the plate in blue.
+  // selects its <body> in the frame selected last there (its Height is that width's, H3), else its
+  // source frame (the shown one, else the first shown), the plate in blue.
   export async function selectPage(section) {
     const own = shown.filter((g) => g.section === section);
-    const f = own.find((g) => g.source) ?? own[0];
+    const f = own.find((g) => g.key === last) ?? own.find((g) => g.source) ?? own[0];
     if (!f) return;
     await reveal(f.key);
     const hit = frameRefs[f.key]?.pick();
@@ -287,6 +288,7 @@
     selection = hit ? { key: k, ...hit, others: paths.slice(0, -1), ...keepAlso(k) } : null;
   }
   export const hover = (k, path) => (hovered = path && { key: k, path });
+  export const heightOf = (k) => heights[k]; // a frame's height on the canvas, px
   // A place of the Organize list: the element at `path` in page `src`'s source frame, selected
   // (shown first) or under the pointer; no `src` = none.
   const placeOf = (src) => frames.find((f) => f.src === src && f.source) ?? frames.find((f) => f.src === src);
@@ -994,10 +996,11 @@
     if (r.moved) say(`${r.moved.from ?? "The canvas"} moved to ${r.moved.created}`);
   }
 
-  // The Page section's breakpoints (D6): the frame menu's Make primary and Remove breakpoint on the page's plate.
-  export async function pageWidth(section, op, width) {
+  // The Page section's breakpoints (D6): the frame menu's Make primary and Remove breakpoint on the
+  // page's plate; "height" sets a width's Height (H3: px Fixed, null Auto) on every canvas.
+  export async function pageWidth(section, op, width, height) {
     const f = frames.find((g) => g.section === section);
-    const r = f && (await window.bridge.editCanvas({ file: canvasFile, op, line: f.line, src: f.src, width }));
+    const r = f && (await window.bridge.editCanvas({ file: canvasFile, op, line: f.line, src: f.src, width, height }));
     if (r?.error) say(refusal(r.error));
   }
   // Duplicate page (B3): `<src>-copy.html` beside it, its frames like the original's.

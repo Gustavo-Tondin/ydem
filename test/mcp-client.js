@@ -465,6 +465,18 @@ try { fixture: {
       assert.equal(mv.text.split("\n")[0], "contato.html: widths 800 390 · source 800 · ≤", mv.text);
       const cross = await run("breakpoint", { page: "contato.html", width: 390, op: "move", to: 900 });
       assert.ok(cross.error && /not between 200 and 800/.test(cross.text), cross.text);
+      // Height (H3): Fixed at 390 = a 700 px window, the capture cut there, the canvas line with data-height; null back to Auto
+      const tall = await run("breakpoint", { page: "contato.html", width: 390, op: "height", height: 700 });
+      assert.equal(tall.text.split("\n")[0], "contato.html: widths 800 390 · source 800 · ≤ · height 390: 700, the rest Auto", tall.text);
+      assert.match(readFileSync(join(copy, ".ydem/canvas/main.html"), "utf8"), /data-src="contato\.html"[^>]* data-height="390 700"/);
+      const cut = await fourth.callTool({ name: "screenshot", arguments: { page: "contato.html", width: 390 } });
+      const png = Buffer.from(cut.content.find((c) => c.type === "image").data, "base64");
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [390, 700]);
+      assert.match(cut.content.map((c) => c.text ?? "").join("\n"), /Height Fixed: a 700 px window/);
+      const bodyAt = (await fourth.callTool({ name: "tree", arguments: { page: "contato.html", width: 390, depth: 1 } })).content[0].text;
+      assert.match(bodyAt, /^\s*body\b[^\n]*\[0,0,390,/m, bodyAt);
+      const auto = await run("breakpoint", { page: "contato.html", width: 390, op: "height", height: null });
+      assert.equal(auto.text.split("\n")[0], "contato.html: widths 800 390 · source 800 · ≤", auto.text);
       const comp = await run("component", { page: "index.html", selector: '[data-name="Bloco alto"] > p', name: "aviso", group: "Avisos" });
       assert.match(comp.text, /^\.aviso: main in \.ydem\/components\/avisos\.html \(path [\d ]+\) · the element is its instance at path [\d ]+/, comp.text);
       assert.match(readFileSync(join(copy, "components.css"), "utf8"), /\.aviso \{/);

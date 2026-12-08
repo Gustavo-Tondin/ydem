@@ -22,7 +22,7 @@ When to call each tool:
 - \`styles\`: before giving a class; Styles, components; \`organize\`: what repeats.
 - \`selection\`: "this", the user's.
 - \`open\`: another folder.
-- Commands (the app's own edit, one Ctrl+Z): \`breakpoint\` (add, remove, source, sense, move), \`component\`, \`page\`, \`rename\`.
+- Commands (the app's own edit, one Ctrl+Z): \`breakpoint\` (add, remove, source, sense, move, height), \`component\`, \`page\`, \`rename\`.
 
 Work as the app does: structure by command, content by file. One board per page, a frame per breakpoint. A breakpoint only where the layout changes; a layout per width is never a variation (\`.c--x\`). Space: gap and padding, centre by the parent; never margin.
 

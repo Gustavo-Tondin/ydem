@@ -6,7 +6,7 @@ import { parseCanvas } from "../../src/core/canvas.js";
 import { wait } from "./helpers.js";
 
 export default async function page(t) {
-  const { click, js, png, root, send, tap, until } = t;
+  const { click, frames, js, png, root, send, tap, until } = t;
   // Real input (D22, D26): the dock's Frame caret, Page; a drag on an empty spot of the canvas
   // draws the page's frame; on the release the name field opens on it, "page-1" selected; typed
   // "Contato" and Enter: contato.html at the root, in the format (the lint stays empty), and a
@@ -158,6 +158,52 @@ export default async function page(t) {
   await wait(200);
   const widthsOk = removed === 'data-widths="1440 1024 768 360" data-source="1440"' && primary === 'data-widths="1440 1024 768 540 360" data-source="1024"' && adds === "Add breakpoint";
   console.log(`  Page breakpoints: − 540 → ${removed} · star 1024 → ${primary} · each Ctrl+Z · + → ${adds} · ${widthsOk ? "ok" : "FAIL"}`);
+  // Height (H3) of the page's width: Auto at first (the frame's height grey, hint Auto); "800" typed =
+  // data-height "<w> 800" on index.html's section, the frame 800 tall, the field 800 · Fixed; the
+  // caret's menu: Fixed height (800) checked, Auto; Auto takes data-height off, the frame its own
+  // height again; Ctrl+Z × 2 to the canvas as it was. No frame has a scrollbar (M1): the page's
+  // width is the frame's.
+  const H = `document.querySelector('.style [data-page="height"] input')`;
+  const hw = await js(`document.querySelector('.style [data-page="height"] .prop-row__label').title.match(/\\d+/)[0]`);
+  const frameH = () => frames(`Math.round(parseFloat(fs.find(({ f }) => f.dataset.src === "index.html" && f.dataset.width === "${hw}").f.style.height))`);
+  const hfield = () => js(`[${H}.value, "computed" in ${H}.dataset, ${H}.closest(".style__field").querySelector(".style__hint")?.textContent].join(" | ")`);
+  const auto0 = await hfield();
+  const h0 = await frameH();
+  const heightAttr = () => indexLine().match(/data-height="[^"]*"/)?.[0] ?? "none";
+  const wrote = async (act) => {
+    const before = readFileSync(canvasFile, "utf8");
+    await act();
+    for (const t0 = Date.now(); readFileSync(canvasFile, "utf8") === before && Date.now() - t0 < 5000; ) await wait(10);
+    await wait(400);
+  };
+  await wrote(async () => {
+    click(await centre('.style [data-page="height"] input'));
+    await wait(80);
+    await t.win.webContents.insertText("800");
+    send({ type: "keyDown", keyCode: "Return" });
+  });
+  const fixedAttr = heightAttr(), fixedH = await frameH(), fixedField = await hfield();
+  send({ type: "mouseMove", ...(await centre('.style [data-page="height"] input')) });
+  await until(`getComputedStyle(${H}.closest(".style__field").querySelector(".style__var")).display !== "none"`);
+  click(await centre('.style [data-page="height"] .style__var'));
+  await until('!!document.querySelector(".style__suggest--menu .style__option")');
+  const hmenu = await js(`[...document.querySelectorAll(".style__suggest--menu .style__option")].map((r) => (r.querySelector(".style__check .icon") ? "✓" : "") + r.querySelector(".style__option-name").textContent).join(", ")`);
+  await png("smoke-page-height.png");
+  await wait(1100);
+  await wrote(async () => click(await js(`(() => { const r = [...document.querySelectorAll(".style__suggest--menu .style__option")].find((o) => o.textContent.includes("Auto")).getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`)));
+  const autoAttr = heightAttr();
+  for (const t0 = Date.now(); (await frameH()) !== h0 && Date.now() - t0 < 3000; ) await wait(20);
+  const autoH = await frameH();
+  await wait(1100);
+  await key("Z", ["control"]);
+  await wait(1100);
+  await key("Z", ["control"]);
+  const hUndone = indexLine() === line0;
+  const bars = await frames(`fs.filter(({ d }) => d?.documentElement).map(({ f, d }) => [f.dataset.width, d.documentElement.clientWidth, getComputedStyle(d.documentElement).scrollbarWidth]).filter(([w, c, b]) => +w !== c || b !== "none").map((x) => x.join(":")).join(" ")`);
+  const heightOk = auto0.endsWith(" | true | Auto") && fixedAttr === `data-height="${hw} 800"` && fixedH === 800 && fixedField === "800 | false | Fixed" && hmenu === "✓Fixed height (800), Auto"
+    && autoAttr === "none" && autoH === h0 && hUndone && !bars;
+  console.log(`  Height at ${hw}: Auto "${auto0}" (frame ${h0}) · "800" → ${fixedAttr}, frame ${fixedH}, field "${fixedField}" · menu ${hmenu} · Auto → ${autoAttr}, frame ${autoH} · Ctrl+Z × 2 → ${hUndone ? "as before" : "WRONG"} · frames with a scrollbar: ${bars || "none"} · ${heightOk ? "ok" : "FAIL"}`);
   const bare = await js(`(() => { const c = document.querySelector(".canvas"), r = c.getBoundingClientRect();
     for (let y = r.bottom - 30; y > r.top + 30; y -= 20) for (let x = r.left + 20; x < r.right - 20; x += 20) { const e = document.elementFromPoint(x, y); if (e === c || e?.classList.contains("canvas__plane")) return { x: Math.round(x), y: Math.round(y) }; }
     return null; })()`);
@@ -210,5 +256,5 @@ export default async function page(t) {
   const dupUndone = !existsSync(copyFile) && readFileSync(canvasFile, "utf8") === canvas0;
   const dupOk = plateMenu.includes("Duplicate page") && bytes && orig && dup === orig && !dupLint.length && dupUndone;
   console.log(`  Duplicate page: plate menu ${plateMenu.join(" / ")} · sobre-copy.html ${bytes ? "the same bytes but the title" : "DIFFERS"} · widths ${dup} (original ${orig}) · lint ${dupLint.length ? JSON.stringify(dupLint).slice(0, 200) : "empty"} · Ctrl+Z → ${dupUndone ? "both gone" : "WRONG"} · ${dupOk ? "ok" : "FAIL"}`);
-  if (!pageOk || !sectionOk || !widthsOk || !dupOk) return 1;
+  if (!pageOk || !sectionOk || !widthsOk || !heightOk || !dupOk) return 1;
 }

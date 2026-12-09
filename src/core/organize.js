@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { parse } from "parse5";
 import { autoBase } from "./layers.js";
 import { takesStyle } from "./format.js";
@@ -8,7 +7,7 @@ import { addClass, ownStyle, setOwnStyle } from "./html-edit.js";
 import { leaf } from "./instances.js";
 import { blocksOf, createComponent } from "./library.js";
 import { collections, modeEdit } from "./modes.js";
-import { listFiles, resolveInside } from "./paths.js";
+import { listFiles, readText } from "./kit/index.js";
 import { readStyles, styleEdit } from "./styles.js";
 import { KINDS } from "./style-kinds.js";
 import { pageSpecs } from "./canvas.js";
@@ -23,7 +22,7 @@ import { NONE, parse as parseValue, ranges } from "./width-value.js";
 //   component  2+ blocks of the same tags and source values (text, src, href may differ): a component.
 // Only the elements' own CSS (<style>@scope, style=""); Styles, components and their instances are organized already.
 
-const read = (root, file) => readFileSync(resolveInside(root, file), "utf8");
+const read = readText;
 const kids = (n) => (n.childNodes ?? []).filter((c) => c.tagName);
 const classesOf = (el) => (el.attrs?.find((a) => a.name === "class")?.value ?? "").split(/\s+/).filter(Boolean);
 const attr = (el, name) => el.attrs?.find((a) => a.name === name)?.value;

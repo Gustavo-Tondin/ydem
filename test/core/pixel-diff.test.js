@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diffBitmaps, diffRegions, outlineRegions } from "../../src/core/pixel-diff.js";
+import { diffBitmaps, diffRegions, outlineRegions } from "../../src/core/kit/pixel-diff.js";
 
 const px = (...colors) => Buffer.from(colors.flatMap(([b, g, r]) => [b, g, r, 255]));
 

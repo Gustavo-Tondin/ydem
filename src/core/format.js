@@ -1,8 +1,7 @@
 import postcss from "postcss";
 import { parse } from "parse5";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, posix } from "node:path";
-import { resolveInside } from "./paths.js";
+import { posix } from "node:path";
+import { exists, listDir, readText } from "./kit/index.js";
 import { ruleMode } from "./tokens.js";
 import { GROUPS, parseDevice } from "./library.js";
 import { pageSpecs, pagesOf } from "./canvas.js";
@@ -161,7 +160,7 @@ const blockOf = (sel) => sel.trim().match(/^\.([a-z0-9]+(?:-[a-z0-9]+)*)/)?.[1] 
 // Each component's Device widths (D30): the data-device of the row that holds its main on a page
 // of the Components canvas (parseDevice). → Map(component → widths); one out of the form is left out.
 export function componentDevices(root) {
-  const out = new Map(), dir = resolveInside(root, GROUPS);
+  const out = new Map();
   const walk = (n) => (n.childNodes ?? []).filter((k) => k.tagName).forEach((k) => {
     const text = k.attrs.find((a) => a.name === "data-device")?.value;
     let widths = null;
@@ -171,17 +170,14 @@ export function componentDevices(root) {
     if (widths) for (const c of (k.childNodes ?? []).filter((x) => x.tagName).flatMap((x) => (x.attrs.find((a) => a.name === "class")?.value ?? "").split(/\s+/))) if (c && !/__|--/.test(c) && !out.has(c)) out.set(c, widths);
     walk(k);
   });
-  if (dir && existsSync(dir)) for (const f of readdirSync(dir).filter((f) => f.endsWith(".html")).sort()) walk(parse(readFileSync(join(dir, f), "utf8")));
+  for (const f of listDir(root, GROUPS).map((e) => `${GROUPS}/${e.name}`).filter((f) => f.endsWith(".html") && exists(root, f)).sort()) walk(parse(readText(root, f)));
   return out;
 }
 
 export function lint(root) {
   const out = [];
   const add = (file, line, rule, text) => out.push({ file, line, rule, text });
-  const read = (file) => {
-    const abs = resolveInside(root, file);
-    return abs && existsSync(abs) ? readFileSync(abs, "utf8") : null;
-  };
+  const read = (file) => (exists(root, file) ? readText(root, file) : null);
   // A declaration's value: no !important, no if() (a width is a @media of the element's <style>).
   const value = (file, line, prop, text, important) => {
     if (important) add(file, line, "important", `${prop}: !important`);

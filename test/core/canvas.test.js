@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APP_DIR, CANVAS_DIR, COMPONENTS, GAP, decode, encode, hasCanvases, parseCanvas, canvasList, loadCanvas, loadCanvases, migrate, pageSpecs, pagesOf, refFrames, spans, specsFrom } from "../../src/core/canvas.js";
-import { productName } from "../../src/core/socket.js";
+import { productName } from "../../src/core/kit/socket.js";
 
 const tmp = mkdtempSync(join(tmpdir(), "canvas-"));
 after(() => rmSync(tmp, { recursive: true }));

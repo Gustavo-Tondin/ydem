@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_BUTTONS, parseButtons } from "../../src/core/window-buttons.js";
+import { DEFAULT_BUTTONS, parseButtons } from "../../src/main/system/window-buttons.js";
 
 test("parseButtons: the sides and order of GNOME's button-layout, unknown names dropped", () => {
   assert.deepEqual(parseButtons("'appmenu:minimize,maximize,close'\n"), { left: [], right: ["minimize", "maximize", "close"] });

@@ -1,16 +1,15 @@
 import postcss from "postcss";
-import { readFileSync } from "node:fs";
 import { addRule, removeDeclaration, setDeclaration } from "./css-edit.js";
 import { NAME, layerName } from "./format.js";
 import { readClasses, classEdit } from "./classes.js";
 import { addClass, locate, ownStyle, removeClass, setOwnStyle } from "./html-edit.js";
-import { resolveInside } from "./paths.js";
+import { readText } from "./kit/index.js";
 import { KINDS, kindOf } from "./style-kinds.js";
 import { NONE, parse } from "./width-value.js";
 
 // The Styles (D2, D17): plain classes of styles.css, each a preset of one section of the panel.
 const SHEET = "styles.css";
-const read = (root, file) => readFileSync(resolveInside(root, file), "utf8");
+const read = readText;
 
 // The Styles of the project → [{name, kind, decls: [{name, value}], line, used, pages}]: one per
 // plain-class rule of styles.css, `kind` its section (null when its properties mix sections),

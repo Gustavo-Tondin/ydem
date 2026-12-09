@@ -15,8 +15,7 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { projectDir } from "../core/paths.js";
-import { productName, listening, socketDir, socketPath } from "../core/socket.js";
+import { listening, productName, projectDir, socketDir, socketPath } from "../core/kit/index.js";
 import { instructions } from "./instructions.js";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));

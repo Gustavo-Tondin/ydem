@@ -1,4 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { parse } from "parse5";
 import postcss from "postcss";
 import { APP_DIR, COMPONENTS, encode, parseCanvas } from "./canvas.js";
@@ -10,7 +9,7 @@ import { addClass, insert, locate, ownStyle, remove, renameClassIn, setAttr, set
 import { extract, instanceEdits, instanceOf, keyOf, leaf, partsOf, syncAt, syncPage } from "./instances.js";
 import { pageSpecs, pagesOf } from "./canvas.js";
 import { conditionsOf, copyVariant, rangeOf, readVariant, rerange, setState, statesOf, widthsOf, writeVariants } from "./variants.js";
-import { resolveInside } from "./paths.js";
+import { exists, listDir, readText, resolveInside } from "./kit/index.js";
 import { autoBase } from "./layers.js";
 import { NONE, condAt, parse as parseValue, ranges, serialize } from "./width-value.js";
 
@@ -25,10 +24,7 @@ const WIDTH = 320;
 
 const kids = (n) => (n.childNodes ?? []).filter((c) => c.tagName);
 const classesOf = (el) => (el.attrs?.find((a) => a.name === "class")?.value ?? "").split(/\s+/).filter(Boolean);
-const read = (root, file) => {
-  const abs = resolveInside(root, file);
-  return abs && existsSync(abs) ? readFileSync(abs, "utf8") : undefined;
-};
+const read = (root, file) => (exists(root, file) ? readText(root, file) : undefined);
 export const isGroup = (file) => new RegExp(`^${GROUPS.replace(".", "\\.")}/${NAME}\\.html$`).test(file);
 
 // The component names of components.css: the classes with a rule that are not a part, a variation
@@ -46,9 +42,7 @@ export function mainBlocks(root, css = read(root, SHEET) ?? "") {
 
 // The group pages, by file name.
 const groupFiles = (root) => {
-  const dir = resolveInside(root, GROUPS);
-  if (!dir || !existsSync(dir)) return [];
-  return readdirSync(dir).map((f) => `${GROUPS}/${f}`).filter(isGroup).sort();
+  return listDir(root, GROUPS).map((e) => `${GROUPS}/${e.name}`).filter(isGroup).sort();
 };
 
 // The project's components → {groups: [{name, file, body: its <body>'s class, components: [{name, path, text, instances,

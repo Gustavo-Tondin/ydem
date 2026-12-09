@@ -1,6 +1,5 @@
 import postcss from "postcss";
-import { readFileSync } from "node:fs";
-import { listFiles, resolveInside } from "./paths.js";
+import { listFiles, readText } from "./kit/index.js";
 import { inRange } from "./width-value.js";
 
 // The rules of tokens.css that hold variables (D20, src/core/modes.js): `:root`, a collection's
@@ -51,7 +50,7 @@ export function readTokens(root) {
   const warnings = [];
   for (const file of listFiles(root, ".css")) {
     try {
-      for (const t of parseTokens(readFileSync(resolveInside(root, file), "utf8"))) tokens.push({ file, ...t });
+      for (const t of parseTokens(readText(root, file))) tokens.push({ file, ...t });
     } catch (err) {
       warnings.push(`${file}: ${err.reason ?? err.message}${err.line ? ` (line ${err.line})` : ""}`);
     }
@@ -59,7 +58,7 @@ export function readTokens(root) {
   const used = {};
   for (const ext of [".css", ".html", ".js", ".svg"])
     for (const file of listFiles(root, ext))
-      for (const [, name] of readFileSync(resolveInside(root, file), "utf8").matchAll(/var\(\s*(--[\w-]+)/g)) used[name] = (used[name] ?? 0) + 1;
+      for (const [, name] of readText(root, file).matchAll(/var\(\s*(--[\w-]+)/g)) used[name] = (used[name] ?? 0) + 1;
   for (const t of tokens) Object.assign(t, { kind: kind(t.value, tokens), used: used[t.name] ?? 0, ...(!t.media && ruleMode(t.selector)) });
   return { tokens, warnings };
 }

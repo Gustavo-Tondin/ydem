@@ -7,7 +7,7 @@ import { parse, serializeOuter } from "parse5";
 import { render } from "./render.js";
 import { startServer } from "./server.js";
 import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas.js";
-import { diffBitmaps } from "../core/pixel-diff.js";
+import { diffBitmaps } from "../core/kit/index.js";
 import { NAME, lint, takesStyle } from "../core/format.js";
 import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert.js";
 

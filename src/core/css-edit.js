@@ -1,7 +1,6 @@
 import postcss from "postcss";
-import { readFileSync, writeFileSync } from "node:fs";
 import { describe } from "./components.js";
-import { resolveInside } from "./paths.js";
+import { readText, resolveInside, write } from "./kit/index.js";
 import { ruleMode } from "./tokens.js";
 
 // Edits one declaration of a stylesheet and returns the new text. Everything else
@@ -203,8 +202,8 @@ export function addFontFaces(css, faces) {
 export function addFonts(root, rel, faces) {
   const file = rel.endsWith(".css") && resolveInside(root, rel);
   if (!file) throw new Error(`"${rel}" is not a stylesheet of the project`);
-  const text = addFontFaces(readFileSync(file, "utf8"), faces);
-  writeFileSync(file, text);
+  const text = addFontFaces(readText(root, rel), faces);
+  write(root, rel, text);
   return { file: rel, text };
 }
 
@@ -217,10 +216,10 @@ export function editStylesheet(root, { where, selector, prop, value, media }) {
   const rel = String(where).replace(/:\d+$/, "");
   const file = rel.endsWith(".css") && !/^[a-z]+:/i.test(rel) && resolveInside(root, rel);
   if (!file) throw new Error(`"${rel}" is not a stylesheet of the project`);
-  const css = readFileSync(file, "utf8");
+  const css = readText(root, rel);
   const edit = { selector, media, prop, value };
   const next = value.trim() ? setDeclaration(css, edit) : removeDeclaration(css, edit);
   if (next === css) return null;
-  writeFileSync(file, next);
+  write(root, rel, next);
   return { file: rel, text: next };
 }

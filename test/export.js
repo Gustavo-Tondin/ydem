@@ -6,7 +6,7 @@ import { app } from "electron";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { exportFolder } from "../src/core/export.js";
-import { listFiles } from "../src/core/paths.js";
+import { listFiles } from "../src/core/kit/fsio.js";
 import { same, sameLine } from "../src/main/convert.js";
 
 const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith("export.js")) + 1);

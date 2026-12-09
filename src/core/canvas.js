@@ -1,9 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { listFiles, resolveInside } from "./paths.js";
+import { exists, listDir, listFiles, makeDir, productName, readBytes, readText, remove, resolveInside, write } from "./kit/index.js";
 import { GAP } from "./layout.js";
 import { VIEWPORT } from "./viewport.js";
-import { productName } from "./socket.js";
 
 export { GAP, spans } from "./layout.js";
 // The app's folder in a project (D9) and its canvases, one file each (D6); `.canvas.html` at the
@@ -20,9 +17,7 @@ export const pagesOf = (root) => listFiles(root, ".html").filter((p) => p !== LE
 
 // The canvas files in CANVAS_DIR, by name; none when the folder is missing or leads outside.
 const canvasFiles = (root) => {
-  const dir = resolveInside(root, CANVAS_DIR);
-  if (!dir || !existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
+  return listDir(root, CANVAS_DIR)
     .filter((e) => e.isFile() && e.name.endsWith(".html") && `${CANVAS_DIR}/${e.name}` !== COMPONENTS && resolveInside(root, `${CANVAS_DIR}/${e.name}`))
     .map((e) => `${CANVAS_DIR}/${e.name}`)
     .sort();
@@ -127,16 +122,11 @@ export const hasCanvases = (root) => canvasFiles(root).length > 0;
 // Reads one canvas file; frames and refs whose file is missing or outside the root become warnings.
 // A missing legacy file is the default canvas.
 function readCanvas(root, file) {
-  let canvas;
-  try {
-    canvas = parseCanvas(readFileSync(join(root, file), "utf8"));
-  } catch (err) {
-    if (err.code !== "ENOENT" || file !== LEGACY) throw err;
-    return defaultCanvas(readdirSync(root).filter((f) => f.endsWith(".html") && f !== LEGACY).sort());
-  }
+  if (file === LEGACY && !exists(root, LEGACY)) return defaultCanvas(listDir(root, "").map((e) => e.name).filter((f) => f.endsWith(".html") && f !== LEGACY).sort());
+  const canvas = parseCanvas(readText(root, file));
   const ok = (what) => (f) => {
     const abs = resolveInside(root, f.src);
-    if (abs && existsSync(abs)) return true;
+    if (abs && exists(root, f.src)) return true;
     canvas.warnings.push(`line ${f.line}: ${abs ? `missing ${what}` : "outside the project"} "${f.src}"`);
   };
   canvas.frames = canvas.frames.filter(ok("page"));
@@ -151,7 +141,7 @@ function readCanvas(root, file) {
 export function loadCanvases(root) {
   const files = canvasFiles(root);
   if (!files.length) return [{ name: "main", file: LEGACY, ...readCanvas(root, LEGACY) }];
-  const legacy = existsSync(join(root, LEGACY)) ? [`${LEGACY} at the root is ignored: the canvases are in ${CANVAS_DIR}/`] : [];
+  const legacy = exists(root, LEGACY) ? [`${LEGACY} at the root is ignored: the canvases are in ${CANVAS_DIR}/`] : [];
   return files.map((file) => {
     const c = readCanvas(root, file);
     return { name: file.slice(CANVAS_DIR.length + 1, -5), file, ...c, warnings: [...legacy, ...c.warnings] };
@@ -161,7 +151,7 @@ export function loadCanvases(root) {
 // One canvas: the one in `file` (a file loadCanvases lists, or COMPONENTS; else an error), or the default
 // (D6): "main", else the first by name.
 export function loadCanvas(root, file) {
-  if (file === COMPONENTS) return { name: "Components", file, ...(existsSync(join(root, file)) ? readCanvas(root, file) : { frames: [], refs: [], warnings: [] }) };
+  if (file === COMPONENTS) return { name: "Components", file, ...(exists(root, file) ? readCanvas(root, file) : { frames: [], refs: [], warnings: [] }) };
   const all = loadCanvases(root);
   if (file === undefined) return all.find((c) => c.name === "main") ?? all[0];
   const c = all.find((c) => c.file === file);
@@ -198,8 +188,8 @@ export function specsFrom(canvases) {
 
 // specsFrom over the project's canvas files (`loadCanvases`'s that exist, and COMPONENTS).
 export function pageSpecs(root) {
-  const files = [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])].filter((f) => resolveInside(root, f) && existsSync(join(root, f)));
-  return specsFrom(files.map((file) => ({ file, html: readFileSync(join(root, file), "utf8") })));
+  const files = [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])].filter((f) => exists(root, f));
+  return specsFrom(files.map((file) => ({ file, html: readText(root, file) })));
 }
 
 // The canvases as a list [{name, file, pages}] (pages once each, in canvas order) and the
@@ -214,15 +204,13 @@ export function canvasList(root) {
 // Refuses when main.html exists. → {created, from: ".canvas.html" | null}.
 export function migrate(root) {
   const created = `${CANVAS_DIR}/main.html`;
-  const dest = resolveInside(root, created);
-  if (!dest) throw new Error(`${CANVAS_DIR} leads outside the project`);
-  if (existsSync(dest)) throw new Error(`${created} exists already`);
-  const legacy = join(root, LEGACY);
-  const had = existsSync(legacy);
-  const text = had ? readFileSync(legacy) : canvasText(readCanvas(root, LEGACY));
-  mkdirSync(join(root, CANVAS_DIR), { recursive: true });
-  writeFileSync(dest, text, { flag: "wx" });
-  if (had) rmSync(legacy);
+  if (!resolveInside(root, created)) throw new Error(`${CANVAS_DIR} leads outside the project`);
+  if (exists(root, created)) throw new Error(`${created} exists already`);
+  const had = exists(root, LEGACY);
+  const text = had ? readBytes(root, LEGACY) : canvasText(readCanvas(root, LEGACY));
+  makeDir(root, CANVAS_DIR);
+  write(root, created, text, "wx");
+  if (had) remove(root, LEGACY);
   return { created, from: had ? LEGACY : null };
 }
 

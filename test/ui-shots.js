@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { diffBitmaps } from "../src/core/pixel-diff.js";
+import { diffBitmaps } from "../src/core/kit/pixel-diff.js";
 import { openProject } from "../src/main/app.js";
 import { helpers, wait } from "./smoke/helpers.js";
 

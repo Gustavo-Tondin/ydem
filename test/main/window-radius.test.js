@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { niriRadius, windowRadius } from "../../src/core/window-radius.js";
+import { niriRadius, windowRadius } from "../../src/main/system/window-radius.js";
 
 const files = {
   "/c/config.kdl": `prefer-no-csd

@@ -13,7 +13,7 @@ import { createPage, duplicatePage, pageFile } from "../core/page.js";
 import { lint } from "../core/format.js";
 import { rebreak, senseIn } from "../core/width-value.js";
 import { locate, rebreakPage, rename } from "../core/html-edit.js";
-import { resolveInside } from "../core/paths.js";
+import { resolveInside } from "../core/kit/index.js";
 import { render } from "./render.js";
 
 // `writes` written as they are, folders made, undefined deleted; `each(file, text)` after each.

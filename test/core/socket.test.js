@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { socketDir } from "../../src/core/socket.js";
+import { socketDir } from "../../src/core/kit/socket.js";
 
 const tmp = mkdtempSync(join(tmpdir(), "socket-"));
 after(() => (delete process.env.CONTROL_SOCKET, rmSync(tmp, { recursive: true })));

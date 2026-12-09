@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHistory } from "../../src/core/history.js";
+import { createHistory } from "../../src/core/kit/history.js";
 
 // A fake disk: applies the writes the history returns.
 const disk = (files) => ({

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, realpathSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { listFiles, projectDir, resolveInside } from "../../src/core/paths.js";
+import { exists, listDir, listFiles, makeDir, projectDir, readBytes, readText, remove, resolveInside, write } from "../../src/core/kit/fsio.js";
 
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "paths-")));
 const root = join(tmp, "site");
@@ -73,5 +73,24 @@ test("projectDir: a folder outside home's ancestry, by its real path; home, /, a
     assert.throws(() => projectDir("rel/dir"), /no folder/);
   } finally {
     rmSync(dir, { recursive: true });
+  }
+});
+
+test("the port reads and writes only inside the root", () => {
+  makeDir(root, "port/sub");
+  write(root, "port/sub/a.txt", "á");
+  assert.equal(readText(root, "port/sub/a.txt"), "á");
+  assert.deepEqual(readBytes(root, "port/sub/a.txt"), Buffer.from("á"));
+  assert.throws(() => write(root, "port/sub/a.txt", "b", "wx"), { code: "EEXIST" });
+  assert.deepEqual(listDir(root, "port/sub").map((e) => e.name), ["a.txt"]);
+  assert.deepEqual(listDir(root, "port/none"), []);
+  assert.equal(exists(root, "port/sub/a.txt"), true);
+  remove(root, "port/sub/a.txt");
+  assert.equal(exists(root, "port/sub/a.txt"), false);
+  for (const rel of ["../secret.txt", "out-link", join(tmp, "secret.txt")]) {
+    assert.equal(exists(root, rel), false);
+    assert.deepEqual(listDir(root, rel), []);
+    assert.throws(() => readText(root, rel), /leads outside the project/);
+    assert.throws(() => write(root, rel, "x"), /leads outside the project/);
   }
 });

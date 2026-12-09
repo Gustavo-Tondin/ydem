@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cropPdf } from "../../src/core/pdf.js";
+import { cropPdf } from "../../src/core/kit/pdf.js";
 
 // A minimal one-page PDF, its xref offsets right.
 function onePage() {

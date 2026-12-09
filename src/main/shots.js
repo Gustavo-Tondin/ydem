@@ -3,7 +3,7 @@ import { join, posix } from "node:path";
 import { exportPage, exportSelection, namer, rulesCss } from "../core/export.js";
 import { SHEETS } from "../core/format.js";
 import { locate } from "../core/html-edit.js";
-import { cropPdf } from "../core/pdf.js";
+import { cropPdf } from "../core/kit/index.js";
 import { render } from "./render.js";
 
 // Export of the selection (design/ydem-ui/formato-exportar.html, step 2): one file per row

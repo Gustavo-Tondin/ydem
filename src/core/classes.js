@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { classList, dropClass, renameClass } from "./css-edit.js";
 import { renameClassIn } from "./html-edit.js";
-import { listFiles, resolveInside } from "./paths.js";
+import { listFiles, readText } from "./kit/index.js";
 import { pagesOf } from "./canvas.js";
 
 // The classes of the project, read from the files (not rendered): `classes` = each class a .css
@@ -11,7 +10,7 @@ import { pagesOf } from "./canvas.js";
 // page whose script names it (classList.add("is-open") and the like), else false; `unruled` =
 // classes of the pages no CSS names, as {name, used, pages}. A CSS PostCSS cannot parse is a warning.
 export function readClasses(root) {
-  const read = (file) => readFileSync(resolveInside(root, file), "utf8");
+  const read = (file) => readText(root, file);
   const pages = pagesOf(root).map((file) => ({ file, text: read(file) }));
   const inner = (text, tag) => [...text.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, "gi"))];
   const sheets = [...listFiles(root, ".css").map((file) => ({ file, css: read(file), from: 0 })),
@@ -67,7 +66,7 @@ export function classEdit(root, { op, name, to }) {
     : op === "drop" ? [[listFiles(root, ".css"), (t) => dropClass(t, name)]] : null;
   if (!edits) throw new Error(`no class op "${op}"`);
   return edits.flatMap(([files, edit]) => files.map((file) => {
-    const text = readFileSync(resolveInside(root, file), "utf8"), next = edit(text);
+    const text = readText(root, file), next = edit(text);
     return next !== text && { file, text: next };
   })).filter(Boolean);
 }

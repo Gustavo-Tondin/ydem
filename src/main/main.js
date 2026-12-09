@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog } from "electron";
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { listFiles, projectDir, resolveInside } from "../core/paths.js";
+import { listFiles, projectDir, resolveInside } from "../core/kit/index.js";
 import { openProject, serveProject } from "./app.js";
 import { startControl } from "./control.js";
 

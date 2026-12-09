@@ -1,8 +1,7 @@
 import postcss from "postcss";
-import { existsSync, readFileSync } from "node:fs";
 import { addRule, removeDeclaration, setDeclaration } from "./css-edit.js";
 import { locate, setAttr, setAttrAll } from "./html-edit.js";
-import { listFiles, resolveInside } from "./paths.js";
+import { exists, listFiles, readText } from "./kit/index.js";
 import { RESERVED, ruleMode } from "./tokens.js";
 
 // Variables in collections, each with its modes (D20), all in tokens.css:
@@ -68,13 +67,13 @@ export function collections(css) {
 // `selector { decls }` as addRule writes it into `css` (the file's indentation), detached to be placed.
 const newRule = (css, selector, decls) => bodyOf(postcss.parse(addRule(css, { selector, decls, block: "\0", layer: "tokens" }))).nodes.findLast((r) => r.type === "rule").remove();
 
-const read = (root, file) => readFileSync(resolveInside(root, file), "utf8");
+const read = readText;
 const pages = (root) => listFiles(root, ".html").map((file) => ({ file, html: read(root, file) }));
 
 // The collections of the project and how many containers each mode has: {collections, used:
 // {"c=m": n}} (every data-c="m" of its pages); a folder with no tokens.css (out of the format) has none.
 export function readModes(root) {
-  if (!existsSync(resolveInside(root, SHEET))) return { collections: [], used: {} };
+  if (!exists(root, SHEET)) return { collections: [], used: {} };
   const list = collections(read(root, SHEET));
   const used = {};
   for (const { html } of pages(root))

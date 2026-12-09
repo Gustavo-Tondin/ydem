@@ -12,11 +12,9 @@ import { fontFamilies } from "../core/fonts.js";
 import { SHEETS, lint } from "../core/format.js";
 import { ATTRS } from "../core/style-kinds.js";
 import { exportFolder, exportSelection } from "../core/export.js";
-import { createHistory } from "../core/history.js";
+import { createHistory, listFiles, productName, resolveInside } from "../core/kit/index.js";
 import { insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, setTitle, slot } from "../core/html-edit.js";
-import { listFiles, resolveInside } from "../core/paths.js";
 import { movedPath, shiftPath } from "../core/selectors.js";
-import { productName } from "../core/socket.js";
 import { readStyles, styleEdit } from "../core/styles.js";
 import { organizeEdit, proposals } from "../core/organize.js";
 import { modeEdit, readModes } from "../core/modes.js";
@@ -29,8 +27,8 @@ import { matchedRules } from "./rules.js";
 import { startServer } from "./server.js";
 import { structure, writeFiles } from "./structure.js";
 import { watchProject } from "./watch.js";
-import { windowRadius } from "../core/window-radius.js";
-import { windowButtons } from "../core/window-buttons.js";
+import { windowRadius } from "./system/window-radius.js";
+import { windowButtons } from "./system/window-buttons.js";
 
 const repo = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 // What the app keeps of each folder, by its absolute path, in its own projects.json (D7), never

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { extname } from "node:path";
-import { resolveInside } from "../core/paths.js";
+import { resolveInside } from "../core/kit/index.js";
 
 const types = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",

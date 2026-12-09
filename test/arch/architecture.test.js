@@ -28,14 +28,12 @@ const moduleOf = (f) => { const p = relative(CORE, f).split("/"); return p.lengt
 
 const EXCEPT = {
   // (a) the port and the platform adapters (D4) are the only ones that touch the disk.
-  fs: ["src/core/canvas.js", "src/core/classes.js", "src/core/css-edit.js", "src/core/export.js", "src/core/format.js", "src/core/images.js",
-    "src/core/library.js", "src/core/modes.js", "src/core/organize.js", "src/core/page.js", "src/core/paths.js", "src/core/socket.js",
-    "src/core/styles.js", "src/core/tokens.js", "src/core/window-radius.js",
-    "src/main/app.js", "src/main/control.js", "src/main/convert.js", "src/main/fonts.js", "src/main/main.js", "src/main/shots.js", "src/main/structure.js"],
+  fs: ["src/main/app.js", "src/main/control.js", "src/main/convert.js", "src/main/fonts.js", "src/main/main.js", "src/main/shots.js", "src/main/structure.js",
+    "src/main/system/window-radius.js"],
   // (b) every core file inside a module folder.
-  loose: ["canvas-edit", "canvas", "classes", "components", "convert", "css-edit", "export", "fonts", "format", "gradient", "history", "html-edit",
-    "images", "instances", "layers", "layout", "library", "modes", "organize", "page", "paths", "pdf", "pixel-diff", "selectors", "shapes",
-    "socket", "style-kinds", "styles", "tokens", "variants", "viewport", "width-value", "window-buttons", "window-radius"].map((n) => `src/core/${n}.js`),
+  loose: ["canvas-edit", "canvas", "classes", "components", "convert", "css-edit", "export", "fonts", "format", "gradient", "html-edit",
+    "images", "instances", "layers", "layout", "library", "modes", "organize", "page", "selectors", "shapes",
+    "style-kinds", "styles", "tokens", "variants", "viewport", "width-value"].map((n) => `src/core/${n}.js`),
   // (c) the editor imports a core module's index.js; these core files it imports straight.
   editorCore: ["gradient", "layers", "layout", "selectors", "shapes", "style-kinds", "viewport", "width-value"].map((n) => `src/core/${n}.js`),
   // (d) every editor file in shell/, features/<m>/ or ui/; at the root only these.

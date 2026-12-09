@@ -1,6 +1,6 @@
 import postcss from "postcss";
-import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, join, posix } from "node:path";
+import { posix } from "node:path";
+import { copySiteTo, exists, readText, write } from "./kit/index.js";
 import { elementsOf, rebase } from "./convert.js";
 import { SHEETS, scopeDecls, takesStyle } from "./format.js";
 import { NONE, parse as parseValue, parseRange } from "./width-value.js";
@@ -132,20 +132,18 @@ const localSheet = (css) => `/* local: each element's own style, one class per e
 // `from` (a folder in the format) → `to`, a new folder: every file but the dot ones (`.ydem/`,
 // `.git`), the pages rewritten, local.css added. → {pages, classes}.
 export function exportFolder(from, to) {
-  if (statSync(to, { throwIfNoEntry: false })) throw new Error(`${to} exists: the export goes into a new folder`);
-  mkdirSync(to, { recursive: true });
-  cpSync(from, to, { recursive: true, verbatimSymlinks: true, filter: (f) => f === from || !basename(f).startsWith(".") });
+  copySiteTo(from, to);
   const pages = pagesOf(from);
-  const read = (f) => readFileSync(join(from, f), "utf8");
+  const read = (f) => readText(from, f);
   const texts = pages.map(read);
-  const name = namer(usedClasses([...SHEETS.filter((f) => statSync(join(from, f), { throwIfNoEntry: false })).map(read), ...texts.map((t) => classAttrs(t).map((c) => `.${c}`).join(" "))]));
+  const name = namer(usedClasses([...SHEETS.filter((f) => exists(from, f)).map(read), ...texts.map((t) => classAttrs(t).map((c) => `.${c}`).join(" "))]));
   const css = [];
   pages.forEach((page, i) => {
     const out = exportPage(texts[i], name, { dir: posix.dirname(page).replace(/^\.$/, "") });
     css.push(...out.css);
-    writeFileSync(join(to, page), out.html);
+    write(to, page, out.html);
   });
-  if (css.length) writeFileSync(join(to, LOCAL), localSheet(css));
+  if (css.length) write(to, LOCAL, localSheet(css));
   return { pages, classes: css.length };
 }
 

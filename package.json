@@ -11,7 +11,8 @@
     "dev": "electron . --dev",
     "start": "vite build && electron .",
     "test": "node --test test/core test/main",
-    "smoke": "vite build --logLevel warn && electron test/smoke.js"
+    "smoke": "vite build --logLevel warn && electron test/smoke.js",
+    "shots": "vite build --logLevel warn && XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= electron test/ui-shots.js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.1",

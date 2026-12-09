@@ -4,7 +4,8 @@
 // `--out <dir>`: the PNGs and env.json (session, window, Electron, commit). `--base <dir>`: the
 // same run compared with those PNGs, pixel by pixel (`diffBitmaps`, 2 levels of 255); exits 1 when the
 // environment or a state differs, with the state, its pixels and a map in --out.
-// The working copy sits at a fixed place (the Export dialog shows its path), deleted at the end.
+// The working copy sits at a fixed place (the Export dialog shows its path), deleted at the start
+// and the end (Chromium writes its profile again on the way out: a user-data folder may stay).
 // Usage: electron test/ui-shots.js --out <dir> [--base <dir>] (npm run shots, X11 with no display)
 import { app, nativeImage, nativeTheme } from "electron";
 import { spawnSync } from "node:child_process";

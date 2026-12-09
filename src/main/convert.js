@@ -1,13 +1,12 @@
 import { nativeImage, session } from "electron";
-import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, join, posix, relative } from "node:path";
+import { join, posix, relative } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, serializeOuter } from "parse5";
 import { render } from "./render.js";
 import { startServer } from "./server.js";
 import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas/index.js";
-import { diffBitmaps } from "../core/kit/index.js";
+import { copyForConvert, diffBitmaps, makeFolder, readText, write } from "../core/kit/index.js";
 import { NAME, lint, takesStyle } from "../core/check/index.js";
 import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert/index.js";
 
@@ -146,9 +145,8 @@ const specOf = (specs, page) => ({ widths: [1440], source: 1440, ...specs.get(pa
 // (only the pages they change; `same` compares with it)}. `onStep({phase: "convert", at, total})`,
 // if given, is called as each page starts.
 export async function convert(from, to, { onStep } = {}) {
-  if (statSync(to, { throwIfNoEntry: false })) throw new Error(`${to} exists: the copy goes into a new folder`);
   // Everything but git, the old sheets and the scripts; the pages are written over below.
-  cpSync(from, to, { recursive: true, verbatimSymlinks: true, filter: (f) => basename(f) !== ".git" && !/\.(css|m?js)$/i.test(f) });
+  copyForConvert(from, to);
   const specs = pageSpecs(from).specs;
   const notes = [], losses = new Map(), tokens = new Map(), modes = new Map(), fonts = new Set(), out = [];
   const bytes = [0, 0];
@@ -163,7 +161,7 @@ export async function convert(from, to, { onStep } = {}) {
   // A page with scripts runs them once, at its source width; when they change its DOM, that DOM
   // is the page converted (`dom`).
   const dom = new Map();
-  const scripted = pagesOf(from).map((page) => [page, readFileSync(join(from, page), "utf8")]).filter(([, html]) => elementsOf(html).some((e) => e.tag === "script"));
+  const scripted = pagesOf(from).map((page) => [page, readText(from, page)]).filter(([, html]) => elementsOf(html).some((e) => e.tag === "script"));
   if (scripted.length)
     await withScripts(from, async (open, blocked) => {
       for (const [page, html] of scripted) {
@@ -201,7 +199,7 @@ export async function convert(from, to, { onStep } = {}) {
     const pages = pagesOf(from);
     for (const [i, page] of pages.entries()) {
       onStep?.({ phase: "convert", at: i + 1, total: pages.length });
-      const file = readFileSync(join(from, page), "utf8");
+      const file = readText(from, page);
       bytes[0] += Buffer.byteLength(file);
       const html = dom.get(page) ?? file;
       const els = elementsOf(html);
@@ -303,17 +301,17 @@ export async function convert(from, to, { onStep } = {}) {
       }
       const written = writePage(html, styles, { dir: pageDir, modes: [...modes.values()] });
       for (const t of written.lost) notes.push(`${page}: <${t}> has no tag in the file: its style is lost`);
-      writeFileSync(join(to, page), written.html);
+      write(to, page, written.html);
       bytes[1] += Buffer.byteLength(written.html);
       out.push({ page, samples: plan.map((s) => s.width), keys: plan.map((s) => s.key), elements: styled.filter(Boolean).length });
     }
   });
   const list = (m) => [...m].map(([name, value]) => ({ name, value }));
-  writeFileSync(join(to, "tokens.css"), tokensCss({ root: list(tokens), source: tokenSource, modes: [...modes.values()].map((m) => ({ name: m.name, decls: list(m.decls) })), fonts: [...fonts] }));
+  write(to, "tokens.css", tokensCss({ root: list(tokens), source: tokenSource, modes: [...modes.values()].map((m) => ({ name: m.name, decls: list(m.decls) })), fonts: [...fonts] }));
   const withSense = new Map([...specs].map(([page, s]) => [page, { ...s, sense: senseOf(s) }]));
-  for (const { file } of loadCanvases(from)) writeFileSync(join(to, file), isolateCanvas(readFileSync(join(from, file), "utf8"), withSense));
-  writeFileSync(join(to, "components.css"), "/* components */\n");
-  writeFileSync(join(to, "styles.css"), "/* styles */\n");
+  for (const { file } of loadCanvases(from)) write(to, file, isolateCanvas(readText(from, file), withSense));
+  write(to, "components.css", "/* components */\n");
+  write(to, "styles.css", "/* styles */\n");
   return { pages: out, losses: [...losses.values()], notes, lint: lint(to), bytes, dom };
 }
 
@@ -325,7 +323,7 @@ export async function convert(from, to, { onStep } = {}) {
 export async function same(a, b, { maps, dom = new Map(), onStep } = {}) {
   const pairs = [...new Set(loadCanvases(a).flatMap((c) => c.frames.map((f) => `${f.src} ${f.width}`)))].map((k) => k.split(" "));
   const shot = (root, page, width, html) => render(pathToFileURL(join(root, page)).href, width, async (r) => ({ png: await r.capture(), height: r.full }), { html });
-  if (maps) mkdirSync(maps, { recursive: true });
+  if (maps) makeFolder(maps);
   const rows = [];
   for (const [i, [page, w]] of pairs.entries()) {
     onStep?.({ phase: "compare", at: i + 1, total: pairs.length });
@@ -335,9 +333,18 @@ export async function same(a, b, { maps, dom = new Map(), onStep } = {}) {
     const crop = (s) => nativeImage.createFromBuffer(s.png).crop({ x: 0, y: 0, width, height: h }).toBitmap();
     const { exact, fuzzy, map } = diffBitmaps(crop(x), crop(y), 0.1);
     rows.push({ page, width, exact, fuzzy, area: width * h, heights: [x.height, y.height] });
-    if (maps && (exact || x.height !== y.height)) writeFileSync(join(maps, `${page.replace(/\W/g, "-")}-${width}.png`), nativeImage.createFromBitmap(map, { width, height: h }).toPNG());
+    if (maps && (exact || x.height !== y.height)) write(maps, `${page.replace(/\W/g, "-")}-${width}.png`, nativeImage.createFromBitmap(map, { width, height: h }).toPNG());
   }
   return rows;
+}
+
+// `same`'s rows in short: {frames, same: how many without a pixel of difference nor a change of
+// height, worst: {page, width, share: % of its pixels} | null}.
+export function sameSummary(rows) {
+  const off = rows.filter((x) => x.exact || x.heights[0] !== x.heights[1]);
+  const worst = off.toSorted((x, y) => y.exact / y.area - x.exact / x.area)[0];
+  return { frames: rows.length, same: rows.length - off.length,
+    worst: worst ? { page: worst.page, width: worst.width, share: +((100 * worst.exact) / worst.area).toFixed(2) } : null };
 }
 
 // One line per pair, as `same` gives them.

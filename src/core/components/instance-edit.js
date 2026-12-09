@@ -8,6 +8,15 @@ import { partify } from "./create.js";
 import { mediaAt } from "./main-style.js";
 import { parse as parseValue } from "../format/index.js";
 
+// The instance at `path` of `page` a variation is made in place from (D13): its block and the
+// variation it shows (undefined: the default), or throws when it is none.
+export function variationFrom(root, { page, path, el }) {
+  locate(read(root, page) ?? "", path, el);
+  const block = el.classes.find((c) => blocksOf(read(root, SHEET) ?? "").includes(c));
+  if (!block) throw new Error(`<${el.tag}> is no instance`);
+  return { block, from: el.classes.find((c) => c.startsWith(`${block}--`))?.slice(block.length + 2) };
+}
+
 // The instance `node` at `path` of `html` → {block, variant (its row's), variants, blocks}.
 function instanceAt(root, html, path, el) {
   const css = read(root, SHEET) ?? "";

@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readAt } from "../../core/kit/index.js";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 // Corner radius (px) the compositor gives every window, or null when unknown. Only niri says it,
 // in its config: the last `geometry-corner-radius` of a `window-rule` with no `match` (the first
 // value when it has four), following `include "…"` in order.
-export function windowRadius(env = process.env, read = (p) => readFileSync(p, "utf8")) {
+export function windowRadius(env = process.env, read = (p) => readAt(p, "utf8")) {
   if (!env.NIRI_SOCKET && !/niri/i.test(env.XDG_CURRENT_DESKTOP ?? "")) return null;
   const file = env.NIRI_CONFIG || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "niri", "config.kdl");
   try {

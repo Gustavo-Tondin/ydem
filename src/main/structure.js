@@ -4,22 +4,20 @@
 // (`command`: breakpoint, component, page, rename). `write([[file, text | undefined]])` writes (the window's
 // own: one undo step); `migrated(moved)` hears of a legacy canvas moved in; `made` keeps the pages made.
 import { nativeImage } from "electron";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile } from "../core/canvas/index.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
 import { lint } from "../core/check/index.js";
 import { rebreak, senseIn } from "../core/format/index.js";
 import { locate, rebreakPage, rename } from "../core/document/index.js";
-import { resolveInside } from "../core/kit/index.js";
+import { exists, makeDir, remove, resolveInside, write } from "../core/kit/index.js";
 import { render } from "./render.js";
 
 // `writes` written as they are, folders made, undefined deleted; `each(file, text)` after each.
 export function writeFiles(root, writes, each = () => {}) {
   for (const [f, text] of writes) {
-    const abs = resolveInside(root, f);
-    if (text === undefined) rmSync(abs);
-    else mkdirSync(join(abs, ".."), { recursive: true }), writeFileSync(abs, text);
+    if (text === undefined) remove(root, f);
+    else makeDir(root, dirname(f)), write(root, f, text);
     each(f, text);
   }
 }
@@ -169,7 +167,7 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
     const fresh = (n) => {
       const f = `${CANVAS_DIR}/${canvasName(n)}.html`;
       if (f === COMPONENTS) throw new Error(`"${canvasName(n)}" is the Components canvas's name`);
-      if (existsSync(join(root, f))) throw new Error(`a canvas ${canvasName(n)} exists already`);
+      if (exists(root, f)) throw new Error(`a canvas ${canvasName(n)} exists already`);
       return f;
     };
     // `src`: one page or several, each canvas written once (one undo step).

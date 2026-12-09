@@ -1,9 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { exportPage, exportSelection, namer, rulesCss } from "../core/export/index.js";
 import { SHEETS } from "../core/check/index.js";
 import { locate } from "../core/document/index.js";
-import { cropPdf } from "../core/kit/index.js";
+import { cropPdf, exists, existsAt, readText, write } from "../core/kit/index.js";
 import { render } from "./render.js";
 
 // Export of the selection (design/ydem-ui/formato-exportar.html, step 2): one file per row
@@ -15,15 +14,16 @@ import { render } from "./render.js";
 // as Export writes it, with the sheets in one <style> (layers kept); SVG the <svg> as in the file.
 const EXT = { png: "png", jpeg: "jpg", webp: "webp", pdf: "pdf", html: "html", svg: "svg" };
 
+// A name in `dir` nothing has (a link counts, as the file it leads to): `base`.ext, else `base`-2.ext… → {name, path}.
 const free = (dir, base, ext) => {
-  let f = join(dir, `${base}.${ext}`);
-  for (let i = 2; existsSync(f); i++) f = join(dir, `${base}-${i}.${ext}`);
-  return f;
+  let name = `${base}.${ext}`;
+  for (let i = 2; existsAt(join(dir, name)); i++) name = `${base}-${i}.${ext}`;
+  return { name, path: join(dir, name) };
 };
 
 export async function exportShots(root, { url, page, width, path, el, selector, name, rows, dir }) {
   const whole = path.length <= 1; // <html>, <body>: the page
-  const html = readFileSync(join(root, page), "utf8");
+  const html = readText(root, page);
   const files = [];
   const shots = rows.filter((r) => ["png", "jpeg", "webp", "pdf"].includes(r.format));
   if (shots.length)
@@ -36,19 +36,19 @@ export async function exportShots(root, { url, page, width, path, el, selector, 
       for (const r of shots) {
         const base = `${name}-${width}${r.format !== "pdf" && r.scale > 1 ? `@${r.scale}x` : ""}`;
         const f = free(dir, base, EXT[r.format]);
-        if (r.format !== "pdf") writeFileSync(f, await capture(rect, { format: r.format, scale: r.scale }));
+        if (r.format !== "pdf") write(dir, f.name, await capture(rect, { format: r.format, scale: r.scale }));
         else {
           // The page printed at the frame's width as one page, then cut to the element's box.
           await cdp("Emulation.setEmulatedMedia", { media: "screen" });
           await cdp("Runtime.evaluate", { expression: 'document.head.append(Object.assign(document.createElement("style"), { textContent: "@page { margin: 0 }" }))' });
           const page = await pdf({ printBackground: true, pageSize: { width: width / 96, height: full / 96 }, margins: { marginType: "none" }, pageRanges: "1" });
-          writeFileSync(f, whole ? page : cropPdf(page, rect, full));
+          write(dir, f.name, whole ? page : cropPdf(page, rect, full));
         }
-        files.push(f);
+        files.push(f.path);
       }
     });
   for (const r of rows.filter((r) => r.format === "html")) {
-    const sheets = SHEETS.map((s) => [s, existsSync(join(root, s)) ? readFileSync(join(root, s), "utf8") : ""]);
+    const sheets = SHEETS.map((s) => [s, exists(root, s) ? readText(root, s) : ""]);
     const dirOf = posix.dirname(page).replace(/^\.$/, "");
     let body, local;
     if (whole) {
@@ -65,8 +65,8 @@ export async function exportShots(root, { url, page, width, path, el, selector, 
     const lang = html.match(/<html\b[^>]*\blang="([^"]*)"/i)?.[1];
     const doc = `<!DOCTYPE html>\n<html${lang ? ` lang="${lang}"` : ""}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${name}</title>\n<style>\n${sheets.map(([, t]) => t).join("\n")}\n${local}</style>\n</head>\n${body}\n</html>\n`;
     const f = free(dir, `${name}-${width}`, "html");
-    writeFileSync(f, doc);
-    files.push(f);
+    write(dir, f.name, doc);
+    files.push(f.path);
   }
   for (const r of rows.filter((r) => r.format === "svg")) {
     if (el.tag !== "svg") throw new Error("SVG only for an <svg>");
@@ -74,8 +74,8 @@ export async function exportShots(root, { url, page, width, path, el, selector, 
     let svg = html.slice(l.startOffset, l.endOffset);
     if (!/\sxmlns=/.test(svg.slice(0, svg.indexOf(">")))) svg = svg.replace(/^<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
     const f = free(dir, `${name}-${width}`, "svg");
-    writeFileSync(f, `${svg}\n`);
-    files.push(f);
+    write(dir, f.name, `${svg}\n`);
+    files.push(f.path);
   }
   return files;
 }

@@ -1,8 +1,7 @@
 import { nativeImage } from "electron";
 import { createServer } from "node:http";
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pageSpecs, pagesOf, refFrames } from "../core/canvas/index.js";
-import { diffBitmaps, diffRegions, listening, listFiles, outlineRegions, resolveInside, socketDir, socketPath } from "../core/kit/index.js";
+import { clearSocket, diffBitmaps, diffRegions, exists, isFolder, listening, listFiles, outlineRegions, readText, resolveInside, socketDir, socketPath } from "../core/kit/index.js";
 import { readTokens, readModes } from "../core/tokens/index.js";
 import { readClasses, readStyles } from "../core/sheets/index.js";
 import { SHEETS, lint } from "../core/check/index.js";
@@ -41,8 +40,7 @@ function tools(project, windows) {
   const { win, port } = project;
   const pages = () => pagesOf(project.root);
   const page = (p) => {
-    const file = typeof p === "string" && p.endsWith(".html") && resolveInside(project.root, p);
-    if (!file || !existsSync(file)) throw new Error(`unknown page "${p}"; pages: ${pages().join(", ") || "none"}`);
+    if (typeof p !== "string" || !p.endsWith(".html") || !exists(project.root, p)) throw new Error(`unknown page "${p}"; pages: ${pages().join(", ") || "none"}`);
     return p;
   };
   const width = (w) => {
@@ -57,8 +55,8 @@ function tools(project, windows) {
   const ofPage = (list, p) => list.filter((f) => f.file === p || SHEETS.includes(f.file));
   const rel = (path) => decodeURIComponent(path).replace(/^\/(project\/)?/, "");
   const onDisk = (path) => {
-    const abs = resolveInside(project.root, rel(path));
-    return !!abs && existsSync(abs) && (!statSync(abs).isDirectory() || existsSync(`${abs}/index.html`));
+    const r = rel(path);
+    return exists(project.root, r) && (!isFolder(project.root, r) || exists(project.root, r ? `${r}/index.html` : "index.html"));
   };
   // What `check` finds in the rendered page `r` at its width, but the format's.
   const probe = async (r) => {
@@ -126,8 +124,8 @@ function tools(project, windows) {
     compare: async ({ page: p, width: w, image, fuzz = 10 }) => {
       if (typeof fuzz !== "number" || fuzz < 0 || fuzz > 100) throw new Error(`bad fuzz ${fuzz} (0-100 %)`);
       const one = (p, w, image, withMap) => {
-        const file = typeof image === "string" && resolveInside(project.root, image);
-        if (!file || !existsSync(file)) throw new Error(`unknown image "${image}" (path relative to the project)`);
+        const file = typeof image === "string" && exists(project.root, image) && resolveInside(project.root, image);
+        if (!file) throw new Error(`unknown image "${image}" (path relative to the project)`);
         const ref = nativeImage.createFromPath(file);
         if (ref.isEmpty()) throw new Error(`"${image}" is not a PNG or JPEG`);
         const size = ref.getSize();
@@ -200,9 +198,9 @@ function tools(project, windows) {
     // repeats (src/core/organize/organize.js), only in a folder in the format.
     styles: ({ organize }) => {
       const { classes, unruled, warnings } = readClasses(project.root);
-      const has = (f) => existsSync(resolveInside(project.root, f));
+      const has = (f) => exists(project.root, f);
       const styles = has("styles.css") ? readStyles(project.root) : [];
-      const css = has("components.css") ? readFileSync(resolveInside(project.root, "components.css"), "utf8") : "";
+      const css = has("components.css") ? readText(project.root, "components.css") : "";
       const { groups, loose } = readComponents(project.root);
       const names = classes.map((c) => c.name);
       const use = (name) => classes.find((c) => c.name === name) ?? { used: 0, pages: 0 };
@@ -254,7 +252,7 @@ export async function startControl(projectFor, windows) {
   const path = socketPath();
   socketDir();
   if (await listening(path)) return console.warn(`control socket ${path} is taken by another app; MCP disabled here`);
-  rmSync(path, { force: true }); // stale, from an app that crashed
+  clearSocket(path); // stale, from an app that crashed
   let calls = 0;
   const server = createServer(async (req, res) => {
     let body = "";

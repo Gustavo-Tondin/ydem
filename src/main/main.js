@@ -1,7 +1,6 @@
 import { app, BrowserWindow, dialog } from "electron";
-import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { listFiles, projectDir, resolveInside } from "../core/kit/index.js";
+import { exists, listFiles, projectDir, resolveInside } from "../core/kit/index.js";
 import { openProject, serveProject } from "./app.js";
 import { startControl } from "./control.js";
 
@@ -55,7 +54,7 @@ async function projectFor(folder, { page, open } = {}) {
   const own = [...projects].find((p) => p.root === root);
   if (own) return { project: own, page };
   const file = typeof page === "string" && resolveInside(root, page);
-  const inner = file && existsSync(file) && [...projects].filter((p) => p.root.startsWith(root + sep) && file.startsWith(p.root + sep))
+  const inner = file && exists(root, page) && [...projects].filter((p) => p.root.startsWith(root + sep) && file.startsWith(p.root + sep))
     .sort((a, b) => b.root.length - a.root.length)[0];
   if (inner) return { project: inner, page: relative(inner.root, file) };
   if (open) return open(root), { project: await windowFor(root), page };

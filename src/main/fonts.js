@@ -1,10 +1,8 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, relative } from "node:path";
 import { promisify } from "node:util";
 import { FC_FORMAT, faceFile, parseFcList, parseGoogleCss, parseGoogleList } from "../core/fonts/index.js";
-import { resolveInside } from "../core/kit/index.js";
+import { dropTemp, exists, makeDir, readAt, readBytes, resolveInside, tempFolder, write } from "../core/kit/index.js";
 
 const run = promisify(execFile);
 // css2 answers woff2 only to a browser.
@@ -37,14 +35,13 @@ export const googleFonts = once(async () => parseGoogleList(await get("https://f
 export async function fetchFaces(root, css, family, source, known) {
   const dir = resolveInside(root, "fonts");
   if (!dir) throw new Error("fonts/ is outside the project");
-  mkdirSync(dir, { recursive: true });
+  makeDir(root, "fonts");
   const url = (name) => posix.join(...relative(dirname(resolveInside(root, css)), join(dir, name)).split(/[\\/]/));
   // Each file checked inside the root, written with O_EXCL ("wx"): a link left in fonts/ is
   // never followed out of the project, and nothing there is written over.
   const put = async (name, bytes) => {
-    const file = resolveInside(root, `fonts/${name}`);
-    if (!file) throw new Error(`fonts/${name} is outside the project`);
-    if (!existsSync(file)) writeFileSync(file, await bytes(), { flag: "wx" });
+    if (!resolveInside(root, `fonts/${name}`)) throw new Error(`fonts/${name} is outside the project`);
+    if (!exists(root, `fonts/${name}`)) write(root, `fonts/${name}`, await bytes(), "wx");
   };
   if (source === "google") {
     const f = (await googleFonts()).find((f) => f.family === family);
@@ -59,18 +56,18 @@ export async function fetchFaces(root, css, family, source, known) {
   const f = (await localFonts()).find((f) => f.family === family);
   if (!f) throw new Error(`"${family}" is not installed on this computer`);
   const own = (face) => faceFile(basename(face.file).replace(/\.\w+$/, ""), {});
-  const tmp = mkdtempSync(join(tmpdir(), "fonts-"));
+  const tmp = tempFolder("fonts-");
   try {
     for (const face of f.faces)
       await put(own(face), async () => {
-        if (face.file.endsWith(".woff2")) return readFileSync(face.file);
+        if (face.file.endsWith(".woff2")) return readAt(face.file);
         const copy = join(tmp, basename(face.file));
-        writeFileSync(copy, readFileSync(face.file));
+        write(tmp, basename(face.file), readAt(face.file));
         await run("woff2_compress", [copy]).catch((e) => Promise.reject(new Error(e.code === "ENOENT" ? "woff2_compress is not installed (package woff2)" : `woff2_compress: ${e.stderr || e.message}`)));
-        return readFileSync(copy.replace(/\.\w+$/, ".woff2"));
+        return readBytes(tmp, basename(copy).replace(/\.\w+$/, ".woff2"));
       });
   } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    dropTemp(tmp);
   }
   return { faces: f.faces.map((face) => ({ family, style: face.style, weight: face.weight, url: url(own(face)) })), value: `"${family}", sans-serif` };
 }

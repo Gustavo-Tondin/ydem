@@ -1,77 +1,16 @@
-import { app, BrowserWindow, clipboard, dialog, nativeImage, session, shell } from "electron";
-import { accessSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { homedir, tmpdir } from "node:os";
+import { BrowserWindow, session } from "electron";
+import { basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP_DIR, CANVAS_DIR, COMPONENTS, canvasList, hasCanvases, loadCanvas, loadCanvases, migrate, specsFrom } from "../core/canvas/index.js";
-import { blocksOf, componentOwn, mainBlocks, componentStyle, instanceEdit, isGroup, partify, readComponents, syncPages, variantEdit, locked } from "../core/components/index.js";
-import { IMAGE, images, putImage, insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, setTitle, slot } from "../core/document/index.js";
-import { addFonts, editStylesheet, readStyles, styleEdit } from "../core/sheets/index.js";
-import { fontFamilies } from "../core/fonts/index.js";
-import { SHEETS, lint } from "../core/check/index.js";
-import { ATTRS, movedPath, shiftPath } from "../core/format/index.js";
-import { exportFolder, exportSelection } from "../core/export/index.js";
-import { createHistory, listFiles, productName, resolveInside } from "../core/kit/index.js";
-import { organizeEdit, proposals } from "../core/organize/index.js";
-import { modeEdit, readModes, readTokens } from "../core/tokens/index.js";
-import { convert, same } from "./convert.js";
-import { exportShots } from "./shots.js";
-import { fetchFaces, googleFonts, localFonts } from "./fonts.js";
-import { render } from "./render.js";
-import { matchedRules } from "./rules.js";
+import { APP_DIR, CANVAS_DIR, COMPONENTS, loadCanvas, loadCanvases } from "../core/canvas/index.js";
+import { readComponents } from "../core/components/index.js";
+import { createHistory, exists, listFiles, makeDir, productName, readText, remove, resolveInside, write } from "../core/kit/index.js";
+import { register } from "./commands/index.js";
 import { startServer } from "./server.js";
+import { projects, remember } from "./store.js";
 import { structure, writeFiles } from "./structure.js";
 import { watchProject } from "./watch.js";
-import { windowRadius } from "./system/window-radius.js";
-import { windowButtons } from "./system/window-buttons.js";
 
 const repo = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
-// What the app keeps of each folder, by its absolute path, in its own projects.json (D7), never
-// in the project: {canvas: the file of the canvas on screen}. A missing file is no folder yet; a
-// broken one throws. Written through a temporary file and a rename, so a crash leaves the old one
-// or the new one.
-const projectsFile = () => join(app.getPath("userData"), "projects.json");
-function projects() {
-  try {
-    return JSON.parse(readFileSync(projectsFile(), "utf8"));
-  } catch (e) {
-    if (e.code === "ENOENT") return {};
-    throw e;
-  }
-}
-function writeJson(file, data) {
-  mkdirSync(app.getPath("userData"), { recursive: true });
-  writeFileSync(`${file}.tmp`, `${JSON.stringify(data, null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
-}
-function remember(dir, entry) {
-  const all = projects();
-  all[dir] = { ...all[dir], ...entry };
-  writeJson(projectsFile(), all);
-}
-// The window's own layout, the same in every folder, in ui.json beside it (D5): {left, right} in
-// rem, `split`, the % of the left panel above the tab below (null: its content), and `vars`, the
-// variables window ({x, y, w, h} in rem from the canvas's corner, `max`; D14). A missing or broken
-// file is the default ({}): the editor fits each value into its limits.
-const uiFile = () => join(app.getPath("userData"), "ui.json");
-function readUi() {
-  try {
-    return JSON.parse(readFileSync(uiFile(), "utf8")) ?? {};
-  } catch (e) {
-    if (e.code !== "ENOENT") console.warn(`ui.json: ${e.message}`);
-    return {};
-  }
-}
-// A free name for a copy of `dir` in `place`: its own name, else -copy, -copy-2…
-function copyName(place, dir) {
-  const name = basename(dir);
-  let to = join(place, name);
-  for (let i = 1; existsSync(to); i++) to = join(place, `${name}-copy${i > 1 ? `-${i}` : ""}`);
-  return to;
-}
-// `p` after child `from` of `parent` and the ones after it moved by `by` (an element taken out, -1,
-// or put in, +1, there): only a path strictly below `parent` at that index or later changes.
-const slide = (p, parent, from, by) => (p.length > parent.length && parent.every((v, i) => p[i] === v) && p[parent.length] >= from ? p.with(parent.length, p[parent.length] + by) : p);
 
 // Starts the Vite dev server with /project proxied to the project server.
 async function startVite(port) {
@@ -104,7 +43,7 @@ const sendTokens = () => tokens.size ? session.defaultSession.webRequest.onBefor
 // `open` shows another folder in the same window. `focus` false (a window the MCP asks for):
 // it appears without taking the keyboard from whoever has it.
 export async function openProject(root, { dev = false, show = true, focus = true } = {}) {
-  const server = await startServer(() => root, dev ? null : repo("dist"));
+  const server = await startServer(() => c.root, dev ? null : repo("dist"));
   const { port } = server.address();
   const vite = dev ? await startVite(port) : null;
   const own = [port, vite && new URL(vite.url).port].filter(Boolean).map(String);
@@ -130,609 +69,98 @@ export async function openProject(root, { dev = false, show = true, focus = true
   if (show && !focus) win.showInactive();
   win.on("page-title-updated", (e) => e.preventDefault());
 
-  // The canvas on screen (D13): `file` when the editor names it (a switch is kept per folder, D7,
-  // in view only too: it writes nothing in the project), else the one kept, else the default (D6).
-  // The list: every canvas by name with its pages, and the pages on none (`canvasList`).
-  let shown;
-  // A projects.json that cannot be read keeps nothing and hides no canvas.
-  const keep = (canvas) => { try { remember(root, { canvas }); } catch (e) { console.warn(e.message); } };
-  // A file gone (renamed, undone) falls back the same way.
-  win.webContents.ipc.handle("get-canvas", (_event, file) => {
-    const tried = (f) => { try { return f && loadCanvas(root, f); } catch {} };
-    let kept;
-    try { kept = projects()[root]?.canvas; } catch {}
-    const c = tried(file) || tried(kept) || loadCanvas(root);
-    if (c.file === file && file !== kept) keep(file);
-    shown = c.file;
-    // Each page's breakpoints {widths, source, sense}: its frames on every canvas (D4).
-    return { ...c, specs: Object.fromEntries(specsFrom(s.canvasTexts()).specs) };
-  });
-  // The Components canvas first (D16), `reserved`: not renamed, no page of the site goes on it.
-  win.webContents.ipc.handle("get-canvases", () => {
-    const l = canvasList(root);
-    const c = loadCanvas(root, COMPONENTS);
-    return { ...l, canvases: [{ name: c.name, file: c.file, pages: [...new Set(c.frames.map((f) => f.src))], reserved: true }, ...l.canvases] };
-  });
-  // Decision 5: a folder in the format (`lint` empty) is edited, any other only viewed:
-  // {access: "edit" | "read", count: the lint's problems}. Asked again at every call (the AI may
-  // fix or break it meanwhile), and by every IPC that writes into the project before it does.
-  win.webContents.ipc.handle("get-access", () => {
-    const count = lint(root).length;
-    return { access: count ? "read" : "edit", count };
-  });
+  // The window's project, as the handlers of src/main/commands/ see it (their index.js says each
+  // field); `reopen` and `reset` change its fields.
+  const c = { root, win, port, s: null, history: null, shown: undefined, variation: null, made: new Set() };
+  c.base = () => basename(c.root);
+  // The canvas kept for this folder; a projects.json that cannot be read keeps nothing and hides no canvas.
+  c.kept = () => { try { return projects()[c.root]?.canvas; } catch {} };
+  c.keep = (canvas) => { try { remember(c.root, { canvas }); } catch (e) { console.warn(e.message); } };
+  c.progress = (p) => win.isDestroyed() || win.webContents.send("progress", p);
   // The edits of the structure, the buttons' and the MCP's commands (src/main/structure.js), made again by `reset`.
-  let s;
-  const writable = () => s.writable();
-  // Convert to a copy: the folder, as it is, converted into the format in a new folder where the
-  // user picks (TEST_COPY_TO picks for the smoke), named by `copyName`; a copy with no canvas in
-  // CANVAS_DIR gets one (`migrate`: the legacy .canvas.html moved in, else one 1440 frame per page
-  // at the root); every page × width of the original's canvases compared in pixels with the copy's
-  // (`same`; a page its scripts change, as they left it). → {copy, name, frames: pairs
-  // compared, same: how many without a pixel of difference, worst: {page, width, share} | null,
-  // lint: the copy's problems, losses: [{kind, what, why}]} | {canceled} | {error}. `open-copy`
-  // then opens that copy in this window. Each page and pair as it starts goes to the editor as
-  // "progress" {phase: "convert" | "compare", at, total}.
-  let copied = null;
-  const progress = (s) => win.isDestroyed() || win.webContents.send("progress", s);
-  const convertInto = async (to) => {
-    const r = await convert(root, to, { onStep: progress });
-    if (!hasCanvases(to)) migrate(to);
-    const rows = await same(root, to, { dom: r.dom, onStep: progress });
-    const off = rows.filter((x) => x.exact || x.heights[0] !== x.heights[1]);
-    const worst = off.toSorted((x, y) => y.exact / y.area - x.exact / x.area)[0];
-    return { frames: rows.length, same: rows.length - off.length, lint: r.lint.length,
-      worst: worst ? { page: worst.page, width: worst.width, share: +((100 * worst.exact) / worst.area).toFixed(2) } : null,
-      losses: r.losses.map(({ kind, what, why }) => ({ kind, what, why })) };
-  };
-  win.webContents.ipc.handle("convert", async () => {
-    try {
-      const place = process.env.TEST_COPY_TO ?? (await dialog.showOpenDialog(win, { title: "Where the copy goes", properties: ["openDirectory", "createDirectory"] })).filePaths[0];
-      if (!place) return { canceled: true };
-      const to = copyName(place, root);
-      const r = await convertInto(to);
-      copied = to;
-      return { copy: to, name: basename(to), ...r };
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // Convert this folder (D11): converted first into the system's temp folder and compared; then,
-  // only with an empty lint and the folder's pages and sheets as they were when it started, each
-  // entry of the folder but .git (APP_DIR's children one by one) is renamed into APP_DIR/original
-  // (same disk: nothing copied, a nested .git goes with its folder) and the converted files are
-  // copied in. Refused, with nothing touched, when the folder or APP_DIR cannot be written or
-  // APP_DIR/original exists; a failed rename puts back what moved. The watcher is off during the
-  // swap and the undo history starts again after it. → the result of `convert` with {here: true}
-  // | {error}; `open-copy` reopens it.
-  win.webContents.ipc.handle("convert-here", async () => {
-    const keep = join(APP_DIR, "original"), dot = join(root, APP_DIR), back = join(root, keep);
-    const tmp = mkdtempSync(join(tmpdir(), `${productName}-convert-`));
-    let off = false;
-    const stamp = () => ["html", "css"].flatMap((ext) => listFiles(root, `.${ext}`)).map((f) => `${f} ${statSync(join(root, f)).mtimeMs}`).join("\n");
-    try {
-      if (existsSync(back)) throw new Error(`${keep} exists`);
-      const shut = [root, dot].find((d) => { try { return accessSync(d, constants.W_OK), false; } catch (e) { return e.code !== "ENOENT"; } });
-      if (shut) throw new Error(`${shut === root ? basename(root) : APP_DIR} cannot be written; nothing changed`);
-      const before = stamp();
-      const to = join(tmp, basename(root));
-      const r = await convertInto(to);
-      if (r.lint) throw new Error(`the converted folder has ${r.lint} problem${r.lint === 1 ? "" : "s"}; nothing changed`);
-      if (stamp() !== before) throw new Error("the folder changed while converting; nothing changed");
-      watcher.close();
-      off = true;
-      const hadDot = existsSync(dot);
-      const moves = [...readdirSync(root).filter((e) => e !== ".git" && e !== APP_DIR), ...(hadDot ? readdirSync(dot).map((e) => join(APP_DIR, e)) : [])];
-      const moved = [];
-      mkdirSync(hadDot ? join(back, APP_DIR) : back, { recursive: true });
-      try {
-        for (const e of moves) renameSync(join(root, e), join(back, e)), moved.push(e);
-      } catch (e) {
-        for (const m of moved.reverse()) renameSync(join(back, m), join(root, m));
-        rmSync(hadDot ? back : dot, { recursive: true, force: true });
-        throw new Error(`${e.message}; nothing changed`);
-      }
-      try {
-        cpSync(to, root, { recursive: true, verbatimSymlinks: true, force: false });
-      } catch (e) {
-        throw new Error(`${e.message}; the original is in ${keep}`);
-      }
-      copied = root;
-      return { here: true, copy: root, name: basename(root), ...r };
-    } catch (e) {
-      return { error: e.message };
-    } finally {
-      rmSync(tmp, { recursive: true, force: true });
-      // The watcher's last timers (50 ms) land before the history starts again.
-      if (off) {
-        await new Promise((r) => setTimeout(r, 100));
-        reset();
-        watcher = watchProject(root, changed);
-      }
-    }
-  });
-  win.webContents.ipc.handle("open-copy", () => void (copied && setImmediate(() => project.open(copied))));
-  // Export (design/ydem-ui/formato-exportar.html): the folder as a plain site in a new folder,
-  // `<folder>-site` beside it, or in the place Change… picks (`export-target` true; TEST_EXPORT_TO
-  // picks for the smoke) → {path, shown: with ~} | null; `export` writes it (`exportFolder`) and
-  // compares every page × width of the canvases with it in pixels (`same`) → {site, name, frames,
-  // same, worst} | {error}. `show-folder` "project" | "site" opens one in the file manager.
-  let target = null, site = null;
-  const siteIn = (place) => {
-    let to = join(place, `${basename(root)}-site`);
-    for (let i = 2; existsSync(to); i++) to = join(place, `${basename(root)}-site-${i}`);
-    return (target = to);
-  };
-  const tilde = (p) => ({ path: p, shown: p.startsWith(`${homedir()}/`) ? `~${p.slice(homedir().length)}` : p });
-  win.webContents.ipc.handle("export-target", async (_event, change) => {
-    if (!change) return tilde(siteIn(dirname(root)));
-    const place = process.env.TEST_EXPORT_TO ?? (await dialog.showOpenDialog(win, { title: "Where the site goes", properties: ["openDirectory", "createDirectory"] })).filePaths[0];
-    return place ? tilde(siteIn(place)) : null;
-  });
-  win.webContents.ipc.handle("export", async () => {
-    try {
-      writable();
-      if (!target) throw new Error("no place for the site");
-      exportFolder(root, target);
-      [site, target] = [target, null];
-      const rows = await same(root, site, { onStep: progress });
-      const off = rows.filter((x) => x.exact || x.heights[0] !== x.heights[1]);
-      const worst = off.toSorted((x, y) => y.exact / y.area - x.exact / x.area)[0];
-      return { site, name: basename(site), frames: rows.length, same: rows.length - off.length,
-        worst: worst ? { page: worst.page, width: worst.width, share: +((100 * worst.exact) / worst.area).toFixed(2) } : null };
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // Export of the selection (Design's last section): its rows {format, scale} as files in a
-  // folder the user picks (TEST_EXPORT_TO picks for the smoke), `exportShots` → {files, dir} |
-  // {canceled} | {error}.
-  win.webContents.ipc.handle("export-shots", async (_event, { page, width, selector, name, path, el, rows }) => {
-    try {
-      if (!page.endsWith(".html") || !resolveInside(root, page)) throw new Error(`no page ${page}`);
-      if (!/^[a-z0-9][\w-]*$/i.test(name)) throw new Error(`not a file name: ${name}`);
-      const dir = process.env.TEST_EXPORT_TO ?? (await dialog.showOpenDialog(win, { title: `Where ${name} goes`, properties: ["openDirectory", "createDirectory"] })).filePaths[0];
-      if (!dir) return { canceled: true };
-      return { files: await exportShots(root, { url: `http://127.0.0.1:${port}/project/${encodeURI(page)}`, page, width, selector, name, path, el, rows, dir }), dir: tilde(dir).shown };
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  win.webContents.ipc.handle("show-folder", (_event, which) => void shell.openPath(which === "site" && site ? site : root));
-  win.webContents.ipc.handle("get-ui", readUi);
-  win.webContents.ipc.handle("set-ui", (_event, { left, right, split, vars }) => writeJson(uiFile(), { left, right, split, vars }));
-  win.webContents.ipc.handle("get-info", async () => ({ name: productName, project: basename(root), radius: windowRadius(), buttons: await windowButtons() }));
-  // The style panel reads the rules from a fresh render of the saved page (`matchedRules`: the
-  // element's own <style> is the group with origin "own"). With `path` (child indices from <html>),
-  // its own CSS from the file (`own`: `ownStyle`'s {form, decls}, or {error}).
-  win.webContents.ipc.handle("inspect", async (_event, { page, width, selector, path, el, state }) => {
-    const r = await render(`http://127.0.0.1:${port}/project/${encodeURI(page)}`, width, (r) => matchedRules(r.dbg, selector));
-    const html = path && resolveInside(root, page) && read(page);
-    if (html) {
-      try {
-        r.own = isGroup(page) ? componentOwn(root, { page, path, el, state }) : ownStyle(html, path);
-      } catch (e) {
-        r.own = { error: e.message };
-      }
-    }
-    return r;
-  });
-  // Copy HTML / Copy CSS (the Code tab, the right button on a layer): the element at `path` of
-  // `page` as Export writes it, and the CSS it needs (`exportSelection`) → {html, css} | {error};
-  // `copy` "html" | "css" puts that one on the clipboard too.
-  win.webContents.ipc.handle("plain", async (_event, { page, path, el, copy }) => {
-    try {
-      const html = page.endsWith(".html") && resolveInside(root, page) && read(page);
-      if (typeof html !== "string") throw new Error(`no page ${page}`);
-      const l = locate(html, path, el).sourceCodeLocation;
-      if (!l) throw new Error("the element has no place in the file");
-      const r = exportSelection(html, [l.startOffset, l.endOffset], { dir: isGroup(page) ? "" : dirname(page).replace(/^\.$/, ""), sheets: SHEETS.map((f) => [f, read(f) ?? ""]) });
-      if (copy) await clipboard.writeText(r[copy]);
-      return r;
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // The own CSS of each element at `paths` of `page`, from the file (Selection colors):
-  // [{form, decls} | {error}], one per path.
-  win.webContents.ipc.handle("own", (_event, { page, paths }) => {
-    const html = page.endsWith(".html") && resolveInside(root, page) && read(page);
-    if (typeof html !== "string") throw new Error(`no page ${page}`);
-    return paths.map((p) => {
-      try {
-        return isGroup(page) ? componentOwn(root, { page, path: p }) : ownStyle(html, p);
-      } catch (e) {
-        return { error: e.message };
-      }
-    });
-  });
-  // A component's state seen on the canvas (D23): a pseudo-class (":hover") forced on the elements
-  // at `path` of the frames of page `src` (all its widths) through the editor window's DevTools
-  // Protocol, null takes it off; only on screen. Forcings queue: one at a time.
-  const dbg = win.webContents.debugger;
-  let forcing = Promise.resolve(), asked = false;
-  dbg.on("message", (_event, method) => method === "DOM.documentUpdated" && (asked = false));
-  const force = async ({ src, path, state }) => {
-    const cdp = (method, params) => dbg.sendCommand(method, params);
-    try {
-      if (!dbg.isAttached()) (asked = false), dbg.attach("1.3");
-    } catch (e) {
-      throw new Error(`cannot force ${state ?? "the state off"}: ${e.message} (DevTools open on the editor?)`);
-    }
-    if (!asked) await cdp("DOM.enable"), await cdp("CSS.enable"), await cdp("DOM.getDocument", { depth: 0 }), (asked = true);
-    const { result } = await cdp("Runtime.evaluate", { objectGroup: "force", expression: `[...document.querySelectorAll("iframe")]
-      .filter((f) => f.dataset.src === ${JSON.stringify(src)})
-      .map((f) => ${JSON.stringify(path)}.reduce((e, i) => e?.children[i], f.contentDocument?.documentElement)).filter(Boolean)` });
-    const { result: items } = await cdp("Runtime.getProperties", { objectId: result.objectId, ownProperties: true });
-    for (const { name, value } of items) if (/^\d+$/.test(name)) {
-      const { nodeId } = await cdp("DOM.requestNode", { objectId: value.objectId });
-      await cdp("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: state ? [state.slice(1)] : [] });
-    }
-    await cdp("Runtime.releaseObjectGroup", { objectGroup: "force" });
-  };
-  win.webContents.ipc.handle("force-state", (_event, call) => (forcing = forcing.catch(() => {}).then(() => force(call))));
+  c.writable = () => c.s.writable();
   // A change on disk that is exactly what the app wrote is the user's own: no wave. It enters
   // the undo at once, not when the watcher sees it 50 ms later (a quick Ctrl+Z would miss it).
   const written = new Map(); // relative path → text the app wrote
   // A canvas file (D6), a page of the Components canvas (D16) and a page drawn with the dock's
   // Page (D26, `made`, this run) are the only kinds the app makes and deletes, and so may its undo.
   const ownCanvas = (file) => file.startsWith(`${CANVAS_DIR}/`);
-  const made = new Set();
-  const ownFile = (file) => file.startsWith(`${APP_DIR}/`) || made.has(file);
-  const wrote = (file, text) => {
+  const ownFile = (file) => file.startsWith(`${APP_DIR}/`) || c.made.has(file);
+  c.wrote = (file, text) => {
     const before = known.get(file);
-    if (before !== text && (before !== undefined || ownFile(file))) history.record(file, before, text, Date.now());
+    if (before !== text && (before !== undefined || ownFile(file))) c.history.record(file, before, text, Date.now());
     text === undefined ? known.delete(file) : known.set(file, text);
     written.set(file, text);
   };
-  // A token (`:root` or `[data-*]`) of a stylesheet: the only write into one (`editStylesheet`).
-  win.webContents.ipc.handle("set-style", (_event, edit) => {
-    writable();
-    const w = editStylesheet(root, edit);
-    if (w) wrote(w.file, w.text);
-  });
-  // The Styles (D17): create from the selection, apply, detach, edit, rename, drop; the sheet and
-  // the page written together, one undo step → {path, shift} | {error}.
-  win.webContents.ipc.handle("styles", () => readStyles(root));
-  win.webContents.ipc.handle("edit-styles", (_event, edit) => {
-    try {
-      writable();
-      const { writes, path, shift } = styleEdit(root, edit);
-      for (const w of writes) writeFileSync(resolveInside(root, w.file), w.text), wrote(w.file, w.text);
-      return { path, shift };
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // The variables in collections, each with its modes (D20): every file an edit changes in one
-  // undo step (src/core/tokens/modes.js) → {} | {error}.
-  win.webContents.ipc.handle("modes", () => readModes(root));
-  win.webContents.ipc.handle("edit-modes", (_event, edit) => {
-    try {
-      writable();
-      for (const w of modeEdit(root, edit).writes) writeFileSync(resolveInside(root, w.file), w.text), wrote(w.file, w.text);
-      return {};
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // The components (D16): the groups with their mains, the ones of components.css without one;
-  // Create component from the selection: the page, components.css, the group's page and the
-  // Components canvas in one undo step → {path, main: {file, path}} | {error}. The variations
-  // (`variantEdit`): variant-new, variant-rename, variant-delete, variant-set, one undo step each.
-  // The instances (D6): Reset, Make component variable (`instance-reset`, `instance-variable`,
-  // `instanceEdit`). A variation made in place (D13): `instance-open` {page, path, el} makes a new
-  // variation from the instance's and sets the instance to it, which edits as a main until
-  // `instance-done` {name} (renamed, then `bake`: the variation takes what the instance has) or
-  // `instance-cancel` (all undone); from open to done one undo step (`history.hold`).
-  let open = null; // {page, path} of the instance made a variation in place
-  const put = (writes) => {
-    for (const w of writes) {
-      const abs = resolveInside(root, w.file);
-      mkdirSync(join(abs, ".."), { recursive: true }), writeFileSync(abs, w.text), wrote(w.file, w.text);
-    }
+  // `writes` [{file, text}] written, folders made, each into the undo.
+  c.put = (writes) => {
+    for (const w of writes) makeDir(c.root, dirname(w.file)), write(c.root, w.file, w.text), c.wrote(w.file, w.text);
   };
-  const inPlace = {
-    open: (e) => {
-      if (open) throw new Error("a variation is open already");
-      locate(read(e.page) ?? "", e.path, e.el);
-      const block = e.el.classes.find((c) => blocksOf(read("components.css") ?? "").includes(c));
-      if (!block) throw new Error(`<${e.el.tag}> is no instance`);
-      const from = e.el.classes.find((c) => c.startsWith(`${block}--`))?.slice(block.length + 2);
-      history.hold();
-      try {
-        const made = variantEdit(root, "new", { block, from });
-        put(made.writes);
-        put(variantEdit(root, "set", { page: e.page, path: e.path, variant: made.name }).writes);
-        open = { page: e.page, path: [...e.path], block, name: made.name };
-        return open;
-      } catch (err) {
-        if (history.held === true) step(history.undo(read));
-        history.release();
-        throw err;
-      }
-    },
-    done: (e) => {
-      if (!open) throw new Error("no variation is open");
-      const was = open;
-      let name = was.name;
-      if (e.name && e.name !== name) put(variantEdit(root, "rename", { block: was.block, from: name, to: e.name }).writes), (name = e.name);
-      const r = instanceEdit(root, "bake", { page: was.page, path: was.path, source: e.source });
-      put(r.writes);
-      open = null;
-      history.release();
-      return { path: r.path, name, lost: r.lost };
-    },
-    cancel: () => {
-      if (!open) return {};
-      open = null;
-      if (history.held === true) step(history.undo(read));
-      history.release();
-      return {};
-    },
-  };
-  win.webContents.ipc.handle("components", () => readComponents(root));
-  // Organize: the proposals of now (none for a folder out of the format), one accepted in one undo step.
-  win.webContents.ipc.handle("organize", () => {
-    try {
-      writable();
-      return proposals(root);
-    } catch {
-      return [];
-    }
-  });
-  win.webContents.ipc.handle("edit-organize", (_event, edit) => {
-    try {
-      writable();
-      put(organizeEdit(root, edit).writes);
-      return {};
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  win.webContents.ipc.handle("edit-components", (_event, { op, ...e }) => {
-    try {
-      const mine = op?.startsWith("instance-") && Object.hasOwn(inPlace, op.slice(9)) && inPlace[op.slice(9)];
-      if (!mine) return s.components({ op, ...e });
-      writable();
-      if (e.page && !resolveInside(root, e.page)) throw new Error(`no page ${e.page}`);
-      return mine(e);
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // The editor writes a page's HTML only through html-edit, each element checked against the
-  // live DOM (`el` {tag, classes}); paths are child indices from <html>, the <style> counted.
-  const ops = {
-    // Delete on the source: the element leaves the file → {path} of its parent.
-    remove: (html, { path, el }) => (locate(html, path, el), remove(html, path)),
-    // The Layers: the element at `from` to before child `index` of `to`.
-    move: (html, { from, to, index, fromEl, toEl }) => (locate(html, from, fromEl), locate(html, to, toEl), move(html, from, to, index)),
-    // One property of the element's own CSS at `width` (`setOwnStyle` with the page's `spec`: the
-    // source writes the base, another width its range's @media; `value` "" takes that width's value
-    // off, `all` sets it at every width) → {path, shift}.
-    style: (html, { path, el, prop, value, width, all }, spec) => (locate(html, path, el), setOwnStyle(html, path, prop, value, { width, ...spec, all })),
-    // Tag in Typography (D27): a text element made another (`setTag`), the rest as written.
-    tag: (html, { path, el, tag }) => (locate(html, path, el), setTag(html, path, tag)),
-    // An attribute of the panel's (ATTRS, D6): the alt of an <img> ("" = decorative), required true
-    // or false, the others "" taken off; an <img> keeps its src.
-    attr: (html, { path, el, name, value }) => {
-      if (!ATTRS.includes(name)) throw new Error(`the panel does not write ${name}`);
-      if (name === "src" && !value) throw new Error("an image needs its src");
-      locate(html, path, el);
-      return setAttr(html, path, name, value === false || (value === "" && name !== "alt") ? null : value);
-    },
-    // The page's <title> (Page in the panel, D6).
-    title: (html, { value }) => setTitle(html, value),
-    // A layer renamed (F2): its data-name.
-    name: (html, { path, el, name }) => (locate(html, path, el), rename(html, path, name)),
-    // `html` inside or after the element at `path` (D6). `only` {width, display}: shown at that
-    // width only, `display: none` in the base and `display` in that width's range.
-    insert: (html, { path, el, html: snippet, only }, spec) => {
-      locate(html, path, el);
-      const { parent, index } = slot(html, path);
-      const r = insert(html, parent, index, snippet);
-      if (!only) return r;
-      let text = r.text;
-      for (const [w, v] of [[spec.source, "none"], [only.width, only.display]]) text = setOwnStyle(text, r.path, "display", v, { ...spec, width: w }).text;
-      return { text, path: r.path };
-    },
-  };
-  // How an edit done moves the paths of the others: a move (`movedPath`), an element that gained
-  // or lost its <style> (`shiftPath`), one taken out or put in (`slide`).
-  const after = (op, e, r) =>
-    op === "move" ? (p) => movedPath(p, e.from, e.to, e.placed)
-    : r.shift ? (p) => shiftPath(p, e.path, r.shift)
-    : op === "remove" ? (p) => slide(p, e.path.slice(0, -1), e.path.at(-1) + 1, -1)
-    : op === "insert" ? (p) => slide(p, r.path.slice(0, -1), r.path.at(-1), 1)
-    : null;
-  // {page, op, …} (an op above) → {path, shift?} | {error}. {page, op: "batch", edits: [{op, …}]}:
-  // several on one page (the selection of several elements), each with its paths as before the
-  // batch: the main follows what the ones before did to them; the page written once, one undo step,
-  // and one that fails leaves it as it was → {all: [{path, shift?}]}, each path where it ends.
-  win.webContents.ipc.handle("edit-html", (_event, { page, op, ...edit }) => {
-    try {
-      writable();
-      const abs = page.endsWith(".html") && resolveInside(root, page);
-      const edits = op === "batch" ? edit.edits : [{ op, ...edit }];
-      if (!abs || !edits.every((e) => Object.hasOwn(ops, e.op))) throw new Error(`cannot edit ${page} with "${op}"`);
-      // The main of a component (a page of the Components canvas): its style is its class's (D16).
-      if (isGroup(page) && edits.every((e) => e.op === "style")) {
-        let w;
-        for (const e of edits) w = componentStyle(root, { ...e, page, css: w?.text }); // all or nothing
-        writeFileSync(resolveInside(root, w.file), w.text), wrote(w.file, w.text);
-        const all = edits.map((e) => ({ path: e.path }));
-        return op === "batch" ? { all } : all[0];
-      }
-      const html = readFileSync(abs, "utf8");
-      let text = html;
-      // Inside an instance nothing moves, goes, comes in nor changes tag (D6): it hides, takes
-      // values of its own and its text; a change of shape is the component's.
-      const blocks = mainBlocks(root);
-      const lock = (t, p, inside) => {
-        const i = locked(t, p, blocks, { group: isGroup(page), inside, open: open?.page === page ? open : null });
-        if (i) throw new Error(`inside an instance of ${i.block}: change ${i.block} on the Components canvas`);
-      };
-      const guard = { move: (t, x) => (lock(t, x.from), lock(t, x.to, true)), remove: (t, x) => lock(t, x.path), insert: (t, x) => lock(t, slot(t, x.path).parent, true), tag: (t, x) => lock(t, x.path, true) };
-      const fixes = [], all = [];
-      const fix = (p) => fixes.reduce((q, f) => f(q), p);
-      const spec = s.specOf(page, edits.find((e) => e.source != null)?.source);
-      for (const { op, ...e } of edits) {
-        const x = { ...e, ...(e.path && { path: fix(e.path) }) };
-        if (op === "move") {
-          Object.assign(x, { from: fix(e.from), to: fix(e.to), index: fix([...e.to, e.index]).at(-1) });
-          x.placed = x.index === 0 && ownStyle(text, x.to).form === "scope" ? 1 : x.index; // decision 3
-        }
-        guard[op]?.(text, x);
-        const r = ops[op](text, x, spec);
-        // `named` (a type): what the dock or Ctrl+V put in is named "<type> <n>"; a layer with no
-        // name, when the panel first touches it (D5).
-        text = e.named ? nameLayer(r.text, r.path, e.named, op === "insert").text : r.text;
-        const f = after(op, x, r);
-        if (f) fixes.push(f), all.forEach((a) => (a.path = f(a.path)));
-        all.push({ path: r.path, ...(r.shift && { shift: r.shift }) });
-      }
-      // Inside a main (the Components canvas), what came in becomes a part: its class and rule (D16).
-      const parts = text !== html && isGroup(page) && partify(root, page, text);
-      if (parts) writeFileSync(resolveInside(root, "components.css"), parts.css), wrote("components.css", parts.css), (text = parts.html);
-      if (text !== html) writeFileSync(abs, text), wrote(page, text);
-      // A main's shape changed: its instances on every page follow, in the same undo step (D6).
-      if (text !== html && isGroup(page)) put(syncPages(root, page, text));
-      return op === "batch" ? { all } : all[0];
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // The style fields' lists (D8): the project's tokens with their kind; for the family field the
-  // families of the project's @font-face, the computer's and Google's (`error`: one of those failed).
-  // Images for a Fill (D28): the project's; Import copies the ones picked into img/; Ctrl+V on the
-  // canvas brings image files copied in a file manager, else the picture on the clipboard (as a
-  // PNG). Each → [{file, width, height}] (an SVG's size unknown: 100 × 100). Not in the undo.
-  const sized = (file) => ({ file, ...(nativeImage.createFromPath(resolveInside(root, file)).getSize()) });
-  const withSize = (file) => { const s = sized(file); return s.width ? s : { file, width: 100, height: 100 }; };
-  win.webContents.ipc.handle("images", () => images(root));
-  win.webContents.ipc.handle("import-images", async () => {
-    try {
-      writable();
-      const r = await dialog.showOpenDialog(win, { title: "Import images", properties: ["openFile", "multiSelections"], filters: [{ name: "Images", extensions: IMAGE.map((e) => e.slice(1)) }] });
-      return r.canceled ? [] : r.filePaths.map((p) => withSize(putImage(root, p, readFileSync(p))));
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  // Electron 45: the clipboard is ClipboardItems read async (readImage and the like are gone).
-  win.webContents.ipc.handle("paste-images", async () => {
-    try {
-      writable();
-      const items = await clipboard.read();
-      const of = (...types) => { for (const t of types) { const i = items.find((x) => x.types.includes(t)); if (i) return [i, t]; } return []; };
-      const [uris] = of("text/uri-list");
-      const files = uris ? (await (await uris.getType("text/uri-list")).text()).split(/\r?\n/).filter((u) => u.startsWith("file://")).map((u) => fileURLToPath(u)).filter((p) => IMAGE.some((x) => p.toLowerCase().endsWith(x))) : [];
-      if (files.length) return files.map((p) => withSize(putImage(root, p, readFileSync(p))));
-      const [picture, type] = of("image/png", "image/jpeg");
-      if (!picture) return [];
-      const bytes = Buffer.from(await (await picture.getType(type)).arrayBuffer());
-      return [withSize(putImage(root, type === "image/png" ? "pasted.png" : "pasted.jpg", bytes))];
-    } catch (e) {
-      return { error: e.message };
-    }
-  });
-  win.webContents.ipc.handle("tokens", () => readTokens(root).tokens);
-  win.webContents.ipc.handle("fonts", async () => {
-    const project = [...new Set(listFiles(root, ".css").flatMap((f) => { try { return fontFamilies(read(f) ?? ""); } catch { return []; } }))];
-    const [local, google] = await Promise.allSettled([localFonts(), googleFonts()]);
-    return { project, local: local.value?.map((f) => f.family) ?? [], google: google.value?.map(({ family, generic }) => ({ family, generic })) ?? [],
-      error: [local, google].find((r) => r.reason)?.reason.message };
-  });
-  // A family from outside the project made its own (D12, D13): its woff2 into fonts/ and an
-  // @font-face per face into tokens.css, unless it declares the family already; the same undo
-  // step as the font-family write that follows → {value} for it.
-  win.webContents.ipc.handle("install-font", async (_event, { family, source }) => {
-    writable();
-    const css = "tokens.css";
-    const { faces, value } = await fetchFaces(root, css, family, source, fontFamilies(read(css) ?? "").includes(family));
-    if (faces.length) {
-      const w = addFonts(root, css, faces);
-      wrote(w.file, w.text);
-    }
-    return { value };
-  });
   // `writes` [[file, text | undefined]] in one undo step however long they take (a variation held
   // in place keeps its own).
   const writeAll = (writes) => {
-    const mine = writes.length > 1 && !history.held;
-    if (mine) history.hold();
+    const mine = writes.length > 1 && !c.history.held;
+    if (mine) c.history.hold();
     try {
-      writeFiles(root, writes, wrote);
+      writeFiles(c.root, writes, c.wrote);
     } finally {
-      if (mine) history.release();
+      if (mine) c.history.release();
     }
   };
-  // The canvas's right button, the canvases and the dock's Page (src/main/structure.js).
-  for (const [name, edit] of [["edit-canvas", "canvas"], ["edit-canvases", "canvases"]])
-    win.webContents.ipc.handle(name, (_event, e) => {
-      try {
-        return s[edit](e);
-      } catch (err) {
-        return { error: err.message };
-      }
-    });
   // Undo (Ctrl+Z) covers every change to a text file of the project, the panel's and the AI's:
   // `known` is the last text seen per file, the `before` of the next change. The undo's own
   // writes are already known, so they make no new step, and are in `written`, so no wave.
   const text = /\.(html|css|js|svg)$/;
-  const read = (path) => { try { return readFileSync(join(root, path), "utf8"); } catch {} };
-  let known, history;
+  c.read = (path) => { try { return readText(c.root, path); } catch {} };
+  let known;
   // The groups' pages; none while components.css does not parse (the folder still opens).
-  const groupFiles = () => { try { return readComponents(root).groups.map((g) => g.file); } catch { return []; } };
+  const groupFiles = () => { try { return readComponents(c.root).groups.map((g) => g.file); } catch { return []; } };
   const reset = () => {
-    const files = ["html", "css", "js", "svg"].flatMap((ext) => listFiles(root, `.${ext}`));
+    const files = ["html", "css", "js", "svg"].flatMap((ext) => listFiles(c.root, `.${ext}`));
     // listFiles skips dot folders: the app's canvases join by hand, so their writes undo too.
-    const app = [...loadCanvases(root).map((c) => c.file).filter((f) => f.startsWith(CANVAS_DIR)), COMPONENTS, ...groupFiles()];
-    known = new Map([...files, ...app].map((p) => [p, read(p)]).filter(([, t]) => t !== undefined));
-    history = createHistory();
-    made.clear();
-    open = null;
+    const app = [...loadCanvases(c.root).map((x) => x.file).filter((f) => f.startsWith(CANVAS_DIR)), COMPONENTS, ...groupFiles()];
+    known = new Map([...files, ...app].map((p) => [p, c.read(p)]).filter(([, t]) => t !== undefined));
+    c.history = createHistory();
+    c.made.clear();
+    c.variation = null;
     // A legacy canvas moved in: the before of its step, so its undo keeps it.
-    const migrated = (moved) => (known.set(moved.created, read(moved.created)), moved.from && known.delete(moved.from));
-    s = structure(root, { read, write: writeAll, migrated, made, port, shown: () => shown });
+    const migrated = (moved) => (known.set(moved.created, c.read(moved.created)), moved.from && known.delete(moved.from));
+    c.s = structure(c.root, { read: c.read, write: writeAll, migrated, made: c.made, port, shown: () => c.shown });
   };
   reset();
   const changed = (path) => {
-    const now = read(path);
+    const now = c.read(path);
     const own = now !== undefined && written.get(path) === now;
     written.delete(path);
     if (text.test(path)) {
       const before = known.get(path);
-      if (before !== undefined && now !== undefined && before !== now) history.record(path, before, now, Date.now());
+      if (before !== undefined && now !== undefined && before !== now) c.history.record(path, before, now, Date.now());
       now === undefined ? known.delete(path) : known.set(path, now);
     }
     win.webContents.send("file-changed", path, own);
   };
-  // Returns {done: [files], conflicts: [files]}, or null when there is nothing to undo / redo.
-  const step = (r) => {
+  // An undo or redo's writes → {done: [files], conflicts: [files]}, or null when there is nothing.
+  c.step = (r) => {
     if (!r) return null;
     for (const { file, text } of r.writes) {
-      const abs = resolveInside(root, file);
       // Only a canvas file is made or deleted (a canvas created or renamed); any other stays as is.
-      if (!abs || ((text === undefined || !existsSync(abs)) && !ownFile(file))) continue;
-      text === undefined ? rmSync(abs, { force: true }) : (mkdirSync(join(abs, ".."), { recursive: true }), writeFileSync(abs, text));
+      if (!resolveInside(c.root, file) || ((text === undefined || !exists(c.root, file)) && !ownFile(file))) continue;
+      if (text === undefined) exists(c.root, file) && remove(c.root, file);
+      else makeDir(c.root, dirname(file)), write(c.root, file, text);
       text === undefined ? known.delete(file) : known.set(file, text);
       written.set(file, text);
     }
     // The canvas on screen gone and another made in the same step (a rename undone or redone):
     // that one is the canvas to show.
     const made = r.writes.find((w) => w.text !== undefined && ownCanvas(w.file));
-    if (made && r.writes.some((w) => w.text === undefined && w.file === shown)) keep(made.file);
+    if (made && r.writes.some((w) => w.text === undefined && w.file === c.shown)) c.keep(made.file);
     return { done: r.writes.map((w) => w.file), conflicts: r.conflicts };
   };
-  win.webContents.ipc.handle("undo", () => ((open = null), step(history.undo(read)))); // an undo ends a variation made in place
-  win.webContents.ipc.handle("redo", () => step(history.redo(read)));
-  win.webContents.ipc.on("window", (_event, action) => {
-    if (action === "close") win.close();
-    else if (action === "minimize") win.minimize();
-    else if (action === "maximize") win.isMaximized() ? win.unmaximize() : win.maximize();
-  });
-  let watcher = watchProject(root, changed);
+  c.pause = () => watcher.close();
+  c.resume = () => (reset(), (watcher = watchProject(c.root, changed)));
+  c.reopen = (dir) => project.open(dir);
+  register(win.webContents.ipc, c);
+  let watcher = watchProject(c.root, changed);
   win.on("closed", () => {
     for (const p of own) tokens.delete(p);
     sendTokens();
@@ -746,23 +174,22 @@ export async function openProject(root, { dev = false, show = true, focus = true
   let commands = Promise.resolve();
   const project = {
     root, win, port,
-    canvas: () => shown, // the file of the canvas the window shows
+    canvas: () => c.shown, // the file of the canvas the window shows
     // An MCP command (breakpoint, component, page), one undo step however long it takes; one at a time.
     edit: (name, input) => (commands = commands.catch(() => {}).then(async () => {
-      if (history.held) throw new Error("a variation is open in place in the window: Done or Cancel it first");
-      history.hold();
+      if (c.history.held) throw new Error("a variation is open in place in the window: Done or Cancel it first");
+      c.history.hold();
       try {
-        return await s.command(name, input);
+        return await c.s.command(name, input);
       } finally {
-        history.release();
+        c.history.release();
       }
     })),
     open: async (dir) => {
       watcher.close();
-      project.root = root = dir;
-      win.setTitle(title(root));
-      reset();
-      watcher = watchProject(root, changed);
+      project.root = c.root = dir;
+      win.setTitle(title(dir));
+      c.resume();
       await win.loadURL(url);
     },
   };
@@ -778,7 +205,7 @@ export async function serveProject(root) {
   const { port } = server.address();
   tokens.set(String(port), server.token);
   sendTokens();
-  const read = (path) => { try { return readFileSync(join(root, path), "utf8"); } catch {} };
+  const read = (path) => { try { return readText(root, path); } catch {} };
   // The canvas a window would open on, for what goes "on the canvas on screen".
   const s = structure(root, { read, write: (writes) => writeFiles(root, writes), port, shown: () => loadCanvas(root).file });
   return { root, port, win: null, edit: async (name, input) => s.command(name, input) };

@@ -30,8 +30,7 @@ const EXCEPT = {
   // (b) modules that import each other (SHEETS in page.js; declaration, renameClassIn; ruleMode).
   cycles: ["canvas ↔ check", "document ↔ sheets", "sheets ↔ tokens"],
   // (a) the port and the platform adapters (D4) are the only ones that touch the disk.
-  fs: ["src/main/app.js", "src/main/control.js", "src/main/convert.js", "src/main/fonts.js", "src/main/main.js", "src/main/shots.js", "src/main/structure.js",
-    "src/main/system/window-radius.js"],
+  fs: [],
   // (d) every editor file in shell/, features/<m>/ or ui/; at the root only these.
   editorLoose: ["App.svelte", "Assets.svelte", "breakpoint.js", "Canvas.svelte", "CodeView.svelte", "Components.svelte", "ConvertNotice.svelte",
     "ExportDialog.svelte", "ExportSection.svelte", "FloatList.svelte", "Frame.svelte", "Icon.svelte", "Layers.svelte", "library.svelte.js",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, realpathSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { exists, listDir, listFiles, makeDir, projectDir, readBytes, readText, remove, resolveInside, write } from "../../src/core/kit/fsio.js";
+import { canWrite, copyForConvert, dropTemp, exists, existsAt, isFolder, listDir, listFiles, makeDir, projectDir, readBytes, readData, readText, remove, resolveInside, swapFolder, tempFolder, write, writeData } from "../../src/core/kit/fsio.js";
 
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "paths-")));
 const root = join(tmp, "site");
@@ -93,4 +93,33 @@ test("the port reads and writes only inside the root", () => {
     assert.throws(() => readText(root, rel), /leads outside the project/);
     assert.throws(() => write(root, rel, "x"), /leads outside the project/);
   }
+});
+
+test("Convert this folder's swap keeps everything but .git in the dot folder's original/", () => {
+  const site = join(tmp, "swap"), from = join(tmp, "converted");
+  for (const [f, t] of [[".git/HEAD", "ref"], [".ydem/canvas/main.html", "c"], ["index.html", "old"], ["css/a.css", "a"]]) makeDir(tmp, join("swap", f, "..")), write(site, f, t);
+  for (const [f, t] of [["index.html", "new"], ["tokens.css", "t"]]) makeDir(tmp, "converted"), write(from, f, t);
+  swapFolder(site, from, ".ydem/original");
+  assert.deepEqual(["index.html", "tokens.css", ".git/HEAD", ".ydem/original/index.html", ".ydem/original/css/a.css", ".ydem/original/.ydem/canvas/main.html"].map((f) => readText(site, f)), ["new", "t", "ref", "old", "a", "c"]);
+  assert.ok(!exists(site, "css") && isFolder(site, ".ydem/original") && canWrite(site, ".ydem") && canWrite(site, "missing"));
+});
+
+test("the Convert's copy leaves .git, scripts and sheets; a copy never goes over a folder", () => {
+  const to = join(tmp, "copy");
+  copyForConvert(join(tmp, "swap"), to);
+  assert.deepEqual(listFiles(to, /./), ["index.html"]);
+  assert.ok(!exists(to, ".git") && exists(to, ".ydem/original/index.html"));
+  assert.throws(() => copyForConvert(join(tmp, "swap"), to), /exists: the copy goes into a new folder/);
+});
+
+test("the app's data: JSON written whole, missing is undefined; a temp folder removed only from the temp folder", () => {
+  const data = join(tmp, "data");
+  assert.equal(readData(data, "ui.json"), undefined);
+  writeData(data, "ui.json", { left: 15 });
+  assert.deepEqual([readData(data, "ui.json"), listFiles(data, /./)], [{ left: 15 }, ["ui.json"]]);
+  const t = tempFolder("fsio-");
+  assert.ok(exists(t, "."));
+  dropTemp(t);
+  assert.ok(!existsAt(t));
+  assert.throws(() => dropTemp("/opt"), /no temp folder/);
 });

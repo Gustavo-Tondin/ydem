@@ -1,6 +1,6 @@
 <script>
-  import Icon from "./Icon.svelte";
-  import { clean, modeName } from "./style.svelte.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { clean, modeName } from "../../ui/values.js";
 
   // The variables by collection (D20; formato-modos.html, 1), in the Styles tab and in the right
   // panel with nothing selected. Each collection folds; its picker shows its variables in that mode

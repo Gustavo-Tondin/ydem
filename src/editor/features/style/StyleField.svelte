@@ -21,8 +21,8 @@
 
 <script>
   import { tick } from "svelte";
-  import Icon from "./Icon.svelte";
-  import { modeName, round, shown, variable } from "./style.svelte.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { modeName, round, shown, variable } from "../../ui/values.js";
 
   // A style panel field: `label` a draggable prefix (`side` of the padding), swatch, input, `extra`
   // hint; `value` (as declared: a variable shows by its name), `placeholder` (the computed value,

@@ -1,6 +1,6 @@
 <script>
-  import Icon from "./Icon.svelte";
-  import { clean, modeName } from "./style.svelte.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { clean, modeName } from "../../ui/values.js";
 
   // The table of the variables (D20; formato-modos.html, 2), over the canvas as Figma's Variables:
   // the collections on the left (+ a new one), the open one's variables as rows and its modes as

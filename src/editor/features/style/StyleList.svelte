@@ -1,8 +1,8 @@
 <script>
   import { untrack } from "svelte";
-  import FloatList from "./FloatList.svelte";
-  import Icon from "./Icon.svelte";
-  import { summary } from "./style.svelte.js";
+  import FloatList from "../../ui/FloatList.svelte";
+  import Icon from "../../ui/Icon.svelte";
+  import { summary } from "../../ui/values.js";
 
   // A section's Style button list (D17, D21; formato-estilos.html): to the left of the panel, at
   // the button's height. Search, + (a new Style from the selection's values of the section), the

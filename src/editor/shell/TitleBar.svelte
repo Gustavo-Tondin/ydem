@@ -1,6 +1,6 @@
 <script>
-  import Icon from "./Icon.svelte";
-  import ExportDialog from "./ExportDialog.svelte";
+  import Icon from "../ui/Icon.svelte";
+  import { ExportDialog } from "../features/export/index.js";
 
   let info = $state({ name: "", project: "", buttons: { left: [], right: [] } });
   window.bridge.getInfo().then((i) => (info = i));

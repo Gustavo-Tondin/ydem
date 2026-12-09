@@ -1,19 +1,17 @@
 <script>
   import { tick, untrack } from "svelte";
-  import Canvas from "./Canvas.svelte";
-  import CodeView from "./CodeView.svelte";
-  import ConvertNotice from "./ConvertNotice.svelte";
-  import Icon from "./Icon.svelte";
-  import Components from "./Components.svelte";
-  import { componentAt, library, multiEdit, readLibrary } from "./library.svelte.js";
-  import Layers from "./Layers.svelte";
-  import StylePanel from "./StylePanel.svelte";
+  import { Canvas } from "../features/canvas/index.js";
+  import { CodeView } from "../features/code/index.js";
+  import { ConvertNotice } from "../features/convert/index.js";
+  import Icon from "../ui/Icon.svelte";
+  import { Components, componentAt, library, multiEdit, readLibrary } from "../features/components/index.js";
+  import { Layers } from "../features/layers/index.js";
+  import { StylePanel, StyleEdit } from "../features/style/index.js";
   import TitleBar from "./TitleBar.svelte";
-  import VariablesTable from "./VariablesTable.svelte";
-  import StyleEdit from "./StyleEdit.svelte";
+  import { VariablesTable } from "../features/tokens/index.js";
   import Assets from "./Assets.svelte";
-  import { kind, mark } from "./breakpoint.js";
-  import { spans } from "../core/format/index.js";
+  import { kind, mark } from "../ui/breakpoint.js";
+  import { spans } from "../../core/format/index.js";
 
   // The tile's corners concentric to the window's, when the compositor says its radius (niri);
   // anything but a number (an older main under a hot-reloaded editor) keeps the design's.

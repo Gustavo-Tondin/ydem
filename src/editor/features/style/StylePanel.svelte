@@ -1,18 +1,18 @@
 <script>
-  import ExportSection from "./ExportSection.svelte";
-  import Icon from "./Icon.svelte";
+  import { ExportSection } from "../export/index.js";
+  import Icon from "../../ui/Icon.svelte";
   import StyleField from "./StyleField.svelte";
   import StyleGroup from "./StyleGroup.svelte";
   import ModeList from "./ModeList.svelte";
-  import FloatList from "./FloatList.svelte";
+  import FloatList from "../../ui/FloatList.svelte";
   import StyleList from "./StyleList.svelte";
-  import Variants from "./Variants.svelte";
-  import { kind, mark } from "./breakpoint.js";
-  import { componentAt, multiEdit } from "./library.svelte.js";
+  import { Variants, componentAt, multiEdit } from "../components/index.js";
+  import { kind, mark } from "../../ui/breakpoint.js";
   import { tick, untrack } from "svelte";
-  import { gradient, layersOf, parseGradient, positions, shiftPath, urlFrom, typeIcon, BLURS, SECTIONS, blurOf, tagsFor, valueAt } from "../core/format/index.js";
-  import { refusal } from "./refusal.js";
-  import { SIDES, SPREAD, Style, clean, giver, hint, modeName, namedOf, parts, round, shown, summary, variable } from "./style.svelte.js";
+  import { gradient, layersOf, parseGradient, positions, shiftPath, urlFrom, typeIcon, BLURS, SECTIONS, blurOf, tagsFor, valueAt } from "../../../core/format/index.js";
+  import { refusal } from "../../ui/refusal.js";
+  import { SIDES, SPREAD, Style, giver, namedOf } from "./style.svelte.js";
+  import { clean, hint, modeName, parts, round, shown, summary, variable } from "../../ui/values.js";
 
   // Style panel of the selection (D7: text size, weight, line height and color; gap, padding
   // and margin), written on the element: its <style>@scope, at the width of the frame it was

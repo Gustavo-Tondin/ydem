@@ -1,9 +1,9 @@
 <script>
-  import { componentName, isInstance, partName } from "./library.svelte.js";
+  import { componentName, isInstance, partName } from "../components/index.js";
   import { tick } from "svelte";
-  import Icon from "./Icon.svelte";
-  import { movedPath, movesOf, pickRows, tops, VOID } from "../core/format/index.js";
-  import { modeName } from "./style.svelte.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { movedPath, movesOf, pickRows, tops, VOID } from "../../../core/format/index.js";
+  import { modeName } from "../../ui/values.js";
 
   // Navigation tree of one frame (Frame.layers: {tag, classes, path, kids}); `path` = the
   // selected element's path in it, or null. A selection opens its ancestors and scrolls to its row;

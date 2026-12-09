@@ -1,5 +1,5 @@
 <script>
-  import Icon from "./Icon.svelte";
+  import Icon from "../../ui/Icon.svelte";
 
   // Export, the last section of Design (design/ydem-ui/formato-exportar.html, step 2; as Figma's):
   // + adds a row, format × scale, one file per row (card-1440@2x.png); an element exports only

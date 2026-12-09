@@ -1,5 +1,5 @@
 <script>
-  import Icon from "./Icon.svelte";
+  import Icon from "../../ui/Icon.svelte";
   import { componentAt, library } from "./library.svelte.js";
 
   // The Components tab (D16, D22; left.html "left-panel components"): every component drawn small,

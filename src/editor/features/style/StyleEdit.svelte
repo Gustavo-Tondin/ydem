@@ -1,8 +1,8 @@
 <script>
   import { untrack } from "svelte";
-  import Icon from "./Icon.svelte";
-  import { fluid, fluidAt } from "../core/format/index.js";
-  import { clean, shown } from "./style.svelte.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { fluid, fluidAt } from "../../../core/format/index.js";
+  import { clean, shown } from "../../ui/values.js";
 
   // A Style edited in the right panel (D17, D19; formato-estilos.html): only its section's fields;
   // a change goes to `.name` in styles.css and every layer with it follows, the ones with a value

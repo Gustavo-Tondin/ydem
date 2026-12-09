@@ -32,16 +32,36 @@ const EXCEPT = {
   // (a) the port and the platform adapters (D4) are the only ones that touch the disk.
   fs: [],
   // (d) every editor file in shell/, features/<m>/ or ui/; at the root only these.
-  editorLoose: ["App.svelte", "Assets.svelte", "breakpoint.js", "Canvas.svelte", "CodeView.svelte", "Components.svelte", "ConvertNotice.svelte",
-    "ExportDialog.svelte", "ExportSection.svelte", "FloatList.svelte", "Frame.svelte", "Icon.svelte", "Layers.svelte", "library.svelte.js",
-    "ModeList.svelte", "Organize.svelte", "refusal.js", "StyleEdit.svelte", "StyleField.svelte", "StyleGroup.svelte", "StyleList.svelte",
-    "StylePanel.svelte", "Styles.svelte", "style.svelte.js", "TitleBar.svelte", "Tokens.svelte", "VariablesTable.svelte", "Variants.svelte"].map((n) => `src/editor/${n}`),
+  editorLoose: [],
   // (e) a component without a <style>: its CSS in a sheet of its function (D1).
-  styled: ["App", "Assets", "Canvas", "CodeView", "Components", "ConvertNotice", "ExportDialog", "ExportSection", "FloatList", "Frame", "Icon",
-    "Layers", "ModeList", "Organize", "StyleEdit", "StyleField", "StyleList", "StylePanel", "Styles", "TitleBar", "Tokens",
-    "VariablesTable", "Variants"].map((n) => `src/editor/${n}.svelte`),
+  styled: [
+    "src/editor/features/canvas/Canvas.svelte",
+    "src/editor/features/canvas/Frame.svelte",
+    "src/editor/features/code/CodeView.svelte",
+    "src/editor/features/components/Components.svelte",
+    "src/editor/features/components/Variants.svelte",
+    "src/editor/features/convert/ConvertNotice.svelte",
+    "src/editor/features/export/ExportDialog.svelte",
+    "src/editor/features/export/ExportSection.svelte",
+    "src/editor/features/layers/Layers.svelte",
+    "src/editor/features/organize/Organize.svelte",
+    "src/editor/features/style/ModeList.svelte",
+    "src/editor/features/style/StyleEdit.svelte",
+    "src/editor/features/style/StyleField.svelte",
+    "src/editor/features/style/StyleList.svelte",
+    "src/editor/features/style/StylePanel.svelte",
+    "src/editor/features/style/Styles.svelte",
+    "src/editor/features/tokens/Tokens.svelte",
+    "src/editor/features/tokens/VariablesTable.svelte",
+    "src/editor/shell/App.svelte",
+    "src/editor/shell/Assets.svelte",
+    "src/editor/shell/TitleBar.svelte",
+    "src/editor/ui/FloatList.svelte",
+    "src/editor/ui/Icon.svelte",
+  ],
   // (f) a colour written out only in the theme (the CSS; a value the app writes into a page is content).
-  colour: ["src/editor/Canvas.svelte", "src/editor/FloatList.svelte", "src/editor/StyleField.svelte", "src/editor/VariablesTable.svelte", "src/editor/styles/base.css"],
+  colour: ["src/editor/features/canvas/Canvas.svelte", "src/editor/ui/FloatList.svelte", "src/editor/features/style/StyleField.svelte",
+    "src/editor/features/tokens/VariablesTable.svelte", "src/editor/styles/base.css"],
 };
 const ROOT_OK = new Set(["main.js", "index.html", "registry.js"]);
 const THEME = ["src/editor/styles/tokens.css"]; // theme.css and roles.css from session 7 (D2)

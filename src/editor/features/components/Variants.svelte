@@ -4,7 +4,7 @@
 </script>
 
 <script>
-  import Icon from "./Icon.svelte";
+  import Icon from "../../ui/Icon.svelte";
   import { componentAt, editState, heldStates, inInstance, library, placing, stateName, STATES } from "./library.svelte.js";
 
   // A component's variations in the Design panel (D16; formato-componentes-painel.html). On the

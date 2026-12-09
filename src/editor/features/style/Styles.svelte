@@ -1,7 +1,7 @@
 <script>
-  import { KINDS } from "../core/format/index.js";
-  import Icon from "./Icon.svelte";
-  import { clean, summary } from "./style.svelte.js";
+  import { KINDS } from "../../../core/format/index.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { clean, summary } from "../../ui/values.js";
 
   // The Styles tab's Styles (D17; formato-estilos.html): by section, each with its summary and how
   // many layers use it (none: grey). A click edits it in the right panel (`onedit(name)`), a double

@@ -1,10 +1,10 @@
 <script>
   import Frame from "./Frame.svelte";
-  import { heldStates, isLocked, library, placing } from "./library.svelte.js";
-  import Icon from "./Icon.svelte";
-  import { refusal } from "./refusal.js";
-  import { VIEWPORT, GAP, orders, ordersAll, runs, snap, spans, byPath, movedPath, movesOf, shiftPath, tops, ownAt, senseIn, setOwn, valueAt, SHAPES, imageShape, urlFrom } from "../core/format/index.js";
-  import { kind, mark } from "./breakpoint.js";
+  import { heldStates, isLocked, library, placing } from "../components/index.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { refusal } from "../../ui/refusal.js";
+  import { VIEWPORT, GAP, orders, ordersAll, runs, snap, spans, byPath, movedPath, movesOf, shiftPath, tops, ownAt, senseIn, setOwn, valueAt, SHAPES, imageShape, urlFrom } from "../../../core/format/index.js";
+  import { kind, mark } from "../../ui/breakpoint.js";
 
   // `selected`: the selection as the style panel reads it (Frame.selectionInfo), or null; with
   // several selected, the one clicked last, and `selectedAll` every one of them, in the file's order.

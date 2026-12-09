@@ -1,5 +1,5 @@
 <script>
-  import Icon from "./Icon.svelte";
+  import Icon from "../../ui/Icon.svelte";
 
   // Export the folder as a plain site (design/ydem-ui/formato-exportar.html, step 3): where it goes
   // (beside the folder, Change… picks another place), what changes, then the result: how many

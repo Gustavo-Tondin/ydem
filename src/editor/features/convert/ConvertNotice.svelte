@@ -1,5 +1,5 @@
 <script>
-  import Icon from "./Icon.svelte";
+  import Icon from "../../ui/Icon.svelte";
 
   // A folder out of the format opens to view only (decision 5; design/ydem-ui/formato-converter.html):
   // in the dock's place, the notice and one way out, Convert to a copy. The dialog converts, the

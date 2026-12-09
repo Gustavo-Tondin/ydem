@@ -1,7 +1,7 @@
 <script>
-  import FloatList from "./FloatList.svelte";
-  import Icon from "./Icon.svelte";
-  import { modeName } from "./style.svelte.js";
+  import FloatList from "../../ui/FloatList.svelte";
+  import Icon from "../../ui/Icon.svelte";
+  import { modeName } from "../../ui/values.js";
 
   // The list of Modes (D20, D21; formato-modos.html, 3), to the left of the panel. With a
   // `collection`: Auto (the parent's mode, `auto`) and its modes, the element's own (`own`)

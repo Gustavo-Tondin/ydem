@@ -1,6 +1,6 @@
 <script>
-  import Icon from "./Icon.svelte";
-  import { clean, summary } from "./style.svelte.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { clean, summary } from "../../ui/values.js";
 
   // Organize (design/ydem-ui/formato-exportar.html › 4): the top of the Styles tab. What was written
   // by hand on the elements, as proposals (src/core/organize/organize.js), each accepted on its own: Link N

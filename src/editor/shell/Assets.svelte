@@ -1,8 +1,8 @@
 <script>
-  import Icon from "./Icon.svelte";
-  import Tokens from "./Tokens.svelte";
-  import Styles from "./Styles.svelte";
-  import Organize from "./Organize.svelte";
+  import Icon from "../ui/Icon.svelte";
+  import { Tokens } from "../features/tokens/index.js";
+  import { Styles } from "../features/style/index.js";
+  import { Organize } from "../features/organize/index.js";
 
   // The Assets tab (D8; left.html "left-panel assets"): a search over the names, then Variables,
   // Styles and, closed and last, Organize. `organize()` opens Organize (the folder's menu).

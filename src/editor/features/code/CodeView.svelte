@@ -1,6 +1,6 @@
 <script>
-  import Icon from "./Icon.svelte";
-  import { refusal } from "./refusal.js";
+  import Icon from "../../ui/Icon.svelte";
+  import { refusal } from "../../ui/refusal.js";
 
   // Code tab (design/ydem-ui/formato-exportar.html, step 1): the selection as it is outside the
   // app, HTML over CSS, each with its Copy button; the file's form (<style>@scope) never shows.

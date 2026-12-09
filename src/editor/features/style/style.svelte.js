@@ -1,31 +1,16 @@
 import { untrack } from "svelte";
-import { holdsStyle, offsets, shiftPath, KINDS, SECTIONS, sectionOf, NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../core/format/index.js";
-import { mark } from "./breakpoint.js";
-import { refusal } from "./refusal.js";
-import { inInstance, isComponent, stateOf } from "./library.svelte.js";
+import { holdsStyle, offsets, shiftPath, KINDS, SECTIONS, sectionOf, NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../../../core/format/index.js";
+import { mark } from "../../ui/breakpoint.js";
+import { refusal } from "../../ui/refusal.js";
+import { clean, css, isVar, parts, round, shown, variable } from "../../ui/values.js";
+import { inInstance, isComponent, stateOf } from "../components/index.js";
 
 // Reading and writing of the style panel: one `Style` per selected element, shared by the panel's pieces.
 // One target, the element (docs/formato.md): its own CSS is the <style>@scope that is its first
 // child (`own`, from the file), written at the width of the frame it was clicked in.
 
-// A variable shows by its name, var(--x) as x (D3); `isName(x)` says whether x is a variable here,
-// so x typed is written as var(--x) and auto stays auto (D7). --x typed is var(--x) always.
 // A layer with no name, when the panel first touches it, is named by its type (D5): `named` for edit-html; a component's element keeps the component's name.
 export const namedOf = (sel) => (!sel.node.name && sel.node.type && !isComponent(sel.node.classes) ? { named: sel.node.type } : {});
-export const shown = (v) => v.replace(/^var\(--([\w-]+)\)$/, "$1");
-export const variable = (v) => /^var\(--[\w-]+\)$/.test(v);
-export const css = (t, isName = () => false) => (/^--[\w-]+$/.test(t) ? `var(${t})` : /^[a-z_][\w-]*$/i.test(t) && isName(t) ? `var(--${t})` : t);
-// Computed value as a hint, px dropped and rounded: "96", "0 0 16".
-export const round = (c) => c?.replace(/(-?[\d.]+)px/g, (_, n) => Math.round(n)) ?? "";
-export const hint = (c, v) => (v && c !== v ? round(c) : ""); // beside a value; an empty field shows the computed one anyway
-// Top-level words of a value: "clamp(1rem, 2vw, 3rem) 2rem" → 2 parts.
-export const parts = (v) => v.match(/(?:[^\s(]+|\((?:[^()]|\([^()]*\))*\))+/g) ?? [];
-export const isVar = (name) => name.startsWith("--");
-// A mode's name as the UI shows it (D20): "escuro" → "Escuro"; the unnamed default, "Default".
-export const modeName = (m) => (m ? m[0].toUpperCase() + m.slice(1).replace(/-/g, " ") : "Default");
-// A Style in one line, as its list rows show it: "Georgia · 600 · 1.25rem · 1.2".
-export const summary = (st) => st.decls.map((d) => shown(d.value)).join(" · ");
-export const clean = (m) => m.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 // Gap's Auto, Around and Evenly (D3): the spread of a flex's children, as Figma's Auto spacing.
 export const SPREAD = { "space-between": "Auto", "space-around": "Around", "space-evenly": "Evenly" };
 // Border properties other than `border`: with one of them declared the Border section shows each as text.

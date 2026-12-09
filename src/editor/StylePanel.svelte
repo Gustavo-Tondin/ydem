@@ -10,13 +10,8 @@
   import { kind, mark } from "./breakpoint.js";
   import { componentAt, multiEdit } from "./library.svelte.js";
   import { tick, untrack } from "svelte";
-  import { gradient, layersOf, parseGradient, positions } from "../core/gradient.js";
-  import { shiftPath } from "../core/selectors.js";
+  import { gradient, layersOf, parseGradient, positions, shiftPath, urlFrom, typeIcon, BLURS, SECTIONS, blurOf, tagsFor, valueAt } from "../core/format/index.js";
   import { refusal } from "./refusal.js";
-  import { urlFrom } from "../core/shapes.js";
-  import { typeIcon } from "../core/layers.js";
-  import { BLURS, SECTIONS, blurOf, tagsFor } from "../core/style-kinds.js";
-  import { valueAt } from "../core/width-value.js";
   import { SIDES, SPREAD, Style, clean, giver, hint, modeName, namedOf, parts, round, shown, summary, variable } from "./style.svelte.js";
 
   // Style panel of the selection (D7: text size, weight, line height and color; gap, padding

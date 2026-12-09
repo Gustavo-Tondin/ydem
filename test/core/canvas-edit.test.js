@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPage, addWidth, canvasName, copyPage, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas-edit.js";
-import { GAP, parseCanvas } from "../../src/core/canvas.js";
+import { addPage, addWidth, canvasName, copyPage, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy } from "../../src/core/canvas/canvas-edit.js";
+import { GAP, parseCanvas } from "../../src/core/canvas/canvas.js";
 
 const FILE = `<!DOCTYPE html>
 <body>

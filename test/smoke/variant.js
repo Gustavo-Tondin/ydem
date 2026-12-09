@@ -1,7 +1,7 @@
 // gesture · --variant
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadCanvas } from "../../src/core/canvas.js";
+import { loadCanvas } from "../../src/core/canvas/index.js";
 import { wait } from "./helpers.js";
 
 export default async function variant(t) {

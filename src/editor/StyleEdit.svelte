@@ -1,7 +1,7 @@
 <script>
   import { untrack } from "svelte";
   import Icon from "./Icon.svelte";
-  import { fluid, fluidAt } from "../core/style-kinds.js";
+  import { fluid, fluidAt } from "../core/format/index.js";
   import { clean, shown } from "./style.svelte.js";
 
   // A Style edited in the right panel (D17, D19; formato-estilos.html): only its section's fields;

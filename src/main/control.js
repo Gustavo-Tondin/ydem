@@ -1,16 +1,13 @@
 import { nativeImage } from "electron";
 import { createServer } from "node:http";
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pageSpecs, pagesOf, refFrames } from "../core/canvas.js";
+import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pageSpecs, pagesOf, refFrames } from "../core/canvas/index.js";
 import { diffBitmaps, diffRegions, listening, listFiles, outlineRegions, resolveInside, socketDir, socketPath } from "../core/kit/index.js";
-import { readTokens } from "../core/tokens.js";
-import { readClasses } from "../core/classes.js";
-import { SHEETS, lint } from "../core/format.js";
-import { componentProblems, readComponents, unnamedLayers } from "../core/library.js";
-import { readModes } from "../core/modes.js";
-import { readStyles } from "../core/styles.js";
-import { proposals } from "../core/organize.js";
-import { statesOf } from "../core/variants.js";
+import { readTokens, readModes } from "../core/tokens/index.js";
+import { readClasses, readStyles } from "../core/sheets/index.js";
+import { SHEETS, lint } from "../core/check/index.js";
+import { componentProblems, readComponents, unnamedLayers, statesOf } from "../core/components/index.js";
+import { proposals } from "../core/organize/index.js";
 import { render } from "./render.js";
 import { inState, matchedRules } from "./rules.js";
 

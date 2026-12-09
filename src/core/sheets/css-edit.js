@@ -1,7 +1,7 @@
 import postcss from "postcss";
 import { describe } from "./components.js";
-import { readText, resolveInside, write } from "./kit/index.js";
-import { ruleMode } from "./tokens.js";
+import { readText, resolveInside, write } from "../kit/index.js";
+import { ruleMode } from "../tokens/index.js";
 
 // Edits one declaration of a stylesheet and returns the new text. Everything else
 // (comments, blank lines, indentation, order) comes back byte for byte: PostCSS keeps

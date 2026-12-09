@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autoBase, layerType, nextName, typeIcon } from "../../src/core/layers.js";
-import { layerNames, nameLayer, rename } from "../../src/core/html-edit.js";
+import { autoBase, layerType, nextName, typeIcon } from "../../src/core/format/layers.js";
+import { layerNames, nameLayer, rename } from "../../src/core/document/html-edit.js";
 
 test("layerType: link, image, input and text by tag, then grid, stack, frame by display", () => {
   assert.equal(layerType({ tag: "a", display: "flex" }), "Link");
@@ -53,7 +53,7 @@ test("rename: trims, keeps the rest byte for byte, refuses empty and <body>", ()
 });
 
 test("unnamedLayers: every unnamed element of <body> that draws, by file and line; a component's own and its insides, <style> and what is in an <svg> left out", async () => {
-  const { unnamedLayers } = await import("../../src/core/library.js");
+  const { unnamedLayers } = await import("../../src/core/components/library.js");
   const list = unnamedLayers(new URL("../fixtures/site-formato", import.meta.url).pathname);
   assert.deepEqual(list.filter((u) => u.file === "sobre.html").map((u) => `${u.line} ${u.text}`),
     ["17 <main> has no data-name", '19 <h1 class="title"> has no data-name', '20 <p class="lead"> has no data-name']);
@@ -64,7 +64,7 @@ test("unnamedLayers: a group page too; an implicit <tbody> and a <source> are no
   const { cpSync, mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");
-  const { unnamedLayers } = await import("../../src/core/library.js");
+  const { unnamedLayers } = await import("../../src/core/components/library.js");
   const root = mkdtempSync(join(tmpdir(), "layers-"));
   cpSync(new URL("../fixtures/site-formato", import.meta.url).pathname, root, { recursive: true });
   mkdirSync(join(root, ".ydem/components"), { recursive: true });
@@ -79,7 +79,7 @@ test("a name the app gave by type names no proposal of the Organize; a given one
   const { cpSync, mkdtempSync, readFileSync, writeFileSync } = await import("node:fs");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");
-  const { proposals } = await import("../../src/core/organize.js");
+  const { proposals } = await import("../../src/core/organize/organize.js");
   const card = (name) => `<article data-name="${name}"><style>@scope { :scope { display: grid; padding: 1.25rem; } }</style><h3>t</h3></article>`;
   const want = (name) => {
     const root = mkdtempSync(join(tmpdir(), "layers-"));

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SHAPES, imageShape, urlFrom } from "../../src/core/shapes.js";
-import { createPage, duplicatePage } from "../../src/core/page.js";
-import { insert, slot } from "../../src/core/html-edit.js";
-import { lint } from "../../src/core/format.js";
-import { parseCanvas } from "../../src/core/canvas.js";
+import { SHAPES, imageShape, urlFrom } from "../../src/core/format/shapes.js";
+import { createPage, duplicatePage } from "../../src/core/canvas/page.js";
+import { insert, slot } from "../../src/core/document/html-edit.js";
+import { lint } from "../../src/core/check/lint.js";
+import { parseCanvas } from "../../src/core/canvas/canvas.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "shapes-"));

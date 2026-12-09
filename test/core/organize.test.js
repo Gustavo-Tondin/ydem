@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { lint } from "../../src/core/format.js";
-import { componentProblems } from "../../src/core/library.js";
-import { norm, organizeEdit, proposals } from "../../src/core/organize.js";
+import { lint } from "../../src/core/check/lint.js";
+import { componentProblems } from "../../src/core/components/library.js";
+import { norm, organizeEdit, proposals } from "../../src/core/organize/organize.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "organize-"));

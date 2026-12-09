@@ -8,11 +8,11 @@
 import postcss from "postcss";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { CANVAS_DIR, COMPONENTS, loadCanvases, pageSpecs as specsOf, pagesOf } from "../src/core/canvas.js";
-import { elementsOf } from "../src/core/convert.js";
-import { componentDevices, takesStyle } from "../src/core/format.js";
-import { GROUPS, isGroup } from "../src/core/library.js";
-import { NONE, parseRange, ranges, scopeStyle, serialize, split, widthRules } from "../src/core/width-value.js";
+import { CANVAS_DIR, COMPONENTS, loadCanvases, pageSpecs as specsOf, pagesOf } from "../src/core/canvas/index.js";
+import { elementsOf } from "../src/core/convert/index.js";
+import { componentDevices, takesStyle } from "../src/core/check/index.js";
+import { GROUPS, isGroup } from "../src/core/components/index.js";
+import { NONE, parseRange, ranges, scopeStyle, serialize, split, widthRules } from "../src/core/format/index.js";
 
 const read = (root, f) => readFileSync(join(root, f), "utf8");
 const attrsOf = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)\s*=\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]));

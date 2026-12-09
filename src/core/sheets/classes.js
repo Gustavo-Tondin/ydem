@@ -1,7 +1,7 @@
 import { classList, dropClass, renameClass } from "./css-edit.js";
-import { renameClassIn } from "./html-edit.js";
-import { listFiles, readText } from "./kit/index.js";
-import { pagesOf } from "./canvas.js";
+import { renameClassIn } from "../document/index.js";
+import { listFiles, readText } from "../kit/index.js";
+import { pagesOf } from "../canvas/index.js";
 
 // The classes of the project, read from the files (not rendered): `classes` = each class a .css
 // or a page's <style> names, first file wins, with {name, file, line, note, files, used, pages,

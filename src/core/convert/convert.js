@@ -1,9 +1,9 @@
 import { parse } from "parse5";
 import { posix } from "node:path";
-import { NONE, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules } from "./width-value.js";
-import { RESET, SHEETS, layered, looseText } from "./format.js";
-export { rulesText, scopeStyle, widthRules } from "./width-value.js";
-import { encode } from "./canvas.js";
+import { NONE, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules } from "../format/index.js";
+import { RESET, SHEETS, layered, looseText } from "../check/index.js";
+export { rulesText, scopeStyle, widthRules } from "../format/index.js";
+import { encode } from "../canvas/index.js";
 
 // A static site → the format (docs/formato.md), the pure half: which widths to render, how the
 // winning declarations of each width become the element's <style>@scope (a @media per width),

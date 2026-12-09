@@ -2,8 +2,7 @@
   import { componentName, isInstance, partName } from "./library.svelte.js";
   import { tick } from "svelte";
   import Icon from "./Icon.svelte";
-  import { movedPath, movesOf, pickRows, tops } from "../core/selectors.js";
-  import { VOID } from "../core/layout.js";
+  import { movedPath, movesOf, pickRows, tops, VOID } from "../core/format/index.js";
   import { modeName } from "./style.svelte.js";
 
   // Navigation tree of one frame (Frame.layers: {tag, classes, path, kids}); `path` = the

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentText, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokenClash, tokensCss, widthRules, winners, writePage } from "../../src/core/convert.js";
+import { contentText, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokenClash, tokensCss, widthRules, winners, writePage } from "../../src/core/convert/convert.js";
 
 const L = { padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"], "padding-left": ["padding-left"], color: ["color"], margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], display: ["display"] };
 

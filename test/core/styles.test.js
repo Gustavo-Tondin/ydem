@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
-import { KINDS, SECTIONS, fluid, fluidAt, kindOf, sectionOf } from "../../src/core/style-kinds.js";
-import { readStyles, styleEdit } from "../../src/core/styles.js";
+import { lint } from "../../src/core/check/lint.js";
+import { KINDS, SECTIONS, fluid, fluidAt, kindOf, sectionOf } from "../../src/core/format/style-kinds.js";
+import { readStyles, styleEdit } from "../../src/core/sheets/styles.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "styles-"));
@@ -109,7 +109,7 @@ test("apply, edit, detach, rename and drop", () => {
 });
 
 test("a value of its own at the source over the Style, none at 768: revert-layer there, in the format (D24)", async () => {
-  const { setOwnStyle } = await import("../../src/core/html-edit.js");
+  const { setOwnStyle } = await import("../../src/core/document/html-edit.js");
   const { root, read, go } = project();
   go({ op: "create", ...one, kind: "Typography", name: "big" });
   let t = setOwnStyle(read("t.html"), [1, 0], "font-size", "3rem", { width: 1440, source: 1440 }).text;

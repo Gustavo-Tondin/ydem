@@ -13,7 +13,7 @@
   import StyleEdit from "./StyleEdit.svelte";
   import Assets from "./Assets.svelte";
   import { kind, mark } from "./breakpoint.js";
-  import { spans } from "../core/layout.js";
+  import { spans } from "../core/format/index.js";
 
   // The tile's corners concentric to the window's, when the compositor says its radius (niri);
   // anything but a number (an older main under a hot-reloaded editor) keeps the design's.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { images, putImage } from "../../src/core/images.js";
+import { images, putImage } from "../../src/core/document/images.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "images-"));

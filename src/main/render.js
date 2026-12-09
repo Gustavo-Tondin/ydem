@@ -1,5 +1,5 @@
 import { BrowserWindow, net, session } from "electron";
-import { VIEWPORT, fitHeight } from "../core/viewport.js";
+import { VIEWPORT, fitHeight } from "../core/format/index.js";
 import { probe } from "./probe.js";
 import { CSP } from "./server.js";
 

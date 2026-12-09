@@ -1,7 +1,7 @@
 // model · --commands
 import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { parseCanvas } from "../../src/core/canvas.js";
+import { parseCanvas } from "../../src/core/canvas/index.js";
 import { serveProject } from "../../src/main/app.js";
 import { wait } from "./helpers.js";
 

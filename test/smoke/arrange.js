@@ -2,8 +2,8 @@
 import { nativeImage } from "electron";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAP, loadCanvas } from "../../src/core/canvas.js";
-import { lint } from "../../src/core/format.js";
+import { GAP, loadCanvas } from "../../src/core/canvas/index.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait } from "./helpers.js";
 
 export default async function arrange(t) {

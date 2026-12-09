@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byPath, movedPath, movesOf, pickRows, shiftPath, tops } from "../../src/core/selectors.js";
+import { byPath, movedPath, movesOf, pickRows, shiftPath, tops } from "../../src/core/format/selectors.js";
 
 test("movedPath: the moved element, what is inside it, its siblings and the destination's", () => {
   const m = (path, from, to, index) => movedPath(path, from, to, index).join(" ");

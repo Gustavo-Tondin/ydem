@@ -5,7 +5,7 @@
 import { app } from "electron";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { exportFolder } from "../src/core/export.js";
+import { exportFolder } from "../src/core/export/index.js";
 import { listFiles } from "../src/core/kit/fsio.js";
 import { same, sameLine } from "../src/main/convert.js";
 

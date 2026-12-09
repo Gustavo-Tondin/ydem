@@ -6,10 +6,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, serializeOuter } from "parse5";
 import { render } from "./render.js";
 import { startServer } from "./server.js";
-import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas.js";
+import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas/index.js";
 import { diffBitmaps } from "../core/kit/index.js";
-import { NAME, lint, takesStyle } from "../core/format.js";
-import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert.js";
+import { NAME, lint, takesStyle } from "../core/check/index.js";
+import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert/index.js";
 
 // A site → a copy in the format (docs/formato.md), checked by pixels. A page with scripts is run
 // once, in a session of its own with no network (`withScripts`), and its DOM as they left it is

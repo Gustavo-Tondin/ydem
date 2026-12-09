@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distances, dropAt, offsets, orders, ordersAll, runs, snap } from "../../src/core/layout.js";
+import { distances, dropAt, offsets, orders, ordersAll, runs, snap } from "../../src/core/format/layout.js";
 
 // The siblings as the browser shows them with these values: by order, ties by index in the file.
 const shown = (list, values) => list.map((s, k) => ({ ...s, order: values[k] })).sort((a, b) => a.order - b.order || a.i - b.i).map((s) => s.i);

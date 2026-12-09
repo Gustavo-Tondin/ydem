@@ -3,12 +3,8 @@
   import { heldStates, isLocked, library, placing } from "./library.svelte.js";
   import Icon from "./Icon.svelte";
   import { refusal } from "./refusal.js";
-  import { VIEWPORT } from "../core/viewport.js";
-  import { GAP, orders, ordersAll, runs, snap, spans } from "../core/layout.js";
-  import { byPath, movedPath, movesOf, shiftPath, tops } from "../core/selectors.js";
+  import { VIEWPORT, GAP, orders, ordersAll, runs, snap, spans, byPath, movedPath, movesOf, shiftPath, tops, ownAt, senseIn, setOwn, valueAt, SHAPES, imageShape, urlFrom } from "../core/format/index.js";
   import { kind, mark } from "./breakpoint.js";
-  import { ownAt, senseIn, setOwn, valueAt } from "../core/width-value.js";
-  import { SHAPES, imageShape, urlFrom } from "../core/shapes.js";
 
   // `selected`: the selection as the style panel reads it (Frame.selectionInfo), or null; with
   // several selected, the one clicked last, and `selectedAll` every one of them, in the file's order.

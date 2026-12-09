@@ -7,7 +7,7 @@
 // drag on W, 40 px right, from the computed width = + 1.25rem. Ctrl+Z each, to the original file.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait } from "./helpers.js";
 
 export default async function fieldMenu(t) {

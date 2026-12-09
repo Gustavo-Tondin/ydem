@@ -1,11 +1,10 @@
 import postcss from "postcss";
 import { addRule, removeDeclaration, setDeclaration } from "./css-edit.js";
-import { NAME, layerName } from "./format.js";
+import { NAME, layerName } from "../check/index.js";
 import { readClasses, classEdit } from "./classes.js";
-import { addClass, locate, ownStyle, removeClass, setOwnStyle } from "./html-edit.js";
-import { readText } from "./kit/index.js";
-import { KINDS, kindOf } from "./style-kinds.js";
-import { NONE, parse } from "./width-value.js";
+import { addClass, locate, ownStyle, removeClass, setOwnStyle } from "../document/index.js";
+import { readText } from "../kit/index.js";
+import { KINDS, kindOf, NONE, parse } from "../format/index.js";
 
 // The Styles (D2, D17): plain classes of styles.css, each a preset of one section of the panel.
 const SHEET = "styles.css";

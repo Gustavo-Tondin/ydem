@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { exportPage, exportSelection, namer, rulesCss } from "../core/export.js";
-import { SHEETS } from "../core/format.js";
-import { locate } from "../core/html-edit.js";
+import { exportPage, exportSelection, namer, rulesCss } from "../core/export/index.js";
+import { SHEETS } from "../core/check/index.js";
+import { locate } from "../core/document/index.js";
 import { cropPdf } from "../core/kit/index.js";
 import { render } from "./render.js";
 

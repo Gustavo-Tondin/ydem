@@ -1,11 +1,10 @@
 import postcss from "postcss";
 import { posix } from "node:path";
-import { copySiteTo, exists, readText, write } from "./kit/index.js";
-import { elementsOf, rebase } from "./convert.js";
-import { SHEETS, scopeDecls, takesStyle } from "./format.js";
-import { NONE, parse as parseValue, parseRange } from "./width-value.js";
-import { encode, pagesOf } from "./canvas.js";
-import { autoBase } from "./layers.js";
+import { copySiteTo, exists, readText, write } from "../kit/index.js";
+import { elementsOf, rebase } from "../convert/index.js";
+import { SHEETS, scopeDecls, takesStyle } from "../check/index.js";
+import { NONE, parse as parseValue, parseRange, autoBase } from "../format/index.js";
+import { encode, pagesOf } from "../canvas/index.js";
 
 // The format → a plain site (Export, Copy HTML/CSS; docs/formato.md): each element's own CSS (its
 // <style>@scope or style="") becomes a class, equal ones one class, in `local.css`, unlayered and

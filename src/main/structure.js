@@ -6,13 +6,11 @@
 import { nativeImage } from "electron";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom } from "../core/canvas.js";
-import { addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy } from "../core/canvas-edit.js";
-import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/library.js";
-import { createPage, duplicatePage, pageFile } from "../core/page.js";
-import { lint } from "../core/format.js";
-import { rebreak, senseIn } from "../core/width-value.js";
-import { locate, rebreakPage, rename } from "../core/html-edit.js";
+import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile } from "../core/canvas/index.js";
+import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
+import { lint } from "../core/check/index.js";
+import { rebreak, senseIn } from "../core/format/index.js";
+import { locate, rebreakPage, rename } from "../core/document/index.js";
 import { resolveInside } from "../core/kit/index.js";
 import { render } from "./render.js";
 

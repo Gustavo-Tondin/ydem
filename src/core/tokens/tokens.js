@@ -1,6 +1,6 @@
 import postcss from "postcss";
-import { listFiles, readText } from "./kit/index.js";
-import { inRange } from "./width-value.js";
+import { listFiles, readText } from "../kit/index.js";
+import { inRange } from "../format/index.js";
 
 // The rules of tokens.css that hold variables (D20, src/core/modes.js): `:root`, a collection's
 // default `:root, [data-c="m"]`, another of its modes `[data-c="m"]`.

@@ -1,17 +1,13 @@
 import { createHash } from "node:crypto";
 import { parse } from "parse5";
-import { autoBase } from "./layers.js";
-import { takesStyle } from "./format.js";
-import { readClasses } from "./classes.js";
-import { addClass, ownStyle, setOwnStyle } from "./html-edit.js";
-import { leaf } from "./instances.js";
-import { blocksOf, createComponent } from "./library.js";
-import { collections, modeEdit } from "./modes.js";
-import { listFiles, readText } from "./kit/index.js";
-import { readStyles, styleEdit } from "./styles.js";
-import { KINDS } from "./style-kinds.js";
-import { pageSpecs } from "./canvas.js";
-import { NONE, parse as parseValue, ranges } from "./width-value.js";
+import { autoBase, KINDS, NONE, parse as parseValue, ranges } from "../format/index.js";
+import { takesStyle } from "../check/index.js";
+import { readClasses, readStyles, styleEdit } from "../sheets/index.js";
+import { addClass, ownStyle, setOwnStyle } from "../document/index.js";
+import { leaf, blocksOf, createComponent } from "../components/index.js";
+import { collections, modeEdit } from "../tokens/index.js";
+import { listFiles, readText } from "../kit/index.js";
+import { pageSpecs } from "../canvas/index.js";
 
 // Organize (session 16; design/ydem-ui/formato-exportar.html › 4): what was written by hand on the
 // elements, grouped into proposals the user accepts one by one. Deterministic: it groups and

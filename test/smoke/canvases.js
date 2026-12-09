@@ -7,8 +7,8 @@
 import { app } from "electron";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { newCanvas } from "../../src/core/canvas-edit.js";
-import { lint } from "../../src/core/format.js";
+import { newCanvas } from "../../src/core/canvas/index.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait } from "./helpers.js";
 
 export default async function canvases(t) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classEdit, readClasses } from "../../src/core/classes.js";
+import { classEdit, readClasses } from "../../src/core/sheets/classes.js";
 
 test("readClasses: rules from .css and <style>, use in class=\"\", scripts, classes with no rule", () => {
   const root = mkdtempSync(join(tmpdir(), "classes-"));
@@ -59,6 +59,6 @@ test("classEdit: rename in every .css and class=\"\", drop an unused one, refusa
 });
 
 test("dropClass: a rule first in its @media gives its spacing to the next; an empty @media goes", async () => {
-  const { dropClass } = await import("../../src/core/css-edit.js");
+  const { dropClass } = await import("../../src/core/sheets/css-edit.js");
   assert.equal(dropClass(".a { }\n\n@media (x) {\n    .old { }\n\n    .b { }\n}\n\n@media (y) {\n    .old { }\n}\n", "old"), ".a { }\n\n@media (x) {\n    .b { }\n}\n");
 });

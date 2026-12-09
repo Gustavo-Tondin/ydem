@@ -1,5 +1,5 @@
 import { basename, extname } from "node:path";
-import { exists, listFiles, makeDir, readBytes, resolveInside, write } from "./kit/index.js";
+import { exists, listFiles, makeDir, readBytes, resolveInside, write } from "../kit/index.js";
 
 // The images an element's Fill can take (D28): the project's own, any folder but the dot ones.
 export const IMAGE = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"];

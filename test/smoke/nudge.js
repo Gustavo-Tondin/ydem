@@ -11,8 +11,8 @@
 // @media of each card's <style> (as --order). No sheet touched, the lint empty at the end.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
-import { ownStyle } from "../../src/core/html-edit.js";
+import { lint } from "../../src/core/check/index.js";
+import { ownStyle } from "../../src/core/document/index.js";
 import { wait } from "./helpers.js";
 
 export default async function nudge(t) {

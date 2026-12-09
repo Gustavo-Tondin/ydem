@@ -1,7 +1,7 @@
 import postcss from "postcss";
-import { declaration } from "./css-edit.js";
-import { NAME } from "./format.js";
-import { parseRange } from "./width-value.js";
+import { declaration } from "../sheets/index.js";
+import { NAME } from "../check/index.js";
+import { parseRange } from "../format/index.js";
 
 // A component's rules by slot (D16, D23, D30; docs/formato.md › Componentes): a slot is
 // {variant, state, part, media}, its selector `.c` / `.c--v` / `.c__p` / `.c--v .c__p`, a state

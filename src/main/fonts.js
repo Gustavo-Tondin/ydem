@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, relative } from "node:path";
 import { promisify } from "node:util";
-import { FC_FORMAT, faceFile, parseFcList, parseGoogleCss, parseGoogleList } from "../core/fonts.js";
+import { FC_FORMAT, faceFile, parseFcList, parseGoogleCss, parseGoogleList } from "../core/fonts/index.js";
 import { resolveInside } from "../core/kit/index.js";
 
 const run = promisify(execFile);

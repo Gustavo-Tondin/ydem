@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addFontFaces, addRule, blockOf, classList, editStylesheet, hasBlock, hasClass, removeDeclaration, ruleAt, setDeclaration, states } from "../../src/core/css-edit.js";
+import { addFontFaces, addRule, blockOf, classList, editStylesheet, hasBlock, hasClass, removeDeclaration, ruleAt, setDeclaration, states } from "../../src/core/sheets/css-edit.js";
 
 const fixture = (name) => readFileSync(new URL(`../fixtures/css-edit/${name}`, import.meta.url), "utf8");
 const base = fixture("base.css");

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse } from "parse5";
-import { addClass, copy, insert, instance, locate, move, ownStyle, rebreakPage, remove, removeClass, setAttr, setOwnStyle, setStyleProp, setTag, setTitle, slot, source, stylesheets } from "../../src/core/html-edit.js";
-import { NONE, scopeStyle, valueAt, widthRules } from "../../src/core/width-value.js";
+import { addClass, copy, insert, instance, locate, move, ownStyle, rebreakPage, remove, removeClass, setAttr, setOwnStyle, setStyleProp, setTag, setTitle, slot, source, stylesheets } from "../../src/core/document/html-edit.js";
+import { NONE, scopeStyle, valueAt, widthRules } from "../../src/core/format/width-value.js";
 
 const page = readFileSync(new URL("../fixtures/html-edit/page.html", import.meta.url), "utf8");
 const lines = (s) => s.split("\n");

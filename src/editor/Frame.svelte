@@ -1,13 +1,9 @@
 <script>
   import { editState, isComponent, library, placing, stateFor } from "./library.svelte.js";
   import { untrack } from "svelte";
-  import { VIEWPORT, fitHeight } from "../core/viewport.js";
+  import { VIEWPORT, fitHeight, TEXT, VOID, distances, dropAt, snap, condAt, parseRange, ranges, layerType, typeIcon, ATTRS } from "../core/format/index.js";
   import Icon from "./Icon.svelte";
   import { kind, mark } from "./breakpoint.js";
-  import { TEXT, VOID, distances, dropAt, snap } from "../core/layout.js";
-  import { condAt, parseRange, ranges } from "../core/width-value.js";
-  import { layerType, typeIcon } from "../core/layers.js";
-  import { ATTRS } from "../core/style-kinds.js";
 
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
   // pages get the pointer (Use mode) and the selection is hidden.

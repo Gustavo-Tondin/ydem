@@ -2,7 +2,7 @@
 import { ClipboardItem, clipboard, dialog, nativeImage } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait } from "./helpers.js";
 
 export default async function image(t) {

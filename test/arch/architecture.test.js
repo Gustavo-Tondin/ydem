@@ -30,12 +30,6 @@ const EXCEPT = {
   // (a) the port and the platform adapters (D4) are the only ones that touch the disk.
   fs: ["src/main/app.js", "src/main/control.js", "src/main/convert.js", "src/main/fonts.js", "src/main/main.js", "src/main/shots.js", "src/main/structure.js",
     "src/main/system/window-radius.js"],
-  // (b) every core file inside a module folder.
-  loose: ["canvas-edit", "canvas", "classes", "components", "convert", "css-edit", "export", "fonts", "format", "gradient", "html-edit",
-    "images", "instances", "layers", "layout", "library", "modes", "organize", "page", "selectors", "shapes",
-    "style-kinds", "styles", "tokens", "variants", "viewport", "width-value"].map((n) => `src/core/${n}.js`),
-  // (c) the editor imports a core module's index.js; these core files it imports straight.
-  editorCore: ["gradient", "layers", "layout", "selectors", "shapes", "style-kinds", "viewport", "width-value"].map((n) => `src/core/${n}.js`),
   // (d) every editor file in shell/, features/<m>/ or ui/; at the root only these.
   editorLoose: ["App.svelte", "Assets.svelte", "breakpoint.js", "Canvas.svelte", "CodeView.svelte", "Components.svelte", "ConvertNotice.svelte",
     "ExportDialog.svelte", "ExportSection.svelte", "FloatList.svelte", "Frame.svelte", "Icon.svelte", "Layers.svelte", "library.svelte.js",
@@ -58,7 +52,7 @@ test("(a) node:fs only in the port and the platform adapters", () => {
 
 test("(b) a core module imports another one only by its index.js", () => {
   const core = CODE.filter((f) => f.startsWith(CORE + "/"));
-  same(core.filter((f) => !moduleOf(f)).map(rel), EXCEPT.loose);
+  same(core.filter((f) => !moduleOf(f)).map(rel), []);
   const across = core.flatMap((f) => imports(f).filter((to) => to.startsWith(CORE + "/") && moduleOf(to) && moduleOf(to) !== moduleOf(f) && !to.endsWith("/index.js"))
     .map((to) => `${rel(f)} → ${rel(to)}`));
   same(across, []);
@@ -66,7 +60,7 @@ test("(b) a core module imports another one only by its index.js", () => {
 
 test("(c) the editor imports core contracts with no node: in their graph", () => {
   const into = EDITOR.flatMap((f) => imports(f).filter((to) => to.startsWith(CORE + "/")));
-  same(into.filter((to) => !to.endsWith("/index.js")).map(rel), EXCEPT.editorCore);
+  same(into.filter((to) => !to.endsWith("/index.js")).map(rel), []);
   // Every file reached from what the editor imports: none may name a node: module.
   const seen = new Set();
   const visit = (f) => seen.has(f) || (seen.add(f), imports(f).filter((to) => to.endsWith(".js")).forEach(visit));

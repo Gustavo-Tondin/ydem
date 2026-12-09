@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
-import { collections, modeEdit, readModes } from "../../src/core/modes.js";
-import { readTokens, ruleMode } from "../../src/core/tokens.js";
+import { lint } from "../../src/core/check/lint.js";
+import { collections, modeEdit, readModes } from "../../src/core/tokens/modes.js";
+import { readTokens, ruleMode } from "../../src/core/tokens/tokens.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "modes-"));

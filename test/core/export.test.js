@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exportFolder, exportPage, exportSelection, localRules, namer, rulesCss } from "../../src/core/export.js";
-import { lint } from "../../src/core/format.js";
+import { exportFolder, exportPage, exportSelection, localRules, namer, rulesCss } from "../../src/core/export/export.js";
+import { lint } from "../../src/core/check/lint.js";
 
 const d = (name, value) => ({ name, value });
 

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
-import { SHUT, holdsStyle } from "../../src/core/layout.js";
+import { lint } from "../../src/core/check/lint.js";
+import { SHUT, holdsStyle } from "../../src/core/format/layout.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "format-"));

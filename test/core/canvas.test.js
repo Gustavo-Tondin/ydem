@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { APP_DIR, CANVAS_DIR, COMPONENTS, GAP, decode, encode, hasCanvases, parseCanvas, canvasList, loadCanvas, loadCanvases, migrate, pageSpecs, pagesOf, refFrames, spans, specsFrom } from "../../src/core/canvas.js";
+import { APP_DIR, CANVAS_DIR, COMPONENTS, GAP, decode, encode, hasCanvases, parseCanvas, canvasList, loadCanvas, loadCanvases, migrate, pageSpecs, pagesOf, refFrames, spans, specsFrom } from "../../src/core/canvas/canvas.js";
 import { productName } from "../../src/core/kit/socket.js";
 
 const tmp = mkdtempSync(join(tmpdir(), "canvas-"));

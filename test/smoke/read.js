@@ -15,8 +15,8 @@
 // a folder that cannot be written it refuses and touches nothing. Then back to the smoke's folder.
 import { chmodSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { APP_DIR } from "../../src/core/canvas.js";
-import { lint } from "../../src/core/format.js";
+import { APP_DIR } from "../../src/core/canvas/index.js";
+import { lint } from "../../src/core/check/index.js";
 import { render } from "../../src/main/render.js";
 import { wait } from "./helpers.js";
 

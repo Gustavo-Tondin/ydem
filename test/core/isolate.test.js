@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NONE, valueAt } from "../../src/core/width-value.js";
-import { lint } from "../../src/core/format.js";
+import { NONE, valueAt } from "../../src/core/format/width-value.js";
+import { lint } from "../../src/core/check/lint.js";
 import { cascadeAt, cascadeDecls, isolate, isolateFolder, parseCascade } from "../isolate.js";
 
 const tmp = mkdtempSync(join(tmpdir(), "isolate-"));

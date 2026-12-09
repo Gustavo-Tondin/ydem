@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { angleOf, gradient, parseGradient, positions } from "../../src/core/gradient.js";
+import { angleOf, gradient, parseGradient, positions } from "../../src/core/format/gradient.js";
 
 const plain = (g) => g && { angle: g.angle, stops: g.stops.map(({ color, at }) => [color, at]) };
 const edit = (text, fn) => {

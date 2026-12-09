@@ -1,5 +1,5 @@
 <script>
-  import { KINDS } from "../core/style-kinds.js";
+  import { KINDS } from "../core/format/index.js";
   import Icon from "./Icon.svelte";
   import { clean, summary } from "./style.svelte.js";
 

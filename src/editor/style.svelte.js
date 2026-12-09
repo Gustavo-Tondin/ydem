@@ -1,8 +1,5 @@
 import { untrack } from "svelte";
-import { holdsStyle, offsets } from "../core/layout.js";
-import { shiftPath } from "../core/selectors.js";
-import { KINDS, SECTIONS, sectionOf } from "../core/style-kinds.js";
-import { NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../core/width-value.js";
+import { holdsStyle, offsets, shiftPath, KINDS, SECTIONS, sectionOf, NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../core/format/index.js";
 import { mark } from "./breakpoint.js";
 import { refusal } from "./refusal.js";
 import { inInstance, isComponent, stateOf } from "./library.svelte.js";

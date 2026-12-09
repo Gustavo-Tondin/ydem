@@ -1,7 +1,7 @@
 import postcss from "postcss";
-import { addRule, removeDeclaration, setDeclaration } from "./css-edit.js";
-import { locate, setAttr, setAttrAll } from "./html-edit.js";
-import { exists, listFiles, readText } from "./kit/index.js";
+import { addRule, removeDeclaration, setDeclaration } from "../sheets/index.js";
+import { locate, setAttr, setAttrAll } from "../document/index.js";
+import { exists, listFiles, readText } from "../kit/index.js";
 import { RESERVED, ruleMode } from "./tokens.js";
 
 // Variables in collections, each with its modes (D20), all in tokens.css:

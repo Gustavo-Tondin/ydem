@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { pageSpecs, parseCanvas } from "../../src/core/canvas.js";
-import { lint } from "../../src/core/format.js";
-import { insert, setOwnStyle } from "../../src/core/html-edit.js";
-import { extract, instanceOf, locked, sync, syncAt, syncPage } from "../../src/core/instances.js";
-import { COMPONENTS, componentOwn, componentProblems, componentStyle, createComponent, instanceEdit, mainBlocks, partify, readComponents, syncPages, variantEdit, variantsOf } from "../../src/core/library.js";
-import { readVariant, selectorOf, slotOf, writeVariants } from "../../src/core/variants.js";
+import { pageSpecs, parseCanvas } from "../../src/core/canvas/canvas.js";
+import { lint } from "../../src/core/check/lint.js";
+import { insert, setOwnStyle } from "../../src/core/document/html-edit.js";
+import { extract, instanceOf, locked, sync, syncAt, syncPage } from "../../src/core/components/instances.js";
+import { COMPONENTS, componentOwn, componentProblems, componentStyle, createComponent, instanceEdit, mainBlocks, partify, readComponents, syncPages, variantEdit, variantsOf } from "../../src/core/components/library.js";
+import { readVariant, selectorOf, slotOf, writeVariants } from "../../src/core/components/variants.js";
 
 const main = `<article class="card">
     <h2 class="card__title">Título</h2>

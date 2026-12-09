@@ -1,17 +1,13 @@
 import { parse } from "parse5";
 import postcss from "postcss";
-import { APP_DIR, COMPONENTS, encode, parseCanvas } from "./canvas.js";
-import { addPage, addWidth, canvasName, newCanvas } from "./canvas-edit.js";
-import { addRule, classList, dropClass, renameClass } from "./css-edit.js";
-import { NAME, SHEETS, layerName, takesStyle } from "./format.js";
-import { readClasses } from "./classes.js";
-import { addClass, insert, locate, ownStyle, remove, renameClassIn, setAttr, setOwnStyle } from "./html-edit.js";
+import { APP_DIR, COMPONENTS, encode, parseCanvas, addPage, addWidth, canvasName, newCanvas, pageSpecs, pagesOf } from "../canvas/index.js";
+import { addRule, classList, dropClass, renameClass, readClasses } from "../sheets/index.js";
+import { NAME, SHEETS, layerName, takesStyle } from "../check/index.js";
+import { addClass, insert, locate, ownStyle, remove, renameClassIn, setAttr, setOwnStyle } from "../document/index.js";
 import { extract, instanceEdits, instanceOf, keyOf, leaf, partsOf, syncAt, syncPage } from "./instances.js";
-import { pageSpecs, pagesOf } from "./canvas.js";
 import { conditionsOf, copyVariant, rangeOf, readVariant, rerange, setState, statesOf, widthsOf, writeVariants } from "./variants.js";
-import { exists, listDir, readText, resolveInside } from "./kit/index.js";
-import { autoBase } from "./layers.js";
-import { NONE, condAt, parse as parseValue, ranges, serialize } from "./width-value.js";
+import { exists, listDir, readText, resolveInside } from "../kit/index.js";
+import { autoBase, NONE, condAt, parse as parseValue, ranges, serialize } from "../format/index.js";
 
 // The components of a project (D9, D16; docs/formato.md › Componentes): the rules live in
 // components.css; each group of the Components canvas is a page GROUPS/<group>.html whose body

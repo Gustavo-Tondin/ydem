@@ -1,9 +1,9 @@
 // gesture · --instances
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { lint } from "../../src/core/format.js";
-import { insert } from "../../src/core/html-edit.js";
-import { createComponent, readComponents } from "../../src/core/library.js";
+import { lint } from "../../src/core/check/index.js";
+import { insert } from "../../src/core/document/index.js";
+import { createComponent, readComponents } from "../../src/core/components/index.js";
 import { wait } from "./helpers.js";
 
 export default async function instances(t) {

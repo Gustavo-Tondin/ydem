@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   NONE, condAt, crosses, inRange, newStyle, ownAt, ownerAt, parse, parseRange, ranges, rebreak, rulesText, scopeText, serialize, setAt, setOwn, split, valueAt, widthRules,
-} from "../../src/core/width-value.js";
+} from "../../src/core/format/width-value.js";
 
 // Page lists: desktop source with ≤ ranges, mobile source with ≥, and both sides (case 1).
 const desk = { widths: [1440, 1080, 720], source: 1440, sense: "max" };

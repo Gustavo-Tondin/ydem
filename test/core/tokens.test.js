@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseTokens, tokenAt } from "../../src/core/tokens.js";
+import { parseTokens, tokenAt } from "../../src/core/tokens/tokens.js";
 
 test("reads :root tokens of the fixture with their line", () => {
   const css = readFileSync(new URL("../fixtures/site-exemplo/styles.css", import.meta.url), "utf8");
@@ -26,7 +26,7 @@ test("themes, media and comments", () => {
 });
 
 test("kind of a token's value, var() followed", async () => {
-  const { kind, readTokens } = await import("../../src/core/tokens.js");
+  const { kind, readTokens } = await import("../../src/core/tokens/tokens.js");
   const list = [{ name: "--a", value: "#fff" }, { name: "--b", value: "var(--a)" }, { name: "--c", value: "var(--c)" }, { name: "--d", value: "2rem" }];
   const cases = { "#f74b2a": "color", "rgb(0 0 0 / 15%)": "color", "oklch(0.7 0.1 30)": "color", "light-dark(#fff, #000)": "color", RebeccaPurple: "color", transparent: "color",
     "1.5rem": "length", "0": "length", "100%": "length", "clamp(2rem, 6vw, 5rem) clamp(1rem, 5vw, 2rem)": "length", "min(90%, 1200px)": "length",

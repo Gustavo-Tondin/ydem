@@ -1,0 +1,3 @@
+export { addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy } from "./canvas-edit.js";
+export { APP_DIR, CANVAS_DIR, COMPONENTS, GAP, canvasList, encode, hasCanvases, loadCanvas, loadCanvases, migrate, pageSpecs, pagesOf, parseCanvas, refFrames, specsFrom } from "./canvas.js";
+export { createPage, duplicatePage, pageFile } from "./page.js";

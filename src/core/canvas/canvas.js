@@ -1,8 +1,7 @@
-import { exists, listDir, listFiles, makeDir, productName, readBytes, readText, remove, resolveInside, write } from "./kit/index.js";
-import { GAP } from "./layout.js";
-import { VIEWPORT } from "./viewport.js";
+import { exists, listDir, listFiles, makeDir, productName, readBytes, readText, remove, resolveInside, write } from "../kit/index.js";
+import { GAP, VIEWPORT } from "../format/index.js";
 
-export { GAP, spans } from "./layout.js";
+export { GAP, spans } from "../format/index.js";
 // The app's folder in a project (D9) and its canvases, one file each (D6); `.canvas.html` at the
 // root is the legacy single canvas, read as "main" while the folder has none.
 export const APP_DIR = `.${productName}`;

@@ -22,7 +22,7 @@
 // Ctrl+Z brings both; Ctrl+Z ×12 = the original.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait, watch, wrote } from "./helpers.js";
 
 export default async function fill(t) {

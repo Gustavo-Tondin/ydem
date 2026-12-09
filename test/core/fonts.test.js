@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { addFontFaces } from "../../src/core/css-edit.js";
-import { faceFile, fontFamilies, parseFcList, parseGoogleCss, parseGoogleList } from "../../src/core/fonts.js";
+import { addFontFaces } from "../../src/core/sheets/css-edit.js";
+import { faceFile, fontFamilies, parseFcList, parseGoogleCss, parseGoogleList } from "../../src/core/fonts/fonts.js";
 
 const face = { family: "Inter", style: "normal", weight: "100 900", url: "fonts/inter.woff2", range: "U+0000-00FF" };
 

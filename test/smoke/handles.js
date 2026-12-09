@@ -9,7 +9,7 @@
 // @media (540px < width <= 768px) line, 1440, 540 and 360 kept. Ctrl+Z ×3.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lint } from "../../src/core/format.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait, wrote } from "./helpers.js";
 
 export default async function handles(t) {

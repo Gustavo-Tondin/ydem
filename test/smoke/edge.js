@@ -1,8 +1,8 @@
 // gesture · --edge
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadCanvas } from "../../src/core/canvas.js";
-import { lint } from "../../src/core/format.js";
+import { loadCanvas } from "../../src/core/canvas/index.js";
+import { lint } from "../../src/core/check/index.js";
 import { wait } from "./helpers.js";
 
 export default async function edge(t) {

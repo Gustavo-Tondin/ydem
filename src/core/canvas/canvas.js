@@ -9,6 +9,8 @@ export const CANVAS_DIR = `${APP_DIR}/canvas`;
 // The Components canvas (D16): every project has it, first in the list, never renamed nor deleted;
 // a file the app writes with the first component. It is none of the canvases below (`canvasFiles`).
 export const COMPONENTS = `${CANVAS_DIR}/components.html`;
+// The group pages of the Components canvas, one per group (D16; components/group.js).
+export const GROUPS = `${APP_DIR}/components`;
 const LEGACY = ".canvas.html";
 
 // The project's pages: its .html files, without the legacy canvas (dot folders are skipped).

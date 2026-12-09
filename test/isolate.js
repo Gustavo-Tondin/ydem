@@ -11,7 +11,8 @@ import { join, resolve } from "node:path";
 import { CANVAS_DIR, COMPONENTS, loadCanvases, pageSpecs as specsOf, pagesOf } from "../src/core/canvas/index.js";
 import { elementsOf } from "../src/core/convert/index.js";
 import { componentDevices, takesStyle } from "../src/core/check/index.js";
-import { GROUPS, isGroup } from "../src/core/components/index.js";
+import { GROUPS } from "../src/core/canvas/index.js";
+import { isGroup } from "../src/core/components/index.js";
 import { NONE, parseRange, ranges, scopeStyle, serialize, split, widthRules } from "../src/core/format/index.js";
 
 const read = (root, f) => readFileSync(join(root, f), "utf8");

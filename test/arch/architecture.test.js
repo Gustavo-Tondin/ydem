@@ -27,6 +27,8 @@ const CORE = join(repo, "src/core");
 const moduleOf = (f) => { const p = relative(CORE, f).split("/"); return p.length > 1 ? p[0] : null; };
 
 const EXCEPT = {
+  // (b) modules that import each other (SHEETS in page.js; declaration, renameClassIn; ruleMode).
+  cycles: ["canvas ↔ check", "document ↔ sheets", "sheets ↔ tokens"],
   // (a) the port and the platform adapters (D4) are the only ones that touch the disk.
   fs: ["src/main/app.js", "src/main/control.js", "src/main/convert.js", "src/main/fonts.js", "src/main/main.js", "src/main/shots.js", "src/main/structure.js",
     "src/main/system/window-radius.js"],
@@ -56,6 +58,10 @@ test("(b) a core module imports another one only by its index.js", () => {
   const across = core.flatMap((f) => imports(f).filter((to) => to.startsWith(CORE + "/") && moduleOf(to) && moduleOf(to) !== moduleOf(f) && !to.endsWith("/index.js"))
     .map((to) => `${rel(f)} → ${rel(to)}`));
   same(across, []);
+  // Two modules that import each other: today's, by helpers that sit on the wrong side.
+  const uses = new Map();
+  for (const f of core) for (const to of imports(f)) if (moduleOf(f) && moduleOf(to) && moduleOf(to) !== moduleOf(f)) (uses.get(moduleOf(f)) ?? uses.set(moduleOf(f), new Set()).get(moduleOf(f))).add(moduleOf(to));
+  same([...uses].flatMap(([a, to]) => [...to].filter((b) => a < b && uses.get(b)?.has(a)).map((b) => `${a} ↔ ${b}`)), EXCEPT.cycles);
 });
 
 test("(c) the editor imports core contracts with no node: in their graph", () => {

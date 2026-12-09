@@ -7,7 +7,9 @@ import { pageSpecs, parseCanvas } from "../../src/core/canvas/canvas.js";
 import { lint } from "../../src/core/check/lint.js";
 import { insert, setOwnStyle } from "../../src/core/document/html-edit.js";
 import { extract, instanceOf, locked, sync, syncAt, syncPage } from "../../src/core/components/instances.js";
-import { COMPONENTS, componentOwn, componentProblems, componentStyle, createComponent, instanceEdit, mainBlocks, partify, readComponents, syncPages, variantEdit, variantsOf } from "../../src/core/components/library.js";
+import { componentOwn, componentProblems, componentStyle, createComponent, instanceEdit, mainBlocks, partify, readComponents, syncPages, variantEdit } from "../../src/core/components/index.js";
+import { variantsOf } from "../../src/core/components/group.js";
+import { COMPONENTS } from "../../src/core/canvas/index.js";
 import { readVariant, selectorOf, slotOf, writeVariants } from "../../src/core/components/variants.js";
 
 const main = `<article class="card">

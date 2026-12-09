@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { lint } from "../../src/core/check/lint.js";
-import { componentProblems } from "../../src/core/components/library.js";
+import { componentProblems } from "../../src/core/components/index.js";
 import { norm, organizeEdit, proposals } from "../../src/core/organize/organize.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;

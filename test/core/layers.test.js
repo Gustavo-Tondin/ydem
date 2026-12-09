@@ -53,7 +53,7 @@ test("rename: trims, keeps the rest byte for byte, refuses empty and <body>", ()
 });
 
 test("unnamedLayers: every unnamed element of <body> that draws, by file and line; a component's own and its insides, <style> and what is in an <svg> left out", async () => {
-  const { unnamedLayers } = await import("../../src/core/components/library.js");
+  const { unnamedLayers } = await import("../../src/core/components/index.js");
   const list = unnamedLayers(new URL("../fixtures/site-formato", import.meta.url).pathname);
   assert.deepEqual(list.filter((u) => u.file === "sobre.html").map((u) => `${u.line} ${u.text}`),
     ["17 <main> has no data-name", '19 <h1 class="title"> has no data-name', '20 <p class="lead"> has no data-name']);
@@ -64,7 +64,7 @@ test("unnamedLayers: a group page too; an implicit <tbody> and a <source> are no
   const { cpSync, mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");
-  const { unnamedLayers } = await import("../../src/core/components/library.js");
+  const { unnamedLayers } = await import("../../src/core/components/index.js");
   const root = mkdtempSync(join(tmpdir(), "layers-"));
   cpSync(new URL("../fixtures/site-formato", import.meta.url).pathname, root, { recursive: true });
   mkdirSync(join(root, ".ydem/components"), { recursive: true });

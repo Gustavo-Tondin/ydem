@@ -1,3 +1,4 @@
+export { deviceText, parseDevice } from "./device.js";
 export { gradient, layersOf, parseGradient, positions } from "./gradient.js";
 export { autoBase, layerType, nextName, typeIcon } from "./layers.js";
 export { GAP, TEXT, VOID, distances, dropAt, holdsStyle, offsets, orders, ordersAll, runs, snap, spans } from "./layout.js";

@@ -3,9 +3,8 @@ import { parse } from "parse5";
 import { posix } from "node:path";
 import { exists, listDir, readText } from "../kit/index.js";
 import { ruleMode } from "../tokens/index.js";
-import { GROUPS, parseDevice } from "../components/index.js";
-import { pageSpecs, pagesOf } from "../canvas/index.js";
-import { TEXT, holdsStyle, NONE, crosses, parseRange, ranges, scopeText, serialize, widthRules } from "../format/index.js";
+import { GROUPS, pageSpecs, pagesOf } from "../canvas/index.js";
+import { TEXT, holdsStyle, NONE, crosses, parseRange, ranges, scopeText, serialize, widthRules, parseDevice } from "../format/index.js";
 
 // The app's format (docs/formato.md) as a check. lint(root) → [{file, line, rule, text}], by file
 // and line; empty = the folder is in the format.

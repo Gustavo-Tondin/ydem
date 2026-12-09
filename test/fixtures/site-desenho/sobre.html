@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sobre · Site de exemplo</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="components.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page">
+    <header class="header">
+        <a class="header__logo" href="index.html">exemplo</a>
+        <a class="btn" href="index.html#contato">Contato</a>
+    </header>
+
+    <main>
+        <section class="section" data-name="Hero" style="background-image: linear-gradient(135deg, var(--color-bg), var(--color-surface))">
+            <h1 class="title">Sobre.</h1>
+            <p class="lead">Segunda página, sem altura presa à janela: o quadro mostra a página inteira.</p>
+        </section>
+
+        <section class="section" data-name="Cards">
+            <style>@scope {
+                :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+                @media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; } }
+                @media (360px < width <= 540px) { :scope { grid-template-columns: 1fr; } }
+                @media (width <= 360px) { :scope { grid-template-columns: 1fr; } }
+            }</style>
+            <article class="card">
+                <h2 class="h4">Disco</h2>
+                <p class="card__text">O arquivo é a fonte.</p>
+            </article>
+            <article class="card">
+                <h2 class="h4">HTML</h2>
+                <p class="card__text">O único formato salvo.</p>
+            </article>
+            <article class="card" style="--card-border: var(--color-accent)">
+                <h2 class="h4">Chrome</h2>
+                <p class="card__text">O render de referência.</p>
+            </article>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p class="footer__text">Fixture de teste do editor.</p>
+    </footer>
+</body>
+</html>

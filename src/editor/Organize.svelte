@@ -3,7 +3,7 @@
   import { clean, summary } from "./style.svelte.js";
 
   // Organize (design/ydem-ui/formato-exportar.html › 4): the top of the Styles tab. What was written
-  // by hand on the elements, as proposals (src/core/organize.js), each accepted on its own: Link N
+  // by hand on the elements, as proposals (src/core/organize/organize.js), each accepted on its own: Link N
   // (a variable that exists) or Create (a token, a Style, a component), one Ctrl+Z each; × skips one
   // until the next Organize (the section closed and opened again, or the folder's menu). `list` =
   // bridge.organize(); `onplace(place)` selects a place on the canvas, `onhover(place | null)` shows it.

@@ -1,5 +1,5 @@
 // `npx electron test/export.js <folder> --out <site> [--maps <dir>]`: exports a folder in the format
-// as a plain site in a new folder <site> (src/core/export.js), then compares each page × width of
+// as a plain site in a new folder <site> (src/core/export/export.js), then compares each page × width of
 // the folder's canvases with the site, in pixels, and counts what the format leaves behind: if(),
 // style="", <style>@scope and revert-layer. Exits 1 when a frame differs or one is left.
 import { app } from "electron";

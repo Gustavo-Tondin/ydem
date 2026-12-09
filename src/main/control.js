@@ -197,7 +197,7 @@ function tools(project, windows) {
     // The Styles (styles.css, D17), the components (components.css, D16) with their parts,
     // variations, states, main and instances, the classes of the pages no sheet defines, and any
     // other class (outside the format: a page's <style>, another sheet); with `organize`, what
-    // repeats (src/core/organize.js), only in a folder in the format.
+    // repeats (src/core/organize/organize.js), only in a folder in the format.
     styles: ({ organize }) => {
       const { classes, unruled, warnings } = readClasses(project.root);
       const has = (f) => existsSync(resolveInside(project.root, f));

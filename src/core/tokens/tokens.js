@@ -2,7 +2,7 @@ import postcss from "postcss";
 import { listFiles, readText } from "../kit/index.js";
 import { inRange } from "../format/index.js";
 
-// The rules of tokens.css that hold variables (D20, src/core/modes.js): `:root`, a collection's
+// The rules of tokens.css that hold variables (D20, src/core/tokens/modes.js): `:root`, a collection's
 // default `:root, [data-c="m"]`, another of its modes `[data-c="m"]`.
 const NAME = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
 const ATTR = new RegExp(`^\\[data-(${NAME})=(["'])(${NAME})\\2\\]$`);

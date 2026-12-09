@@ -70,10 +70,10 @@ contextBridge.exposeInMainWorld("bridge", {
   setStyle: (edit) => ipcRenderer.invoke("set-style", edit),
   // The Styles of styles.css (D17): styles() → [{name, kind, decls, line, used, pages}];
   // editStyles({op: "create"|"apply"|"detach"|"set"|"rename"|"drop", …}) → {path, shift} | {error}:
-  // every file it changes in one undo step (src/core/styles.js).
+  // every file it changes in one undo step (src/core/sheets/styles.js).
   styles: () => ipcRenderer.invoke("styles"),
   editStyles: (edit) => ipcRenderer.invoke("edit-styles", edit),
-  // Organize (src/core/organize.js): organize() → [{id, kind: "link"|"token"|"style"|"component",
+  // Organize (src/core/organize/organize.js): organize() → [{id, kind: "link"|"token"|"style"|"component",
   // icon, value, name, token?, places: [{file, path, line, layer, prop?}]}]; editOrganize({id, name})
   // → {} | {error}: one proposal accepted, every file it changes in one undo step.
   organize: () => ipcRenderer.invoke("organize"),
@@ -81,11 +81,11 @@ contextBridge.exposeInMainWorld("bridge", {
   // The variables in collections (D20): modes() → {collections: [{name, modes: [{name, base,
   // selector, line}], vars: [{name, values: {mode: {value, line}}}]}], used: {"c=m": containers}};
   // editModes({op: "set"|"variable"|"collection"|"mode"|"rename"|"default"|"drop"|"element", …})
-  // → {} | {error}: every file it changes in one undo step (src/core/modes.js).
+  // → {} | {error}: every file it changes in one undo step (src/core/tokens/modes.js).
   // The components (D16): components() → {groups: [{name, file, components: [{name, path, text,
   // instances, pages}]}], loose: [{name, instances, pages}]}; editComponents({op: "create", page,
   // path, el, name, group, source}) → {path, main: {file, path}} | {error}: the selection made a
-  // component, its 1st instance in place; one undo step (src/core/library.js). The variations:
+  // component, its 1st instance in place; one undo step (src/core/components/). The variations:
   // {op: "variant-new", block, name?, from?} → {path, name}, "variant-rename" {block, from, to},
   // "variant-delete" {block, name}, "variant-set" {page, path, el, variant} → {path} (variantEdit).
   // The instances (D6, instanceEdit): "instance-reset" {page, path, el}, "instance-variable" {page,

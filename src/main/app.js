@@ -404,7 +404,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
     }
   });
   // The variables in collections, each with its modes (D20): every file an edit changes in one
-  // undo step (src/core/modes.js) → {} | {error}.
+  // undo step (src/core/tokens/modes.js) → {} | {error}.
   win.webContents.ipc.handle("modes", () => readModes(root));
   win.webContents.ipc.handle("edit-modes", (_event, edit) => {
     try {

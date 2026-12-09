@@ -147,7 +147,7 @@
   const readStyles = () => window.bridge.styles().then((l) => (styles = l), () => (styles = []));
   readStyles();
   readLibrary();
-  // Organize (src/core/organize.js): read with the Assets tab in view; the folder's menu opens it there.
+  // Organize (src/core/organize/organize.js): read with the Assets tab in view; the folder's menu opens it there.
   let proposals = $state([]);
   let organizing = $state(false);
   let assets;

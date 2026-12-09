@@ -287,7 +287,7 @@ export class Style {
   }
   // The Styles on the element by section ({Typography: style, …}, D17), from `styles` (bridge.styles()).
   applied = $derived(Object.fromEntries(Object.keys(KINDS).map((k) => [k, (this.#props().styles ?? []).find((st) => st.kind === k && this.selected?.node.classes.includes(st.name))])));
-  // A Style edit on the element (create, apply, detach; src/core/styles.js): one undo step.
+  // A Style edit on the element (create, apply, detach; src/core/sheets/styles.js): one undo step.
   // → whether it went through.
   async styleOp(op, extra) {
     const { page, path, node } = this.selected;

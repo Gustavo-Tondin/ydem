@@ -12,6 +12,7 @@
   import Assets from "./Assets.svelte";
   import { kind, mark } from "../ui/breakpoint.js";
   import { spans } from "../../core/format/index.js";
+  import { LEFT, RIGHT } from "../registry.js";
 
   // The tile's corners concentric to the window's, when the compositor says its radius (niri);
   // anything but a number (an older main under a hot-reloaded editor) keeps the design's.
@@ -192,6 +193,9 @@
       { icon: "copy", name: "Copy HTML", run: copy("html"), divide: n.hidden }, { name: "Copy CSS", run: copy("css") }]);
   }
   let side = $state("style"); // right panel: "style" | "code"
+  // The part of each tab and view of registry.js (the snippets below the script).
+  const tabs = { pages: layersTab, components: componentsTab, assets: assetsTab };
+  const views = { style: designView, code: codeView };
   let rules = $state(null); // what the style panel read, for the Code tab
   // The layers by plate: each <section> of the canvas a block with its widths as roots and what each covers.
   const groups = $derived(Object.values(Object.groupBy(frames, (f) => f.section)).map((all) => {
@@ -249,6 +253,66 @@
   <button class="panel__collapse panel__collapse--{side}" aria-label={label} title={label} aria-expanded={open[side]} onclick={() => toggle(side)}><Icon name="sidebar-simple" /></button>
 {/snippet}
 
+<!-- The parts the registry's tabs and views show (registry.js), by id: `tabs` below Canvases, `views` in the right panel. -->
+{#snippet layersTab()}
+  <h2 class="panel__title">Layers
+    <button class="panel__action" aria-label="Collapse all" title="Collapse all (the path to the selection stays open)" onclick={() => foldAll(false)}><Icon name="arrows-in-line-vertical" /></button>
+    <button class="panel__action" aria-label="Expand all" title="Expand all" onclick={() => foldAll(true)}><Icon name="arrows-out-line-vertical" /></button>
+  </h2>
+  <div class="panel__layers">
+    {#each groups as g (g.section)}
+      {@const closed = !!folded[g.section]}
+      <div class="page-group fold">
+        <button class="panel__page" class:is-selected={page?.section === g.section} class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => (canvas.show(g.src), canvas.selectPage(g.section))}
+          onpointerdown={(e) => carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && pageMenu(g.src, e))}>
+          <span class="panel__caret" class:is-closed={closed} role="presentation" onclick={(e) => (e.stopPropagation(), (folded[g.section] = !closed))}><Icon name="caret-down" /></span><span class="panel__name">{g.src}</span>
+        </button>
+        <div class="page-group__frames" hidden={closed}>
+          {#each g.all as f (f.key)}
+            {@const tree = canvas?.tree(f.key)}
+            {@const [name, icon] = kind(f.width)}
+            <Layers bind:this={trees[f.key]} {tree} key={f.key} head={{ icon, name, end: mark(f.width, f.spec), title: f.source ? "primary" : g.spans[f.width], shown: canvas?.isShown(f.key) }}
+              collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key && !page ? selected.path : null} paths={selected?.key === f.key && !page ? selection.map((s) => s.path) : []}
+              onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
+              variation={!f.source} onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
+              onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} group={library.groups.some((x) => x.file === f.src)}
+              onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
+          {/each}
+        </div>
+      </div>
+    {/each}
+  </div>
+{/snippet}
+
+{#snippet componentsTab()}
+  <Components {selected} oninsert={(html) => canvas.insertHtml(selected.key, selected.path, selected.node, html)} ongo={goToComponent} oncreate={createComponent}
+    onselect={(name) => canvas.selectClass(name)} onmenu={(e, name, actions) => canvas.actionMenu(e.clientX, e.clientY, name, actions)} />
+{/snippet}
+
+{#snippet assetsTab()}
+  <Assets bind:this={assets} {tokens} {vars} bind:modes {styles} {styleOpen} {proposals} bind:organizing ontable={() => (table = !table)} onedit={editStyle}
+    onselect={(name) => canvas.selectClass(name)} onmenu={(e, name, actions) => canvas.actionMenu(e.clientX, e.clientY, name, actions)}
+    onplace={(x) => canvas.selectAt(x.file, x.path)} onhover={(x) => canvas.hoverAt(x?.file, x?.path)} />
+{/snippet}
+
+{#snippet designView(shown)}
+  <!-- The style panel stays mounted under the Code tab: it reads the rules both show and keeps its choice of rule. -->
+  <div class="panel__pane" class:is-inert={!editing} inert={!editing} hidden={!shown}>
+    <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
+      previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
+      onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)}
+      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {tokens} {vars} {styles}
+      {page} pageHeight={page && canvas?.heightOf(page.key)} onwidth={(op, width, more) => (op === "add" ? canvas.addMenu(page.key, more) : canvas.pageWidth(page.section, op, width, more))} />
+    {#if !selected && styles.find((st) => st.name === styleOpen)}
+      <StyleEdit st={styles.find((st) => st.name === styleOpen)} widths={[...new Set(frames.map((f) => f.width).filter(Boolean))].sort((a, b) => b - a)} onselect={(name) => canvas.selectClass(name)} onclose={() => (styleOpen = null)} />
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet codeView(shown)}
+  {#if shown && selected}<CodeView {rules} {selected} />{/if}
+{/snippet}
+
 <svelte:window onkeydowncapture={carryKey} onkeyupcapture={carryKey} />
 
 <div class="app" class:is-left-closed={!open.left} class:is-right-closed={!right} style:--left-w="{ui.left}rem" style:--right-w="{ui.right}rem" style:--split={ui.split == null ? null : `${ui.split}%`}>
@@ -259,8 +323,9 @@
     <div class="panel__top">
       {@render collapse("left", "Collapse left panel")}
       <div class="panel__tabs panel__tabs--icons" role="tablist">
-        {#each [["pages", "Layers", "stack"], ["components", "Components", "diamonds-four"], ["assets", "Assets", "swatches"]] as [id, name, icon] (id)}
-          <button class="panel__tab" class:is-inert={id !== "pages" && !editing} inert={id !== "pages" && !editing} role="tab" aria-selected={tab === id} title={name} onclick={() => (tab = id)}><Icon name={icon} /><span class="panel__tab-label">{name}</span></button>
+        {#each LEFT as { id, label, icon, when = () => true } (id)}
+          {@const off = !when({ editing })}
+          <button class="panel__tab" class:is-inert={off} inert={off} role="tab" aria-selected={tab === id} title={label} onclick={() => (tab = id)}><Icon name={icon} /><span class="panel__tab-label">{label}</span></button>
         {/each}
       </div>
     </div>
@@ -308,42 +373,7 @@
     </div>
     {@render edge("split", "Resize canvases and the tab below")}
     <section class="panel__group panel__group--fill">
-      {#if tab === "assets"}
-        <Assets bind:this={assets} {tokens} {vars} bind:modes {styles} {styleOpen} {proposals} bind:organizing ontable={() => (table = !table)} onedit={editStyle}
-          onselect={(name) => canvas.selectClass(name)} onmenu={(e, name, actions) => canvas.actionMenu(e.clientX, e.clientY, name, actions)}
-          onplace={(x) => canvas.selectAt(x.file, x.path)} onhover={(x) => canvas.hoverAt(x?.file, x?.path)} />
-      {:else if tab === "components"}
-        <Components {selected} oninsert={(html) => canvas.insertHtml(selected.key, selected.path, selected.node, html)} ongo={goToComponent} oncreate={createComponent}
-          onselect={(name) => canvas.selectClass(name)} onmenu={(e, name, actions) => canvas.actionMenu(e.clientX, e.clientY, name, actions)} />
-      {:else}
-        <h2 class="panel__title">Layers
-          <button class="panel__action" aria-label="Collapse all" title="Collapse all (the path to the selection stays open)" onclick={() => foldAll(false)}><Icon name="arrows-in-line-vertical" /></button>
-          <button class="panel__action" aria-label="Expand all" title="Expand all" onclick={() => foldAll(true)}><Icon name="arrows-out-line-vertical" /></button>
-        </h2>
-        <div class="panel__layers">
-          {#each groups as g (g.section)}
-            {@const closed = !!folded[g.section]}
-            <div class="page-group fold">
-              <button class="panel__page" class:is-selected={page?.section === g.section} class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => (canvas.show(g.src), canvas.selectPage(g.section))}
-                onpointerdown={(e) => carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && pageMenu(g.src, e))}>
-                <span class="panel__caret" class:is-closed={closed} role="presentation" onclick={(e) => (e.stopPropagation(), (folded[g.section] = !closed))}><Icon name="caret-down" /></span><span class="panel__name">{g.src}</span>
-              </button>
-              <div class="page-group__frames" hidden={closed}>
-                {#each g.all as f (f.key)}
-                  {@const tree = canvas?.tree(f.key)}
-                  {@const [name, icon] = kind(f.width)}
-                  <Layers bind:this={trees[f.key]} {tree} key={f.key} head={{ icon, name, end: mark(f.width, f.spec), title: f.source ? "primary" : g.spans[f.width], shown: canvas?.isShown(f.key) }}
-                    collections={vars.collections.filter((c) => c.name).map((c) => c.name)} path={selected?.key === f.key && !page ? selected.path : null} paths={selected?.key === f.key && !page ? selection.map((s) => s.path) : []}
-                    onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
-                    variation={!f.source} onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
-                    onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} group={library.groups.some((x) => x.file === f.src)}
-                    onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
-      {/if}
+      {@render tabs[tab]()}
     </section>
     {@render edge("left", "Resize left panel")}
   </nav>
@@ -359,23 +389,13 @@
   <aside class="panel panel--right" hidden={!right}>
     <div class="panel__top">
       <div class="panel__tabs" role="tablist">
-        <button class="panel__tab" role="tab" aria-selected={side === "style"} onclick={() => (side = "style")}>Design</button>
-        <button class="panel__tab" role="tab" aria-selected={side === "code"} onclick={() => (side = "code")}>Code</button>
+        {#each RIGHT as { id, label } (id)}
+          <button class="panel__tab" role="tab" aria-selected={side === id} onclick={() => (side = id)}>{label}</button>
+        {/each}
       </div>
       {@render collapse("right", "Collapse right panel")}
     </div>
-    <!-- The style panel stays mounted under the Code tab: it reads the rules both show and keeps its choice of rule. -->
-    <div class="panel__pane" class:is-inert={!editing} inert={!editing} hidden={side !== "style"}>
-    <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
-      previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
-      onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)}
-      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {tokens} {vars} {styles}
-      {page} pageHeight={page && canvas?.heightOf(page.key)} onwidth={(op, width, more) => (op === "add" ? canvas.addMenu(page.key, more) : canvas.pageWidth(page.section, op, width, more))} />
-    {#if !selected && styles.find((st) => st.name === styleOpen)}
-      <StyleEdit st={styles.find((st) => st.name === styleOpen)} widths={[...new Set(frames.map((f) => f.width).filter(Boolean))].sort((a, b) => b - a)} onselect={(name) => canvas.selectClass(name)} onclose={() => (styleOpen = null)} />
-    {/if}
-    </div>
-    {#if side === "code" && selected}<CodeView {rules} {selected} />{/if}
+    {#each RIGHT as { id } (id)}{@render views[id](side === id)}{/each}
     {@render edge("right", "Resize right panel")}
   </aside>
 </div>

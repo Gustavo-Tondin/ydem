@@ -59,8 +59,8 @@ test("kinds and Fluid", () => {
   assert.deepEqual([sectionOf("object-fit"), sectionOf("filter", "blur(4px)"), sectionOf("backdrop-filter", " blur(0.5rem) "), sectionOf("filter", "grayscale(1)"), sectionOf("filter", "blur(2px) contrast(1.1)")], ["Image", "Effects", "Effects", "Other", "Other"]);
   assert.equal(kindOf(["box-shadow"]), "Effects");
   const v = fluid([1440, "3.5rem"], [360, "2rem"]);
-  assert.equal(v, "clamp(2rem, 1.5rem + 2.2222vw, 3.5rem)");
-  assert.deepEqual([1440, 360, 900, 2000, 100].map((w) => fluidAt(v, w)), ["3.5rem", "2rem", "2.75rem", "3.5rem", "2rem"]);
+  assert.equal(v, "clamp(2rem, 1.5rem + 2.2222cqw, 3.5rem)"); // cqw: the frame's width in a design canvas (D13 of the CL)
+  for (const x of [v, v.replace("cqw", "vw")]) assert.deepEqual([1440, 360, 900, 2000, 100].map((w) => fluidAt(x, w)), ["3.5rem", "2rem", "2.75rem", "3.5rem", "2rem"]); // the vw of before reads the same
   assert.equal(fluid([360, "32px"], [1440, "56px"]), fluid([360, "2rem"], [1440, "3.5rem"]));
   assert.throws(() => fluid([360, "2em"], [1440, "3rem"]), /rem or px/);
   assert.equal(fluidAt("2rem", 360), null);

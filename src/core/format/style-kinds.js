@@ -50,16 +50,19 @@ const rem = (v) => {
   return m[2] === "px" ? +m[1] / 16 : +m[1];
 };
 // A Fluid size (D19): `a` and `b` [width px, size] → the clamp() that gives each size at its
-// width and goes straight between them, held at the two ends: clamp(min, A rem + B vw, max).
+// width and goes straight between them, held at the two ends: clamp(min, A rem + B cqw, max).
+// cqw, not vw (D13 of the CL): in a frame of a design canvas it is the frame's width; on the
+// site, with no container, the same as svw.
 export function fluid(a, b) {
   const [[w1, x1], [w2, x2]] = [a, b].sort((p, q) => p[0] - q[0]);
   if (w1 === w2) throw new Error("Fluid needs two widths");
   const [r1, r2] = [rem(x1), rem(x2)];
-  const slope = (r2 - r1) / (w2 - w1); // rem per px of width; 1vw = width / 100 px = width / 1600 rem
-  return `clamp(${n(Math.min(r1, r2))}rem, ${n(r1 - slope * w1)}rem + ${n(slope * 1600)}vw, ${n(Math.max(r1, r2))}rem)`;
+  const slope = (r2 - r1) / (w2 - w1); // rem per px of width; 1cqw = width / 100 px = width / 1600 rem
+  return `clamp(${n(Math.min(r1, r2))}rem, ${n(r1 - slope * w1)}rem + ${n(slope * 1600)}cqw, ${n(Math.max(r1, r2))}rem)`;
 }
-// What a clamp() that `fluid` wrote gives at `width`, in rem ("2.5rem"), to 0.001rem; null for any other value.
+// What a clamp() that `fluid` wrote gives at `width`, in rem ("2.5rem"), to 0.001rem; null for any
+// other value. The vw of before the CL reads the same.
 export function fluidAt(value, width) {
-  const m = String(value).match(/^clamp\((-?[\d.]+)rem, (-?[\d.]+)rem \+ (-?[\d.]+)vw, (-?[\d.]+)rem\)$/);
+  const m = String(value).match(/^clamp\((-?[\d.]+)rem, (-?[\d.]+)rem \+ (-?[\d.]+)(?:cqw|vw), (-?[\d.]+)rem\)$/);
   return m ? `${+Math.min(+m[4], Math.max(+m[1], +m[2] + (+m[3] * width) / 1600)).toFixed(3)}rem` : null; // 3 decimals: the clamp()'s 4 read back as typed
 }

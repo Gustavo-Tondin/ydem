@@ -3,8 +3,10 @@
 // level of the file's own indentation (`insert` swaps it).
 const div = (name, style) => `<div data-name="${name}">\n\t<style>@scope { :scope { ${style} } }</style>\n</div>`;
 const GREY = "width: 6.25rem; height: 6.25rem; background-color: #d9d9d9;";
+// A Frame `w` × `h` px (the Frame tool dragged in a frame of a design canvas), in rem.
+export const frameShape = (w = 160, h = 160) => div("Frame", `width: ${+(w / 16).toFixed(4)}rem; height: ${+(h / 16).toFixed(4)}rem;`);
 export const SHAPES = {
-  frame: div("Frame", "width: 10rem; height: 10rem;"),
+  frame: frameShape(),
   rectangle: div("Rectangle", GREY),
   ellipse: div("Ellipse", `${GREY} border-radius: 50%;`),
   text: "<p>Texto</p>",

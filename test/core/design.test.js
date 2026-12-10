@@ -218,6 +218,8 @@ test("duplicateFrame: a copy right after it, named \"<name> copy\", to the right
   assert.equal(geo(d2.text, "Home 390 copy 2"), "1,3 4094,0 390×844");
   // A Fit content frame's height counts as endless: Sobre 390 inteira's copy goes past Referências (3154,3000), below it.
   assert.equal(geo(duplicateFrame(EX, [1, 7]).text, "Sobre 390 inteira copy"), "1,8 4674,1100 390×fit");
+  // Alt + drag: the copy where it was dropped.
+  assert.equal(geo(duplicateFrame(EX, [1, 2], [-500, 1200]).text, "Home 390 copy"), "1,3 -500,1200 390×844");
   clean(d1.text), clean(d2.text);
 });
 
@@ -253,7 +255,21 @@ test("editDesign: a style is the :scope's, no width; an element moves and pastes
   // What would leave the <body> with no frame there is refused.
   assert.throws(() => editDesign(EX, [{ op: "move", from: hero, to: [1], index: 0 }]), /a frame's <style> gives it position: absolute/);
   assert.throws(() => editDesign(EX, [{ op: "style", path: [1, 0], prop: "position", value: "" }]), /a frame's <style> gives it position: absolute/);
-  assert.throws(() => editDesign(EX, [{ op: "style", path: [1, 0], prop: "height", value: "" }]), /container-type: inline-size/);
+  // A frame's height taken off or set (the panel's Height, a handle): its container-type follows, one hunk.
+  const fit = editDesign(EX, [{ op: "style", path: [1, 0], prop: "height", value: "" }]);
+  assert.equal(geo(fit.text, "Home 1440"), "1,0 0,0 1440×fit");
+  assert.match(fit.text, /left: 0; top: 0; width: 1440px; overflow: clip; container-type: inline-size;/);
+  const fixed = editDesign(fit.text, [{ op: "style", path: [1, 0], prop: "height", value: "700px" }]);
+  assert.equal(geo(fixed.text, "Home 1440"), "1,0 0,0 1440×700");
+  assert.equal(hunk(EX, fixed.text)[1].length, 1);
+  clean(fit.text), clean(fixed.text);
+  assert.throws(() => editDesign(EX, [{ op: "style", path: [1, 0], prop: "height", value: "100%" }]), /height in px/);
+  // The panel's and the handles' rem: px on a frame.
+  const rem = editDesign(EX, [{ op: "style", path: [1, 0], prop: "width", value: "24.375rem" }, { op: "style", path: [1, 0], prop: "height", value: "52.75rem" }, { op: "style", path: [1, 0], prop: "left", value: "-2.5rem" }]);
+  assert.equal(geo(rem.text, "Home 1440"), "1,0 -40,0 390×844");
+  clean(rem.text);
+  // An element's height inside a frame is its own: no container-type.
+  assert.doesNotMatch(hunk(EX, editDesign(EX, [{ op: "style", path: [1, 2, 1], prop: "height", value: "4rem" }]).text)[1].join(), /container-type/);
   const inFrame = editDesign(EX, [{ op: "move", from: [1, 1], to: [1, 0], index: 1 }]); // a frame into another: no longer a frame, but nothing loose
   assert.equal(framesOf(inFrame.text).frames.length, 11);
 });

@@ -352,6 +352,10 @@
   export const at = (path) => stops(resolve(path));
   // The classes of the element at `path` (whether it is an instance, D6).
   export const classesAt = (path) => [...(resolve(path)?.classList ?? [])];
+  // {tag, classes} of the element at `path` (what html-edit checks), or null.
+  export const nodeAt = (path) => ((e) => e && { tag: e.localName, classes: classes(e) })(resolve(path));
+  // A world's frame at <body> index `j`, live (the canvas moves it on screen while it is dragged).
+  export const kid = (j) => frame?.contentDocument?.body.children[j] ?? null;
 
   const resolve = (path) => path && frame?.contentDocument && path.reduce((e, i) => e?.children[i], frame.contentDocument.documentElement);
 

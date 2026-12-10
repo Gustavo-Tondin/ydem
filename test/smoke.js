@@ -23,6 +23,7 @@
 //   --export       the folder's menu in the title bar, Export… and its dialog: the folder as a plain site beside it
 //   --organize     the folder's menu opens Organize: Link, a token renamed and Created, ×, a component; the cards the same; Ctrl+Z
 //   --bp           writes from a frame other than the source
+//   --frames       a design canvas's frames by gesture (CL): the dock's Frame draws one (a click: 1440 × 900), handles in px and Fit content, Ctrl+D, the name dragged (magnet, Ctrl+Z), Alt + drag a copy, an element dragged between frames, Frame in a frame, Delete on the right button
 //   --source       writes from the frames of a mobile source
 //   --breakpoints  Shift + click on bars: one write at several breakpoints, Mixed, Apply to… (C4)
 //   --hide         Delete, hide and show at one width
@@ -53,7 +54,7 @@
 // test/smoke/<flag>.js (--undo is in panel.js), marked `gesture` or `model`; what they share is in
 // test/smoke/helpers.js, and every check of what a step wrote goes through its `wrote`.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
 import { app, nativeTheme } from "electron";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -69,7 +70,7 @@ const out = resolve(cwd, opt("--out") ?? ".");
 const edit = opt("--edit");
 // The modules in the order they run: --read before the selection checks, --edit last.
 const early = ["--read"];
-const late = ["--canvases", "--screens", "--variant", "--arrange", "--edge", "--panel", "--enter", "--move", "--insert", "--rename", "--page", "--commands", "--design", "--drawing", "--tag", "--image", "--code", "--bp", "--source", "--breakpoints", "--hide", "--order", "--drag", "--multi",
+const late = ["--canvases", "--screens", "--variant", "--arrange", "--edge", "--panel", "--enter", "--move", "--insert", "--rename", "--page", "--commands", "--design", "--drawing", "--frames", "--tag", "--image", "--code", "--bp", "--source", "--breakpoints", "--hide", "--order", "--drag", "--multi",
   "--tokens", "--layout", "--field-menu", "--fill", "--library", "--token-field", "--colors", "--styles", "--modes", "--components", "--variants", "--instances", "--export", "--organize", "--handles", "--resize", "--guides", "--nudge", "--panels", "--fps"];
 // These only look (--read makes copies of its own); the others write, on a copy of the folder.
 const looking = ["--read", "--screens", "--code", "--panels", "--fps"];

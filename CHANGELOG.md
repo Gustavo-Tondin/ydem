@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.116.0 · 2026-12-10
+
+### Added
+- **Frame desenha frame no canvas de desenho.** A ferramenta Frame (A) arma o cursor em cruz: arrastar no vazio cria uma tela do tamanho arrastado, um clique solto cria uma de 1440 × 900, chamada "Frame 1", "Frame 2"…, já selecionada; clicar ou arrastar dentro de um frame põe um Frame (div) no elemento clicado. A Page sai da dock no desenho; Esc desarma.
+- **Mover e duplicar frame:** arrastar pelo nome (ou pelo frame já selecionado) leva o frame inteiro, grudando nos lados e no meio dos outros frames, com a guia na tela (Ctrl solta o ímã); Alt + arrastar leva uma cópia; Ctrl+D duplica à direita; o botão direito no nome abre Duplicate e Delete. Cada gesto é um Ctrl+Z.
+- **Tamanho do frame pelas alças e pelo painel:** as alças e os campos Width e Height gravam em px no frame; duplo clique na alça de baixo (ou Hug na Height) deixa o frame em Fit content, e uma altura de novo o volta a Fixed.
+
+### Changed
+- **Clique noutro frame com um frame selecionado** entra direto no elemento clicado, como com nada selecionado; antes selecionava o outro frame inteiro.
+
 ## 0.115.0 · 2026-12-10
 
 ### Added

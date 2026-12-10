@@ -55,8 +55,9 @@ export const renameFrame = (html, path, name) => (frameAt(html, path), rename(ht
 export const removeFrame = (html, path) => (frameAt(html, path), remove(html, path));
 
 // A copy of the frame right after it in the file, named "<name> copy" (" copy 2"…), at its y, to
-// the right of it past every frame in the way (a Fit content frame's height counts as endless).
-export function duplicateFrame(html, path) {
+// the right of it past every frame in the way (a Fit content frame's height counts as endless);
+// `at` [x, y]: there instead (Alt + drag).
+export function duplicateFrame(html, path, at = null) {
   const f = frameAt(html, path), all = framesOf(html).frames;
   const over = (o, x) => x < o.x + o.w && o.x < x + f.w && f.y < o.y + (o.h ?? Infinity) && o.y < f.y + (f.h ?? Infinity);
   let x = f.x + f.w + GAP;
@@ -66,16 +67,23 @@ export function duplicateFrame(html, path) {
   let name = base;
   for (let i = 2; names.has(name); i++) name = `${base} ${i}`;
   const r = copy(html, path);
-  return rename(style(r.text, r.path, [["left", len(x, "x")]]), r.path, name);
+  return rename(style(r.text, r.path, at ? [["left", len(at[0], "x")], ["top", len(at[1], "y")]] : [["left", len(x, "x")]]), r.path, name);
 }
 
 // editPage's edits (move, remove, insert, style, tag, attr, title, name) on a design canvas, with
 // its `guard`: no breakpoint (a width, an insert's `only`, throws: the canvas has no @media; a
 // width that is the edit's own `source`, the editor's one frame of the canvas, is the base), and
 // refused when they leave something in the <body> that is no frame (an element moved out of its
-// frame, a frame's geometry taken off; a frame moved into another is an element of it). → {text, all}.
+// frame, a frame's geometry taken off; a frame moved into another is an element of it). A frame's
+// height set or taken off (the panel's Height, a handle) brings its container-type along: size
+// (Fixed) or inline-size (Fit content); its place and size in rem (the panel's unit) are written
+// in px, 16 a rem. → {text, all}.
+const GEO = new Set(["left", "top", "width", "height"]);
 export function editDesign(html, edits, guard = {}) {
-  const base = edits.map((e) => (e.width != null && e.width === e.source ? (({ width, source, ...x }) => x)(e) : e));
+  const frame = (e) => e.op === "style" && e.path?.length === 2 && e.path[0] === BODY[0] && GEO.has(e.prop);
+  const px = (v) => v.replace(/^(-?\d*\.?\d+)rem$/, (_, n) => `${+(n * 16).toFixed(2)}px`);
+  const base = edits.map((e) => (e.width != null && e.width === e.source ? (({ width, source, ...x }) => x)(e) : e))
+    .flatMap((e) => (!frame(e) ? [e] : e.prop === "height" ? [{ ...e, value: px(e.value) }, { ...e, prop: "container-type", value: e.value ? "size" : "inline-size" }] : [{ ...e, value: px(e.value) }]));
   const r = editPage(html, base, { spec: {}, guard });
   const [was, now] = [framesOf(html).problems, framesOf(r.text).problems];
   if (now.length > was.length) throw new Error(now.find((p) => !was.some((q) => q.text === p.text))?.text ?? now.at(-1).text);

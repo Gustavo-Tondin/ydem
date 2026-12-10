@@ -220,11 +220,11 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
   // A design canvas (CL, docs/formato.md › "Canvas de desenho"), one undo step each: {op: "create",
   // name, lang?} (an empty one in DESIGN_DIR) → {file}; on canvas `file`, {op: "add", name, x, y, w,
   // h?}, and on its frame at `path` ([1, i], framesOf's) {op: "move", x, y}, {op: "size", w?, h?} (h
-  // null: Fit content), {op: "rename", name}, {op: "duplicate"}, {op: "remove"} → {file, path}.
+  // null: Fit content), {op: "rename", name}, {op: "duplicate", x?, y?}, {op: "remove"} → {file, path}.
   // What goes inside a frame is the edit-html of the file (pageEdit → editDesign).
   const frameOps = {
     add: (html, e) => addFrame(html, e), move: (html, e) => moveFrame(html, e.path, e.x, e.y), size: (html, e) => sizeFrame(html, e.path, e),
-    rename: (html, e) => renameFrame(html, e.path, e.name), duplicate: (html, e) => duplicateFrame(html, e.path), remove: (html, e) => removeFrame(html, e.path),
+    rename: (html, e) => renameFrame(html, e.path, e.name), duplicate: (html, e) => duplicateFrame(html, e.path, e.x == null ? null : [e.x, e.y]), remove: (html, e) => removeFrame(html, e.path),
   };
   const design = ({ op, file, ...e }) => {
     writable();

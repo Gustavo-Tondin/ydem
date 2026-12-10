@@ -4,7 +4,7 @@
   import { heldStates, isLocked, library, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
   import { refusal } from "../../ui/refusal.js";
-  import { VIEWPORT, GAP, orders, ordersAll, runs, snap, spans, byPath, movedPath, movesOf, shiftPath, tops, ownAt, senseIn, setOwn, valueAt, SHAPES, imageShape, urlFrom } from "../../../core/format/index.js";
+  import { VIEWPORT, GAP, orders, ordersAll, runs, snap, spans, byPath, movedPath, movesOf, shiftPath, tops, ownAt, senseIn, setOwn, valueAt, SHAPES, frameShape, imageShape, urlFrom } from "../../../core/format/index.js";
   import { kind, mark } from "../../ui/breakpoint.js";
 
   // `selected`: the selection as the style panel reads it (Frame.selectionInfo), or null; with
@@ -31,7 +31,7 @@
   let drag = $state(null);
   let fitted = $state(false);
   let fresh = $state(false);
-  let mode = $state("select"); // "select": a click selects; "hand": a drag pans; "use": the pages get the pointer; "page": a drag draws a page (D26)
+  let mode = $state("select"); // "select": a click selects; "hand": a drag pans; "use": the pages get the pointer; "page": a drag draws a page (D26); "frame": a drag draws a frame (a design canvas's, D9 of the CL)
   // The dock as Figma's (D22): a button per list of tools [tool, icon, name, key], each showing the
   // one picked last and a caret with its menu. Select, Use, Hand and Page are modes; Frame, the
   // shapes and Text add theirs at the selection (`add`), as the Insert list did.
@@ -45,15 +45,17 @@
   const ADDS = { KeyA: [1, 0], KeyR: [2, 0], KeyO: [2, 1], KeyT: [3, 0] }; // key → [button, tool]
   const chosen = $state(DOCK.map(() => 0)); // per button, the tool picked last
   const now = $derived(space ? "hand" : mode);
-  const tools = $derived(DOCK.map((list, g) => list.find(([t]) => t === now) ?? list[chosen[g]]));
-  $effect(() => DOCK.forEach((list, g) => { const i = list.findIndex(([t]) => t === mode); if (i >= 0) chosen[g] = i; }));
+  // A design canvas (D9 of the CL): no Page; Frame draws a frame (a mode) instead of adding one at the selection.
+  const dock = $derived(design ? DOCK.map((list) => list.filter(([t]) => t !== "page")) : DOCK);
+  const tools = $derived(dock.map((list, g) => list.find(([t]) => t === now) ?? list[chosen[g]] ?? list[0]));
+  $effect(() => dock.forEach((list, g) => { const i = list.findIndex(([t]) => t === mode); if (i >= 0) chosen[g] = i; }));
   let menu = $state(); // the tools menu (a popover), of button `menuOf`
   let menuOpen = $state(false);
   let menuOf = $state(0);
   function use(g, i = chosen[g]) {
-    chosen[g] = i;
-    const [t] = DOCK[g][i];
-    MODES.includes(t) ? (mode = t) : add(t);
+    const [t] = dock[g][i] ?? dock[g][0];
+    chosen[g] = dock[g][i] ? i : 0;
+    MODES.includes(t) || (design && t === "frame") ? (mode = t) : add(t);
   }
   // Frame, a shape or Text at the selection (D22): inside it or right after it, as the Insert list
   // did; off the source at that width only (D5), and the right button on its tool: every width.
@@ -201,6 +203,7 @@
     for (const w of canvas.warnings) console.warn(`${canvas.file} ${w}`);
     if (canvas.design) return world(canvas);
     design = null;
+    if (mode === "frame") mode = "select";
     // Keys without the place: a plate moved keeps its pages loaded and the selection in them. Each
     // frame carries its page's breakpoints (`spec` {widths, source, sense}, the main's; a page on no
     // canvas file, its section's) and `source` is the page's source, not its section's.
@@ -239,6 +242,98 @@
     refs = [];
     heldStates.list = [];
     if (dropped) held = dropped = null;
+  }
+  // The <body> index of the frame selected on the design canvas (the frame itself, not inside it), or null.
+  const framePicked = () => (design && selection?.key === design.key && selection.path.length === 2 && !selection.others?.length ? selection.path[1] : null);
+  // A frame of the design canvas duplicated (Ctrl+D, its menu): the copy to its right, selected; one undo step.
+  async function frameDuplicate(j, at = null) {
+    const r = await window.bridge.editDesign({ op: "duplicate", file: design.file, path: [1, j], ...(at && { x: at[0], y: at[1] }) });
+    if (r.error) return say(refusal(r.error));
+    await selectNew(r.path);
+  }
+  // The frame at `path`, just written, selected once the world has it.
+  async function selectNew(path) {
+    for (let t = 0; t < 200 && !frameRefs[design?.key]?.kid(path[1]); t++) await new Promise((r) => setTimeout(r, 25));
+    if (design) await selectPath(design.key, path);
+  }
+  // A frame pressed (its name, or itself once selected) and taken past 3 px goes with the pointer
+  // (screen px ÷ zoom, moved on screen only), its sides and middles stuck within 4 screen px to the
+  // other frames' (`snap`; Ctrl: none), the guide drawn; with Alt (at the press or the first move)
+  // a copy goes and the frame stays. The release writes its place (`move`) or the copy there
+  // (`duplicate`), one undo step; Esc puts it back.
+  function frameDrag(e, j) {
+    const [x0, y0, k, file] = [e.clientX, e.clientY, design.key, design.file];
+    const all = framesBox().filter((b) => b.j != null), me = all.find((b) => b.j === j), el = frameRefs[k]?.kid(j);
+    if (!me || !el) return;
+    const box = (b, [dx, dy] = [0, 0]) => ({ left: b.x + dx, top: b.y + dy, right: b.x + dx + b.box[0], bottom: b.y + dy + b.box[1] });
+    const others = all.filter((b) => b.j !== j).map((b) => box(b));
+    let [d, ghost, copy] = [null, null, e.altKey];
+    const move = (m) => {
+      if (!d && Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return;
+      if (!d) copy ||= m.altKey, ghost = copy ? el.parentElement.appendChild(el.cloneNode(true)) : el;
+      d = [(m.clientX - x0) / view.z, (m.clientY - y0) / view.z];
+      const b = box(me, d);
+      const hits = m.ctrlKey ? [] : [["left", "right", "top", "bottom"], ["top", "bottom", "left", "right"]].map(([lo, hi, a, c]) => {
+        const lines = others.flatMap((o) => [o[lo], o[hi], (o[lo] + o[hi]) / 2].map((at) => ({ at, lo: o[a], hi: o[c] })));
+        return [b[lo], b[hi], (b[lo] + b[hi]) / 2].map((v) => ({ v, ...snap(v, lines, 4 / view.z) })).filter((h) => h.guide).sort((p, q) => Math.abs(p.value - p.v) - Math.abs(q.value - q.v))[0];
+      });
+      hits.forEach((h, i) => h && (d[i] += h.value - h.v));
+      const n = box(me, d);
+      guides = hits.flatMap((h, i) => (!h ? [] : i ? [{ y1: h.value, y2: h.value, x1: Math.min(n.left, h.guide.lo), x2: Math.max(n.right, h.guide.hi) }]
+        : [{ x1: h.value, x2: h.value, y1: Math.min(n.top, h.guide.lo), y2: Math.max(n.bottom, h.guide.hi) }]));
+      ghost.style.translate = `${d[0]}px ${d[1]}px`;
+    };
+    const back = () => (ghost === el ? (el.style.translate = "") : ghost?.remove());
+    const stop = () => ((guides = []), [["pointermove", move], ["pointerup", up], ["keydown", esc, true]].forEach(([n, f, c]) => removeEventListener(n, f, c)));
+    const up = async () => {
+      stop();
+      const [x, y] = d ? [Math.round(me.x + d[0]), Math.round(me.y + d[1])] : [me.x, me.y];
+      if (!d || (!copy && x === Math.round(me.x) && y === Math.round(me.y))) return back();
+      const r = await window.bridge.editDesign({ op: copy ? "duplicate" : "move", file, path: [1, j], x, y }); // the reload brings the page as written
+      if (r.error) return back(), say(refusal(r.error));
+      if (copy) await selectNew(r.path);
+    };
+    const esc = (k) => k.key === "Escape" && (stop(), k.stopPropagation(), back());
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
+  }
+  // Frame on a design canvas (D9 of the CL, as Figma's): a drag off the frames draws a new one,
+  // its size the drag's (a click alone: 1440 × 900 from there), named "Frame <n>", selected; in a
+  // frame a Frame (div) goes into the element pressed, or right after it (`insertHtml`), the drag's
+  // size (a click: 160 × 160). Then back to Select.
+  function drawFrame(e) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const [x0, y0] = plane(e), k = design.key;
+    const inside = framesBox().some((b) => b.j != null && x0 >= b.x && x0 <= b.x + b.box[0] && y0 >= b.y && y0 <= b.y + b.box[1]);
+    const hit = inside && frameRefs[k]?.pick(e.clientX, e.clientY);
+    draft = { x: x0, y: y0, w: 0, h: 0 };
+    const move = (m) => {
+      const [x1, y1] = plane(m);
+      draft = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+    };
+    const off = () => (removeEventListener("pointermove", move), removeEventListener("pointerup", up), removeEventListener("pointercancel", cancel), (drawStop = null));
+    const cancel = (drawStop = () => (off(), (draft = null)));
+    const up = async () => {
+      off();
+      const d = draft, click = d.w * view.z < 8 && d.h * view.z < 8;
+      [draft, mode] = [null, "select"];
+      if (hit && hit.path.length > 1) {
+        const node = frameRefs[k]?.nodeAt(hit.path);
+        return void (node && insertHtml(k, hit.path, node, click ? SHAPES.frame : frameShape(Math.max(1, Math.round(d.w)), Math.max(1, Math.round(d.h))), false, "Frame"));
+      }
+      if (inside) return;
+      const names = new Set(design.frames.map((f) => f.name));
+      let n = 1;
+      while (names.has(`Frame ${n}`)) n++;
+      const [w, h] = click ? [1440, 900] : [Math.max(1, Math.round(d.w)), Math.max(1, Math.round(d.h))];
+      const r = await window.bridge.editDesign({ op: "add", file: design.file, name: `Frame ${n}`, x: Math.round(d.x), y: Math.round(d.y), w, h });
+      if (r.error) return say(refusal(r.error));
+      await selectNew(r.path);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", cancel);
   }
   // A frame of the design canvas named (its name over it, D9): one undo step.
   async function frameRename(path, name) {
@@ -547,12 +642,22 @@
     const frame = e.target.closest?.(".frame");
     const plate = !frame && e.target.closest?.(".plate__head") && e.target.closest(".plate");
     const f = frame && frames.find((g) => g.key === frame.dataset.key);
-    if (!editing || mode === "use" || design || !(f || plate)) return; // a design canvas has no breakpoint
+    if (design && editing && mode !== "use") return frameMenu(e); // a design canvas has no breakpoint
+    if (!editing || mode === "use" || design || !(f || plate)) return;
     openMenu({ section: f ? f.section : +plate.dataset.section, key: f?.key ?? null, x: e.clientX, y: e.clientY });
   }
   // The same menu with a list of actions ({icon, name, run} or {icon, name, items: [actions]}, a
   // submenu; `divide` draws a line above it) under a note: a layer's, an Insert row's, a canvas's.
   export const actionMenu = (x, y, note, actions) => openMenu({ section: null, key: null, x, y, note, actions });
+  // Right button on a frame of a design canvas (its name, or itself selected): Duplicate and Delete.
+  function frameMenu(e) {
+    const named = e.target.closest?.(".design__name"), j = named ? +named.dataset.index : framePicked();
+    const f = j != null && design.frames.find((g) => g.path[1] === j);
+    if (!f) return;
+    if (named) selectPath(design.key, [1, j]);
+    actionMenu(e.clientX, e.clientY, f.name ?? "Frame", [{ icon: "copy", name: "Duplicate", run: () => frameDuplicate(j) },
+      { icon: "x", name: "Delete", run: async () => { const r = await window.bridge.editDesign({ op: "remove", file: design.file, path: [1, j] }); if (r.error) say(refusal(r.error)); else selection = null; } }]);
+  }
   export const addMenu = (k, button) => {
     const r = button.getBoundingClientRect();
     openMenu({ section: frames.find((f) => f.key === k).section, key: k, x: r.left, y: r.bottom + 4, sub: true, only: true });
@@ -691,6 +796,9 @@
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyZ") {
       e.preventDefault();
       history(e.shiftKey);
+    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyD" && editing && design && !e.repeat && framePicked()) {
+      e.preventDefault();
+      frameDuplicate(framePicked());
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyV" && editing && !e.repeat && mode !== "use") {
       e.preventDefault();
       paste();
@@ -701,7 +809,7 @@
       else if (e.code === "KeyH") mode = "hand";
       else if (e.code === "KeyP") mode = "use";
       else if (ADDS[e.code] && !e.repeat && mode !== "use") use(...ADDS[e.code]); // in Use the keys are the page's
-      else if (e.code === "Escape" && mode === "page") (mode = "select"), drawStop?.();
+      else if (e.code === "Escape" && (mode === "page" || mode === "frame")) (mode = "select"), drawStop?.();
       else if ((e.code === "Delete" || e.code === "Backspace") && selection && selected?.node && !menuOpen && !ctxOpen) (e.preventDefault(), selectedAll.length > 1 ? deleteLayers(selection.key, group()) : deleteLayer(selection.key, selection.path, selected.node));
       else if (e.code === "Escape" && selection && !menuOpen && !ctxOpen) { // an open menu takes its own Esc
         const up = selection.levels.findLast((n) => n < selection.path.length && (!design || n >= 2)); // the stop above (a design canvas's: up to its frame)
@@ -775,21 +883,26 @@
   // Shift + click on the bar of another frame of the plate's page adds that breakpoint (C4): the same
   // selection there too; again, it goes (the one clicked last, the next one picked takes its place).
   function select(e) {
-    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge, .design__field")) return;
+    if (panning || e.button !== 0 || mode === "use" || mode === "page" || mode === "frame" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge, .design__field")) return;
     // A design canvas (CL, D9): a frame's name selects it; in the world a click starts inside a
     // frame (as Figma's), and off every frame selects nothing.
     const named = design && e.target.closest?.(".design__name");
-    if (named) return void selectPath(design.key, [1, +named.dataset.index]);
+    if (named) {
+      const hit = frameRefs[design.key]?.at([1, +named.dataset.index]);
+      if (hit) selection = { key: design.key, ...hit };
+      return void (editing && hit && frameDrag(e, +named.dataset.index));
+    }
     const frame = e.target.closest?.(".frame");
     const label = e.target.closest?.(".frame__bar");
     // The page with Alt (B1): its frame goes, nothing selected.
-    const loose = editing && frame && !e.shiftKey && plates.list.find((p) => p.shown.some((f) => f.key === frame.dataset.key))?.whole;
+    const loose = editing && !design && frame && !e.shiftKey && plates.list.find((p) => p.shown.some((f) => f.key === frame.dataset.key))?.whole;
     if (loose && e.altKey && mode === "select" && !label) return void carry(e, { frame: frame.dataset.key });
     const hit = frame && (label || e.target.closest(".frame__hit")) && frameRefs[frame.dataset.key]?.pick(label ? undefined : e.clientX, e.clientY);
     if (!hit) return (selection = null);
     const { path, levels } = hit;
     if (e.shiftKey && label && selection && pickFrame(frame.dataset.key)) return;
-    const cur = picks(frame.dataset.key) ? selection.path : null;
+    // A frame of a design canvas selected and a click out of it: as with nothing selected (Figma's).
+    const cur = picks(frame.dataset.key) && !(design && selection.path.length === 2 && selection.path[1] !== path[1]) ? selection.path : null;
     const inside = cur?.every((v, i) => v === path[i]);
     const at = cur ? levels.findLastIndex((n) => n <= cur.length) : design ? 2 : 1;
     const depth = e.ctrlKey || e.metaKey ? path.length : label ? levels[0] : inside ? Math.min(cur.length + (e.detail > 1), path.length) : levels[Math.min(at, levels.length - 1)];
@@ -805,7 +918,7 @@
     const one = { key: frame.dataset.key, path: path.slice(0, depth), levels, ...keepAlso(frame.dataset.key) };
     const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.key === frame.dataset.key && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
     if (!held) selection = one;
-    if (design && depth === 2) return; // a frame's own gestures: CL session 6
+    if (design && depth === 2) return void (editing && !held && frameDrag(e, path[1])); // a frame goes as a whole: its own gesture
     if (loose && label && !e.target.closest(".frame__add")) carry(e, { frame: frame.dataset.key });
     else if (editing) lift(e, held ? { one, under: path } : null);
   }
@@ -1053,6 +1166,7 @@
   // Hand (or space) + drag pans; with Select, a plate's head or a reference is carried.
   function down(e) {
     if (editing && mode === "page" && e.button === 0 && !panning) draw(e);
+    else if (editing && mode === "frame" && design && e.button === 0 && !panning) drawFrame(e);
     else if (panning) {
       e.currentTarget.setPointerCapture(e.pointerId);
       drag = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
@@ -1183,9 +1297,9 @@
       {#if !menuOpen}<span class="dock__tip">{name.toUpperCase()}{k ? ` (${k})` : ""}</span>{/if}
       <Icon name={icon} />
     </button>
-    {#if DOCK[g].length > 1}
+    {#if dock[g].length > 1}
       <button class="dock__caret" class:is-open={menuOpen && menuOf === g} popovertarget="dock-tools" aria-haspopup="menu" aria-expanded={menuOpen && menuOf === g}
-        aria-label="More tools" title={DOCK[g].map(([, , n]) => n).join(", ")} onclick={(e) => (menuOpen && menuOf !== g && e.preventDefault(), (menuOf = g))}>
+        aria-label="More tools" title={dock[g].map(([, , n]) => n).join(", ")} onclick={(e) => (menuOpen && menuOf !== g && e.preventDefault(), (menuOf = g))}>
         <Icon name="caret-down" />
       </button>
     {/if}
@@ -1200,7 +1314,7 @@
 </div>
 {/if}
 <div class="dock__menu" id="dock-tools" popover role="menu" aria-label="Tools" style:position-anchor="--dock-{menuOf}" bind:this={menu} ontoggle={(e) => (menuOpen = e.newState === "open")}>
-  {#each DOCK[menuOf] as [t, icon, name, k], i (t)}
+  {#each dock[menuOf] as [t, icon, name, k], i (t)}
     <button class="dock__item" role="menuitemradio" aria-checked={tools[menuOf][0] === t} onclick={() => (menu.hidePopover(), use(menuOf, i))}>
       <span class="dock__check">{#if tools[menuOf][0] === t}<Icon name="check" />{/if}</span>
       <Icon name={icon} />
@@ -1347,7 +1461,8 @@
     pointer-events: none;
   }
 
-  .canvas[data-mode="page"] {
+  .canvas[data-mode="page"],
+  .canvas[data-mode="frame"] {
     cursor: crosshair;
   }
 

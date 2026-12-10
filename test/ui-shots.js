@@ -76,6 +76,16 @@ const STATES = [
     await t.project.open(dir);
     await t.until('document.querySelector(".canvas")?.dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete") && document.querySelector("[data-view-only]")', 15000);
   } }],
+  // The design canvas of site-desenho: its row opens the world, a frame's name selects the frame.
+  ["drawing", { bare: true, go: async (t) => {
+    const dir = join(work, "desenho"), file = ".ydem/design/explore.html";
+    cpSync(join(fixtures, "site-desenho"), dir, { recursive: true });
+    await t.project.open(dir);
+    await t.until(`document.querySelector('.panel__row--canvas[data-file="${file}"]')`, 15000);
+    await t.js(`document.querySelector('.panel__row--canvas[data-file="${file}"]').click()`);
+    await t.until(`document.querySelector(".canvas").dataset.canvas === "${file}" && document.querySelector(".canvas").dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete")`, 15000);
+    await t.tap('.design__name[data-index="1"]');
+  } }],
 ];
 
 // A capture once the window stops changing. The plane keeps `will-change: transform`, so its frames

@@ -58,6 +58,8 @@ const MAX_HEIGHT = 16000;
 // file one for file://); `opts.html`: for a file:// url, the HTML served in place of the file;
 // `opts.offline`: no WebRTC outside the session's proxy (the converter's run of a site's scripts).
 // `opts.height`: Height Fixed (H3), the window that tall and the page cut there (`full` is it).
+// `opts.css`: a user stylesheet put on the page before it is measured (a design canvas's frame
+// alone, src/main/control.js); the file does not change, and `rules` leaves it out (not regular).
 // Scrollbars are hidden: a page screenshot has none, and they would eat 15 px of width.
 export async function render(url, width, fn, opts = {}) {
   const win = new BrowserWindow({
@@ -82,6 +84,7 @@ export async function render(url, width, fn, opts = {}) {
     win.webContents.debugger.attach("1.3");
     await cdp("Emulation.setScrollbarsHidden", { hidden: true });
     await win.loadURL(url);
+    if (opts.css) await win.webContents.insertCSS(opts.css, { cssOrigin: "user" });
     await js(settled);
     const scrollHeight = () => js("document.documentElement.scrollHeight");
     let height = opts.height, scrolls = false;

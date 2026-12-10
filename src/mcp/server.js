@@ -91,6 +91,9 @@ function tool(name, description, inputSchema, format, timeout, prepare = (input)
 const page = z.string().describe("page path relative to the project, e.g. index.html");
 const width = z.number().int().describe("viewport width in px (200-3840)");
 const selector = z.string().optional().describe("CSS selector; only this element");
+// A design canvas (.ydem/design/<name>.html): frames of any size, no breakpoint; one renders alone.
+const frame = z.string().optional().describe("with page a design canvas (.ydem/design/<name>.html): the frame, by its name (project_info lists them); rendered alone at 0,0 at its own width and height, so pass no width");
+const pageWidth = width.optional().describe("viewport width in px (200-3840); not with frame");
 
 // `format:` line of project_info and check: the lint's problems [{file, line, rule, text}], `max` at
 // most; `components` (check): what the lint leaves to the components, which does not stop the app.
@@ -100,13 +103,14 @@ const formatLines = (f, max = 10, components = []) => [
   f.length ? `format: ${plural(f.length, "problem")} (view only in the app until fixed)` : "format: clean", ...problems(f, max),
   ...(components.length ? [`components: ${plural(components.length, "problem")} (the app still edits)`, ...problems(components, max)] : [])];
 
-tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (the app edits only then), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
+tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (the app edits only then), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the design canvases (file and frames, name W×H, fit: as tall as its content), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
   const list = (name, items) => `${name} (${items.length}): ${items.join(", ") || "none"}`;
   const byPage = Object.entries(Object.groupBy(r.frames, (f) => f.src)).map(([src, fs]) => `${src} ${fs.map((f) => f.width).join(" ")}`);
   return text([
     `folder: ${r.folder}`, ...formatLines(r.format), `app pid: ${r.pid}`, `windows (${r.windows.length}): ${r.windows.join(", ") || "none"}`,
     list("pages", r.pages), ...(r.outside.length ? [list("not on a canvas", r.outside)] : []), list("stylesheets", r.css), list("scripts", r.js),
     `canvases (${r.canvases.length}): ${r.canvases.map((c) => `${c.name}${c.name === r.name ? " (default)" : ""} ${c.file}: ${c.pages.join(", ") || "no pages"}`).join(" · ")}`,
+    `design canvases (${r.designs.length}): ${r.designs.map((d) => `${d.name} ${d.file}: ${d.frames.map((f) => `"${f.name}" ${f.w}×${f.h ?? "fit"}`).join(", ") || "no frames"}${d.problems ? ` (${plural(d.problems, "problem")}: check)` : ""}`).join(" · ") || "none"}`,
     `Components canvas (${plural(r.groups.length, "group")}): ${r.groups.map((g) => `${g.name} ${g.file} ${g.widths.join(" ")}: ${g.components.map((c) => `.${c}`).join(", ") || "no components"}`).join(" · ") || "no components yet"}`,
     `frames (${r.frames.length}): ${byPage.join(" · ") || "none"}`,
     `references (${r.refs.length}): ${r.refs.map((f) => `${f.src} at ${f.x},${f.y}`).join(" · ") || "none"}`,
@@ -114,8 +118,8 @@ tool("project_info", "This session's project (the folder it works on; the app's 
   ].join("\n"));
 });
 
-tool("screenshot", "PNG of a page (or a component group's page, .ydem/components/<group>.html) rendered off screen at `width`, full height (or one element with `selector`). Independent of the canvas zoom. Then one line: the problems `check` finds there that came (+) or went (−) since the last `check` of that page and width.",
-  { page, width, selector,
+tool("screenshot", "PNG of a page (or a component group's page, .ydem/components/<group>.html) rendered off screen at `width`, full height (or one element with `selector`); of a design canvas, one `frame` at its own size. Independent of the canvas zoom. Then one line: the problems `check` finds there that came (+) or went (−) since the last `check` of that page and width.",
+  { page, width: pageWidth, frame, selector,
     clip: z.string().optional().describe('only this area, "x y width height" in page px; the layout does not change'),
     maxHeight: z.number().int().optional().describe("cut the capture at this height (default 16000); the layout does not change"),
     state: z.string().optional().describe('with selector: the element hovered, focused… (":hover", ":focus-visible") or with a class on (".is-open"), transitions finished') },
@@ -143,8 +147,8 @@ tool("compare", "Pixels that differ between a page rendered at `width` and an im
     return text([`${r.all.length} references on the canvas:`, "", ...lines, "a map of one: compare with its page, width and image"].join("\n"));
   }, 120000);
 
-tool("tree", 'Layout tree of a page at `width`: one line per element, `tag.classes (its data-name) [x,y,w,h] "own text…"`, indented by depth.',
-  { page, width, selector, depth: z.number().int().optional().describe("levels below the root (default 6)") },
+tool("tree", 'Layout tree of a page at `width` (of a design canvas, of one `frame`, from its corner): one line per element, `tag.classes (its data-name) [x,y,w,h] "own text…"`, indented by depth.',
+  { page, width: pageWidth, frame, selector, depth: z.number().int().optional().describe("levels below the root (default 6)") },
   (lines) => text(lines.join("\n")));
 
 // Lines of a `matchedRules` result: a header per rule, `  prop: value` with what beats it.
@@ -164,8 +168,8 @@ function ruleLines(selector, { count, groups }, state = "") {
     ...groups.flatMap((g) => [`${g.inherited ? `inherited${g.from ? ` from ${g.from}` : ""} · ` : ""}${label(g)}${g.where ? ` · ${g.where}` : ""}`, ...g.decls.map((d) => `  ${d.name}: ${d.value}${d.computed ? ` = ${d.computed}` : ""}${note(d)}`)])];
 }
 
-tool("rules", "CSS rules that match an element at `width`, highest priority first, each with where it comes from in the format (own: the element's <style> or style=\"\"; Style; component; reset; tokens), file:line and @media; declarations that do not win say what beats them, and one that wins with var() shows its computed value after `=`. Ends with the inherited color and font that reach the element. Browser defaults are left out. `state` shows the element as when hovered, focused or with a class on.",
-  { page, width, selector: z.string().describe("CSS selector; the first match is shown"),
+tool("rules", "CSS rules that match an element at `width`, highest priority first, each with where it comes from in the format (own: the element's <style> or style=\"\"; Style; component; reset; tokens), file:line and @media; declarations that do not win say what beats them, and one that wins with var() shows its computed value after `=`. Ends with the inherited color and font that reach the element. Browser defaults are left out. `state` shows the element as when hovered, focused or with a class on. On a design canvas, inside its `frame`.",
+  { page, width: pageWidth, frame, selector: z.string().describe("CSS selector; the first match is shown"),
     state: z.string().optional().describe('a pseudo-class forced on the element (":hover", ":focus-visible", ":active") or a class put on it (".is-open")') },
   (r, input) => text(ruleLines(input.selector, r, input.state).join("\n")));
 
@@ -177,21 +181,24 @@ tool("selection", "What the user selected on the canvas: page, frame width, elem
     `selector: ${s.selector}`, ...(s.also ? [`also selected (${s.also.length}):`, ...s.also.map((o) => `  ${o.label}${o.name ? ` (${o.name})` : ""} [${o.box}] · ${o.selector}`)] : []), ...ruleLines(s.selector, s.rules)].join("\n"));
 });
 
-tool("check", "Problems of a page (or of every page and component group page, without `page`): first what breaks the format (the lint of project_info, all of it; with a page, its own and the sheets') and what the components do not allow (instance-shape: an instance not as its main; part-outside: a .c__p inside no .c; component-var: a component's --variable set outside one; duplicate-variant: two mains of one variation, a state drawn as a main), the layers with no data-name (a warning: the app still edits), then at each width: overflow-x, outside-parent, text-clipped, zero-size, overlap (a positioned element on top of a link, button or field), squashed (a field or button lower than a line of its own text), low-contrast (text against the background-color behind it below WCAG AA; not over images or gradients), no-alt (img without alt), no-name (link, button or field with no accessible name), broken-link (a link to a file not in the project, or to a #fragment the page lacks), duplicate-id, no-title, no-lang, small-target (a link, button or field under 24×24 px with another one closer than 24 px; WCAG 2.5.8), broken-image, load-error, load-timeout, console-error.",
-  { page: page.optional().describe("page path relative to the project, e.g. index.html; without it, every page (about 0.7 s per page and width: pass widths to cut it)"),
-    widths: z.array(z.number().int()).optional().describe("default 1440 1024 768 540 360") },
-  ({ pages, issues, format, components, unnamed = [] }, input) => {
+tool("check", "Problems of a page (or of every page and component group page, without `page`): first what breaks the format (the lint of project_info, all of it; with a page, its own and the sheets') and what the components do not allow (instance-shape: an instance not as its main; part-outside: a .c__p inside no .c; component-var: a component's --variable set outside one; duplicate-variant: two mains of one variation, a state drawn as a main), the layers with no data-name (a warning: the app still edits), then at each width: overflow-x, outside-parent, text-clipped, zero-size, overlap (a positioned element on top of a link, button or field), squashed (a field or button lower than a line of its own text), low-contrast (text against the background-color behind it below WCAG AA; not over images or gradients), no-alt (img without alt), no-name (link, button or field with no accessible name), broken-link (a link to a file not in the project, or to a #fragment the page lacks), duplicate-id, no-title, no-lang, small-target (a link, button or field under 24×24 px with another one closer than 24 px; WCAG 2.5.8), broken-image, load-error, load-timeout, console-error. A design canvas (.ydem/design/<name>.html): each frame alone at its own width (or only `frame`), and its viewport units (design: vw/vh in a frame are the canvas's, not the frame's; cqw is).",
+  { page: page.optional().describe("page path relative to the project, e.g. index.html; without it, every page, group and design canvas frame (about 0.7 s per page and width: pass widths to cut it)"),
+    frame,
+    widths: z.array(z.number().int()).optional().describe("default 1440 1024 768 540 360; a frame is checked at its own width") },
+  ({ pages, issues, format, components, unnamed = [], design = [] }, input) => {
     const widths = (input.widths ?? [1440, 1024, 768, 540, 360]).join(" ");
     const top = [...formatLines(format, 50, components),
-      ...(unnamed.length ? [`layers: ${plural(unnamed.length, "layer")} with no name (a warning; give each data-name="…")`, ...problems(unnamed, 20)] : [])];
+      ...(unnamed.length ? [`layers: ${plural(unnamed.length, "layer")} with no name (a warning; give each data-name="…")`, ...problems(unnamed, 20)] : []),
+      ...(design.length ? [`design: ${plural(design.length, "viewport unit")} where a frame needs its own (a warning: the app still edits)`, ...problems(design, 20)] : [])];
     const lines = (list) => Object.values(Object.groupBy(list, (i) => `${i.type}|${i.selector}`))
       .map((g) => `${g[0].type} · ${g[0].selector || "-"} · ${g.map((i) => i.width).join(" ")} · ${g[0].detail}`);
     const head = "(type · selector · widths · detail at the first width)";
-    if (input.page !== undefined)
-      return text([...top, ...(issues.length ? [`${issues.length} problems in ${input.page} ${head}:`, ...lines(issues)] : [`no problems in ${input.page} at ${widths}`])].join("\n"));
+    if (pages.length === 1 && input.page !== undefined)
+      return text([...top, ...(issues.length ? [`${issues.length} problems in ${pages[0]} ${head}:`, ...lines(issues)] : [`no problems in ${pages[0]} at ${pages[0].includes(" › ") ? "its own width" : widths}`])].join("\n"));
     const by = Object.groupBy(issues, (i) => i.page);
     const clean = pages.filter((p) => !by[p]);
-    return text([...top, `${issues.length} problems in ${pages.length - clean.length} of ${pages.length} pages at ${widths} ${head}:`,
+    const frames = pages.filter((p) => p.includes(" › ")).length;
+    return text([...top, `${issues.length} problems in ${pages.length - clean.length} of ${pages.length - frames} pages at ${widths}${frames ? ` and ${frames} frames at their own width` : ""} ${head}:`,
       ...pages.filter((p) => by[p]).flatMap((p) => [`${p} (${by[p].length}):`, ...lines(by[p]).map((l) => `  ${l}`)]),
       ...(clean.length ? [`no problems: ${clean.join(", ")}`] : [])].join("\n"));
   }, 600000);

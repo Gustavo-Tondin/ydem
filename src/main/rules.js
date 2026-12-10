@@ -27,10 +27,12 @@ export async function matchedRules(dbg, selector, state = "") {
   const m = await cdp("CSS.getMatchedStylesForNode", { nodeId: nodeIds[0] });
 
   // File relative to the project (full URL when from elsewhere) and 1-based line; an
-  // inline <style> starts mid-file. Sheets built by script have no URL.
+  // inline <style> starts mid-file, and is the document's (its sourceURL is the <base>'s, the
+  // project's root on a group page or a design canvas). Sheets built by script have no URL.
+  const doc = (await cdp("Runtime.evaluate", { expression: "document.URL" })).result.value;
   const at = (id, range) => {
-    const h = sheets.get(id);
-    return h?.sourceURL && range ? `${decodeURI(h.sourceURL.replace(/^http:\/\/127\.0\.0\.1:\d+\/project\//, ""))}:${h.startLine + range.startLine + 1}` : "";
+    const h = sheets.get(id), url = h?.isInline ? doc : h?.sourceURL;
+    return url && range ? `${decodeURI(url.replace(/^http:\/\/127\.0\.0\.1:\d+\/project\//, ""))}:${h.startLine + range.startLine + 1}` : "";
   };
   // Groups in ascending priority: farthest ancestor first, the element's style attribute last.
   const groups = [];
@@ -48,7 +50,7 @@ export async function matchedRules(dbg, selector, state = "") {
       const conds = [...(rule.media ?? []).map((c) => `@media ${c.text}`), ...(rule.containerQueries ?? []).map((c) => `@container ${c.text}`),
         ...(rule.supports ?? []).map((c) => `@supports ${c.text}`), ...(rule.layers ?? []).filter((c) => !where.startsWith(`${c.text}.css:`)).map((c) => `@layer ${c.text}`)];
       const origin = rule.selectorList.text === ":scope" && /^(?![a-z]+:)[^:]+\.html:\d+$/i.test(where) ? "own" : "rule";
-      add(level, rule.style, origin, conds, matchingSelectors.map((i) => sels[i].text).join(", "), where, rule.selectorList.text, from);
+      add(level, rule.style, origin, conds, [...new Set(matchingSelectors.map((i) => sels[i].text))].join(", "), where, rule.selectorList.text, from);
     }
     if (inlineStyle) add(level, inlineStyle, "style-attribute", [], null, "", null, from);
   };

@@ -7,6 +7,7 @@ import { readClasses, readStyles } from "../core/sheets/index.js";
 import { SHEETS, lint } from "../core/check/index.js";
 import { componentProblems, readComponents, unnamedLayers, statesOf } from "../core/components/index.js";
 import { proposals } from "../core/organize/index.js";
+import { designFiles, designWarnings, isDesign, loadDesign } from "../core/design/index.js";
 import { render } from "./render.js";
 import { inState, matchedRules } from "./rules.js";
 
@@ -47,8 +48,40 @@ function tools(project, windows) {
     if (!Number.isInteger(w) || w < 200 || w > 3840) throw new Error(`bad width ${w} (integer, 200-3840)`);
     return w;
   };
+  const designed = (p) => typeof p === "string" && isDesign(p);
+  // A frame of design canvas `p` by its name (one per name, D11 of the CL).
+  const frameIn = (p, name) => {
+    const { frames } = loadDesign(project.root, p);
+    const list = frames.map((f) => `"${f.name}"`).join(", ") || "none";
+    if (typeof name !== "string") throw new Error(`${p} is a design canvas: pass its frame by name; frames: ${list}`);
+    const f = frames.find((x) => x.name === name);
+    if (!f) throw new Error(`no frame "${name}" in ${p}; frames: ${list}`);
+    return f;
+  };
+  // The frame's element in the rendered canvas; `selector` scoped to it (the frame itself or inside).
+  const nth = (f) => `body > :nth-child(${f.path[1] + 1})`;
+  const scoped = (p, frame, selector) => {
+    if (!designed(p)) return selector;
+    const n = nth(frameIn(p, frame));
+    return selector === undefined ? n : `${n}:is(${selector}), ${n} :is(${selector})`;
+  };
   // At the width's Height (H3): Fixed, the window the canvas gives it; Auto, as tall as the page.
-  const at = (p, w, fn) => render(`http://127.0.0.1:${port}/project/${encodeURI(page(p))}`, width(w), fn, { height: pageSpecs(project.root).specs.get(p)?.heights?.[w] });
+  // A design canvas's `frame`: alone at 0,0 (the others hidden by a user stylesheet, the file as it
+  // is), at its own width and height (Fit content: as tall as its content).
+  const at = (p, w, fn, frame) => {
+    const url = `http://127.0.0.1:${port}/project/${encodeURI(page(p))}`;
+    if (!designed(p)) {
+      if (frame !== undefined) bad(p);
+      return render(url, width(w), fn, { height: pageSpecs(project.root).specs.get(p)?.heights?.[w] });
+    }
+    const f = frameIn(p, frame), fw = Math.ceil(f.w);
+    if (w !== undefined && w !== fw) throw new Error(`frame "${f.name}" renders at its own width, ${fw}: pass no width`);
+    const css = `body > :not(:nth-child(${f.path[1] + 1})) { display: none !important } ${nth(f)} { left: 0 !important; top: 0 !important }`;
+    return render(url, fw, fn, { height: f.h == null ? undefined : Math.ceil(f.h), css });
+  };
+  const bad = (p) => { throw new Error(`frame is for a design canvas (.ydem/design/<name>.html), not ${p}`); };
+  // What `check` names: a page, or a design canvas's frame.
+  const label = (p, frame) => (designed(p) ? `${p} › ${frame}` : p);
   // The pages of the component groups (.ydem/components/<group>.html, on the Components canvas).
   const groups = () => readComponents(project.root).groups.map((g) => g.file);
   // The lint's problems and the components' of `p` and of the sheets.
@@ -58,10 +91,11 @@ function tools(project, windows) {
     const r = rel(path);
     return exists(project.root, r) && (!isFolder(project.root, r) || exists(project.root, r ? `${r}/index.html` : "index.html"));
   };
-  // What `check` finds in the rendered page `r` at its width, but the format's.
-  const probe = async (r) => {
+  // What `check` finds in the rendered page `r` at its width (`selector`: only inside it, a
+  // frame), but the format's.
+  const probe = async (r, selector) => {
     const list = [];
-    for (const i of await r.run("check"))
+    for (const i of await r.run("check", selector && { selector }))
       if (i.type !== "link") list.push(i);
       else if (!onDisk(i.detail)) list.push({ type: "broken-link", selector: i.selector, detail: `${rel(i.detail)} is not in the project` });
     for (const e of r.errors) list.push({ type: "console-error", selector: "", detail: e });
@@ -75,8 +109,9 @@ function tools(project, windows) {
 
   // One line for `screenshot`: what `check` finds now at page `p` and width `w` (`found`, and the
   // format's) against its last check there.
-  const since = (p, w, found) => {
+  const since = (p, w, found, frame) => {
     const now = named(found, [lint(project.root), componentProblems(project.root)].flatMap((l) => ofPage(l, p)));
+    p = label(p, frame);
     const last = checked.get(`${p} ${w}`);
     const n = (k) => `${k} problem${k === 1 ? "" : "s"}`;
     if (!last) return `check: ${n(now.length)} at ${w} now; no check of ${p} at ${w} yet`;
@@ -89,33 +124,39 @@ function tools(project, windows) {
     project_info: () => ({
       folder: project.root, pid: process.pid, windows: windows(), pages: pages(), css: listFiles(project.root, ".css"), js: listFiles(project.root, ".js"), ...loadCanvas(project.root),
       ...canvasList(project.root), format: lint(project.root),
+      designs: designFiles(project.root).map((file) => {
+        const d = loadDesign(project.root, file);
+        return { name: d.name, file, frames: d.frames.map((f) => ({ name: f.name, w: f.w, h: f.h })), problems: d.problems.length };
+      }),
       groups: readComponents(project.root).groups.map((g) => ({ name: g.name, file: g.file, components: g.components.map((c) => c.name),
         widths: loadCanvas(project.root, COMPONENTS).frames.filter((f) => f.src === g.file).map((f) => f.width) })),
     }),
 
     // `maxHeight` and `clip` only crop the capture: the page is laid out at its own height.
-    screenshot: ({ page: p, width: w, selector, clip, maxHeight = 16000, state = "" }) => {
+    screenshot: ({ page: p, width: w, frame, selector, clip, maxHeight = 16000, state = "" }) => {
       if (selector && clip) throw new Error("pass selector or clip, not both");
       if (state && !selector) throw new Error("state needs the selector of the element to put in it");
       checkState(state);
       const c = clip === undefined ? null : String(clip).trim().split(/[\s,]+/).map(Number);
       if (c && (c.length !== 4 || !c.every(Number.isFinite) || c[2] <= 0 || c[3] <= 0)) throw new Error(`bad clip "${clip}" ("x y width height" in page px)`);
+      const sel = scoped(p, frame, selector);
       return at(p, w, async (r) => {
+        w = r.width;
         const notes = [];
         const full = Math.min(r.full, maxHeight);
         if (r.fixed) notes.push(`Height Fixed: a ${r.height} px window, the page cut there`);
         if (r.scrolls) notes.push(`page height follows the viewport: rendered with a ${r.height} px viewport (as on the canvas), captured all ${r.full} px`);
         if (r.full > full) notes.push(`cut at maxHeight ${maxHeight} px`);
         if (r.pending.length) notes.push(`still loading after 5 s: ${r.pending.join(", ")}`);
-        notes.push(since(p, w, await probe(r)));
-        if (state) await inState(r.dbg, selector, state);
-        const [x, y, bw, bh] = selector ? await r.run("box", { selector }) : (c ?? [0, 0, w, full]);
+        notes.push(since(p, w, await probe(r, designed(p) ? scoped(p, frame) : undefined), frame));
+        if (state) await inState(r.dbg, sel, state);
+        const [x, y, bw, bh] = selector ? await r.run("box", { selector: sel }) : (c ?? [0, 0, w, full]);
         const rect = { x: Math.max(0, x), y: Math.max(0, y) };
         Object.assign(rect, { width: Math.min(x + bw, w) - rect.x, height: Math.min(y + bh, full) - rect.y });
         if (rect.width < 1 || rect.height < 1) throw new Error(`${selector ?? `clip ${clip}`} is outside the page ${w}×${full} (${bw}×${bh} at ${x},${y})`);
         if (c && (rect.width !== bw || rect.height !== bh)) notes.push(`clip cut to the page: ${rect.width}×${rect.height} at ${rect.x},${rect.y}`);
         return { png: (await r.capture(rect)).toString("base64"), notes };
-      });
+      }, frame);
     },
 
     // Page × image over their intersection from 0,0; the image is cropped, the page is not scaled.
@@ -152,12 +193,12 @@ function tools(project, windows) {
       return { all };
     },
 
-    tree: ({ page: p, width: w, selector, depth }) => at(p, w, (r) => r.run("tree", { selector, depth })),
+    tree: ({ page: p, width: w, frame, selector, depth }) => at(p, w, (r) => r.run("tree", { selector: scoped(p, frame, selector), depth }), frame),
 
-    rules: ({ page: p, width: w, selector, state = "" }) => {
+    rules: ({ page: p, width: w, frame, selector, state = "" }) => {
       if (typeof selector !== "string" || !selector.trim()) throw new Error("selector is required");
       checkState(state);
-      return at(p, w, (r) => matchedRules(r.dbg, selector, state));
+      return at(p, w, (r) => matchedRules(r.dbg, scoped(p, frame, selector), state), frame);
     },
 
     // The canvas selection (frames publish it in `data-selection`), with its rules at that width;
@@ -173,20 +214,26 @@ function tools(project, windows) {
     // issue with its `page`. `format`: what the lint finds (the app edits the folder only with
     // none), `components` what it leaves to the components (componentProblems); with a page, its
     // own and the sheets'. Each page and width is kept for `screenshot` (`checked`).
-    check: async ({ page: p, widths = WIDTHS }) => {
+    // A design canvas's frame is checked at its own width (no `widths`), alone; `design`: the
+    // viewport units of the design canvases and the sheets (designWarnings; the app still edits).
+    check: async ({ page: p, frame, widths = WIDTHS }) => {
       const all = [lint(project.root), componentProblems(project.root)];
       const [format, components] = p === undefined ? all : all.map((l) => ofPage(l, p));
       const unnamed = unnamedLayers(project.root).filter((u) => p === undefined || u.file === p); // a warning (F1, D5)
-      const list = p === undefined ? [...pages(), ...groups()] : [p];
+      const design = designWarnings(project.root).filter((d) => p === undefined || d.file === p || SHEETS.includes(d.file));
+      const frames = (file, only) => (only === undefined ? loadDesign(project.root, file).frames : [frameIn(file, only)])
+        .map((f) => ({ page: file, frame: f.name, widths: [Math.ceil(f.w)] }));
+      const list = p === undefined ? [...[...pages(), ...groups()].map((page) => ({ page, widths })), ...designFiles(project.root).flatMap((file) => frames(file))]
+        : designed(page(p)) ? frames(p, frame) : frame === undefined ? [{ page: p, widths }] : bad(p);
       const issues = [];
-      for (const page of list)
+      for (const { page, frame, widths } of list)
         for (const w of widths)
           await at(page, w, async (r) => {
-            const found = await probe(r);
-            checked.set(`${page} ${w}`, named(found, all.flatMap((l) => ofPage(l, page))));
-            issues.push(...found.map((i) => ({ page, width: w, ...i })));
-          });
-      return { pages: list, issues, format, components, unnamed };
+            const found = await probe(r, frame === undefined ? undefined : scoped(page, frame));
+            checked.set(`${label(page, frame)} ${w}`, named(found, all.flatMap((l) => ofPage(l, page))));
+            issues.push(...found.map((i) => ({ page: label(page, frame), width: w, ...i })));
+          }, frame);
+      return { pages: list.map((t) => label(t.page, t.frame)), issues, format, components, unnamed, design };
     },
 
     // The tokens, and the collections of tokens.css with their modes (D20) and the containers in each.

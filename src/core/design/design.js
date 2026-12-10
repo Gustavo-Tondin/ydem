@@ -50,10 +50,12 @@ const kids = (n) => (n.childNodes ?? []).filter((c) => c.tagName);
 //     viewport, not the frame's;
 //   design-cqh: a unit of the height inside a Fit content frame, which has none: it falls to the viewport;
 //   sheet-viewport: a viewport unit in a sheet (a Style's Fluid, a token): in a frame it is the
-//     canvas's viewport; cqw/cqh are the frame's, and on the site the same as svw/svh.
+//     canvas's viewport; cqw/cqh are the frame's, and on the site the same as svw/svh. Only with
+//     a design canvas: with none, the viewport is the site's and right.
 export function designWarnings(root) {
-  const out = [];
-  for (const file of designFiles(root)) {
+  const out = [], files = designFiles(root);
+  if (!files.length) return out;
+  for (const file of files) {
     const html = readText(root, file);
     const fits = new Set(framesOf(html).frames.filter((f) => f.fit).map((f) => f.path[1]));
     const walk = (n, fit) => kids(n).forEach((k) => {

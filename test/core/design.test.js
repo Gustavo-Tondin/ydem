@@ -123,6 +123,7 @@ test("designWarnings: vw/vh on a design canvas, cqh in a Fit content frame, vw/v
   // site-desenho has the vw of site-formato's sheets (D13) and nothing on its canvas.
   assert.deepEqual(rules(root, designWarnings(root)), ["components.css:51 sheet-viewport", "components.css:62 sheet-viewport", "styles.css:16 sheet-viewport", "tokens.css:21 sheet-viewport"]);
   assert.match(designWarnings(root)[0].text, /^padding: 5vw is the viewport's/);
+  assert.deepEqual(designWarnings(fixture("site-formato")), []); // no design canvas: the viewport is the site's
   const dir = folder({
     [T]: canvas([
       frame(FIXED, '\n<p data-name="A"><style>@scope { :scope { width: 50cqw; height: 10cqh; } }</style>x</p>'),

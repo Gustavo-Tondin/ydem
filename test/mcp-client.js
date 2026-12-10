@@ -541,6 +541,59 @@ try { fixture: {
     }
   });
 
+  // The design canvas (CL): project_info lists its frames; screenshot, tree, rules and check take a
+  // frame by name, alone at 0,0 at its own size; check says the viewport units (design).
+  await step("design canvas: a frame in project_info, screenshot, tree, rules and check; bad frames refused", async () => {
+    const desenho = resolve(folder, "../site-desenho");
+    const sixth = new Client({ name: "mcp-client-test-6", version: "1" });
+    await sixth.connect(new StdioClientTransport({
+      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, desenho, "--hidden"],
+      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
+    }));
+    const run = async (name, input) => {
+      const r = await sixth.callTool({ name, arguments: input });
+      return { error: r.isError, image: r.content.find((c) => c.type === "image")?.data, text: r.content.filter((c) => c.type === "text").map((c) => c.text).join("\n") };
+    };
+    const E = ".ydem/design/explore.html";
+    try {
+      const info = await run("project_info", {});
+      assert.match(info.text, /^design canvases \(1\): Explore \.ydem\/design\/explore\.html: "Home 1440" 1440×900, "Home 1024" 1024×768, "Home 390" 390×844, .*"Sobre 390 inteira" 390×fit, .*"Referências" 1440×900$/m, info.text);
+      const fixed = await run("screenshot", { page: E, frame: "Home 390" });
+      assert.deepEqual([pngWidth(fixed.image), pngHeight(fixed.image)], [390, 844], fixed.text);
+      const fit = await run("screenshot", { page: E, frame: "Sobre 390 inteira" });
+      assert.ok(pngWidth(fit.image) === 390 && pngHeight(fit.image) > 844, `Fit content ${pngWidth(fit.image)}×${pngHeight(fit.image)}`);
+      const hero = await run("screenshot", { page: E, frame: "Home 1024", selector: '[data-name="Hero"]' });
+      assert.ok(pngWidth(hero.image) === 1024 && pngHeight(hero.image) < 768, `Hero ${pngWidth(hero.image)}×${pngHeight(hero.image)}`);
+      if (out) for (const [n, r] of [["fixed", fixed], ["fit", fit], ["hero", hero]]) writeFileSync(join(out, `mcp-design-${n}.png`), Buffer.from(r.image, "base64"));
+      const tree = await run("tree", { page: E, frame: "Home 390", depth: 1 });
+      assert.match(tree.text, /^div\.page \(Home 390\) \[0,0,390,844\]\n {2}header\.header \[0,0,390,\d+\]/, tree.text);
+      const own = await run("rules", { page: E, frame: "Home 1440", selector: ".page" });
+      assert.match(own.text, /^own :scope · \.ydem\/design\/explore\.html:13\n {2}position: absolute$/m, own.text);
+      const one = await run("check", { page: E, frame: "Home 390" });
+      assert.match(one.text, /^design: 4 viewport units where a frame needs its own/m, one.text);
+      assert.match(one.text, /^ {2}- styles\.css:16 sheet-viewport: font: 7vw/m, one.text);
+      assert.match(one.text, /^1 problems in \.ydem\/design\/explore\.html › Home 390 .*:\nlow-contrast · div\.page:nth-of-type\(3\) > section\.section:nth-of-type\(1\) > a\.btn · 390 · /m, one.text);
+      const again = await run("screenshot", { page: E, frame: "Home 390" });
+      assert.match(again.text, /^check: as the last one at 390, 1 problem$/m, again.text);
+      const all = await run("check", { widths: [360] });
+      assert.match(all.text, /in 9 of 3 pages at 360 and 12 frames at their own width/, all.text);
+      assert.match(all.text, /^no problems: sobre\.html, \.ydem\/components\/blocos\.html, \.ydem\/design\/explore\.html › Contato 1440,/m, all.text);
+      for (const [name, input, want] of [
+        ["screenshot", { page: E }, /is a design canvas: pass its frame by name; frames: "Home 1440", /],
+        ["screenshot", { page: E, frame: "Nada" }, /no frame "Nada" in \.ydem\/design\/explore\.html/],
+        ["tree", { page: E, frame: "Home 390", width: 500 }, /renders at its own width, 390: pass no width/],
+        ["screenshot", { page: "index.html", width: 360, frame: "Home 390" }, /frame is for a design canvas/],
+        ["check", { page: "index.html", frame: "Home 390" }, /frame is for a design canvas/],
+      ]) {
+        const r = await run(name, input);
+        assert.ok(r.error && want.test(r.text), `${name} ${JSON.stringify(input)}: ${r.text}`);
+      }
+      return ` · ${fixed.text.split("\n")[0]} · fit ${pngWidth(fit.image)}×${pngHeight(fit.image)} · ${all.text.split("\n").find((l) => /pages at/.test(l))}`;
+    } finally {
+      await sixth.close();
+    }
+  });
+
   await step("bad input comes back as an error", async () => {
     symlinkSync(process.env.HOME, join(sock, "casa"));
     for (const [name, input, want] of [

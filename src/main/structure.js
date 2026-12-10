@@ -1,12 +1,14 @@
 // The edits of a project's structure, shared by the window's buttons (IPC) and the MCP's commands:
 // the canvases' widths and source (`canvas`), the canvases and the page drawn with the dock's Page
 // (`canvases`), the components (`components`), and the commands that name what they change
-// (`command`: breakpoint, component, page, rename). `write([[file, text | undefined]])` writes (the window's
+// (`command`: breakpoint, component, page, rename) and the design canvases' frames (`design`).
+// `write([[file, text | undefined]])` writes (the window's
 // own: one undo step); `migrated(moved)` hears of a legacy canvas moved in; `made` keeps the pages made.
 import { nativeImage } from "electron";
 import { dirname } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile } from "../core/canvas/index.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
+import { DESIGN_DIR, addFrame, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame } from "../core/design/index.js";
 import { lint } from "../core/check/index.js";
 import { rebreak, senseIn } from "../core/format/index.js";
 import { locate, rebreakPage, rename } from "../core/document/index.js";
@@ -215,6 +217,32 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
     return r;
   };
 
+  // A design canvas (CL, docs/formato.md › "Canvas de desenho"), one undo step each: {op: "create",
+  // name, lang?} (an empty one in DESIGN_DIR) → {file}; on canvas `file`, {op: "add", name, x, y, w,
+  // h?}, and on its frame at `path` ([1, i], framesOf's) {op: "move", x, y}, {op: "size", w?, h?} (h
+  // null: Fit content), {op: "rename", name}, {op: "duplicate"}, {op: "remove"} → {file, path}.
+  // What goes inside a frame is the edit-html of the file (pageEdit → editDesign).
+  const frameOps = {
+    add: (html, e) => addFrame(html, e), move: (html, e) => moveFrame(html, e.path, e.x, e.y), size: (html, e) => sizeFrame(html, e.path, e),
+    rename: (html, e) => renameFrame(html, e.path, e.name), duplicate: (html, e) => duplicateFrame(html, e.path), remove: (html, e) => removeFrame(html, e.path),
+  };
+  const design = ({ op, file, ...e }) => {
+    writable();
+    if (op === "create") {
+      const f = `${DESIGN_DIR}/${canvasName(e.name)}.html`;
+      if (exists(root, f)) throw new Error(`a design canvas ${canvasName(e.name)} exists already`);
+      if (!resolveInside(root, f)) throw new Error(`${DESIGN_DIR} leads outside the project`);
+      write([[f, newDesign(String(e.name).trim(), e.lang)]]);
+      return { file: f };
+    }
+    if (!Object.hasOwn(frameOps, op)) throw new Error(`no design op "${op}"`);
+    if (!isDesign(String(file))) throw new Error(`${file} is not a design canvas (${DESIGN_DIR}/<name>.html)`);
+    loadDesign(root, file); // one the folder lists, else an error naming them
+    const r = frameOps[op](read(file), e);
+    write([[file, r.text]]);
+    return { file, path: r.path };
+  };
+
   // The commands of the MCP: what they change by name, resolved here to what the button sends.
   const named = (page) => {
     if (typeof page !== "string" || !page.endsWith(".html") || !pagesOf(root).includes(page)) throw new Error(`unknown page "${page}"; pages: ${pagesOf(root).join(", ") || "none"}`);
@@ -305,5 +333,5 @@ export function structure(root, { read, write, migrated = () => {}, made = new S
     if (!Object.hasOwn(commands, name)) throw new Error(`no command ${name}`);
     return commands[name](input);
   };
-  return { writable, canvasTexts, specOf, canvas, canvases, components, command };
+  return { writable, canvasTexts, specOf, canvas, canvases, components, design, command };
 }

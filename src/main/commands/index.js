@@ -7,6 +7,7 @@ import * as canvas from "./canvas.js";
 import * as check from "./check.js";
 import * as components from "./components.js";
 import * as convert from "./convert.js";
+import * as design from "./design.js";
 import * as document from "./document.js";
 import * as exports from "./export.js";
 import * as fonts from "./fonts.js";
@@ -17,7 +18,7 @@ import * as tokens from "./tokens.js";
 import * as window from "./window.js";
 
 export const register = (ipc, c) => {
-  for (const m of [canvas, check, components, convert, document, exports, fonts, history, organize, sheets, tokens, window]) m.register(ipc, c);
+  for (const m of [canvas, check, components, convert, design, document, exports, fonts, history, organize, sheets, tokens, window]) m.register(ipc, c);
 };
 
 // A handler whose failure goes back to the editor as {error}.

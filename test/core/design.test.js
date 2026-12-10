@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lint } from "../../src/core/check/index.js";
-import { pageEdit, unnamedLayers, variantEdit } from "../../src/core/components/index.js";
+import { componentProblems, pageEdit, unnamedLayers, variantEdit } from "../../src/core/components/index.js";
 import { readClasses, styleEdit } from "../../src/core/sheets/index.js";
 import { modeEdit } from "../../src/core/tokens/index.js";
 import { DESIGN_DIR, addFrame, designFiles, designWarnings, duplicateFrame, editDesign, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame } from "../../src/core/design/index.js";
@@ -291,4 +291,12 @@ test("a class or mode renamed, a variation made: the design canvases follow, as 
   assert.ok(v.writes.some((x) => x.file === EXPLORE));
   go(v.writes);
   assert.equal(read().match(/class="section contato contato--default"/g).length, 3);
+});
+
+test("componentProblems: an instance in a frame not as its main is the check's, with its line", () => {
+  const root = folder();
+  assert.deepEqual(componentProblems(root), []);
+  const bad = folder({ [EXPLORE]: (t) => t.replace('<h2 class="title contato__title">Contato</h2>', '<h3 class="title contato__title">Contato</h3>') });
+  const line = readFileSync(join(bad, EXPLORE), "utf8").split("\n").findIndex((l) => l.includes('<section class="section contato"')) + 1;
+  assert.deepEqual(componentProblems(bad).map(({ file, line, rule }) => `${file}:${line} ${rule}`), [`${EXPLORE}:${line} instance-shape`]);
 });

@@ -134,6 +134,10 @@ contextBridge.exposeInMainWorld("bridge", {
   // file, src}) → {file, moved} | {error}; `src` one page or several; "page": a page drawn with the
   // dock (D26), "duplicate": Duplicate page (B3), `file` the new page; `moved`: the legacy .canvas.html moved into .ydem/canvas/ first, else null.
   editCanvases: (edit) => ipcRenderer.invoke("edit-canvases", edit),
+  // editDesign({op: "create", name, lang?} → {file} | {op: "add", file, name, x, y, w, h?} |
+  // {op: "move" | "size" | "rename" | "duplicate" | "remove", file, path, …} → {file, path}) | {error}:
+  // a design canvas and its frames (h null: Fit content), one undo step each.
+  editDesign: (edit) => ipcRenderer.invoke("edit-design", edit),
   // images() → the project's image files (D28); importImages() → the ones picked in a dialog, copied
   // into img/; pasteImages() → the clipboard's image files or picture, put into img/. Both →
   // [{file, width, height}] ([] when none) | {error}.

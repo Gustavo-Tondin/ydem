@@ -3,6 +3,7 @@ import { basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_DIR, CANVAS_DIR, COMPONENTS, loadCanvas, loadCanvases } from "../core/canvas/index.js";
 import { readComponents } from "../core/components/index.js";
+import { designFiles } from "../core/design/index.js";
 import { createHistory, exists, listFiles, makeDir, productName, readText, remove, resolveInside, write } from "../core/kit/index.js";
 import { register } from "./commands/index.js";
 import { startServer } from "./server.js";
@@ -117,8 +118,9 @@ export async function openProject(root, { dev = false, show = true, focus = true
   const groupFiles = () => { try { return readComponents(c.root).groups.map((g) => g.file); } catch { return []; } };
   const reset = () => {
     const files = ["html", "css", "js", "svg"].flatMap((ext) => listFiles(c.root, `.${ext}`));
-    // listFiles skips dot folders: the app's canvases join by hand, so their writes undo too.
-    const app = [...loadCanvases(c.root).map((x) => x.file).filter((f) => f.startsWith(CANVAS_DIR)), COMPONENTS, ...groupFiles()];
+    // listFiles skips dot folders: the app's canvases join by hand, so their writes undo too (a
+    // design canvas unknown here would be undone into nothing: deleted).
+    const app = [...loadCanvases(c.root).map((x) => x.file).filter((f) => f.startsWith(CANVAS_DIR)), COMPONENTS, ...groupFiles(), ...designFiles(c.root)];
     known = new Map([...files, ...app].map((p) => [p, c.read(p)]).filter(([, t]) => t !== undefined));
     c.history = createHistory();
     c.made.clear();

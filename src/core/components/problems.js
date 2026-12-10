@@ -26,7 +26,8 @@ export function componentProblems(root) {
       if (blocks.includes(base) && !vars.has(d.prop)) vars.set(d.prop, base);
     });
   } catch {} // a components.css PostCSS cannot read is the lint's
-  const pages = pagesOf(root).filter((f) => !isGroup(f)).map((file) => ({ file, html: read(root, file) }));
+  // The pages and the design canvases (an instance in a frame follows its main too).
+  const pages = [...pagesOf(root).filter((f) => !isGroup(f)), ...designFiles(root)].map((file) => ({ file, html: read(root, file) }));
   for (const { file, html } of pages) {
     const walk = (n, inside) => kids(n).forEach((k) => {
       const cl = classesOf(k);

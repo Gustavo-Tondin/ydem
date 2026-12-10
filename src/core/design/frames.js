@@ -70,11 +70,13 @@ export function duplicateFrame(html, path) {
 }
 
 // editPage's edits (move, remove, insert, style, tag, attr, title, name) on a design canvas, with
-// its `guard`: no breakpoint (a width, an insert's `only`, throws: the canvas has no @media), and
+// its `guard`: no breakpoint (a width, an insert's `only`, throws: the canvas has no @media; a
+// width that is the edit's own `source`, the editor's one frame of the canvas, is the base), and
 // refused when they leave something in the <body> that is no frame (an element moved out of its
 // frame, a frame's geometry taken off; a frame moved into another is an element of it). → {text, all}.
 export function editDesign(html, edits, guard = {}) {
-  const r = editPage(html, edits, { spec: {}, guard });
+  const base = edits.map((e) => (e.width != null && e.width === e.source ? (({ width, source, ...x }) => x)(e) : e));
+  const r = editPage(html, base, { spec: {}, guard });
   const [was, now] = [framesOf(html).problems, framesOf(r.text).problems];
   if (now.length > was.length) throw new Error(now.find((p) => !was.some((q) => q.text === p.text))?.text ?? now.at(-1).text);
   return r;

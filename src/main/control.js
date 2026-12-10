@@ -262,11 +262,15 @@ function tools(project, windows) {
 
     // The page on the canvas the window shows, else on the first canvas that has it (the window
     // switches to it).
-    show: async ({ page: p, width: w }) => {
-      const { c, frames } = showTarget(project.root, p, w, project.canvas());
+    // A design canvas: the canvas itself, its frames or the one named `frame`.
+    show: async ({ page: p, width: w, frame }) => {
+      const drawn = designed(p) && loadDesign(project.root, p);
+      if (drawn && w !== undefined) throw new Error(`${p} is a design canvas, with no width: pass a frame by name, or none`);
+      if (!drawn && frame !== undefined) bad(p);
+      const { c, frames } = drawn ? { c: { name: drawn.name, file: p }, frames: frame === undefined ? drawn.frames : [frameIn(p, frame)] } : showTarget(project.root, p, w, project.canvas());
       const view = () => win.webContents.executeJavaScript('document.querySelector(".canvas")?.dataset.view');
       const before = await view();
-      win.webContents.send("show", { src: p, width: w, file: c.file });
+      win.webContents.send("show", { src: p, width: w, file: c.file, ...(frame !== undefined && { frame }) });
       for (let t = 0; t < 20 && (await view()) === before; t++) await wait(50);
       return { canvas: c.name, view: await view(), frames: frames.filter((f) => !w || f.width === w).length };
     },

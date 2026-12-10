@@ -43,11 +43,12 @@ export default async function canvases(t) {
     && back.result?.canvas === "main" && shownBack.startsWith("index.html 1440") && counted.startsWith("fluxo 2 · main 2*") && still === shownBack;
   console.log(`canvases: "${first}" first, "${listed}" · fluxo → ${there} · "${switched}" · projects.json ${kept} · MCP show index.html → ${back.result?.canvas ?? JSON.stringify(back)}: ${shownBack.split(" · ").length} frames · the "AI" adds to fluxo → "${counted}", main ${still === shownBack ? "as it was" : "REDRAWN DIFFERENT"} · ${canvasOk ? "ok" : "WRONG"}`);
   if (!canvasOk) return 1;
-  // The canvases themselves (D13), each one undo step and one line of a canvas file: + names
-  // "Rascunho Novo" (rascunho-novo.html, empty), a double click renames it "rascunho", the + of
-  // solta.html puts it on main, the right button on sobre.html's Layers row moves it to
-  // rascunho, on index.html's copies it there, on solta.html's takes it off main; Ctrl+Z × 6
-  // gives the files as they were, rascunho's gone.
+  // The canvases themselves (D13), each one undo step and one line of a canvas file: the right
+  // button on sobre.html's Layers row, Move to canvas › New canvas…, names "Rascunho Novo"
+  // (rascunho-novo.html, sobre.html on it; the + of Canvases makes a design canvas, CL D9: --drawing),
+  // a double click renames it "rascunho", the + of solta.html puts it on main, the right button on
+  // index.html's row copies it to rascunho, on solta.html's takes it off main; Ctrl+Z × 6 (the new
+  // canvas and the move are two steps) gives the files as they were, rascunho's gone.
   const dir = join(root, ".ydem/canvas");
   const files = () => Object.fromEntries(readdirSync(dir).sort().map((f) => [f, readFileSync(join(dir, f), "utf8")]));
   const delta = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].map((f) => !(f in a) ? `+${f}` : !(f in b) ? `−${f}`
@@ -74,20 +75,19 @@ export default async function canvases(t) {
   await wait(1100); // apart from the "AI" write above
   const start = files();
   const steps = [
-    ["+ Rascunho Novo", await act(async () => (await js('document.querySelector("[data-new-canvas]").click()'), await typeName("Rascunho Novo")))],
+    ["new canvas sobre", await act(async () => (await menu("sobre.html", "Move to canvas", "New canvas…"), await typeName("Rascunho Novo")))],
   ];
-  const fresh = files()["rascunho-novo.html"] === newCanvas("Rascunho Novo");
+  const fresh = /data-src="sobre\.html"/.test(files()["rascunho-novo.html"] ?? "");
   steps.push(["rename", await act(async () => (await js(`document.querySelector('.panel__row--canvas[data-file=".ydem/canvas/rascunho-novo.html"]').dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`), await typeName("rascunho")))]);
   steps.push(["+ solta", await act(() => js(`document.querySelector('.panel__row--outside[data-src="solta.html"] .panel__add').click()`))]);
-  steps.push(["move sobre", await act(() => menu("sobre.html", "Move to canvas", "rascunho"))]);
   steps.push(["copy index", await act(() => menu("index.html", "Copy to canvas", "rascunho"))]);
   steps.push(["remove solta", await act(() => menu("solta.html", "Remove from main"))]);
   const made = await rows();
   for (let i = 0; i < 6; i++) send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] }), await wait(400);
   await wait(300);
   const undone = delta(start, files());
-  const want = [["+ Rascunho Novo", "+rascunho-novo.html"], ["rename", "+rascunho.html, −rascunho-novo.html"], ["+ solta", "main.html +1"],
-    ["move sobre", "main.html −1, rascunho.html +1"], ["copy index", "rascunho.html +1"], ["remove solta", "main.html −1"]];
+  const want = [["new canvas sobre", "+rascunho-novo.html, main.html −1"], ["rename", "+rascunho.html, −rascunho-novo.html"], ["+ solta", "main.html +1"],
+    ["copy index", "rascunho.html +1"], ["remove solta", "main.html −1"]];
   const fix = (d) => d.replace(/ -(\d)/g, " −$1");
   const editsOk = fresh && steps.every(([, d], i) => fix(d).split(", ").sort().join(", ") === want[i][1].split(", ").sort().join(", ")) && made === "fluxo 2 · main 1* · rascunho 2 | solta.html" && undone === "";
   console.log(`canvases: ${steps.map(([n, d]) => `${n} → ${fix(d)}`).join(" · ")} · list "${made}" · Ctrl+Z × 6 → ${undone || "the files as they were"} · ${editsOk ? "ok" : "WRONG"}`);

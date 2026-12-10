@@ -29,7 +29,8 @@
   // The root row is the frame's breakpoint (left.html "layer-row--breakpoint"), standing for <body>:
   // `head` = {icon, name, end, title, shown}; it shows before the tree is read too (a click selects
   // <body>). Every row starts closed; a selection opens its path, <body> included.
-  let { tree = null, head = null, key = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye } = $props();
+  // `bare`: no root row, its kids at the top (a design canvas's frames, CL).
+  let { tree = null, head = null, bare = false, key = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye } = $props();
   let list = $state();
   const open = $state({}); // path id → open
   const id = (p) => p.join(" ");
@@ -63,7 +64,8 @@
   const rows = $derived.by(() => {
     const out = [];
     const walk = (n, depth, parent) => (out.push({ n, depth, parent }), n.kids.length && isOpen(n) && n.kids.forEach((k) => walk(k, depth + 1, n)));
-    if (tree) walk(tree, 0, null);
+    if (tree && bare) tree.kids.forEach((k) => walk(k, 0, tree));
+    else if (tree) walk(tree, 0, null);
     return out;
   });
 
@@ -192,7 +194,7 @@
   <b class="layers__end">{head?.end}</b>
 {/snippet}
 
-{#if !tree}
+{#if !tree && !bare}
   <div class="layers" data-key={key}>
     <button class="layers__row layers__row--breakpoint" class:is-off={head?.shown === false} title={head?.title} onclick={() => onselect(null)}>
       <span class="layers__caret"></span><span class="layers__type"><Icon name={head?.icon} /></span><span class="layers__name">{head?.name}</span>{@render headEnd()}

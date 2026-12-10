@@ -1,5 +1,6 @@
 <script>
   import Frame from "./Frame.svelte";
+  import Design from "./Design.svelte";
   import { heldStates, isLocked, library, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
   import { refusal } from "../../ui/refusal.js";
@@ -18,6 +19,11 @@
   let el;
   let heights = $state({});
   let refs = $state([]); // reference images: [{src, x, y, key}]
+  // A design canvas on screen (CL, D7): {file, frames (framesOf's), key} and one frame, its world:
+  // an iframe of the canvas as large as its frames + PAD, its <body> moved so that the file's
+  // coordinates are the plane's (Frame `world`); null on a canvas of breakpoints.
+  let design = $state(null);
+  const PAD = 200;
   const sizes = $state({}); // ref key → [width, height] once loaded
   let refVersion = $state(0);
   const frameRefs = $state({});
@@ -188,10 +194,13 @@
   // frame stays and its page reloads behind it instead of a blank one loading.
   const ids = new Map();
   let lastId = 0, renames = null;
+  let readFile = $state(null); // the canvas the frames are of: no first fit of another's while one is read
   async function refresh() {
     const canvas = await window.bridge.getCanvas(canvasFile);
-    canvasFile = canvas.file;
+    canvasFile = readFile = canvas.file;
     for (const w of canvas.warnings) console.warn(`${canvas.file} ${w}`);
+    if (canvas.design) return world(canvas);
+    design = null;
     // Keys without the place: a plate moved keeps its pages loaded and the selection in them. Each
     // frame carries its page's breakpoints (`spec` {widths, source, sense}, the main's; a page on no
     // canvas file, its section's) and `source` is the page's source, not its section's.
@@ -216,6 +225,26 @@
     if (sized) sizing = sized = null;
     if (stretched) stretching = stretched = null;
   }
+  // The world of design canvas `canvas` (empty: a 1440 × 900 one at 0, 0): one frame of its file at
+  // the world's width, its own source (no breakpoint: the panel writes the base, D9 of the CL).
+  function world(canvas) {
+    const fs = canvas.frames, key = `${canvas.file}|world`;
+    const [l, t] = fs.length ? [Math.min(...fs.map((f) => f.x)), Math.min(...fs.map((f) => f.y))] : [0, 0];
+    const [r, b] = fs.length ? [Math.max(...fs.map((f) => f.x + f.w)), Math.max(...fs.map((f) => f.y + (f.h ?? 0)))] : [1440, 900];
+    const [x, y, w] = [l - PAD, t - PAD, Math.ceil(r - l + 2 * PAD)];
+    design = { file: canvas.file, frames: fs, key };
+    ids.has(key) || ids.set(key, ++lastId);
+    frames = [{ src: canvas.file, width: w, x, y, ox: x, oy: y, section: 0, line: 0, fixed: Math.ceil(b - t + 2 * PAD), source: true,
+      spec: { widths: [w], source: w, sense: null }, key, id: ids.get(key), world: { dx: PAD - l, dy: PAD - t, pad: PAD } }];
+    refs = [];
+    heldStates.list = [];
+    if (dropped) held = dropped = null;
+  }
+  // A frame of the design canvas named (its name over it, D9): one undo step.
+  async function frameRename(path, name) {
+    const r = await window.bridge.editDesign({ op: "rename", file: design.file, path: [...path], name });
+    if (r.error) say(refusal(r.error));
+  }
   // State in the panel (D23): the instance at `path` of page `src` held in `state` on this canvas
   // only ("" lets it go), in the canvas file; one undo step.
   export async function holdState(src, path, state) {
@@ -231,7 +260,7 @@
   // the MCP's `show`); the plates' Single and collapsed state start over.
   let then = null;
   export async function open(file, target = null) {
-    if (file === canvasFile) return target && show(target.src, target.width);
+    if (file === canvasFile) return target && show(target.src, target.width, target.frame);
     [canvasFile, fitted, then, folded, picked] = [file, false, target, {}, {}];
     await refresh();
   }
@@ -250,7 +279,8 @@
   // Live value while scrubbing a field of the style panel: an element's own style, in its page's frames.
   export const previewOwn = (...a) => Object.values(frameRefs).forEach((f) => f?.previewOwn(...a));
 
-  export async function show(src, width) {
+  export async function show(src, width, frame) {
+    if (design && src === design.file) return fit(framesBox(frame == null ? null : (design.frames.find((f) => f.name === frame)?.path[1] ?? null)));
     const hit = frames.find((f) => f.src === src && f.width === width);
     if (hit) await reveal(hit.key);
     fit(shown.filter((f) => f.src === src && (!width || f.width === width)));
@@ -482,7 +512,7 @@
   // `kids[at]` of the others as they show (`kids`: the parent's, without them).
   const orderAll = (k, parent, kids, nodes, at) => orderLayers(k, parent, kids.toSpliced(at, 0, ...nodes), nodes.map((_, j) => at + j));
   const among = (nodes, n) => nodes.some((g) => g.path.join() === n.path.join());
-  window.bridge.onShow(({ src, width, file }) => (file && file !== canvasFile ? open(file, { src, width }) : show(src, width)));
+  window.bridge.onShow(({ src, width, file, frame }) => (file && file !== canvasFile ? open(file, { src, width, frame }) : show(src, width, frame)));
 
   // Right button on a plate's head or on a frame (not in Use), or the active bar's "Breakpoint +"
   // (straight to the widths): add a breakpoint (the first one with its sense, ≤ or ≥, D3), make
@@ -517,7 +547,7 @@
     const frame = e.target.closest?.(".frame");
     const plate = !frame && e.target.closest?.(".plate__head") && e.target.closest(".plate");
     const f = frame && frames.find((g) => g.key === frame.dataset.key);
-    if (!editing || mode === "use" || !(f || plate)) return;
+    if (!editing || mode === "use" || design || !(f || plate)) return; // a design canvas has no breakpoint
     openMenu({ section: f ? f.section : +plate.dataset.section, key: f?.key ?? null, x: e.clientX, y: e.clientY });
   }
   // The same menu with a list of actions ({icon, name, run} or {icon, name, items: [actions]}, a
@@ -564,9 +594,9 @@
 
   // Fits the given frames (the shown ones and the references by default, where they are
   // drawn) in the canvas with their plates' chrome around (screen size), never above 100%.
-  function fit(list = [...shown, ...placed]) {
+  function fit(list = design ? framesBox() : [...shown, ...placed]) {
     const box = list.map((f) => {
-      const [w, h] = f.width ? [f.width, heights[f.key] ?? VIEWPORT] : (sizes[f.key] ?? [0, 0]);
+      const [w, h] = f.box ?? (f.width ? [f.width, heights[f.key] ?? VIEWPORT] : (sizes[f.key] ?? [0, 0]));
       return [f.x, f.y, f.x + w, f.y + h];
     });
     if (!box.length || !el) return;
@@ -579,12 +609,19 @@
     view = { x: (w - (r - l) * z) / 2 - l * z, y: top + (h - top - bottom - (b - t) * z) / 2 - t * z, z };
   }
 
+  // A design canvas's frames as drawn on the plane ([{x, y, box: [w, h]}]; Fit content: its height
+  // now), or only the one at <body> index `i`; none drawn yet: the world.
+  function framesBox(i = null) {
+    const w = shown[0], r = (w && frameRefs[w.key]?.rects()) ?? [];
+    const all = r.map((b, j) => ({ j, x: w.x + b.left, y: w.y + b.top, box: [b.width, b.height] })).filter((b) => (i === null ? design.frames.some((f) => f.path[1] === b.j) : b.j === i));
+    return all.length ? all : shown;
+  }
   // First fit once every shown frame has its height and every reference its size.
   $effect(() => {
-    if (!fitted && shown.length && shown.every((f) => heights[f.key]) && refs.every((r) => sizes[r.key])) {
+    if (!fitted && readFile === canvasFile && shown.length && shown.every((f) => heights[f.key]) && refs.every((r) => sizes[r.key])) {
       fit();
       fitted = true;
-      if (then) show(then.src, then.width), (then = null);
+      if (then) show(then.src, then.width, then.frame), (then = null);
     }
   });
 
@@ -667,7 +704,7 @@
       else if (e.code === "Escape" && mode === "page") (mode = "select"), drawStop?.();
       else if ((e.code === "Delete" || e.code === "Backspace") && selection && selected?.node && !menuOpen && !ctxOpen) (e.preventDefault(), selectedAll.length > 1 ? deleteLayers(selection.key, group()) : deleteLayer(selection.key, selection.path, selected.node));
       else if (e.code === "Escape" && selection && !menuOpen && !ctxOpen) { // an open menu takes its own Esc
-        const up = selection.levels.findLast((n) => n < selection.path.length); // the stop above
+        const up = selection.levels.findLast((n) => n < selection.path.length && (!design || n >= 2)); // the stop above (a design canvas's: up to its frame)
         selection = selection.others?.length ? { ...selection, others: NONE } : up ? { ...selection, path: selection.path.slice(0, up) } : null; // several: back to the one clicked last
       } else if (e.code.startsWith("Arrow") && selection && mode !== "use" && !menuOpen && !ctxOpen && (e.target === document.body || e.target.ownerDocument !== document || el.contains(e.target))) (e.preventDefault(), nudge(e)); // in Use they are the page's; the Layers and a menu have their own
     }
@@ -738,7 +775,11 @@
   // Shift + click on the bar of another frame of the plate's page adds that breakpoint (C4): the same
   // selection there too; again, it goes (the one clicked last, the next one picked takes its place).
   function select(e) {
-    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge")) return;
+    if (panning || e.button !== 0 || mode === "use" || mode === "page" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge, .design__field")) return;
+    // A design canvas (CL, D9): a frame's name selects it; in the world a click starts inside a
+    // frame (as Figma's), and off every frame selects nothing.
+    const named = design && e.target.closest?.(".design__name");
+    if (named) return void selectPath(design.key, [1, +named.dataset.index]);
     const frame = e.target.closest?.(".frame");
     const label = e.target.closest?.(".frame__bar");
     // The page with Alt (B1): its frame goes, nothing selected.
@@ -750,8 +791,9 @@
     if (e.shiftKey && label && selection && pickFrame(frame.dataset.key)) return;
     const cur = picks(frame.dataset.key) ? selection.path : null;
     const inside = cur?.every((v, i) => v === path[i]);
-    const at = cur ? levels.findLastIndex((n) => n <= cur.length) : 1;
+    const at = cur ? levels.findLastIndex((n) => n <= cur.length) : design ? 2 : 1;
     const depth = e.ctrlKey || e.metaKey ? path.length : label ? levels[0] : inside ? Math.min(cur.length + (e.detail > 1), path.length) : levels[Math.min(at, levels.length - 1)];
+    if (design && depth < 2) return (selection = null);
     // A variation made in place (D13): only the instance and what is in it take a click.
     if (placing.at && !(pageOf(frame.dataset.key) === placing.at.page && depth >= placing.at.path.length && placing.at.path.every((v, i) => v === path[i]))) return;
     if (e.shiftKey && cur && !label) {
@@ -763,6 +805,7 @@
     const one = { key: frame.dataset.key, path: path.slice(0, depth), levels, ...keepAlso(frame.dataset.key) };
     const held = editing && !label && !(e.ctrlKey || e.metaKey) && cur && selection.key === frame.dataset.key && selection.others?.length && [...selection.others, cur].some((p) => p.every((v, i) => v === path[i]));
     if (!held) selection = one;
+    if (design && depth === 2) return; // a frame's own gestures: CL session 6
     if (loose && label && !e.target.closest(".frame__add")) carry(e, { frame: frame.dataset.key });
     else if (editing) lift(e, held ? { one, under: path } : null);
   }
@@ -1053,7 +1096,7 @@
     style:--z={view.z}
     style:--u="min({1 / view.z}rem, {CAP / 16}rem)"
   >
-    {#each plates.list as p (p.section)}
+    {#each design ? [] : plates.list as p (p.section)}
       {@const more = p.all.length - p.shown.length}
       <div class="plate" class:is-active={p.section === activeSection} class:is-selected={selection?.page && p.shown.some((f) => f.key === selection.key)} class:is-stretched={stretching?.section === p.section} data-section={p.section}
         style:left="calc({p.x}px - {SIDE} * var(--u))" style:top="calc({p.y}px - {TOP} * var(--u))"
@@ -1090,11 +1133,12 @@
       {#each p.shown as f (f.id)}
       {@const twin = !!selection?.also?.includes(f.key)}
       {@const on = selection?.key === f.key || twin}
-      <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select"} sizing={sizing?.key === f.key}
+      <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing && !design ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select" && !design} sizing={sizing?.key === f.key}
         selected={on ? selection.path : null} others={on ? selection.others ?? NONE : NONE} picked={twin} grip={twin ? null : grip}
         hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} alt={alt && selection?.key === f.key} />
       {/each}
     {/each}
+    {#if design}<Design frames={design.frames} selected={selection?.key === design.key && selection.path.length === 2 ? selection.path[1] : null} onrename={editing ? frameRename : null} />{/if}
     {#if draft}
       <div class="draw" style:left="{draft.x}px" style:top="{draft.y}px" style:width="{draft.w}px" style:height="{draft.h}px">
         {#if draft.naming}
@@ -1146,11 +1190,13 @@
       </button>
     {/if}
   {/each}
+  {#if !design}
   <span class="dock__divider"></span>
   <div class="dock__group" role="group" aria-label="View">
     <button class="dock__view" aria-pressed={!side} aria-label="Single" title="Single: one breakpoint per page" onclick={() => (side = false)}><Icon name="square" /></button>
     <button class="dock__view" aria-pressed={side} aria-label="Side by side" title="Side by side: every breakpoint" onclick={() => (side = true)}><Icon name="columns" /></button>
   </div>
+  {/if}
 </div>
 {/if}
 <div class="dock__menu" id="dock-tools" popover role="menu" aria-label="Tools" style:position-anchor="--dock-{menuOf}" bind:this={menu} ontoggle={(e) => (menuOpen = e.newState === "open")}>

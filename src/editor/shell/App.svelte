@@ -66,7 +66,7 @@
     if (!carry || (!carry.on && Math.hypot(e.clientX - carry.x, e.clientY - carry.y) < 4)) return;
     if (!carry.on) e.currentTarget.setPointerCapture(e.pointerId);
     const file = document.elementFromPoint(e.clientX, e.clientY)?.closest(".panel__row--canvas")?.dataset.file;
-    const to = list.canvases.find((c) => c.file === file && !carry.srcs.some((s) => c.pages.includes(s)));
+    const to = list.canvases.find((c) => c.file === file && !c.design && !carry.srcs.some((s) => c.pages.includes(s)));
     carry = { ...carry, on: true, to, copy: e.ctrlKey || e.metaKey };
   }
   function carryUp() {
@@ -89,13 +89,23 @@
     const n = naming;
     naming = null;
     if (!n || !value.trim() || (n.file && value === n.value)) return;
-    const r = await canvasEdit(n.file ? { op: "rename", file: n.file, name: value } : { op: "create", name: value });
+    // The + makes a design canvas (D9 of the CL), a page's New canvas… one of breakpoints; a design
+    // canvas's name is its <title>.
+    const drawing = n.file ? list.canvases.find((c) => c.file === n.file)?.design : !n.then;
+    const r = drawing ? await designEdit(n.file ? { page: n.file, op: "title", value: value.trim() } : { op: "create", name: value })
+      : await canvasEdit(n.file ? { op: "rename", file: n.file, name: value } : { op: "create", name: value });
     if (r.error) return;
+    if (drawing) return n.file || canvas.open(r.file);
     if (n.file === canvasFile) canvas.open(r.file);
     if (n.then) pageOp(n.then.move ? "move" : "add", n.then.src, { file: r.file, name: r.file.split("/").pop().slice(0, -5) });
   }
+  const designEdit = async (edit) => {
+    const r = await (edit.page ? window.bridge.editHtml(edit) : window.bridge.editDesign(edit));
+    if (r.error) canvas.say(r.error);
+    return r;
+  };
   // The canvases a page can go to: those without it, then a new one.
-  const targets = (src, op) => [...list.canvases.filter((c) => !c.reserved && ![src].flat().some((s) => c.pages.includes(s))).map((c) => ({ name: c.name, run: () => pageOp(op, src, c) })),
+  const targets = (src, op) => [...list.canvases.filter((c) => !c.reserved && !c.design && ![src].flat().some((s) => c.pages.includes(s))).map((c) => ({ name: c.name, run: () => pageOp(op, src, c) })),
     { icon: "plus", name: "New canvas…", divide: true, run: () => nameCanvas(null, { src, move: op === "move" }) }];
   const pageMenu = (src, e) => canvas.actionMenu(e.clientX, e.clientY, src, [
     ...(library.groups.some((g) => g.file === src) ? [] : [{ icon: "copy", name: "Duplicate page", run: () => canvasEdit({ op: "duplicate", file: canvasFile, src }) }]),
@@ -260,7 +270,17 @@
     <button class="panel__action" aria-label="Expand all" title="Expand all" onclick={() => foldAll(true)}><Icon name="arrows-out-line-vertical" /></button>
   </h2>
   <div class="panel__layers">
-    {#each groups as g (g.section)}
+    <!-- a design canvas (CL, D9): its frames at the top, no page nor breakpoint row -->
+    {#each groups.filter((g) => g.all[0].world) as g (g.section)}
+      {@const f = g.all[0]}
+      <Layers bind:this={trees[f.key]} tree={canvas?.tree(f.key)} key={f.key} bare collections={vars.collections.filter((c) => c.name).map((c) => c.name)}
+        path={selected?.key === f.key ? selected.path : null} paths={selected?.key === f.key ? selection.map((s) => s.path) : []}
+        onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
+        onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
+        onmenu={editing ? (n, e) => layerMenu(f, n, e) : null}
+        onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
+    {/each}
+    {#each groups.filter((g) => !g.all[0].world) as g (g.section)}
       {@const closed = !!folded[g.section]}
       <div class="page-group fold">
         <button class="panel__page" class:is-selected={page?.section === g.section} class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => (canvas.show(g.src), canvas.selectPage(g.section))}
@@ -334,7 +354,7 @@
       <!-- the canvases by name (D13; canvas-lista.html): a click opens one, its pages are in Layers -->
       {#snippet nameField()}
         <div class="panel__row panel__row--canvas">
-          <Icon name="frame-corners" />
+          <Icon name={(naming.file ? list.canvases.find((c) => c.file === naming.file)?.design : !naming.then) ? "hash" : "frame-corners"} />
           <input class="panel__field" value={naming.value} aria-label="Canvas name" spellcheck="false" {@attach (el) => (el.focus(), el.select())}
             onkeydown={(e) => (e.key === "Enter" ? nameDone(e.currentTarget.value) : e.key === "Escape" && (naming = null))} onblur={(e) => nameDone(e.currentTarget.value)} />
         </div>
@@ -349,9 +369,9 @@
           {:else}
             <button class="panel__row panel__row--canvas" class:is-drop={carry?.to?.file === c.file} aria-current={c.file === canvasFile ? "true" : undefined} data-file={c.file} title={c.file}
               class:is-component={c.reserved} onclick={() => canvas.open(c.file)} ondblclick={() => editing && !c.reserved && nameCanvas(c)}>
-              <Icon name={c.reserved ? "diamonds-four" : "frame-corners"} /><span class="panel__name">{c.name}</span>
+              <Icon name={c.reserved ? "diamonds-four" : c.design ? "hash" : "frame-corners"} /><span class="panel__name">{c.name}</span>
               {#if carry?.to?.file === c.file}<span class="panel__badge"><Icon name={carry.op === "move" && !carry.copy ? "arrow-right" : "plus"} />{carryLabel(c)}</span>
-              {:else}<span class="panel__count">{c.pages.length}</span>{/if}
+              {:else}<span class="panel__count">{c.design ? c.frames : c.pages.length}</span>{/if}
             </button>
           {/if}
         {/each}

@@ -245,9 +245,9 @@ tool("styles", "Before giving an element a class: the Styles of styles.css (a pr
       ...r.warnings.map((w) => `warning: ${w}`), ...(input.organize ? organizeLines(r.organize) : [])].join("\n"));
   });
 
-tool("show", "Make the canvas frame a page (all its widths, or only `width`) so the user sees what you are talking about. Opens a window of the folder, without focus, if none shows the page. A page only on another canvas switches the window to that canvas.",
-  { page, width: width.optional() },
-  (r, input) => text(`canvas ${r.canvas} shows ${input.page}${input.width ? ` at ${input.width}` : ""} (${r.frames} frames) · view ${r.view}`));
+tool("show", "Make the canvas frame a page (all its widths, or only `width`) so the user sees what you are talking about. Opens a window of the folder, without focus, if none shows the page. A page only on another canvas switches the window to that canvas. A design canvas: its frames, or the one `frame` names.",
+  { page, width: width.optional(), frame },
+  (r, input) => text(`canvas ${r.canvas} shows ${input.frame ?? input.page}${input.width ? ` at ${input.width}` : ""} (${r.frames} frames) · view ${r.view}`));
 
 tool("open", "Work on another folder: the app shows it in a window of its own (opened if none does), and every other tool of this session then works on it. Other sessions keep their folders and windows. The folder needs an .html page; home and / are refused.",
   { folder: z.string().describe("project folder, absolute or relative to where this server runs") },

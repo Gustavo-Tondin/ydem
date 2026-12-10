@@ -22,7 +22,9 @@
   // selection outlined there (data-picked, not data-selection), no handles.
   // `edge`: the right border takes the pointer (C2: the canvas drags this width's value).
   // `fixed`: the width's Height Fixed (H3), the window's px, the frame cut there; null: Auto.
-  let { src, width, x, y, key, fixed = null, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
+  // `world` {dx, dy, pad}: the frame is a design canvas's world (CL, D7): no bar, its <body> moved
+  // by dx, dy on screen only (so frames at negative coordinates show), as tall as its frames + pad.
+  let { src, width, x, y, key, fixed = null, world = null, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
     source = false, span = "", active = false, picked = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false, sizing = false } = $props();
   const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
@@ -86,6 +88,10 @@
 
   // Probes two heights in the same task (same-origin layout is synchronous); Fixed, its height alone.
   function measure(el) {
+    if (world) {
+      const bottom = Math.max(0, ...[...el.contentDocument.body.children].map((k) => k.getBoundingClientRect().bottom));
+      return ((height = Math.max(fixed ?? 0, Math.ceil(bottom + world.pad))), (scrolls = false), (el.style.height = `${height}px`));
+    }
     if (fixed) return ((height = fixed), (scrolls = false), (el.style.height = `${fixed}px`));
     const doc = el.contentDocument.documentElement;
     const probe = (h) => ((el.style.height = `${h}px`), doc.scrollHeight);
@@ -93,12 +99,22 @@
     el.style.height = `${height}px`;
   }
 
-  // No scrollbar on the canvas (M1): the frame's width is the page's, as the render's (on screen only).
+  // No scrollbar on the canvas (M1): the frame's width is the page's, as the render's (on screen
+  // only); a world's <body> moved by its offset (`sheets`: each document's, set again when it changes).
+  const sheets = new WeakMap();
+  const screenCss = (wd) => `:root { scrollbar-width: none }${wd ? ` :root, body { background: none } body { translate: ${wd.dx}px ${wd.dy}px }` : ""}`;
   const bare = (w) => {
     const sheet = new w.CSSStyleSheet();
-    sheet.replaceSync(":root { scrollbar-width: none }");
+    sheet.replaceSync(screenCss(untrack(() => world)));
+    sheets.set(w.document, sheet);
     w.document.adoptedStyleSheets = [...w.document.adoptedStyleSheets, sheet];
   };
+  $effect(() => {
+    const css = screenCss(world), d = frame?.contentDocument;
+    if (d && sheets.get(d)) untrack(() => (sheets.get(d).replaceSync(css), measure(frame), layout++));
+  });
+  // A world's frames as drawn, in frame px: [{left, top, width, height}] by the <body>'s order.
+  export const rects = () => [...(frame?.contentDocument?.body.children ?? [])].map((k) => k.getBoundingClientRect());
 
   async function onload(el) {
     const w = el.contentWindow;
@@ -121,12 +137,12 @@
     const resized = () => el === frame && !sizing && (measure(el), layout++); // the height stays while its border is held
     if (el === frame || !frame) {
       frame = el;
-      new w.ResizeObserver(resized).observe(w.document.body);
+      watch(w, resized);
       return measure(el);
     }
     // The new version painted behind the old one; swap in one task, scroll already in place.
     await w.document.fonts.ready;
-    new w.ResizeObserver(resized).observe(w.document.body);
+    watch(w, resized);
     measure(el);
     w.scrollTo(0, savedScroll);
     frame = el;
@@ -135,6 +151,12 @@
     applied("reload");
     reloaded();
   }
+
+  // A world's <body> holds only absolute frames (no height of its own): each frame is watched.
+  const watch = (w, fn) => {
+    const o = new w.ResizeObserver(fn);
+    for (const k of world ? w.document.body.children : [w.document.body]) o.observe(k);
+  };
 
   function reload() {
     savedScroll = frame.contentWindow.scrollY;
@@ -725,14 +747,17 @@
 <div class="frame" data-key={key} style:left="{x}px" style:top="{y}px" style:width="{width}px">
   <!-- bar (D3): kind icon and ≤ 768 always, the name when it fits, what it covers on the active
        one only (Primary for a source alone); a press on it selects the page's <body> -->
+  {#if !world}
   <p class="frame__bar" class:is-active={active || picked} class:is-source={source} title="{src} · {kindName} {covers}{source ? " · primary" : ""} · {span}{scrolls ? " · scrolls inside" : ""}">
     <Icon name={kindIcon} /><span class="frame__kind">{kindName}</span><b>{covers}</b>
     {#if active}<span class="frame__span">{alone ? "Primary" : span}</span>{/if}
     {#if overrides}<span class="frame__overrides" title="values of this breakpoint's own, in its @media">{overrides} override{overrides > 1 ? "s" : ""}</span>{/if}
     {#if active}<button class="frame__add" class:is-inert={!onadd} inert={!onadd} aria-haspopup="menu" title="Add a breakpoint to {src}" onclick={(e) => onadd?.(e.currentTarget)}><span class="frame__add-name">Breakpoint</span><span class="frame__plus"><Icon name="plus" /></span></button>{/if}
   </p>
+  {/if}
   {#each docs as id (id)}
     <iframe
+      class:is-world={world}
       src={urlOf(src)}
       sandbox="allow-same-origin"
       title="{src} at {width}"
@@ -948,6 +973,12 @@
     border: 0;
     outline: calc(1px / var(--z)) solid var(--line);
     background: white;
+  }
+
+  /* a design canvas's world: the canvas shows between its frames */
+  iframe.is-world {
+    outline: 0;
+    background: none;
   }
 
   /* Hit area over the page: in Select mode it takes the pointer, so the page gets no click

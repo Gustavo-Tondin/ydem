@@ -237,6 +237,9 @@ test("editDesign: a style is the :scope's, no width; an element moves and pastes
   assert.match(hunk(EX, s.text)[1].join("\n"), /^\s*<style>@scope \{\n\s*:scope \{ padding: 2rem; \}\n\s*\}<\/style>$/);
   assert.equal(hunk(EX, s.text)[0].length, 0);
   assert.throws(() => editDesign(EX, [{ op: "style", path: hero, prop: "padding", value: "2rem", width: 390 }]), /a width needs its source/);
+  // The editor's one frame of the canvas: its width is the edit's source, the base.
+  assert.equal(editDesign(EX, [{ op: "style", path: [1, 2, 1], prop: "padding", value: "2rem", width: 5000, source: 5000 }]).text, s.text);
+  assert.throws(() => editDesign(EX, [{ op: "style", path: hero, prop: "padding", value: "2rem", width: 390, source: 1440 }]), /@media|width|breakpoint/);
   assert.throws(() => editDesign(EX, [{ op: "insert", path: hero, html: "<p>x</p>", only: { width: 390, display: "block" } }]), /a width needs its source/);
   // Hero of Home 1440 into Home 390 (after its header), and back: the same file.
   const mv = editDesign(EX, [{ op: "move", from: hero, to: [1, 2], index: 2 }]);

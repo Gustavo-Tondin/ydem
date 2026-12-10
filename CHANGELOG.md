@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.115.0 · 2026-12-10
+
+### Added
+- **Canvas livre: um HTML por canvas, frames de qualquer tamanho, sem breakpoint.** O `+` de Canvases cria um canvas de desenho (`.ydem/design/<nome>.html`); ele aparece na lista com o ícone `#` e o número de frames, e abre como um mundo só: cada frame onde o arquivo o põe, com o nome acima do canto esquerdo, sem placa nem barra de breakpoint, o canvas visível entre os frames.
+- **Seleção no desenho:** o clique entra direto num filho do frame, como no Figma; o nome do frame seleciona o frame e o duplo clique nele o renomeia; fora dos frames não seleciona nada; Esc sobe até o frame e depois solta.
+- **Layers do desenho:** os frames no topo, com os filhos, sem linha de página nem de breakpoint; renomear, ocultar e arrastar como antes.
+- **Painel no desenho:** o valor que você põe é o valor (o `:scope` do elemento), sem faixa, sem Primary, sem Apply to…
+- **MCP `show` com `frame`:** mostra um canvas de desenho inteiro ou um frame pelo nome, trocando de canvas se preciso.
+
+### Changed
+- **Canvas de breakpoint novo** nasce pelo menu da página (Move/Copy to canvas › New canvas…); o `+` cria o de desenho.
+
+### Fixed
+- **Troca de canvas:** o primeiro enquadramento esperava o canvas novo ser lido; antes podia enquadrar os quadros do anterior por um instante.
+
 ## 0.114.10 · 2026-12-10
 
 ### Added

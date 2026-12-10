@@ -4,16 +4,14 @@ import { posix } from "node:path";
 import { exists, listDir, readText } from "../kit/index.js";
 import { ruleMode } from "../tokens/index.js";
 import { GROUPS, pageSpecs, pagesOf } from "../canvas/index.js";
-import { TEXT, holdsStyle, NONE, crosses, parseRange, ranges, scopeText, serialize, widthRules, parseDevice } from "../format/index.js";
+import { designFiles } from "../design/index.js";
+import { SHEETS, TEXT, framesOf, holdsStyle, NONE, crosses, parseRange, ranges, scopeText, serialize, widthRules, parseDevice } from "../format/index.js";
 
 // The app's format (docs/formato.md) as a check. lint(root) → [{file, line, rule, text}], by file
 // and line; empty = the folder is in the format.
 
-// The three sheets every page links, in this order (D14), each one cascade layer named as the file
-// (D24): later wins at equal specificity, so an applied Style beats the component's own
-// declaration; the element's <style>@scope, unlayered, beats both whatever their specificity, and
-// its `revert-layer` at a width goes back to them.
-export const SHEETS = ["tokens.css", "components.css", "styles.css"];
+// The three sheets (format's layout.js), part of this module's contract.
+export { SHEETS };
 export const layerName = (file) => file.replace(/\.css$/, "");
 // A sheet's text from its rules: one `@layer <name> { … }`, the rules indented once.
 export const layered = (file, text) => `@layer ${layerName(file)} {\n${text.replace(/^(?=.)/gm, "    ")}}\n`;
@@ -305,9 +303,15 @@ export function lint(root) {
   // The pages, with their breakpoints from the canvases.
   const { specs, problems } = pageSpecs(root);
   for (const p of problems) add(p.file, p.line, p.rule, p.text);
-  for (const file of pagesOf(root)) {
+  // The design canvases too (docs/formato.md › "Canvas de desenho"): a page's rules, no @media
+  // (design-media) and each child of the <body> a frame (design-frame).
+  const designs = designFiles(root);
+  for (const file of [...pagesOf(root), ...designs]) {
     const html = read(file);
+    const design = designs.includes(file);
+    if (design) for (const p of framesOf(html).problems) add(file, p.line, "design-frame", p.text);
     const sheets = [];
+    let base = posix.dirname(file); // where a link resolves: the file's folder, or its <base href>
     const walk = (n) => {
       const first = n.childNodes?.find((c) => c.tagName);
       for (const k of n.childNodes ?? []) {
@@ -327,13 +331,16 @@ export function lint(root) {
               add(file, line(), "css-parse", err.reason ?? err.message);
             }
             if (tree) {
-              for (const p of scopeProblems(tree, specs.get(file) ?? null)) add(file, line(), p.rule, p.text);
+              for (const p of scopeProblems(tree, specs.get(file) ?? null))
+                if (design && p.rule === "scope-range") add(file, line(), "design-media", `${p.text.split(":")[0]}: a design canvas has no breakpoint; another width is another frame`);
+                else add(file, line(), p.rule, p.text);
               tree.walkDecls((d) => value(file, line(), d.prop, d.value, d.important));
             }
           }
         }
         if (k.attrs.some((a) => a.name === "style") && k.childNodes?.find((c) => c.tagName)?.tagName === "style") add(file, line("style"), "style-both", "style=\"\" and a <style>: the <style> holds the element's CSS");
-        if (k.tagName === "link" && /(^|\s)stylesheet(\s|$)/i.test(attr("rel") ?? "")) sheets.push(posix.normalize(posix.join(posix.dirname(file), (attr("href") ?? "").split(/[?#]/)[0])));
+        if (k.tagName === "base" && attr("href")) base = posix.join(posix.dirname(file), attr("href"));
+        if (k.tagName === "link" && /(^|\s)stylesheet(\s|$)/i.test(attr("rel") ?? "")) sheets.push(posix.normalize(posix.join(base, (attr("href") ?? "").split(/[?#]/)[0])));
         for (const { name, value: v } of k.attrs) {
           if (/^on/i.test(name)) add(file, line(name), "html-handler", `${name}=: the format has no JavaScript`);
           if (/^\s*javascript:/i.test(v)) add(file, line(name), "html-js-url", `${name}="javascript:…": the format has no JavaScript`);

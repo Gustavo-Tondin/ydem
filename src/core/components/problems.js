@@ -1,6 +1,7 @@
 import { parse } from "parse5";
 import postcss from "postcss";
 import { pagesOf } from "../canvas/index.js";
+import { designFiles } from "../design/index.js";
 import { instanceEdits } from "./instances.js";
 import { SHEET, blocksOf, classesOf, groupFiles, isGroup, kids, mainBlocks, mainsOf, read, variantsOf } from "./group.js";
 
@@ -58,7 +59,8 @@ export function componentProblems(root) {
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 }
 
-// The layers with no name (F1, D5: a warning, not the format's), on every page and group page →
+// The layers with no name (F1, D5: a warning, not the format's), on every page, group page and
+// design canvas (a frame is a layer) →
 // [{file, line, rule: "layer-unnamed", text}] by file and line. A layer is an element of <body> that
 // draws and is written in the file (not an implicit <tbody>); an instance and what is inside it,
 // and a part, take the component's names; inside an <svg> only the <svg> is a layer.
@@ -66,7 +68,7 @@ const SKIP = new Set(["style", "script", "template", "noscript", "link", "meta",
 export function unnamedLayers(root) {
   const blocks = blocksOf(read(root, SHEET) ?? "");
   const out = [];
-  for (const file of [...pagesOf(root), ...groupFiles(root)]) {
+  for (const file of [...pagesOf(root), ...groupFiles(root), ...designFiles(root)]) {
     const html = read(root, file);
     if (html == null) continue;
     const walk = (n) => kids(n).forEach((k) => {

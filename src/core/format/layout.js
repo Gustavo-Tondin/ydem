@@ -3,6 +3,12 @@ import { parseRange, ranges } from "./width-value.js";
 
 export const GAP = 80; // between the frames of a section
 
+// The three sheets every page links, in this order (D14), each one cascade layer named as the file
+// (D24): later wins at equal specificity, so an applied Style beats the component's own
+// declaration; the element's <style>@scope, unlayered, beats both whatever their specificity, and
+// its `revert-layer` at a width goes back to them.
+export const SHEETS = ["tokens.css", "components.css", "styles.css"];
+
 // Elements that take no children, and text elements: nothing is put into them (html-edit's `slot`, a drop on the canvas).
 export const VOID = new Set("area base br col embed hr img input link meta source track wbr".split(" "));
 export const TEXT = new Set("a abbr b button cite code dfn em h1 h2 h3 h4 h5 h6 i kbd label mark p q s small span strong sub sup u".split(" "));

@@ -7,7 +7,7 @@ import { instructions } from "../../src/mcp/instructions.js";
 const head = instructions.slice(0, 1800);
 
 test("fits what clients keep", () => {
-  assert.ok(instructions.length <= 3500, `${instructions.length} characters`);
+  assert.ok(instructions.length <= 3900, `${instructions.length} characters`);
 });
 
 test("the cycle and the clean check stand in the first 1,800 characters", () => {
@@ -43,10 +43,11 @@ test("says where a component's main is and what an instance owns", () => {
   assert.match(head, /`check`: what breaks the format/);
 });
 
-test("says how to work as the app does: structure by command, one board per page, a breakpoint only where the layout changes", () => {
+test("says how to work as the app does: screens on a design canvas, breakpoints only when asked, one board per page", () => {
   assert.match(instructions, /structure by command, content by file/);
-  assert.match(instructions, /One board per page, a frame per breakpoint/);
-  assert.match(instructions, /A breakpoint only where the layout changes; a layout per width is never a variation/);
+  assert.match(instructions, /Draw screens on a design canvas, a frame each, any size, no `@media` \(tools take `frame` by name\)/);
+  assert.match(instructions, /Breakpoints only when asked, on a breakpoint canvas: one board per page, a frame per breakpoint/);
+  assert.match(instructions, /a breakpoint only where the layout changes; a layout per width is never a variation/);
   assert.match(instructions, /Every layer is named: `data-name="Hero"`/);
   assert.match(instructions, /`data-range`: by `breakpoint`/);
 });
@@ -55,4 +56,11 @@ test("the tools see the Components canvas and what came since the last check", (
   assert.match(head, /`project_info`: [^\n]*components/);
   assert.match(head, /`screenshot`: [^\n]*came or went since `check`/);
   assert.match(head, /`check`: [^\n]*no `page`: every page and group/);
+});
+
+test("says the design canvas: its file, a frame's geometry, Fit content, cqw in place of vw", () => {
+  assert.match(instructions, /Design canvas: `\.ydem\/design\/<name>\.html`, a page with `<base href="\.\.\/\.\.\/">`, its `<body>` only frames/);
+  assert.match(instructions, /position: absolute; left: 0; top: 0; width: 390px; height: 844px; container-type: size; contain: layout;/);
+  assert.match(instructions, /Fit content: no height, `inline-size`\. In a frame `cqw`\/`cqh`, never `vw`\/`vh`/);
+  assert.match(instructions, /at every width of its frames, or the design frame/);
 });

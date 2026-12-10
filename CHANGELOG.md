@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.114.10 · 2026-12-10
+
+### Added
+- **MCP no canvas de desenho:** `project_info` lista os canvases de `.ydem/design/` com os frames (nome e tamanho); `screenshot`, `tree`, `rules` e `check` aceitam `frame` (o nome) e mostram o frame sozinho, no tamanho dele; o `check` avisa as unidades de viewport (`vw`, `vh`) que num frame valem o canvas, e o `check` sem página passa por todo frame. As instruções dizem para desenhar telas num canvas de desenho, um frame por tela, e deixar breakpoint para quando for pedido.
+
+### Fixed
+- **Desfazer num canvas de desenho que já existia ao abrir a pasta:** a primeira edição do app nele era desfeita apagando o arquivo; agora volta ao texto de antes.
+- **`rules` do MCP numa página de grupo de componentes:** o `<style>` do elemento saía sem o nome do arquivo (`:12`); agora `own :scope · .ydem/components/<grupo>.html:12`.
+
 ## 0.114.9 · 2026-12-10
 
 ### Changed

@@ -1,0 +1,81 @@
+import { copy, editPage, insert, remove, rename, setOwnStyle } from "../document/index.js";
+import { parse } from "parse5";
+import { GAP, framesOf } from "../format/index.js";
+
+// The writes of a design canvas (docs/formato.md › "Canvas de desenho"), each on its text and
+// giving {text, path}: only the touched frame's lines change, the rest of the file byte for byte.
+// A frame is addressed by its path (framesOf's: [<body>, i]), as the editor's selection.
+
+const BODY = [1]; // parse5 always makes <head> and <body> the two children of <html>
+const kids = (n) => (n.childNodes ?? []).filter((c) => c.tagName);
+const len = (n, what) => {
+  if (!Number.isFinite(n)) throw new Error(`a frame's ${what} is a number of px, not ${n}`);
+  return n ? `${+n.toFixed(2)}px` : "0";
+};
+const size = (n, what) => {
+  if (!(n > 0)) throw new Error(`a frame's ${what} is above 0, not ${n}`);
+  return len(n, what);
+};
+const frameAt = (html, path) => {
+  const f = framesOf(html).frames.find((x) => x.path.join() === path.join());
+  if (!f) throw new Error(`no frame at [${path}]`);
+  return f;
+};
+// One name per frame: the MCP reads a frame by it (D11 of the CL).
+const free = (html, name, path = []) => {
+  const v = String(name ?? "").trim().replace(/\s+/g, " ");
+  if (framesOf(html).frames.some((f) => f.name === v && f.path.join() !== path.join())) throw new Error(`a frame "${v}" is on the canvas already`);
+  return v;
+};
+const style = (html, path, decls) => decls.reduce((t, [p, v]) => setOwnStyle(t, path, p, v).text, html);
+
+// A new frame `name` at x, y, w × h px (h null: Fit content), last in the <body>.
+export function addFrame(html, { name, x, y, w, h = null }) {
+  const v = free(html, name);
+  const geo = [`left: ${len(x, "x")}`, `top: ${len(y, "y")}`, `width: ${size(w, "width")}`, ...(h == null ? [] : [`height: ${size(h, "height")}`])];
+  const scope = `position: absolute; ${geo.join("; ")}; overflow: clip; container-type: ${h == null ? "inline-size" : "size"}; contain: layout;`;
+  const r = insert(html, BODY, kids(kids(kids(parse(html))[0])[1]).length, `<div>\n\t<style>@scope { :scope { ${scope} } }</style>\n</div>`);
+  return rename(r.text, r.path, v);
+}
+
+// The frame at `path` moved to x, y.
+export const moveFrame = (html, path, x, y) => (frameAt(html, path), { text: style(html, path, [["left", len(x, "x")], ["top", len(y, "y")]]), path });
+
+// The frame's size: `w` px; `h` px (Fixed: container-type size), null (Fit content: no height,
+// container-type inline-size) or undefined (as it is).
+export function sizeFrame(html, path, { w, h } = {}) {
+  frameAt(html, path);
+  const decls = [...(w === undefined ? [] : [["width", size(w, "width")]]),
+    ...(h === undefined ? [] : h === null ? [["height", ""], ["container-type", "inline-size"]] : [["height", size(h, "height")], ["container-type", "size"]])];
+  return { text: style(html, path, decls), path };
+}
+
+export const renameFrame = (html, path, name) => (frameAt(html, path), rename(html, path, free(html, name, path)));
+
+export const removeFrame = (html, path) => (frameAt(html, path), remove(html, path));
+
+// A copy of the frame right after it in the file, named "<name> copy" (" copy 2"…), at its y, to
+// the right of it past every frame in the way (a Fit content frame's height counts as endless).
+export function duplicateFrame(html, path) {
+  const f = frameAt(html, path), all = framesOf(html).frames;
+  const over = (o, x) => x < o.x + o.w && o.x < x + f.w && f.y < o.y + (o.h ?? Infinity) && o.y < f.y + (f.h ?? Infinity);
+  let x = f.x + f.w + GAP;
+  for (let hit; (hit = all.find((o) => over(o, x))); ) x = hit.x + hit.w + GAP;
+  const names = new Set(all.map((o) => o.name));
+  const base = `${f.name ?? "Frame"} copy`;
+  let name = base;
+  for (let i = 2; names.has(name); i++) name = `${base} ${i}`;
+  const r = copy(html, path);
+  return rename(style(r.text, r.path, [["left", len(x, "x")]]), r.path, name);
+}
+
+// editPage's edits (move, remove, insert, style, tag, attr, title, name) on a design canvas, with
+// its `guard`: no breakpoint (a width, an insert's `only`, throws: the canvas has no @media), and
+// refused when they leave something in the <body> that is no frame (an element moved out of its
+// frame, a frame's geometry taken off; a frame moved into another is an element of it). → {text, all}.
+export function editDesign(html, edits, guard = {}) {
+  const r = editPage(html, edits, { spec: {}, guard });
+  const [was, now] = [framesOf(html).problems, framesOf(r.text).problems];
+  if (now.length > was.length) throw new Error(now.find((p) => !was.some((q) => q.text === p.text))?.text ?? now.at(-1).text);
+  return r;
+}

@@ -7,6 +7,9 @@ import { SHEETS, framesOf } from "../format/index.js";
 // and no breakpoint; the breakpoint canvases are in canvas/.
 export const DESIGN_DIR = `.${productName}/design`;
 
+// Whether project path `file` is a design canvas's (in DESIGN_DIR).
+export const isDesign = (file) => file.startsWith(`${DESIGN_DIR}/`) && !file.slice(DESIGN_DIR.length + 1).includes("/");
+
 // The design canvas files, by name; none when the folder is missing or leads outside.
 export const designFiles = (root) => listDir(root, DESIGN_DIR)
   .filter((e) => e.isFile() && e.name.endsWith(".html") && resolveInside(root, `${DESIGN_DIR}/${e.name}`))

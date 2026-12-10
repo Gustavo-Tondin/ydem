@@ -7,6 +7,7 @@ import { extract, partsOf, syncPage } from "./instances.js";
 import { statesOf } from "./variants.js";
 import { exists, listDir, readText } from "../kit/index.js";
 import { NONE, parseDevice, ranges } from "../format/index.js";
+import { designFiles } from "../design/index.js";
 
 // The components of a project (D9, D16; docs/formato.md › Componentes): the rules live in
 // components.css; each group of the Components canvas is a page GROUPS/<group>.html whose body
@@ -104,13 +105,13 @@ export function variantsOf(root, block) {
   throw new Error(`.${block} has no main on the Components canvas`);
 }
 
-// Every instance on the site's pages made to follow its variation's main as group page `file`
-// has them now (`html`; D6, D16): a part new in a main reaches them with the main's content, one
+// Every instance on the site's pages and the design canvases made to follow its variation's main
+// as group page `file` has them now (`html`; D6, D16): a part new in a main reaches them with the main's content, one
 // it lost goes, their text and overrides stay → [{file, text}] of the pages that changed.
 export function syncPages(root, file, html = read(root, file), css = read(root, SHEET) ?? "", over = {}) {
   const blocks = blocksOf(css);
   const writes = [];
-  for (const page of pagesOf(root).filter((f) => !isGroup(f))) {
+  for (const page of [...pagesOf(root).filter((f) => !isGroup(f)), ...designFiles(root)]) {
     const before = over[page] ?? read(root, page);
     let text = before;
     for (const [block, mainOf] of mainsOf(html, blocks)) if (text.includes(block)) text = syncPage(text, mainOf, { block, blocks });

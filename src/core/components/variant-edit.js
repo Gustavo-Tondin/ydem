@@ -1,5 +1,6 @@
 import { parse } from "parse5";
 import { COMPONENTS, parseCanvas, addWidth, pagesOf } from "../canvas/index.js";
+import { designFiles } from "../design/index.js";
 import { dropClass, readClasses, renameClass } from "../sheets/index.js";
 import { NAME } from "../check/index.js";
 import { addClass, insert, locate, ownStyle, remove, renameClassIn, setAttr, setOwnStyle } from "../document/index.js";
@@ -18,8 +19,10 @@ function freeName(block, variants, want) {
   for (let i = variants.length + 1; ; i++) if (!variants.some((v) => v.name === `variant-${i}`)) return `variant-${i}`;
 }
 
-// Every page of the site with class `from` on an element made to have `to` (renameClassIn).
-const renamedPages = (root, from, to) => pagesOf(root).map((file) => ({ file, before: read(root, file) })).map(({ file, before }) => ({ file, text: renameClassIn(before, from, to), before })).filter((w) => w.text !== w.before).map(({ file, text }) => ({ file, text }));
+// The site's pages and the design canvases: where a component's instances are.
+const drawn = (root) => [...pagesOf(root), ...designFiles(root)];
+// Every page of the site and design canvas with class `from` on an element made to have `to` (renameClassIn).
+const renamedPages = (root, from, to) => drawn(root).map((file) => ({ file, before: read(root, file) })).map(({ file, before }) => ({ file, text: renameClassIn(before, from, to), before })).filter((w) => w.text !== w.before).map(({ file, text }) => ({ file, text }));
 
 // The edits of a component's variations (D16; IPC edit-components), each → {writes: [{file,
 // text}], path?: the main to select}:
@@ -55,7 +58,7 @@ export function variantEdit(root, op, e) {
       const name = "default";
       html = addClass(html, variants[0].path, `${block}--${name}`).text;
       css = copyVariant(css, { block, from: null, to: name });
-      for (const f of pagesOf(root)) {
+      for (const f of drawn(root)) {
         const t = read(root, f);
         const doc = parse(t, { sourceCodeLocationInfo: true });
         const paths = [];

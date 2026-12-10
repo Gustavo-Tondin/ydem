@@ -2,6 +2,7 @@ import postcss from "postcss";
 import { addRule, removeDeclaration, setDeclaration } from "../sheets/index.js";
 import { locate, setAttr, setAttrAll } from "../document/index.js";
 import { exists, listFiles, readText } from "../kit/index.js";
+import { designFiles } from "../design/index.js";
 import { RESERVED, ruleMode } from "./tokens.js";
 
 // Variables in collections, each with its modes (D20), all in tokens.css:
@@ -68,7 +69,7 @@ export function collections(css) {
 const newRule = (css, selector, decls) => bodyOf(postcss.parse(addRule(css, { selector, decls, block: "\0", layer: "tokens" }))).nodes.findLast((r) => r.type === "rule").remove();
 
 const read = readText;
-const pages = (root) => listFiles(root, ".html").map((file) => ({ file, html: read(root, file) }));
+const pages = (root) => [...listFiles(root, ".html"), ...designFiles(root)].map((file) => ({ file, html: read(root, file) }));
 
 // The collections of the project and how many containers each mode has: {collections, used:
 // {"c=m": n}} (every data-c="m" of its pages); a folder with no tokens.css (out of the format) has none.

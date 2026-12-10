@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.114.9 · 2026-12-10
+
+### Changed
+- **Fluid de um Estilo:** grava `cqw` no lugar de `vw` (`clamp(1rem, 0.8333rem + 0.7407cqw, 1.5rem)`); no site dá o mesmo tamanho, e num frame do canvas de desenho vale a largura do frame. Um Fluid antigo, em `vw`, continua sendo lido como Fluid.
+
 ## 0.114.1 · 2026-12-08
 
 ### Fixed

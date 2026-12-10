@@ -2,6 +2,7 @@ import { classList, dropClass, renameClass } from "./css-edit.js";
 import { renameClassIn } from "../document/index.js";
 import { listFiles, readText } from "../kit/index.js";
 import { pagesOf } from "../canvas/index.js";
+import { designFiles } from "../design/index.js";
 
 // The classes of the project, read from the files (not rendered): `classes` = each class a .css
 // or a page's <style> names, first file wins, with {name, file, line, note, files, used, pages,
@@ -11,7 +12,7 @@ import { pagesOf } from "../canvas/index.js";
 // classes of the pages no CSS names, as {name, used, pages}. A CSS PostCSS cannot parse is a warning.
 export function readClasses(root) {
   const read = (file) => readText(root, file);
-  const pages = pagesOf(root).map((file) => ({ file, text: read(file) }));
+  const pages = [...pagesOf(root), ...designFiles(root)].map((file) => ({ file, text: read(file) }));
   const inner = (text, tag) => [...text.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, "gi"))];
   const sheets = [...listFiles(root, ".css").map((file) => ({ file, css: read(file), from: 0 })),
     ...pages.flatMap(({ file, text }) => inner(text, "style").map((m) => ({ file, css: m[1], from: text.slice(0, m.index + m[0].indexOf(">")).split("\n").length - 1 })))];
@@ -62,7 +63,7 @@ export function classEdit(root, { op, name, to }) {
   if (page) throw new Error(`.${name} is in a <style> of ${page}`);
   if (op === "drop" && c.used) throw new Error(`.${name} is used on ${c.used} element${c.used > 1 ? "s" : ""}`);
   if (op === "rename" && [...classes, ...unruled].some((x) => x.name === to)) throw new Error(`.${to} is in the project already`);
-  const edits = op === "rename" ? [[listFiles(root, ".css"), (t) => renameClass(t, name, to)], [pagesOf(root), (t) => renameClassIn(t, name, to)]]
+  const edits = op === "rename" ? [[listFiles(root, ".css"), (t) => renameClass(t, name, to)], [[...pagesOf(root), ...designFiles(root)], (t) => renameClassIn(t, name, to)]]
     : op === "drop" ? [[listFiles(root, ".css"), (t) => dropClass(t, name)]] : null;
   if (!edits) throw new Error(`no class op "${op}"`);
   return edits.flatMap(([files, edit]) => files.map((file) => {

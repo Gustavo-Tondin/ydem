@@ -4,8 +4,10 @@ import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lint } from "../../src/core/check/index.js";
-import { unnamedLayers } from "../../src/core/components/index.js";
-import { DESIGN_DIR, designFiles, designWarnings, loadDesign, newDesign } from "../../src/core/design/index.js";
+import { pageEdit, unnamedLayers, variantEdit } from "../../src/core/components/index.js";
+import { readClasses, styleEdit } from "../../src/core/sheets/index.js";
+import { modeEdit } from "../../src/core/tokens/index.js";
+import { DESIGN_DIR, addFrame, designFiles, designWarnings, duplicateFrame, editDesign, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame } from "../../src/core/design/index.js";
 import { framesOf } from "../../src/core/format/index.js";
 
 const fixture = (name) => new URL(`../fixtures/${name}`, import.meta.url).pathname;
@@ -132,4 +134,161 @@ test("designWarnings: vw/vh on a design canvas, cqh in a Fit content frame, vw/v
   assert.deepEqual(lint(dir), []); // a warning: the folder stays in the format
   // A number before the unit, as a word of its own: a name with vw in it is no unit.
   assert.deepEqual(designWarnings(folder({ [T]: canvas(frame(FIXED, '\n<p data-name="A"><style>@scope { :scope { --x-1vw: 0; width: var(--w2vw); } }</style>x</p>')) })).filter((w) => w.file === T), []);
+});
+
+// The lines that differ between `a` and `b`, past their common first and last lines: [gone, come].
+// Everything outside them is the same byte for byte.
+const hunk = (a, b) => {
+  const [x, y] = [a.split("\n"), b.split("\n")];
+  let i = 0, j = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  while (j < x.length - i && j < y.length - i && x.at(-1 - j) === y.at(-1 - j)) j++;
+  return [x.slice(i, x.length - j), y.slice(i, y.length - j)];
+};
+const EX = readFileSync(join(fixture("site-desenho"), EXPLORE), "utf8");
+const LINES = EX.split("\n");
+// Home 390 (frame [1, 2]): its start tag's index in LINES, then its <style>'s, and all its lines.
+const H = framesOf(EX).frames[2].line - 1;
+const HOME = LINES.slice(H, LINES.indexOf("    </div>", H) + 1);
+const geo = (text, name) => { const f = framesOf(text).frames.find((x) => x.name === name); return f && `${f.path} ${f.x},${f.y} ${f.w}×${f.h ?? "fit"}`; };
+// The lint of site-desenho with explore.html as `text`.
+const clean = (text) => assert.deepEqual(lint(folder({ [EXPLORE]: text })), []);
+
+test("addFrame: a frame last in the <body>, its geometry in its <style>; Fit content with no height", () => {
+  const empty = newDesign("T");
+  const a = addFrame(empty, { name: "Home 390", x: 0, y: 0, w: 390, h: 844 });
+  assert.deepEqual(a.path, [1, 0]);
+  assert.deepEqual(hunk(empty, a.text), [[], [
+    '    <div data-name="Home 390">',
+    "        <style>@scope { :scope { position: absolute; left: 0; top: 0; width: 390px; height: 844px; overflow: clip; container-type: size; contain: layout; } }</style>",
+    "    </div>",
+  ]]);
+  const b = addFrame(a.text, { name: 'Sobre "1"', x: -40.125, y: 1000, w: 1440 });
+  assert.deepEqual(b.path, [1, 1]);
+  assert.deepEqual(hunk(a.text, b.text)[1], [
+    "    <div data-name='Sobre \"1\"'>",
+    "        <style>@scope { :scope { position: absolute; left: -40.13px; top: 1000px; width: 1440px; overflow: clip; container-type: inline-size; contain: layout; } }</style>",
+    "    </div>",
+  ]);
+  assert.deepEqual(framesOf(b.text).frames.map((f) => [f.name, f.x, f.y, f.w, f.h, f.fit]), [["Home 390", 0, 0, 390, 844, false], ['Sobre "1"', -40.13, 1000, 1440, null, true]]);
+  assert.deepEqual(lint(folder({ [T]: b.text })), []);
+  const c = addFrame(EX, { name: "Novo", x: 0, y: 5000, w: 800, h: 600 });
+  assert.deepEqual(c.path, [1, 12]);
+  assert.equal(hunk(EX, c.text)[0].length, 0);
+  clean(c.text);
+  assert.throws(() => addFrame(EX, { name: "Home 390", x: 0, y: 0, w: 390 }), /a frame "Home 390" is on the canvas already/);
+  assert.throws(() => addFrame(empty, { name: "A", x: 0, y: 0, w: 0 }), /width is above 0/);
+  assert.throws(() => addFrame(empty, { name: "A", x: NaN, y: 0, w: 10 }), /x is a number of px/);
+  assert.throws(() => addFrame(empty, { name: " ", x: 0, y: 0, w: 10 }), /cannot be empty/);
+});
+
+test("moveFrame, sizeFrame, renameFrame: only the frame's <style> or start tag line changes", () => {
+  const home = [1, 2]; // Home 390, 2664,0 390×844
+  const m = moveFrame(EX, home, -10, 2000.5);
+  assert.deepEqual(hunk(EX, m.text), [[LINES[H + 1]], [LINES[H + 1].replace("left: 2664px; top: 0;", "left: -10px; top: 2000.5px;")]]);
+  assert.equal(geo(m.text, "Home 390"), "1,2 -10,2000.5 390×844");
+  const fit = sizeFrame(EX, home, { h: null });
+  assert.deepEqual(hunk(EX, fit.text)[1], [LINES[H + 1].replace(" height: 844px;", "").replace("container-type: size", "container-type: inline-size")]);
+  assert.equal(geo(fit.text, "Home 390"), "1,2 2664,0 390×fit");
+  const fixed = sizeFrame(fit.text, home, { w: 400, h: 800 });
+  assert.equal(geo(fixed.text, "Home 390"), "1,2 2664,0 400×800");
+  assert.equal(hunk(EX, fixed.text)[1].length, 1);
+  assert.equal(sizeFrame(EX, home, { w: 390 }).text, EX); // the same value: the same file
+  const n = renameFrame(EX, home, "  Celular   390 ");
+  assert.deepEqual(hunk(EX, n.text)[1], ['    <div class="page" data-name="Celular 390">']);
+  assert.equal(renameFrame(EX, home, "Home 390").text, EX); // its own name
+  assert.throws(() => renameFrame(EX, home, "Home 1440"), /already/);
+  for (const t of [m.text, fit.text, fixed.text, n.text]) clean(t);
+  assert.throws(() => moveFrame(EX, [1, 2, 1], 0, 0), /no frame at \[1,2,1\]/);
+  assert.throws(() => sizeFrame(EX, home, { h: -1 }), /height is above 0/);
+});
+
+test("duplicateFrame: a copy right after it, named \"<name> copy\", to the right past the frames in the way", () => {
+  const d1 = duplicateFrame(EX, [1, 2]);
+  assert.deepEqual(d1.path, [1, 3]);
+  // 2664 + 390 + GAP would sit on Home 390 menu (3154–3544): past it.
+  assert.equal(geo(d1.text, "Home 390 copy"), "1,3 3624,0 390×844");
+  const [gone, come] = hunk(EX, d1.text);
+  assert.equal(gone.length, 0);
+  // The copy is Home 390's lines with its name and x (where they start in the hunk is the diff's).
+  assert.equal(come.length, HOME.length);
+  assert.equal(d1.text.split("\n").slice(H + HOME.length, H + 2 * HOME.length).join("\n"), HOME.join("\n").replace('"Home 390"', '"Home 390 copy"').replace("left: 2664px", "left: 3624px"));
+  const d2 = duplicateFrame(d1.text, [1, 2]);
+  assert.equal(geo(d2.text, "Home 390 copy 2"), "1,3 4094,0 390×844");
+  // A Fit content frame's height counts as endless: Sobre 390 inteira's copy goes past Referências (3154,3000), below it.
+  assert.equal(geo(duplicateFrame(EX, [1, 7]).text, "Sobre 390 inteira copy"), "1,8 4674,1100 390×fit");
+  clean(d1.text), clean(d2.text);
+});
+
+test("removeFrame: its lines leave, the rest byte for byte", () => {
+  const r = removeFrame(EX, [1, 11]);
+  assert.deepEqual(r.path, [1]);
+  assert.equal(hunk(EX, r.text)[1].length, 0);
+  assert.equal(framesOf(r.text).frames.length, 11);
+  assert.equal(geo(r.text, "Referências"), undefined);
+  clean(r.text);
+  assert.throws(() => removeFrame(EX, [1, 0, 1]), /no frame/);
+});
+
+test("editDesign: a style is the :scope's, no width; an element moves and pastes between frames; the <body> holds only frames", () => {
+  const hero = [1, 0, 2]; // Home 1440 › Hero
+  const s = editDesign(EX, [{ op: "style", path: [1, 2, 1], prop: "padding", value: "2rem" }]); // Home 390 › header
+  assert.match(hunk(EX, s.text)[1].join("\n"), /^\s*<style>@scope \{\n\s*:scope \{ padding: 2rem; \}\n\s*\}<\/style>$/);
+  assert.equal(hunk(EX, s.text)[0].length, 0);
+  assert.throws(() => editDesign(EX, [{ op: "style", path: hero, prop: "padding", value: "2rem", width: 390 }]), /a width needs its source/);
+  assert.throws(() => editDesign(EX, [{ op: "insert", path: hero, html: "<p>x</p>", only: { width: 390, display: "block" } }]), /a width needs its source/);
+  // Hero of Home 1440 into Home 390 (after its header), and back: the same file.
+  const mv = editDesign(EX, [{ op: "move", from: hero, to: [1, 2], index: 2 }]);
+  assert.equal(mv.all[0].path.join(), "1,2,2");
+  assert.equal(framesOf(mv.text).frames.length, 12);
+  assert.equal(editDesign(mv.text, [{ op: "move", from: [1, 2, 2], to: [1, 0], index: 2 }]).text, EX);
+  // Paste: the element's text inserted into another frame.
+  const p = editDesign(EX, [{ op: "insert", path: [1, 2, 1], html: '<p class="lead" data-name="Colado">Colado</p>' }]);
+  assert.equal(hunk(EX, p.text)[0].length, 0);
+  for (const t of [s.text, mv.text, p.text]) clean(t);
+  // What would leave the <body> with no frame there is refused.
+  assert.throws(() => editDesign(EX, [{ op: "move", from: hero, to: [1], index: 0 }]), /a frame's <style> gives it position: absolute/);
+  assert.throws(() => editDesign(EX, [{ op: "style", path: [1, 0], prop: "position", value: "" }]), /a frame's <style> gives it position: absolute/);
+  assert.throws(() => editDesign(EX, [{ op: "style", path: [1, 0], prop: "height", value: "" }]), /container-type: inline-size/);
+  const inFrame = editDesign(EX, [{ op: "move", from: [1, 1], to: [1, 0], index: 1 }]); // a frame into another: no longer a frame, but nothing loose
+  assert.equal(framesOf(inFrame.text).frames.length, 11);
+});
+
+test("pageEdit: a design canvas edits with no breakpoint; a main's change of shape reaches its instances there", () => {
+  const dir = folder();
+  assert.ok(isDesign(EXPLORE) && !isDesign("index.html") && !isDesign(`${DESIGN_DIR}/a/b.html`));
+  const spec = () => { throw new Error("a design canvas asks for no breakpoints"); };
+  const w = pageEdit(dir, { page: EXPLORE, op: "style", path: [1, 2, 1], prop: "gap", value: "1rem" }, { spec });
+  assert.deepEqual(w.writes.map((x) => x.file), [EXPLORE]);
+  // Inside an instance on the canvas nothing moves (the component's, D6).
+  assert.throws(() => pageEdit(dir, { page: EXPLORE, op: "remove", path: [1, 8, 2, 1] }, { spec }), /inside an instance of contato/);
+  // A part new in the main of contato: on the site's page and on the 3 instances of the canvas.
+  const r = pageEdit(dir, { page: ".ydem/components/blocos.html", op: "insert", path: [1, 1, 0], el: { tag: "section", classes: ["section", "contato"] }, html: '<p data-name="Nota">Nota</p>' }, { spec: () => ({}) });
+  assert.deepEqual(r.writes.map((x) => x.file), ["components.css", ".ydem/components/blocos.html", "index.html", EXPLORE]);
+  const e = r.writes.at(-1).text;
+  assert.equal(e.match(/<p data-name="Nota" class="contato__nota">Nota<\/p>/g).length, 3);
+  assert.equal(e.replace(/\n\s*<p data-name="Nota" class="contato__nota">Nota<\/p>/g, ""), EX); // the rest byte for byte
+  for (const x of r.writes) writeFileSync(join(dir, x.file), x.text);
+  assert.deepEqual(lint(dir), []);
+});
+
+test("a class or mode renamed, a variation made: the design canvases follow, as the site's pages", () => {
+  const dir = folder({ [EXPLORE]: (t) => t.replace('<div class="page" data-name="Sobre 768">', '<div class="page" data-name="Sobre 768" data-mode="escuro">') });
+  const go = (writes) => (writes.forEach((x) => writeFileSync(join(dir, x.file), x.text)), assert.deepEqual(lint(dir), []));
+  const read = () => readFileSync(join(dir, EXPLORE), "utf8");
+  // The Style .lead: used on the canvas too, so not unused; renamed there as on the pages.
+  const used = (d, c = "lead") => readClasses(d).classes.find((x) => x.name === c).used;
+  const pages = used(dir);
+  assert.equal(pages - used(folder({ [EXPLORE]: newDesign("E") })), EX.match(/class="lead"/g).length);
+  go(styleEdit(dir, { op: "rename", name: "lead", to: "intro" }).writes);
+  assert.throws(() => styleEdit(dir, { op: "drop", name: "intro" }), /used on/);
+  assert.ok(!/class="lead"/.test(read()) && /class="intro"/.test(read()));
+  assert.equal(used(dir, "intro"), pages);
+  go(modeEdit(dir, { op: "rename", collection: "mode", mode: "escuro", to: "noite" }).writes);
+  assert.match(read(), /data-name="Sobre 768" data-mode="noite"/);
+  // contato's first variation: its instances on the canvas get its class.
+  const v = variantEdit(dir, "new", { block: "contato", name: "alto" });
+  assert.ok(v.writes.some((x) => x.file === EXPLORE));
+  go(v.writes);
+  assert.equal(read().match(/class="section contato contato--default"/g).length, 3);
 });

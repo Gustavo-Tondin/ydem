@@ -3,6 +3,7 @@
 // tag, what comes into a main becomes a part, and a main's change of shape reaches its instances.
 import { editPage, isPageOp, slot } from "../document/index.js";
 import { readText, resolveInside } from "../kit/index.js";
+import { editDesign, isDesign } from "../design/index.js";
 import { componentStyle } from "./main-style.js";
 import { partify } from "./create.js";
 import { SHEET, isGroup, mainBlocks, syncPages } from "./group.js";
@@ -30,7 +31,8 @@ export function pageEdit(root, { page, op, ...edit }, { spec, variation = null }
     if (i) throw new Error(`inside an instance of ${i.block}: change ${i.block} on the Components canvas`);
   };
   const guard = { move: (t, x) => (lock(t, x.from), lock(t, x.to, true)), remove: (t, x) => lock(t, x.path), insert: (t, x) => lock(t, slot(t, x.path).parent, true), tag: (t, x) => lock(t, x.path, true) };
-  let { text, all } = editPage(html, edits, { spec: spec(edits.find((e) => e.source != null)?.source), guard });
+  // A design canvas has no breakpoint, and its <body> only frames (editDesign).
+  let { text, all } = isDesign(page) ? editDesign(html, edits, guard) : editPage(html, edits, { spec: spec(edits.find((e) => e.source != null)?.source), guard });
   const writes = [];
   // Inside a main (the Components canvas), what came in becomes a part: its class and rule (D16).
   const parts = text !== html && group && partify(root, page, text);

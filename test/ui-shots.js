@@ -90,6 +90,14 @@ const STATES = [
     await t.until(`document.querySelector(".canvas").dataset.canvas === "${file}" && document.querySelector(".canvas").dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete")`, 15000);
     await t.tap('.design__name[data-index="1"]');
   } }],
+  // A Style's edit (StyleEdit, its own section.style), Fluid on: the rows with the width's pick.
+  ["style-edit", { bare: true, go: async (t) => {
+    await t.at(tab("Assets"));
+    await t.at('document.querySelector(\'[data-style-row="body-text"]\')');
+    await t.until('document.querySelector(\'[data-style-edit="body-text"] [data-fluid]\')');
+    await t.at('document.querySelector(\'[data-style-edit="body-text"] [data-fluid]\')');
+    await t.until('document.querySelector(\'[data-fluid-row="1"] input\')');
+  } }],
 ];
 
 // A capture once the window stops changing. The plane keeps `will-change: transform`, so its frames

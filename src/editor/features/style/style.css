@@ -879,8 +879,8 @@
     flex: 1;
   }
 
-  /* in the panel only: a Style's edit has a pick of its own */
-  :where(.style) .style__field--pick .icon {
+  /* in the panel only: a Style's edit (a section.style too) has a pick of its own */
+  :where(.style:not([data-style-edit])) .style__field--pick .icon {
     --icon-size: 0.625rem;
   }
 

@@ -2,6 +2,7 @@
   import Frame from "./Frame.svelte";
   import Design from "./Design.svelte";
   import ContextMenu from "./ContextMenu.svelte";
+  import Dock, { ADDS } from "./Dock.svelte";
   import { heldStates, isLocked, library, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
   import { refusal } from "../../ui/refusal.js";
@@ -31,32 +32,9 @@
   let drag = $state(null);
   let fitted = $state(false);
   let fresh = $state(false);
+  let dockBar = $state(); // the tool dock (Dock)
+  let menuOpen = $state(false); // the dock's tools menu on screen: its Esc, Delete and arrows are its own
   let mode = $state("select"); // "select": a click selects; "hand": a drag pans; "use": the pages get the pointer; "page": a drag draws a page (D26); "frame": a drag draws a frame (a design canvas's, D9 of the CL)
-  // The dock as Figma's (D22): a button per list of tools [tool, icon, name, key], each showing the
-  // one picked last and a caret with its menu. Select, Use, Hand and Page are modes; Frame, the
-  // shapes and Text add theirs at the selection (`add`), as the Insert list did.
-  const DOCK = [
-    [["select", "cursor", "Select", "V"], ["use", "hand-pointing", "Use", "P"], ["hand", "hand", "Hand", "H"]],
-    [["frame", "hash", "Frame", "A"], ["page", "file", "Page", ""]],
-    [["rectangle", "rectangle", "Rectangle", "R"], ["ellipse", "circle", "Ellipse", "O"]],
-    [["text", "text-t", "Text", "T"]],
-  ];
-  const MODES = ["select", "use", "hand", "page"];
-  const ADDS = { KeyA: [1, 0], KeyR: [2, 0], KeyO: [2, 1], KeyT: [3, 0] }; // key → [button, tool]
-  const chosen = $state(DOCK.map(() => 0)); // per button, the tool picked last
-  const now = $derived(space ? "hand" : mode);
-  // A design canvas (D9 of the CL): no Page; Frame draws a frame (a mode) instead of adding one at the selection.
-  const dock = $derived(design ? DOCK.map((list) => list.filter(([t]) => t !== "page")) : DOCK);
-  const tools = $derived(dock.map((list, g) => list.find(([t]) => t === now) ?? list[chosen[g]] ?? list[0]));
-  $effect(() => dock.forEach((list, g) => { const i = list.findIndex(([t]) => t === mode); if (i >= 0) chosen[g] = i; }));
-  let menu = $state(); // the tools menu (a popover), of button `menuOf`
-  let menuOpen = $state(false);
-  let menuOf = $state(0);
-  function use(g, i = chosen[g]) {
-    const [t] = dock[g][i] ?? dock[g][0];
-    chosen[g] = dock[g][i] ? i : 0;
-    MODES.includes(t) || (design && t === "frame") ? (mode = t) : add(t);
-  }
   // Frame, a shape or Text at the selection (D22): inside it or right after it, as the Insert list
   // did; off the source at that width only (D5), and the right button on its tool: every width.
   const offSource = () => selection && !frames.find((f) => f.key === selection.key)?.source;
@@ -78,10 +56,6 @@
       const k = Math.min(1, f.width / width);
       if (await insertHtml(key, path, node, imageShape(urlFrom(f.src, file), Math.round(width * k), Math.round(height * k)), false, "Image")) return;
     }
-  }
-  function addEvery(e, t) {
-    e.preventDefault();
-    if (!MODES.includes(t) && offSource()) actionMenu(e.clientX, e.clientY, DOCK.flat().find(([x]) => x === t)[2], [{ icon: "plus", name: "Insert at every width", run: () => add(t, true) }]);
   }
   const panning = $derived(space || mode === "hand"); // space held = the hand for as long as it is held
   // {key, path} of the selected element, only in memory; `others`: the paths of the other ones
@@ -724,10 +698,9 @@
   let noticeEnd;
   // The variation made in place closed (D13): Done renames it and makes it take what the instance
   // has, the instance back to it with nothing of its own, selected; Cancel undoes it all.
-  let placeName = $state();
-  async function closePlace(done) {
+  async function closePlace(done, name) {
     const f = frames.find((g) => g.src === placing.at.page);
-    const r = await window.bridge.editComponents(done ? { op: "instance-done", name: placeName?.value.trim(), source: f?.spec.source } : { op: "instance-cancel" });
+    const r = await window.bridge.editComponents(done ? { op: "instance-done", name: name?.trim(), source: f?.spec.source } : { op: "instance-cancel" });
     if (r.error) return say(refusal(r.error));
     placing.at = null;
     if (r.lost?.length) say(`Not in the variant: ${r.lost.join(", ")}`, 5000);
@@ -769,7 +742,7 @@
       else if (e.code === "KeyV") mode = "select";
       else if (e.code === "KeyH") mode = "hand";
       else if (e.code === "KeyP") mode = "use";
-      else if (ADDS[e.code] && !e.repeat && mode !== "use") use(...ADDS[e.code]); // in Use the keys are the page's
+      else if (ADDS[e.code] && !e.repeat && mode !== "use") dockBar.use(...ADDS[e.code]); // in Use the keys are the page's
       else if (e.code === "Escape" && (mode === "page" || mode === "frame")) (mode = "select"), drawStop?.();
       else if ((e.code === "Delete" || e.code === "Backspace") && selection && selected?.node && !menuOpen && !ctxOpen) (e.preventDefault(), selectedAll.length > 1 ? deleteLayers(selection.key, group()) : deleteLayer(selection.key, selection.path, selected.node));
       else if (e.code === "Escape" && selection && !menuOpen && !ctxOpen) { // an open menu takes its own Esc
@@ -1231,51 +1204,7 @@
   <button class="zoom__step" aria-label="Zoom in" title="Zoom in" onclick={() => zoomStep(1)}><Icon name="plus" /></button>
 </div>
 
-<!-- tool dock, only for a folder in the format (D22): per button the tool picked last, named over
-     it on hover, and a caret that opens its menu (as Figma's); then the views -->
-{#if editing && placing.at}
-<!-- a variation made in place (D13): its name, Cancel and Done, in the dock's place -->
-<div class="place" role="toolbar" aria-label="New variant" data-place={placing.at.block}>
-  <Icon name="diamonds-four" />
-  <span class="place__block">{placing.at.block} /</span>
-  <input class="place__name" data-place-name value={placing.at.name} aria-label="Variant name" spellcheck="false" bind:this={placeName}
-    onkeydown={(e) => e.key === "Enter" && closePlace(true)} />
-  <button class="place__button" data-place-cancel onclick={() => closePlace(false)}>Cancel</button>
-  <button class="place__button place__button--done" data-place-done onclick={() => closePlace(true)}>Done</button>
-</div>
-{:else if editing}
-<div class="dock" role="toolbar" aria-label="Tools">
-  {#each tools as [t, icon, name, k], g (g)}
-    <button class="dock__tool" style:anchor-name="--dock-{g}" data-tool={t} aria-pressed={t === now} aria-label={k ? `${name} (${k})` : name}
-      onclick={() => use(g)} oncontextmenu={(e) => addEvery(e, t)}>
-      {#if !menuOpen}<span class="dock__tip">{name.toUpperCase()}{k ? ` (${k})` : ""}</span>{/if}
-      <Icon name={icon} />
-    </button>
-    {#if dock[g].length > 1}
-      <button class="dock__caret" class:is-open={menuOpen && menuOf === g} popovertarget="dock-tools" aria-haspopup="menu" aria-expanded={menuOpen && menuOf === g}
-        aria-label="More tools" title={dock[g].map(([, , n]) => n).join(", ")} onclick={(e) => (menuOpen && menuOf !== g && e.preventDefault(), (menuOf = g))}>
-        <Icon name="caret-down" />
-      </button>
-    {/if}
-  {/each}
-  {#if !design}
-  <span class="dock__divider"></span>
-  <div class="dock__group" role="group" aria-label="View">
-    <button class="dock__view" aria-pressed={!side} aria-label="Single" title="Single: one breakpoint per page" onclick={() => (side = false)}><Icon name="square" /></button>
-    <button class="dock__view" aria-pressed={side} aria-label="Side by side" title="Side by side: every breakpoint" onclick={() => (side = true)}><Icon name="columns" /></button>
-  </div>
-  {/if}
-</div>
-{/if}
-<div class="dock__menu canvas__menu" id="dock-tools" popover role="menu" aria-label="Tools" style:position-anchor="--dock-{menuOf}" bind:this={menu} ontoggle={(e) => (menuOpen = e.newState === "open")}>
-  {#each dock[menuOf] as [t, icon, name, k], i (t)}
-    <button class="dock__item" role="menuitemradio" aria-checked={tools[menuOf][0] === t} onclick={() => (menu.hidePopover(), use(menuOf, i))}>
-      <span class="dock__check">{#if tools[menuOf][0] === t}<Icon name="check" />{/if}</span>
-      <Icon name={icon} />
-      <span class="dock__name">{name}</span>
-      <span class="dock__key">{k}</span>
-    </button>
-  {/each}
-</div>
+<Dock bind:this={dockBar} bind:mode bind:side bind:menuOpen {space} design={!!design} {editing} onadd={add} onclose={closePlace}
+  onevery={(e, t, name) => offSource() && actionMenu(e.clientX, e.clientY, name, [{ icon: "plus", name: "Insert at every width", run: () => add(t, true) }])} />
 
 <ContextMenu bind:this={ctxMenu} bind:isOpen={ctxOpen} {frames} {canvasFile} {say} onadded={(section, width) => ([folded[section], picked[section]] = [false, width])} />

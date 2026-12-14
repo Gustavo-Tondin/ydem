@@ -5,15 +5,15 @@
   height: calc(1.5 * var(--u));
   translate: 0 -100%;
   overflow: hidden;
-  color: var(--text-weak);
-  font: 500 calc(0.75 * var(--u)) / calc(1.5 * var(--u)) var(--font-ui);
+  color: var(--app-text-weak);
+  font: 500 calc(0.75 * var(--u)) / calc(1.5 * var(--u)) var(--app-font-ui);
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: default;
 }
 
 .design__name.is-selected {
-  color: var(--accent);
+  color: var(--app-accent);
 }
 
 .design__field {
@@ -21,8 +21,8 @@
   height: 100%;
   padding: 0;
   border: 0;
-  outline: calc(1px / var(--z)) solid var(--accent);
-  background: var(--canvas);
-  color: var(--text);
+  outline: calc(1px / var(--z)) solid var(--app-accent);
+  background: var(--app-canvas);
+  color: var(--app-text);
   font: inherit;
 }

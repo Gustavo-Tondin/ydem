@@ -1,0 +1,58 @@
+/* theme: the editor's palette and measures, literals only (`--theme-*`), read by roles.css and by
+   nothing else; swapping the theme (the tonda-sistema) is writing this file again, the roles stay.
+   A grey's number is its CIE L* (0 black, 100 white): stone, the warm greys of the UI design file in
+   design/; gray, the neutral ones of the chrome (as Figma's). A translucent colour's number is its
+   alpha in %. In comments, the design file's name. */
+:root {
+  --theme-color-black: #000000;
+  --theme-color-white: #ffffff;
+  --theme-color-stone-6: #151412;
+  --theme-color-stone-7: #181614;
+  --theme-color-stone-17: #2c2a27;
+  --theme-color-stone-19: #302d29;
+  --theme-color-stone-47: #74706b;
+  --theme-color-stone-64: #a09b94;
+  --theme-color-stone-85: #d8d4cf;
+  --theme-color-stone-95: #f1efec;
+  --theme-color-gray-11: #1e1e1e;
+  --theme-color-gray-24: #383838;
+  --theme-color-gray-26: #3d3d3d;
+  --theme-color-gray-33: #4d4d4d;
+  --theme-color-gray-48: #737373;
+  --theme-color-gray-67: #a3a3a3;
+  --theme-color-gray-91: #e6e6e6;
+  --theme-color-gray-97: #f5f5f5;
+  --theme-color-white-12: rgb(255 255 255 / 12%);
+  --theme-color-white-18: rgb(255 255 255 / 18%);
+  --theme-color-white-40: rgb(255 255 255 / 40%);
+  --theme-color-black-6: rgb(0 0 0 / 6%);
+  --theme-color-black-8: rgb(0 0 0 / 8%);
+  --theme-color-black-14: rgb(0 0 0 / 14%);
+  --theme-color-black-20: rgb(0 0 0 / 20%);
+  --theme-color-black-30: rgb(0 0 0 / 30%);
+  --theme-color-cobalt: #2e61d9; /* paleta/cobalto */
+  --theme-color-cobalt-15: #2e61d926;
+  --theme-color-cobalt-35: #2e61d959;
+  --theme-color-petrol: #04a3be; /* paleta/petróleo */
+  --theme-color-magenta: #cf2d8e; /* paleta/magenta */
+  --theme-color-magenta-12: rgb(207 45 142 / 12%);
+  --theme-color-magenta-dark: color-mix(in srgb, #cf2d8e, black 20%); /* 20 % darker, for AA */
+  --theme-color-vermilion: #e8542f; /* paleta/vermelhão */
+  --theme-color-purple: #9163d5; /* paleta/roxo */
+  --theme-color-purple-70: rgb(145 99 213 / 70%);
+  --theme-color-red: #d33944; /* sinal/erro */
+  --theme-color-green: #0da85b; /* sinal/ok */
+  --theme-color-ochre: #ed9e0c; /* sinal/atenção */
+  --theme-color-orange: #f24822; /* Figma's guides */
+
+  --theme-font-ui: "Geist", system-ui, sans-serif;
+  --theme-font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --theme-radius-window: 1.75rem;
+  --theme-radius-field: 0.625rem;
+  --theme-radius-group: 0.5rem;
+  --theme-radius-pill: 999px;
+  --theme-ring: 0.125rem;
+  --theme-gutter: 0.375rem;
+  --theme-transition: 120ms ease;
+}

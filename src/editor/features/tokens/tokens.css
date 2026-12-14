@@ -7,7 +7,7 @@
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.5rem 1rem 0.75rem;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--app-line);
   }
 
   .tokens__title {
@@ -20,7 +20,7 @@
 
   .tokens__note {
     margin-left: auto;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
     font-weight: 400;
   }
@@ -28,12 +28,12 @@
   .tokens__more {
     align-self: flex-start;
     height: 1.5rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
   }
 
   .tokens__more:hover {
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
   }
 }
 
@@ -59,14 +59,14 @@
     place-items: center;
     width: 1.5rem;
     height: 1.5rem;
-    border-radius: var(--radius-group);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-group);
+    color: var(--app-on-chrome-weak);
     --icon-size: 0.875rem;
   }
 
   .tokens__action:hover {
-    background: var(--control);
-    color: var(--on-chrome);
+    background: var(--app-control);
+    color: var(--app-on-chrome);
   }
 
   .tokens__fold {
@@ -82,7 +82,7 @@
   }
 
   .tokens__fold > .icon {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .tokens__pick {
@@ -93,16 +93,16 @@
     height: 1.375rem;
     margin-left: auto;
     padding: 0 0.375rem;
-    border-radius: var(--radius-group);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-group);
+    color: var(--app-on-chrome-weak);
     font-weight: 400;
     --icon-size: 0.75rem;
   }
 
   .tokens__pick:hover,
   .tokens__pick:focus-within {
-    background: var(--chrome);
-    color: var(--on-chrome);
+    background: var(--app-chrome);
+    color: var(--app-on-chrome);
   }
 
   .tokens__pick .icon:last-child {
@@ -119,7 +119,7 @@
   }
 
   .tokens__pick:has(:focus-visible) {
-    outline: var(--ring) solid var(--accent);
+    outline: var(--app-ring) solid var(--app-accent);
   }
 
   .tokens__select:focus-visible {
@@ -131,13 +131,13 @@
   }
 
   .tokens__row > .icon {
-    color: var(--accent);
+    color: var(--app-accent);
   }
 
   .tokens__swatch {
     width: 0.875rem;
     height: 0.875rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--app-radius-pill);
   }
 
   /* the value typed in place: mono, grey, to the right; black and left while typed */
@@ -146,10 +146,10 @@
     min-width: 3rem;
     padding: 0.125rem 0.25rem;
     border: 0;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
     background: none;
-    color: var(--on-chrome-weak);
-    font: 400 0.6875rem / 1 var(--font-mono);
+    color: var(--app-on-chrome-weak);
+    font: 400 0.6875rem / 1 var(--app-font-mono);
     text-align: right;
     outline: none;
   }
@@ -159,19 +159,19 @@
   }
 
   .tokens__value:focus {
-    background: var(--chrome);
-    box-shadow: 0 0 0 var(--ring) var(--accent);
-    color: var(--on-chrome);
+    background: var(--app-chrome);
+    box-shadow: 0 0 0 var(--app-ring) var(--app-accent);
+    color: var(--app-on-chrome);
     text-align: left;
     opacity: 100%;
   }
 
   .tokens__row.is-failed .tokens__value {
-    color: var(--danger);
+    color: var(--app-danger);
   }
 
   .tokens__more {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
   }
 
@@ -179,14 +179,14 @@
   .tokens__name {
     overflow: hidden;
     flex: 0 1 auto;
-    color: var(--on-chrome);
-    font-family: var(--font-mono);
+    color: var(--app-on-chrome);
+    font-family: var(--app-font-mono);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   .tokens__row .style__hint {
-    font-family: var(--font-mono);
+    font-family: var(--app-font-mono);
   }
 
   /* VariablesTable.svelte */
@@ -201,11 +201,11 @@
     width: min(60rem, 100% - 2rem);
     max-height: calc(100% - 6rem);
     overflow: hidden;
-    border-radius: var(--radius-field);
-    background: var(--chrome);
-    color: var(--on-chrome);
+    border-radius: var(--app-radius-field);
+    background: var(--app-chrome);
+    color: var(--app-on-chrome);
     font-size: 0.75rem;
-    box-shadow: 0 0 0 1px var(--line), 0 1rem 3rem rgb(0 0 0 / 30%);
+    box-shadow: 0 0 0 1px var(--app-line), 0 1rem 3rem var(--app-shadow);
     transform: translateX(-50%);
   }
 
@@ -299,7 +299,7 @@
     gap: 0.125rem;
     overflow-y: auto;
     padding: 0.5rem;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--app-line);
   }
 
   .vars__head,
@@ -320,7 +320,7 @@
     justify-content: space-between;
     padding: 0.375rem 0.5rem;
     border: none;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
     background: none;
     color: inherit;
     font: inherit;
@@ -329,13 +329,13 @@
 
   .vars__item:hover,
   .vars__item.is-active {
-    background: var(--control);
+    background: var(--app-control);
   }
 
   .vars__count,
   .vars__sub,
   .vars__end {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-style: normal;
   }
 
@@ -374,7 +374,7 @@
   .vars__table {
     display: grid;
     align-items: center;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--app-line);
   }
 
   .vars__th,
@@ -386,18 +386,18 @@
     min-width: 0;
     min-height: 2rem;
     padding: 0 0.5rem;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--app-line);
   }
 
   .vars__th {
     position: relative;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .vars__default {
     padding: 0 0.25rem;
-    border-radius: var(--radius-group);
-    background: var(--control);
+    border-radius: var(--app-radius-group);
+    background: var(--app-control);
     font-size: 0.625rem;
     font-style: normal;
   }
@@ -414,7 +414,7 @@
 
   .vars__name {
     overflow: hidden;
-    font-family: var(--font-mono);
+    font-family: var(--app-font-mono);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -424,20 +424,20 @@
     min-width: 0;
     padding: 0.25rem;
     border: none;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
     background: none;
     color: inherit;
-    font-family: var(--font-mono);
+    font-family: var(--app-font-mono);
     font-size: 0.6875rem;
   }
 
   .vars__value::placeholder {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .vars__value:hover,
   .vars__value:focus {
-    background: var(--control);
+    background: var(--app-control);
   }
 
   .vars__btn,
@@ -449,7 +449,7 @@
     gap: 0.25rem;
     padding: 0.25rem;
     border: none;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
     background: none;
     color: inherit;
     font: inherit;
@@ -457,20 +457,20 @@
 
   .vars__btn:hover,
   .vars__new:hover {
-    background: var(--control);
+    background: var(--app-control);
   }
 
   .vars__new {
     grid-column: 1 / -1;
     width: fit-content;
     margin-top: 0.25rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .vars__create {
     padding: 0.25rem 0.5rem;
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--app-accent);
+    color: var(--app-on-accent);
   }
 
   .vars__form {
@@ -489,8 +489,8 @@
     height: 1.75rem;
     padding: 0 0.5rem;
     border: none;
-    border-radius: var(--radius-group);
-    background: var(--control);
+    border-radius: var(--app-radius-group);
+    background: var(--app-control);
     color: inherit;
     font: inherit;
   }
@@ -508,9 +508,9 @@
     flex-direction: column;
     min-width: 10rem;
     padding: 0.25rem;
-    border-radius: var(--radius-field);
-    background: var(--control-strong);
-    box-shadow: 0 0 0 1px var(--line), 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control-strong);
+    box-shadow: 0 0 0 1px var(--app-line), 0 0.5rem 1.5rem var(--app-shadow);
   }
 
   .vars__menu-item {
@@ -519,7 +519,7 @@
     gap: 1rem;
     padding: 0.375rem 0.5rem;
     border: none;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
     background: none;
     color: inherit;
     font: inherit;
@@ -527,23 +527,23 @@
   }
 
   .vars__menu-item:hover:not(:disabled) {
-    background: var(--control);
+    background: var(--app-control);
   }
 
   .vars__menu-item:disabled {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .vars__menu-item--danger {
-    color: var(--danger);
+    color: var(--app-danger);
   }
 
   .vars__failed {
     padding-top: 0.5rem;
-    color: var(--danger);
+    color: var(--app-danger);
   }
 
   .vars :focus-visible {
-    outline: var(--ring) solid var(--accent);
+    outline: var(--app-ring) solid var(--app-accent);
   }
 }

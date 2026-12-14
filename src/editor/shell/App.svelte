@@ -16,7 +16,7 @@
 
   // The tile's corners concentric to the window's, when the compositor says its radius (niri);
   // anything but a number (an older main under a hot-reloaded editor) keeps the design's.
-  window.bridge.getInfo().then(({ radius }) => Number.isFinite(radius) && document.documentElement.style.setProperty("--radius-window", `max(0px, calc(${radius}px - var(--gutter)))`));
+  window.bridge.getInfo().then(({ radius }) => Number.isFinite(radius) && document.documentElement.style.setProperty("--app-radius-window", `max(0px, calc(${radius}px - var(--app-gutter)))`));
 
   // A folder in the format is edited; any other is only viewed (decision 5): pages, layers,
   // selection, zoom and Code, nothing written, no script run. Asked again at each change on disk

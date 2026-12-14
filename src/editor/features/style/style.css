@@ -14,8 +14,8 @@
   }
 
   .style__tag {
-    color: var(--on-chrome-weak);
-    font: 400 0.59375rem / 0.875rem var(--font-mono);
+    color: var(--app-on-chrome-weak);
+    font: 400 0.59375rem / 0.875rem var(--app-font-mono);
   }
 
   /* style panel field: a grey box (right.html "field"), the one StyleField and the "em" select share; modifiers in the components' rules */
@@ -28,21 +28,21 @@
     min-width: 0;
     height: 1.75rem;
     padding: 0 0.625rem;
-    border-radius: var(--radius-field);
-    background: var(--control);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
     font-weight: 500;
-    transition: box-shadow var(--transition), background-color var(--transition);
+    transition: box-shadow var(--app-transition), background-color var(--app-transition);
   }
 
   .style__field:focus-within {
-    background: var(--chrome);
-    box-shadow: 0 0 0 1.5px var(--accent);
+    background: var(--app-chrome);
+    box-shadow: 0 0 0 1.5px var(--app-accent);
   }
 
   .style__field.is-failed {
-    box-shadow: inset 0 0 0 1px var(--danger);
+    box-shadow: inset 0 0 0 1px var(--app-danger);
   }
 
   .style__input,
@@ -50,7 +50,7 @@
     flex: 1;
     width: 100%;
     min-width: 0;
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
     font-size: 0.75rem;
     font-weight: 400;
   }
@@ -62,12 +62,12 @@
 
   .style__input::placeholder,
   .style__input:disabled {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   /* the origin in the field: black = declared in this rule, grey = from another rule or the parent */
   .style__field[data-origin="inherited"] :is(.style__input, .style__select) {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .style__select {
@@ -96,8 +96,8 @@
     flex: none;
     width: 0.875rem;
     height: 0.875rem;
-    border-radius: var(--radius-pill);
-    box-shadow: 0 0 0 1px var(--line);
+    border-radius: var(--app-radius-pill);
+    box-shadow: 0 0 0 1px var(--app-line);
   }
 
   /* drag sideways to change the number (scrub): a field's prefix or a group's tag */
@@ -117,7 +117,7 @@
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.625rem 1rem 0.875rem;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--app-line);
   }
 
   /* a property's row (right.html "prop-row"): one grid for the whole panel, label · control · the row's
@@ -133,7 +133,7 @@
 
   .prop-row__label {
     overflow: hidden;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.75rem;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -176,8 +176,8 @@
   }
 
   .prop-row__tool.is-on {
-    background: var(--selection);
-    color: var(--accent);
+    background: var(--app-selection);
+    color: var(--app-accent);
   }
 
   /* a declaration with no field (right.html "other-row"): name and value in mono, remove at the end;
@@ -188,14 +188,14 @@
     align-items: center;
     gap: 0.5rem;
     min-height: 1.75rem;
-    font-family: var(--font-mono);
+    font-family: var(--app-font-mono);
     font-size: 0.6875rem;
     letter-spacing: -0.01em;
   }
 
   .other-row__name {
     overflow: hidden;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -221,7 +221,7 @@
   }
 
   .other-row.is-ignored .style__input {
-    color: color-mix(in srgb, var(--danger), black 15%);
+    color: var(--app-danger-strong);
   }
 
   /* a box to tick (right.html "check"): Clip content */
@@ -240,18 +240,18 @@
     width: 0.875rem;
     height: 0.875rem;
     border-radius: 0.25rem;
-    box-shadow: inset 0 0 0 1px var(--on-chrome-weak);
+    box-shadow: inset 0 0 0 1px var(--app-on-chrome-weak);
     color: transparent;
   }
 
   .check[aria-checked="true"] .check__box {
-    background: var(--accent);
+    background: var(--app-accent);
     box-shadow: none;
-    color: var(--on-accent);
+    color: var(--app-on-accent);
   }
 
   .check:focus-visible {
-    outline: 1px solid var(--accent);
+    outline: 1px solid var(--app-accent);
     outline-offset: 0.125rem;
   }
 
@@ -272,12 +272,12 @@
   }
 
   .style__note {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
   }
 
   .style__note--failed {
-    color: var(--danger);
+    color: var(--app-danger);
   }
 
   /* a note with its icon first (the Variant's: Applies at every breakpoint) */
@@ -296,13 +296,13 @@
     justify-content: center;
     width: 1.5rem;
     height: 1.5rem;
-    border-radius: var(--radius-field);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-field);
+    color: var(--app-on-chrome-weak);
   }
 
   .style__action:hover {
-    background: var(--control-strong);
-    color: var(--on-chrome);
+    background: var(--app-control-strong);
+    color: var(--app-on-chrome);
   }
 
   /* style panel list: below a field (StyleField), in its positioned group */
@@ -315,9 +315,9 @@
     max-height: 15rem;
     overflow-y: auto;
     padding: 0.25rem;
-    border-radius: var(--radius-field);
-    background: var(--control-strong);
-    box-shadow: 0 0 0 1px var(--line), 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control-strong);
+    box-shadow: 0 0 0 1px var(--app-line), 0 0.5rem 1.5rem var(--app-shadow);
   }
 
   .style__option {
@@ -325,14 +325,14 @@
     align-items: baseline;
     gap: 0.5rem;
     padding: 0.3125rem 0.5rem;
-    border-radius: var(--radius-group);
-    color: var(--on-chrome);
+    border-radius: var(--app-radius-group);
+    color: var(--app-on-chrome);
     font-size: 0.75rem;
     cursor: default;
   }
 
   .style__option.is-active {
-    background: var(--selection);
+    background: var(--app-selection);
   }
 
   .style__option-name {
@@ -351,12 +351,12 @@
   }
 
   .style__option--pick:hover {
-    background: var(--control);
+    background: var(--app-control);
   }
 
   .style__option .style__hint {
     overflow: hidden;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -367,7 +367,7 @@
   /* StyleField.svelte */
   /* the origin: grey unless set here (the base greys "inherited") */
   .style__field:is([data-origin="source"], [data-origin="class"]) .style__input {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   /* ↺: this width's own value off, on the field's hover */
@@ -377,9 +377,9 @@
     flex: none;
     align-items: center;
     margin-left: auto;
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
     opacity: 0;
-    transition: opacity var(--transition);
+    transition: opacity var(--app-transition);
   }
 
   .style__hint + .style__reset,
@@ -400,13 +400,13 @@
     align-items: center;
     margin: 0 -0.375rem 0 auto;
     padding: 0.375rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     opacity: 0;
-    transition: opacity var(--transition);
+    transition: opacity var(--app-transition);
   }
 
   .style__var.is-on {
-    color: var(--variable);
+    color: var(--app-variable);
     opacity: 1;
   }
 
@@ -416,7 +416,7 @@
 
   /* menu: the computed value is text, grey; the caret takes the hint's place on hover */
   .style__input[data-computed] {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .style__field.is-menu:is(:hover, :focus-within) .style__hint,
@@ -430,12 +430,12 @@
   }
 
   .style__var:not(.is-on):hover {
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
   }
 
   /* a value typed over a token goes to the token: the ring and the line under the field say so */
   .style__field.is-token {
-    box-shadow: inset 0 0 0 1.5px var(--variable);
+    box-shadow: inset 0 0 0 1.5px var(--app-variable);
   }
 
   .style__token-line {
@@ -443,19 +443,19 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    color: var(--variable);
+    color: var(--app-variable);
     font-size: 0.6875rem;
   }
 
   .style__token-line b {
-    font-family: var(--font-mono);
+    font-family: var(--app-font-mono);
     font-weight: 500;
   }
 
   /* Detach, apart from the variables below it */
   .style__suggest--tokens .style__option.is-detach {
     --icon-size: 0.75rem;
-    box-shadow: 0 1px 0 var(--line);
+    box-shadow: 0 1px 0 var(--app-line);
   }
 
   /* --tokens: in the top layer (the panel's scroll would cut it), under the field and at least
@@ -512,10 +512,10 @@
     width: max-content;
     min-width: anchor-size(width);
     padding: 0.375rem;
-    border-radius: var(--radius-field);
-    background: var(--menu);
-    box-shadow: 0 0 0 1px var(--menu-edge), 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
-    color: var(--on-menu);
+    border-radius: var(--app-radius-field);
+    background: var(--app-menu);
+    box-shadow: 0 0 0 1px var(--app-menu-edge), 0 0.5rem 1.5rem var(--app-shadow);
+    color: var(--app-on-menu);
   }
 
   .style__suggest--menu .style__option {
@@ -526,12 +526,12 @@
     position: relative;
     overflow: visible;
     padding: 0 0.75rem 0 0.5rem;
-    color: var(--on-menu);
+    color: var(--app-on-menu);
   }
 
   .style__suggest--menu .style__option.is-active {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--app-accent);
+    color: var(--app-on-accent);
   }
 
   .style__suggest--menu .style__option.is-detach {
@@ -548,7 +548,7 @@
     right: 0;
     left: 0;
     height: 1px;
-    background: var(--menu-edge);
+    background: var(--app-menu-edge);
     content: "";
   }
 
@@ -563,7 +563,7 @@
   .style__suggest--menu .style__hint {
     max-width: 8rem;
     padding-left: 1rem;
-    color: var(--on-menu-weak);
+    color: var(--app-on-menu-weak);
   }
 
   .style__suggest--menu .is-active .style__hint {
@@ -574,7 +574,7 @@
     display: flex;
     align-items: flex-end;
     padding: 0 0.5rem 0.25rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
     font-weight: 600;
   }
@@ -583,7 +583,7 @@
   /* a group's name over its rows */
   .modes-list__group {
     padding: 0.25rem 0.5rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
   }
 
@@ -608,8 +608,8 @@
     height: 1.75rem;
     padding: 0 0.5rem;
     border: none;
-    border-radius: var(--radius-group);
-    background: var(--control);
+    border-radius: var(--app-radius-group);
+    background: var(--app-control);
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
@@ -621,16 +621,16 @@
     height: 1.75rem;
     padding: 0 0.5rem;
     border: none;
-    border-radius: var(--radius-group);
-    background: var(--control);
+    border-radius: var(--app-radius-group);
+    background: var(--app-control);
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
   }
 
   .styles-list__create {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--app-accent);
+    color: var(--app-on-accent);
   }
 
   .styles-list__row {
@@ -643,19 +643,19 @@
   }
 
   .styles-list__row:hover:not(:disabled) {
-    background: var(--control);
+    background: var(--app-control);
   }
 
   .styles-list__empty,
   .styles-list__failed {
     padding: 0.25rem 0.5rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
   }
 
   .styles-list__failed {
     width: 100%;
-    color: var(--danger);
+    color: var(--app-danger);
   }
 
   /* StylePanel.svelte */
@@ -700,7 +700,7 @@
     height: 1rem;
     border-radius: 0.25rem;
     background: center / cover no-repeat;
-    box-shadow: inset 0 0 0 1px var(--line);
+    box-shadow: inset 0 0 0 1px var(--app-line);
   }
 
   .image-list__grid {
@@ -713,14 +713,14 @@
   .image-list__item {
     aspect-ratio: 1;
     overflow: hidden;
-    border-radius: var(--radius-group);
-    background: var(--chrome);
-    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: var(--app-radius-group);
+    background: var(--app-chrome);
+    box-shadow: inset 0 0 0 1px var(--app-line);
   }
 
   .image-list__item:hover,
   .image-list__item.is-active {
-    box-shadow: inset 0 0 0 1.5px var(--accent);
+    box-shadow: inset 0 0 0 1.5px var(--app-accent);
   }
 
   .image-list__img {
@@ -743,7 +743,7 @@
 
   /* Fill's layer rows (sessão 9): the picked one ringed while there are several */
   .fill-layer.is-active .style__tag-pick {
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--app-accent);
   }
 
   /* a breakpoint of the page (Page, D6): its kind with the icon, its mark and the primary's star */
@@ -756,7 +756,7 @@
 
   .style__breakpoint-width {
     justify-content: space-between;
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
@@ -773,7 +773,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -786,8 +786,8 @@
     width: 1.5rem;
     height: 1.5rem;
     margin-left: auto;
-    border-radius: var(--radius-field);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-field);
+    color: var(--app-on-chrome-weak);
   }
 
   /* a title's buttons at its end (Styles, +, the eye, the Selection's) */
@@ -809,12 +809,12 @@
 
   .style__type {
     display: flex;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .style__weak {
     flex: none;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-weight: 400;
   }
 
@@ -825,8 +825,8 @@
     gap: 0.5rem;
     height: 1.75rem;
     padding: 0 0.25rem 0 0.5rem;
-    border-radius: var(--radius-field);
-    background: var(--control);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control);
     font-size: 0.75rem;
   }
 
@@ -838,8 +838,8 @@
   }
 
   .style__add:hover:enabled {
-    background: var(--control);
-    color: var(--on-chrome);
+    background: var(--app-control);
+    color: var(--app-on-chrome);
   }
 
   .style__add:disabled {
@@ -861,13 +861,13 @@
 
   .style__fold > .icon {
     margin-left: -0.125rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .style__where {
     overflow: hidden;
     margin-left: auto;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
     font-weight: 400;
     white-space: nowrap;
@@ -890,8 +890,8 @@
     gap: 0.125rem;
     width: 100%;
     padding: 0.125rem;
-    border-radius: var(--radius-field);
-    background: var(--control);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control);
   }
 
   .style__segment {
@@ -902,8 +902,8 @@
     justify-content: center;
     gap: 0.1875rem;
     height: 1.5rem;
-    border-radius: var(--radius-group);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-group);
+    color: var(--app-on-chrome-weak);
     font-size: 0.75rem;
     font-weight: 500;
     text-align: center;
@@ -927,20 +927,20 @@
   }
 
   .style__segment:hover {
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
   }
 
   .style__segment[aria-pressed="true"] {
-    background: var(--control-strong);
-    box-shadow: var(--float);
-    color: var(--on-chrome);
+    background: var(--app-control-strong);
+    box-shadow: var(--app-float);
+    color: var(--app-on-chrome);
   }
 
   /* Stretch's segment while the cross axis stretches with nothing declared: the computed one, a hairline */
   .style__segment.is-computed[aria-pressed="true"] {
     background: none;
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--on-chrome-weak);
+    box-shadow: inset 0 0 0 1px var(--app-line);
+    color: var(--app-on-chrome-weak);
   }
 
   /* alignment pad, as Figma's: 3 × 3 cells, a dot each; the bars draw the children where they sit
@@ -952,22 +952,22 @@
     width: 100%;
     height: 5rem;
     padding: 0.25rem;
-    border-radius: var(--radius-field);
-    background: var(--control);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control);
   }
 
   .style__cell {
     display: grid;
     place-items: center;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
   }
 
   .style__cell::before {
     content: "";
     width: 0.1875rem;
     height: 0.1875rem;
-    border-radius: var(--radius-pill);
-    background: var(--on-chrome-weak);
+    border-radius: var(--app-radius-pill);
+    background: var(--app-on-chrome-weak);
     opacity: 50%;
   }
 
@@ -980,25 +980,25 @@
   }
 
   .style__cell:focus-visible {
-    outline: 1px solid var(--accent);
+    outline: 1px solid var(--app-accent);
   }
 
   .style__bars {
     display: flex;
     gap: 0.125rem;
     padding: 0.25rem 0.375rem;
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
     pointer-events: none;
   }
 
   .style__pad[data-origin="here"] .style__bars {
-    color: var(--accent);
+    color: var(--app-accent);
   }
 
   .style__bars i {
     width: 0.1875rem;
     height: 0.625rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--app-radius-pill);
     background: currentColor;
   }
 
@@ -1025,9 +1025,9 @@
     position: relative;
     height: 1.5rem;
     margin: 0.25rem 0.375rem;
-    border-radius: var(--radius-group);
-    background: var(--grad), repeating-conic-gradient(var(--control) 0 25%, var(--chrome) 0 50%) 0 0 / 0.5rem 0.5rem;
-    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: var(--app-radius-group);
+    background: var(--grad), repeating-conic-gradient(var(--app-control) 0 25%, var(--app-chrome) 0 50%) 0 0 / 0.5rem 0.5rem;
+    box-shadow: inset 0 0 0 1px var(--app-line);
     cursor: copy;
   }
 
@@ -1036,9 +1036,9 @@
     top: 50%;
     width: 0.75rem;
     height: 1.875rem;
-    border-radius: var(--radius-group);
+    border-radius: var(--app-radius-group);
     background: var(--stop);
-    box-shadow: 0 0 0 2px var(--chrome), 0 0 0 3px var(--line), var(--float);
+    box-shadow: 0 0 0 2px var(--app-chrome), 0 0 0 3px var(--app-line), var(--app-float);
     cursor: ew-resize;
     transform: translate(-50%, -50%);
   }
@@ -1046,7 +1046,7 @@
   .style__stop.is-active,
   .style__stop:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--chrome), 0 0 0 3.5px var(--accent), var(--float);
+    box-shadow: 0 0 0 2px var(--app-chrome), 0 0 0 3.5px var(--app-accent), var(--app-float);
   }
 
   /* the angle as a small dial: a line from the centre toward where the gradient goes; vars: --angle */
@@ -1055,7 +1055,7 @@
     flex: none;
     width: 0.875rem;
     height: 0.875rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--app-radius-pill);
     box-shadow: inset 0 0 0 1px currentColor;
   }
 
@@ -1090,7 +1090,7 @@
   }
 
   .style__stop-row.is-active .style__field--pos {
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--app-accent);
   }
 
   .style__remove {
@@ -1099,7 +1099,7 @@
   }
 
   .style__note--mono {
-    font-family: var(--font-mono);
+    font-family: var(--app-font-mono);
   }
 
   /* the width chip (D15): "≤ 768 · 2", small and grey; on hover or a click it opens in place:
@@ -1110,9 +1110,9 @@
     align-items: center;
     gap: 0.25rem;
     min-height: 1.25rem;
-    border-radius: var(--radius-pill);
-    background: var(--control);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-pill);
+    background: var(--app-control);
+    color: var(--app-on-chrome-weak);
     font-size: 0.6875rem;
     font-weight: 400;
     white-space: nowrap;
@@ -1120,7 +1120,7 @@
 
   .style__chip-count {
     padding: 0 0.4375rem;
-    font: 500 0.625rem / 1.25rem var(--font-mono);
+    font: 500 0.625rem / 1.25rem var(--app-font-mono);
   }
 
   .style__chip-open {
@@ -1139,7 +1139,7 @@
   }
 
   .style__chip b {
-    color: var(--on-chrome);
+    color: var(--app-on-chrome);
     font-weight: 500;
   }
 
@@ -1151,33 +1151,33 @@
 
   /* Multi-edit variants, lit while on */
   .style__action.is-on {
-    background: var(--control);
-    color: var(--component);
+    background: var(--app-control);
+    color: var(--app-component);
   }
 
   /* the panel's own actions (--panel): Variants', Export's and a Style's edit keep the page's ring */
   .style__action--panel:focus-visible,
   .style__chip-count:focus-visible,
   .style__apply:focus-visible {
-    outline: 1px solid var(--accent);
+    outline: 1px solid var(--app-accent);
   }
 
   /* the origin in a field of the panel's own (selects, the gradient's): grey unless set here */
   .style__field:is([data-origin="source"], [data-origin="class"]) :is(.style__input, .style__select) {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .style__apply {
     height: 1.5rem;
     padding: 0 0.5rem;
-    border-radius: var(--radius-field);
-    background: var(--control);
+    border-radius: var(--app-radius-field);
+    background: var(--app-control);
     font-size: 0.6875rem;
     font-weight: 500;
   }
 
   .style__apply:hover {
-    background: var(--control-strong);
+    background: var(--app-control-strong);
   }
 
   /* StyleEdit.svelte */
@@ -1195,14 +1195,14 @@
   .styles-edit__fluid {
     margin-left: 0.5rem;
     padding: 0 0.375rem;
-    border-radius: var(--radius-pill);
-    color: var(--on-chrome-weak);
+    border-radius: var(--app-radius-pill);
+    color: var(--app-on-chrome-weak);
     font-size: 0.625rem;
   }
 
   .styles-edit__fluid[aria-pressed="true"] {
-    background: var(--selection);
-    color: var(--on-chrome);
+    background: var(--app-selection);
+    color: var(--app-on-chrome);
   }
 
   .styles-edit__fluid-row > .style__field {
@@ -1215,23 +1215,23 @@
   }
 
   .styles-edit__fluid:focus-visible {
-    outline: var(--ring) solid var(--accent);
+    outline: var(--app-ring) solid var(--app-accent);
   }
 
   /* Styles.svelte */
   /* a Style: its section's icon, name, its values in mono at the right; unused in grey, the one
      the right panel edits lit */
   .styles__row > .icon:first-child {
-    color: var(--accent);
+    color: var(--app-accent);
   }
 
   .styles__row.is-open {
-    background: var(--selection);
+    background: var(--app-selection);
   }
 
   .styles__row.is-unused,
   .styles__row.is-unused > .icon:first-child {
-    color: var(--on-chrome-weak);
+    color: var(--app-on-chrome-weak);
   }
 
   .styles__summary {
@@ -1248,7 +1248,7 @@
 
   .styles__failed {
     padding: 0 0.5rem;
-    color: var(--danger);
+    color: var(--app-danger);
     font-size: 0.6875rem;
   }
 }

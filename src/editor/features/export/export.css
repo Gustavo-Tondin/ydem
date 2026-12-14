@@ -6,8 +6,8 @@
   gap: 0.5rem;
   padding: 0.375rem 0.375rem 0.375rem 0.625rem;
   --icon-size: 0.875rem;
-  border-radius: var(--radius-field);
-  background: var(--control);
+  border-radius: var(--app-radius-field);
+  background: var(--app-control);
 }
 
 /* a long path loses its start, not the folder's name */
@@ -22,7 +22,7 @@
 }
 
 .export__to .modal__button {
-  background: var(--chrome);
+  background: var(--app-chrome);
 }
 
 /* ExportSection.svelte */
@@ -46,7 +46,7 @@
 }
 
 .export__none {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.6875rem;
 }
 
@@ -57,20 +57,20 @@
   justify-content: center;
   gap: 0.375rem;
   height: 1.75rem;
-  border-radius: var(--radius-field);
-  background: var(--control);
+  border-radius: var(--app-radius-field);
+  background: var(--app-control);
   font-size: 0.75rem;
   font-weight: 500;
   --icon-size: 0.875rem;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
 }
 
 .export__go:hover:not(:disabled) {
-  background: var(--control-strong);
+  background: var(--app-control-strong);
 }
 
 .export__go:focus-visible {
-  outline: var(--ring) solid var(--accent);
+  outline: var(--app-ring) solid var(--app-accent);
   outline-offset: 0.125rem;
 }
 

@@ -11,7 +11,7 @@
 
 .organize__fold {
   display: grid;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   --icon-size: 0.625rem;
 }
 
@@ -20,7 +20,7 @@
 }
 
 .organize__lead {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.75rem;
   line-height: 1.45;
 }
@@ -31,7 +31,7 @@
 
 .organize__label {
   margin-bottom: -0.25rem;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.6875rem;
   font-weight: 500;
 }
@@ -60,7 +60,7 @@
 }
 
 .organize__arrow {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   --icon-size: 0.75rem;
 }
 
@@ -74,7 +74,7 @@
 }
 
 .organize__from.is-mono {
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
 }
 
 .organize__where {
@@ -82,7 +82,7 @@
   flex: none;
   align-items: center;
   gap: 0.25rem;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   --icon-size: 0.625rem;
 }
 
@@ -91,7 +91,7 @@
 }
 
 .organize__where.is-open {
-  color: var(--on-chrome);
+  color: var(--app-on-chrome);
 }
 
 .organize__where.is-open .icon {
@@ -108,8 +108,8 @@
   height: 1.75rem;
   padding: 0 0.5rem;
   overflow: hidden;
-  border-radius: var(--radius-field);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--app-radius-field);
+  box-shadow: inset 0 0 0 1px var(--app-line);
   font: inherit;
   font-weight: 500;
   text-align: left;
@@ -118,12 +118,12 @@
 }
 
 .organize__to--var {
-  background: var(--selection);
+  background: var(--app-selection);
   box-shadow: none;
 }
 
 .organize__to.is-editing {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--app-accent);
 }
 
 /* Link N and Create: one width, so the names end on one line */
@@ -134,7 +134,7 @@
   width: 4rem;
   height: 1.75rem;
   padding: 0;
-  border-radius: var(--radius-field);
+  border-radius: var(--app-radius-field);
 }
 
 .organize__skip {
@@ -143,19 +143,19 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: var(--radius-field);
-  color: var(--on-chrome-weak);
+  border-radius: var(--app-radius-field);
+  color: var(--app-on-chrome-weak);
   --icon-size: 0.75rem;
 }
 
 .organize__skip:hover {
-  background: var(--control);
-  color: var(--on-chrome);
+  background: var(--app-control);
+  color: var(--app-on-chrome);
 }
 
 .organize__failed {
   padding-left: 1.5rem;
-  color: var(--danger);
+  color: var(--app-danger);
   font-size: 0.6875rem;
 }
 
@@ -173,22 +173,22 @@
   gap: 0.5rem;
   width: 100%;
   padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-field);
+  border-radius: var(--app-radius-field);
   text-align: left;
 }
 
 .organize__place:hover {
-  background: var(--selection);
+  background: var(--app-selection);
 }
 
 .organize__file {
   flex: none;
-  font-family: var(--font-mono);
-  color: var(--on-chrome-weak);
+  font-family: var(--app-font-mono);
+  color: var(--app-on-chrome-weak);
 }
 
 .organize__place:hover .organize__file {
-  color: var(--on-chrome);
+  color: var(--app-on-chrome);
 }
 
 .organize__layer {
@@ -199,11 +199,11 @@
 }
 
 .organize__more {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .organize :focus-visible,
 .organize__group :focus-visible {
-  outline: var(--ring) solid var(--accent);
+  outline: var(--app-ring) solid var(--app-accent);
   outline-offset: 0.125rem;
 }

@@ -37,13 +37,12 @@ const EXCEPT = {
   // (e) a component without a <style>: its CSS in a sheet of its function (D1).
   styled: [],
   // (f) a colour written out only in the theme (the CSS; a value the app writes into a page is content).
-  colour: ["src/editor/features/canvas/canvas.css", "src/editor/features/style/style.css", "src/editor/features/tokens/tokens.css",
-    "src/editor/ui/float-list.css", "src/editor/ui/modal.css"],
+  colour: [],
   // (g) a class that leads rules in more than one sheet.
   anchors: [],
 };
 const ROOT_OK = new Set(["main.js", "index.html", "registry.js"]);
-const THEME = ["src/editor/styles/tokens.css"]; // theme.css and roles.css from session 7 (D2)
+const [THEME, ROLES] = ["theme", "roles"].map((n) => join(repo, `src/editor/styles/${n}.css`));
 
 test("(a) node:fs only in the port and the platform adapters", () => {
   const allowed = ["src/core/kit/fsio.js", "src/main/server.js", "src/main/watch.js", "src/mcp/server.js"];
@@ -87,13 +86,24 @@ test("(e) no component has a <style>", () => {
   same(EDITOR.filter((f) => f.endsWith(".svelte") && /^<style[\s>]/m.test(read(f))).map(rel), EXCEPT.styled);
 });
 
-test("(f) colours written out only in the theme; --theme-* only in theme.css and roles.css", () => {
-  // A hex or an rgb()/hsl() of numbers in the CSS (a sheet, a component's <style>), comments out;
-  // `rgb(from var(--x) …)` derives from a token.
-  const literal = /(?<![&\w-])#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?)\((?!\s*from\b)/;
-  const css = (f) => (f.endsWith(".css") ? read(f) : [...read(f).matchAll(/^<style[^>]*>([\s\S]*?)^<\/style>/gm)].map((m) => m[1]).join("\n")).replace(/\/\*[\s\S]*?\*\//g, "");
-  same(EDITOR.filter((f) => !f.endsWith(".js") && !THEME.includes(rel(f)) && literal.test(css(f))).map(rel), EXCEPT.colour);
-  same(EDITOR.filter((f) => !/\/(theme|roles)\.css$/.test(f) && /--theme-/.test(read(f))).map(rel), []);
+test("(f) colours written out only in the theme; the theme only literals, a role only the theme", () => {
+  // A hex, an rgb()/hsl() of numbers or white/black in the CSS (a sheet, a component's <style>),
+  // comments out; `rgb(from var(--x) …)` derives from a token.
+  const literal = /(?<![&\w-])#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?)\((?!\s*from\b)|(?<![\w-])(?:white|black)(?![\w-])/;
+  const bare = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, "");
+  const css = (f) => (f.endsWith(".css") ? bare(f) : [...bare(f).matchAll(/^<style[^>]*>([\s\S]*?)^<\/style>/gm)].map((m) => m[1]).join("\n"));
+  same(EDITOR.filter((f) => !f.endsWith(".js") && f !== THEME && literal.test(css(f))).map(rel), EXCEPT.colour);
+  same(EDITOR.filter((f) => f !== THEME && f !== ROLES && /--theme-/.test(read(f))).map(rel), []);
+  // The theme writes --theme-* with no var(); a role writes --app-* reading the theme, never another
+  // role, so "what colour is the chrome?" has one answer in two files (the jott's three layers).
+  const decls = (f) => [...css(f).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)];
+  same(decls(THEME).filter(([, k, v]) => !k.startsWith("--theme-") || /var\(/.test(v)).map(([, k]) => k), []);
+  same(decls(ROLES).filter(([, k, v]) => !k.startsWith("--app-") || /var\(\s*--(?!theme-)/.test(v)).map(([, k]) => k), []);
+  // Every variable read in the editor is declared in it (a role, or a component's own, as --u):
+  // a name left from before a rename reads nothing.
+  const all = EDITOR.map(bare).join("\n");
+  const declared = new Set([...all.matchAll(/(--[\w-]+)\s*:|style:(--[\w-]+)|setProperty\(\s*["'`](--[\w-]+)/g)].map((m) => m[1] ?? m[2] ?? m[3]));
+  same([...all.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]).filter((v) => !declared.has(v)), []);
 });
 
 test("(g) the class that leads a rule is styled in one sheet only", () => {

@@ -10,7 +10,7 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.5rem 1rem 0.75rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--app-line);
 }
 
 .code__title {
@@ -28,28 +28,28 @@
   height: 1.625rem;
   margin-left: auto;
   padding: 0 0.625rem;
-  border-radius: var(--radius-pill);
-  background: var(--control);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-control);
   font-size: 0.6875rem;
   font-weight: 500;
   --icon-size: 0.875rem;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
 }
 
 .code__copy:hover {
-  background: var(--selection);
+  background: var(--app-selection);
 }
 
 .code__copy:focus-visible {
-  outline: var(--ring) solid var(--accent);
+  outline: var(--app-ring) solid var(--app-accent);
   outline-offset: 0.125rem;
 }
 
 .code__text {
   padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-group);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font: 400 0.6875rem / 1.6 var(--font-mono);
+  border-radius: var(--app-radius-group);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+  font: 400 0.6875rem / 1.6 var(--app-font-mono);
 }
 
 /* line: --d levels in, a guide per level; a long line wraps one step in under its own start */
@@ -57,7 +57,7 @@
   padding-left: calc(var(--d) * 1rem + 1rem);
   text-indent: -1rem;
   overflow-wrap: break-word;
-  background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 1rem) 0.25rem 0 / calc(var(--d) * 1rem) 100% no-repeat;
+  background: repeating-linear-gradient(to right, var(--app-line) 0 1px, transparent 1px 1rem) 0.25rem 0 / calc(var(--d) * 1rem) 100% no-repeat;
 }
 
 .code__line--gap {
@@ -65,12 +65,12 @@
 }
 
 .code__tag {
-  color: var(--accent);
+  color: var(--app-accent);
   font-weight: 500;
 }
 
 .code__class {
-  color: var(--component);
+  color: var(--app-component);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -80,12 +80,12 @@
 }
 
 .code__attr {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-style: normal;
 }
 
 .code__note {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.75rem;
 }
 

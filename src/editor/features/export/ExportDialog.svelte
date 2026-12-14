@@ -49,7 +49,7 @@
   {:else}
     {@const all = result.same === result.frames}
     <h2 class="modal__title" id="export-title"><Icon name="check" />{result.name}</h2>
-    <p class="modal__status" style:--status={all ? "var(--ok)" : "var(--warn)"} data-export-status>
+    <p class="modal__status" style:--status={all ? "var(--app-ok)" : "var(--app-warn)"} data-export-status>
       <Icon name={all ? "check" : "warning"} />{result.same} of {result.frames} frames match{all ? " the design" : ""}
     </p>
     {#if result.worst}<p class="modal__why">{result.worst.page} {result.worst.width} · {result.worst.share} % of the pixels differ</p>{/if}

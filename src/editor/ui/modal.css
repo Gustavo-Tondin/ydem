@@ -6,12 +6,12 @@
   margin: auto;
   padding: 1.25rem;
   border: 0;
-  border-radius: var(--radius-window);
-  background: var(--chrome);
-  box-shadow: 0 0 0 1px var(--line), 0 1rem 2.5rem rgb(0 0 0 / 14%);
+  border-radius: var(--app-radius-window);
+  background: var(--app-chrome);
+  box-shadow: 0 0 0 1px var(--app-line), 0 1rem 2.5rem var(--app-modal-shadow);
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--on-chrome);
+  color: var(--app-on-chrome);
 }
 
 .modal[open] {
@@ -19,7 +19,7 @@
 }
 
 .modal::backdrop {
-  background: rgb(0 0 0 / 20%);
+  background: var(--app-backdrop);
 }
 
 .modal__title {
@@ -74,7 +74,7 @@
 .modal__list li > .icon {
   margin-top: 0.1875rem;
   flex: none;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .modal__list li > span {
@@ -82,19 +82,19 @@
 }
 
 .modal__mono {
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
 .modal__why {
   display: block;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.75rem;
 }
 
 .modal__error {
-  color: var(--danger);
+  color: var(--app-danger);
   font-size: 0.75rem;
 }
 
@@ -109,16 +109,16 @@
 .modal__button {
   height: 1.875rem;
   padding: 0 0.875rem;
-  border-radius: var(--radius-pill);
-  background: var(--control);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-control);
   font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .modal__button--primary {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--app-accent);
+  color: var(--app-on-accent);
 }
 
 /* its label changes while it works (Converting 12 of 44): one width for all */
@@ -143,6 +143,6 @@
 }
 
 .modal :focus-visible {
-  outline: var(--ring) solid var(--accent);
+  outline: var(--app-ring) solid var(--app-accent);
   outline-offset: 0.125rem;
 }

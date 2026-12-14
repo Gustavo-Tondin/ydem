@@ -5,7 +5,7 @@
   align-items: center;
   height: 3rem;
   padding: 0 0.625rem;
-  color: var(--on-island);
+  color: var(--app-on-island);
   -webkit-app-region: drag;
 }
 
@@ -22,7 +22,7 @@
   width: 1.75rem;
   height: 1.75rem;
   margin-left: 0.5rem;
-  color: var(--on-island-weak);
+  color: var(--app-on-island-weak);
   --icon-size: 1rem;
 }
 
@@ -38,16 +38,16 @@
   height: 1.75rem;
   padding: 0 0.375rem;
   border-radius: 0.5rem;
-  color: var(--on-island-weak);
+  color: var(--app-on-island-weak);
   anchor-name: --folder;
   -webkit-app-region: no-drag;
   --icon-size: 0.875rem;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
 }
 
 .titlebar__folder:hover,
 .titlebar__folder:focus-visible {
-  background: var(--veil);
+  background: var(--app-veil);
 }
 
 .titlebar__menu {
@@ -75,23 +75,23 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: var(--radius-pill);
-  color: var(--on-island);
+  border-radius: var(--app-radius-pill);
+  color: var(--app-on-island);
   --icon-size: 0.875rem;
-  transition: background-color var(--transition), color var(--transition);
+  transition: background-color var(--app-transition), color var(--app-transition);
 }
 
 .titlebar__button:hover {
-  background: var(--veil);
+  background: var(--app-veil);
 }
 
 .titlebar__button:active {
-  background: color-mix(in srgb, var(--on-island) 20%, transparent);
+  background: color-mix(in srgb, var(--app-on-island) 20%, transparent);
 }
 
 .titlebar__button--close:hover {
-  background: var(--danger);
-  color: var(--on-accent);
+  background: var(--app-danger);
+  color: var(--app-on-accent);
 }
 
 /* Assets.svelte */
@@ -130,7 +130,7 @@
   display: grid;
   grid-template: "bar bar bar" auto "left canvas right" 1fr / var(--left-w, 16rem) minmax(0, 1fr) var(--right-w, 17.5rem);
   height: 100vh;
-  padding: 0 var(--gutter) var(--gutter);
+  padding: 0 var(--app-gutter) var(--app-gutter);
 }
 
 .app .titlebar {
@@ -142,19 +142,19 @@
   grid-area: canvas;
   position: relative;
   overflow: hidden;
-  background: radial-gradient(circle, var(--outline) 1px, transparent 1.5px) 0 0 / 1.25rem 1.25rem, var(--canvas);
+  background: radial-gradient(circle, var(--app-outline) 1px, transparent 1.5px) 0 0 / 1.25rem 1.25rem, var(--app-canvas);
 }
 
 .is-left-closed .app__canvas {
   grid-column-start: left;
-  border-top-left-radius: var(--radius-window);
-  border-bottom-left-radius: var(--radius-window);
+  border-top-left-radius: var(--app-radius-window);
+  border-bottom-left-radius: var(--app-radius-window);
 }
 
 .is-right-closed .app__canvas {
   grid-column-end: right;
-  border-top-right-radius: var(--radius-window);
-  border-bottom-right-radius: var(--radius-window);
+  border-top-right-radius: var(--app-radius-window);
+  border-bottom-right-radius: var(--app-radius-window);
 }
 
 /* button that opens a collapsed panel again: in the canvas corner of its side, a white tile as the panel it brings back */
@@ -166,10 +166,10 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-pill);
-  background: var(--chrome);
-  box-shadow: var(--float);
-  color: var(--on-chrome);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-chrome);
+  box-shadow: var(--app-float);
+  color: var(--app-on-chrome);
   --icon-size: 1rem;
 }
 
@@ -192,9 +192,9 @@
   min-width: 0;
   min-height: 0;
   padding: 0.75rem;
-  border-right: 1px solid var(--line);
-  border-radius: var(--radius-window) 0 0 var(--radius-window);
-  background: var(--chrome);
+  border-right: 1px solid var(--app-line);
+  border-radius: var(--app-radius-window) 0 0 var(--app-radius-window);
+  background: var(--app-chrome);
 }
 
 .panel[hidden] {
@@ -257,30 +257,30 @@
   gap: 0.5rem;
   height: 1.875rem;
   padding: 0 0.25rem;
-  border-radius: var(--radius-field);
-  color: var(--on-chrome);
+  border-radius: var(--app-radius-field);
+  color: var(--app-on-chrome);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   text-align: left;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
 }
 
 .panel__page:hover {
-  background: var(--chrome);
+  background: var(--app-chrome);
 }
 
 .panel__page .panel__caret {
   width: 0.625rem;
   margin-right: -0.25rem;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .panel__caret {
   --icon-size: 0.625rem;
   display: flex;
   flex: none;
-  transition: transform var(--transition);
+  transition: transform var(--app-transition);
 }
 
 .panel__caret.is-closed {
@@ -312,7 +312,7 @@
   flex: none;
   width: auto;
   height: 1px;
-  background: var(--line);
+  background: var(--app-line);
   cursor: row-resize;
 }
 
@@ -333,7 +333,7 @@
   min-width: 0;
   padding: 0.1875rem;
   border-radius: 0.75rem;
-  background: var(--control);
+  background: var(--app-control);
 }
 
 /* the left ones (tabs, D14): icon and name, all three as wide; the names go together, the
@@ -375,14 +375,14 @@
   gap: 0;
   padding: 0;
   border-right: 0;
-  border-left: 1px solid var(--line);
-  border-radius: 0 var(--radius-window) var(--radius-window) 0;
+  border-left: 1px solid var(--app-line);
+  border-radius: 0 var(--app-radius-window) var(--app-radius-window) 0;
 }
 
 /* its scrollbar reaches the bottom corner, and a scroller's own radius does not clip a
    scrollbar: the panel clips, 0.25rem out on the left for its edge */
 .panel--right {
-  clip-path: inset(0 0 0 -0.25rem round 0 var(--radius-window) var(--radius-window) 0);
+  clip-path: inset(0 0 0 -0.25rem round 0 var(--app-radius-window) var(--app-radius-window) 0);
 }
 
 .panel__title {
@@ -402,9 +402,9 @@
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: var(--radius-group);
-  color: var(--on-chrome-weak);
-  transition: background-color var(--transition), color var(--transition);
+  border-radius: var(--app-radius-group);
+  color: var(--app-on-chrome-weak);
+  transition: background-color var(--app-transition), color var(--app-transition);
 }
 
 .panel__action:first-of-type {
@@ -412,8 +412,8 @@
 }
 
 .panel__action:hover {
-  background: var(--control);
-  color: var(--on-chrome);
+  background: var(--app-control);
+  color: var(--app-on-chrome);
 }
 
 .panel__row {
@@ -422,18 +422,18 @@
   gap: 0.375rem;
   height: 1.75rem;
   padding: 0 0.625rem;
-  border-radius: var(--radius-pill);
-  color: var(--on-chrome);
+  border-radius: var(--app-radius-pill);
+  color: var(--app-on-chrome);
   white-space: nowrap;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
 }
 
 .panel__row .icon {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .panel__row:hover {
-  background: var(--control);
+  background: var(--app-control);
 }
 
 .panel__row[aria-current] {
@@ -442,17 +442,17 @@
 
 /* a canvas of the list: the open one in grey (only the selection is marked in blue, in Layers) */
 .panel__row--canvas[aria-current] {
-  background: var(--control);
-  color: var(--on-chrome);
+  background: var(--app-control);
+  color: var(--app-on-chrome);
 }
 
 .panel__row--canvas[aria-current] .icon {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 /* the Components canvas (D16): first, magenta icon */
 .panel__row--canvas.is-component .icon {
-  color: var(--component);
+  color: var(--app-component);
 }
 
 .panel__name {
@@ -464,8 +464,8 @@
 /* how many pages, at the end of a row or a title */
 .panel__count {
   margin-left: auto;
-  color: var(--on-chrome-weak);
-  font-family: var(--font-mono);
+  color: var(--app-on-chrome-weak);
+  font-family: var(--app-font-mono);
   font-size: 0.625rem;
   font-weight: 400;
 }
@@ -473,25 +473,25 @@
 .panel__title--weak {
   margin-top: 0.5rem;
   padding-right: 0.625rem;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-weight: 500;
 }
 
 /* a page on no canvas: grey until hovered, with a + that puts it on the open canvas */
 .panel__row--outside {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .panel__row--outside:hover {
-  color: var(--on-chrome);
+  color: var(--app-on-chrome);
 }
 
 .panel__add {
   display: flex;
   margin-left: auto;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   opacity: 0%;
-  transition: opacity var(--transition);
+  transition: opacity var(--app-transition);
 }
 
 .panel__row--outside:hover .panel__add,
@@ -500,27 +500,27 @@
 }
 
 .panel__row--outside.is-picked {
-  background: var(--selection);
-  color: var(--on-chrome);
+  background: var(--app-selection);
+  color: var(--app-on-chrome);
 }
 
 /* the page selected (D6): its row in blue, as a layer's */
 .panel__page.is-selected {
-  background: var(--selection);
+  background: var(--app-selection);
 }
 
 /* a page dragged onto a canvas (canvas-lista.html, 3): it lifts, the canvas under it is outlined
    and says what the drop does, in place of its count */
 .panel__page.is-carried,
 .panel__row--outside.is-carried {
-  background: var(--chrome);
-  box-shadow: var(--float);
+  background: var(--app-chrome);
+  box-shadow: var(--app-float);
   cursor: grabbing;
 }
 
 .panel__row--canvas.is-drop {
-  background: var(--selection);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--app-selection);
+  box-shadow: inset 0 0 0 1.5px var(--app-accent);
 }
 
 .panel__badge {
@@ -528,7 +528,7 @@
   align-items: center;
   gap: 0.25rem;
   margin-left: auto;
-  color: var(--accent);
+  color: var(--app-accent);
   font-size: 0.6875rem;
   font-weight: 500;
   --icon-size: 0.75rem;
@@ -545,11 +545,11 @@
   height: 1.25rem;
   padding: 0 0.25rem;
   border: 0;
-  border-radius: var(--radius-group);
-  background: var(--control-strong);
-  box-shadow: 0 0 0 var(--ring) var(--accent);
+  border-radius: var(--app-radius-group);
+  background: var(--app-control-strong);
+  box-shadow: 0 0 0 var(--app-ring) var(--app-accent);
   font: inherit;
-  color: var(--on-chrome);
+  color: var(--app-on-chrome);
   outline: none;
 }
 
@@ -563,7 +563,7 @@
 
 .panel--right .panel__top {
   padding: 0.5rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--app-line);
 }
 
 .panel__collapse {
@@ -572,15 +572,15 @@
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: var(--radius-pill);
-  color: var(--on-chrome-weak);
+  border-radius: var(--app-radius-pill);
+  color: var(--app-on-chrome-weak);
   --icon-size: 1rem;
-  transition: background-color var(--transition), color var(--transition);
+  transition: background-color var(--app-transition), color var(--app-transition);
 }
 
 .panel__collapse:hover {
-  background: var(--control);
-  color: var(--on-chrome);
+  background: var(--app-control);
+  color: var(--app-on-chrome);
 }
 
 /* the right one mirrored, its panel drawn on the right */
@@ -596,13 +596,13 @@
   height: 1.75rem;
   padding: 0 0.5rem;
   border-radius: 0.5625rem;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .panel__tab[aria-selected="true"] {
-  background: var(--control-strong);
-  box-shadow: var(--float);
-  color: var(--on-chrome);
+  background: var(--app-control-strong);
+  box-shadow: var(--app-float);
+  color: var(--app-on-chrome);
 }

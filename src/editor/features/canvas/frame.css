@@ -20,8 +20,8 @@
   margin: 0 0 calc(0.375 * var(--u));
   padding: 0 calc(0.25 * var(--u)) 0 calc(0.5 * var(--u));
   border-radius: calc(0.5 * var(--u));
-  color: var(--text-weak);
-  font: 500 calc(0.75 * var(--u)) / 1 var(--font-ui);
+  color: var(--app-text-weak);
+  font: 500 calc(0.75 * var(--u)) / 1 var(--app-font-ui);
   white-space: nowrap;
   overflow: hidden;
   container-type: inline-size;
@@ -33,15 +33,15 @@
 }
 
 .frame__bar.is-active {
-  background: var(--inverse);
-  color: var(--on-inverse);
+  background: var(--app-inverse);
+  color: var(--app-on-inverse);
 }
 
 .frame__bar b {
   flex: none;
   overflow: hidden;
   min-width: 0;
-  font: 500 calc(0.6875 * var(--u)) / 1 var(--font-mono);
+  font: 500 calc(0.6875 * var(--u)) / 1 var(--app-font-mono);
   text-overflow: ellipsis;
 }
 
@@ -91,8 +91,8 @@
   flex: 0 99 auto;
   overflow: hidden;
   padding: calc(0.125 * var(--u)) calc(0.375 * var(--u));
-  border-radius: var(--radius-pill);
-  background: var(--selection);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-selection);
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -100,7 +100,7 @@
 
 .frame__span {
   flex: 0 999 auto;
-  font: 400 calc(0.6875 * var(--u)) / 1 var(--font-mono);
+  font: 400 calc(0.6875 * var(--u)) / 1 var(--app-font-mono);
   opacity: 0.6;
 }
 
@@ -121,8 +121,8 @@
   width: calc(1.125 * var(--u));
   height: calc(1.125 * var(--u));
   border-radius: calc(0.3125 * var(--u));
-  background: var(--on-inverse);
-  color: var(--inverse);
+  background: var(--app-on-inverse);
+  color: var(--app-inverse);
   --icon-size: calc(0.625 * var(--u));
 }
 
@@ -134,8 +134,8 @@
   display: block;
   width: 100%;
   border: 0;
-  outline: calc(1px / var(--z)) solid var(--line);
-  background: white;
+  outline: calc(1px / var(--z)) solid var(--app-line);
+  background: var(--app-page);
 }
 
 /* a design canvas's world: the canvas shows between its frames */
@@ -174,7 +174,7 @@
   bottom: 0;
   left: 0;
   width: calc(2px / var(--z));
-  background: var(--accent);
+  background: var(--app-accent);
   opacity: 0;
   transform: translateX(-50%);
   content: "";
@@ -191,7 +191,7 @@
 
 .frame__hit.is-off {
   pointer-events: none;
-  outline: calc(1.5px / var(--z)) solid var(--accent-2);
+  outline: calc(1.5px / var(--z)) solid var(--app-accent-2);
 }
 
 .frame__hit.is-off :is(.sel, .hov) {
@@ -204,7 +204,7 @@
 .sel,
 .hov {
   position: absolute;
-  outline: calc(1px / var(--z)) solid var(--accent);
+  outline: calc(1px / var(--z)) solid var(--app-accent);
   pointer-events: none;
 }
 
@@ -218,13 +218,13 @@
 
 .placing__box {
   position: absolute;
-  outline: 1.5px dashed var(--component);
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--canvas) 65%, transparent);
+  outline: 1.5px dashed var(--app-component);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--app-canvas) 65%, transparent);
 }
 
 /* A component's element (an instance, a main, a part of one): magenta, as in Figma (D16) */
 .sel.is-component {
-  outline-color: var(--component);
+  outline-color: var(--app-component);
 }
 
 /* A drag on the canvas: .slot where the element goes (it is there, live), .ghost its box under
@@ -232,18 +232,18 @@
 .slot,
 .ghost {
   position: absolute;
-  outline: calc(1.5px / var(--z)) solid var(--accent);
+  outline: calc(1.5px / var(--z)) solid var(--app-accent);
   pointer-events: none;
 }
 
 .ghost {
-  background: color-mix(in oklch, var(--accent) 12%, transparent);
+  background: color-mix(in oklch, var(--app-accent) 12%, transparent);
   outline-style: dashed;
 }
 
 /* vars: --tick-color; horizontal by default, .is-v vertical */
 .sel__tick {
-  --tick-color: var(--accent);
+  --tick-color: var(--app-accent);
   position: absolute;
   width: calc(0.75rem / var(--z));
   height: calc(1px / var(--z));
@@ -257,13 +257,13 @@
 }
 
 .sel__tick--gap {
-  --tick-color: var(--gap);
+  --tick-color: var(--app-gap);
 }
 
 /* handle over a padding band or a gap: its area, at least 0.5rem of screen thick; the pointer only
    here (the outline has none); its band tinted under the pointer, as in Figma; vars: --bw, --bh */
 .sel__grip {
-  --tick-color: var(--accent);
+  --tick-color: var(--app-accent);
   position: absolute;
   width: var(--bw);
   height: max(var(--bh), calc(0.5rem / var(--z)));
@@ -279,7 +279,7 @@
 }
 
 .sel__grip--gap {
-  --tick-color: var(--gap);
+  --tick-color: var(--app-gap);
 }
 
 .sel__grip:hover {
@@ -306,16 +306,16 @@
 .sel__size.is-corner {
   width: calc(0.5rem / var(--z));
   height: calc(0.5rem / var(--z));
-  outline: calc(1px / var(--z)) solid var(--accent);
-  background: var(--on-accent);
+  outline: calc(1px / var(--z)) solid var(--app-accent);
+  background: var(--app-on-accent);
 }
 
 /* The magnet's guides and Alt's distances (D9, as in Figma), and Canvas's guide while a plate
-   or a reference is carried: a hairline in --guide, .is-dashed
+   or a reference is carried: a hairline in --app-guide, .is-dashed
    on to the target's side, the number in a pill on its middle; .hov--measure the target. */
 .line {
   position: absolute;
-  border: 0 solid var(--guide);
+  border: 0 solid var(--app-guide);
   border-top-width: calc(1px / var(--z));
   pointer-events: none;
 }
@@ -330,16 +330,16 @@
 }
 
 .hov--measure {
-  outline-color: var(--guide);
+  outline-color: var(--app-guide);
 }
 
 .measure {
   position: absolute;
   padding: calc(0.125rem / var(--z)) calc(0.3125rem / var(--z));
-  border-radius: var(--radius-pill);
-  background: var(--guide);
-  color: var(--on-accent);
-  font: 600 calc(0.625rem / var(--z)) / 1.2 var(--font-ui);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-guide);
+  color: var(--app-on-accent);
+  font: 600 calc(0.625rem / var(--z)) / 1.2 var(--app-font-ui);
   white-space: nowrap;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -351,10 +351,10 @@
   left: 0;
   margin-bottom: calc(0.25rem / var(--z));
   padding: calc(0.1875rem / var(--z)) calc(0.5rem / var(--z));
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 calc(0.625rem / var(--z)) / 1.2 var(--font-ui);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font: 600 calc(0.625rem / var(--z)) / 1.2 var(--app-font-ui);
   white-space: nowrap;
 }
 
@@ -386,7 +386,7 @@
   left: 0;
   width: var(--b);
   height: calc(var(--h) * 1.155px + var(--b) * 0.577);
-  background: linear-gradient(90deg, transparent, rgb(from var(--accent) r g b / 40%), transparent);
+  background: linear-gradient(90deg, transparent, rgb(from var(--app-accent) r g b / 40%), transparent);
   animation: sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) min(calc(var(--x) * 0.25ms), 1s) infinite backwards;
   will-change: transform;
 }
@@ -406,7 +406,7 @@
     top: 0;
     width: 100%;
     height: 100%;
-    background: rgb(from var(--accent) r g b / 15%);
+    background: rgb(from var(--app-accent) r g b / 15%);
     animation-name: glow;
   }
 }

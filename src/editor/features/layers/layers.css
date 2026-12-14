@@ -16,23 +16,23 @@
   gap: 0.5rem;
   height: 1.875rem;
   padding: 0 0.25rem 0 calc(0.25rem + var(--depth) * 0.75rem);
-  border-radius: var(--radius-field);
-  color: var(--on-chrome);
+  border-radius: var(--app-radius-field);
+  color: var(--app-on-chrome);
   font-size: 0.8125rem;
   white-space: nowrap;
   text-align: left;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
   --icon-size: 0.875rem;
 }
 
 /* in the page's grey box (.fold) the hover lightens, as a box's row does */
 .layers__row:hover {
-  background: var(--chrome);
+  background: var(--app-chrome);
 }
 
 .layers__row[aria-selected="true"],
 .layers__row.is-renaming {
-  background: var(--selection);
+  background: var(--app-selection);
 }
 
 /* the type's icon in blue; an instance and a group of variations in magenta, name too (D16);
@@ -40,14 +40,14 @@
 .layers__type {
   display: grid;
   flex: none;
-  color: var(--accent);
+  color: var(--app-accent);
 }
 
 .layers__row--instance,
 .layers__row--variants,
 .layers__row--instance .layers__type,
 .layers__row--variants .layers__type {
-  color: var(--component);
+  color: var(--app-component);
 }
 
 .layers__row--unnamed,
@@ -55,7 +55,7 @@
 .layers__row.is-hidden .layers__type,
 .layers__row.is-off,
 .layers__row.is-off .layers__type {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .layers__name {
@@ -70,8 +70,8 @@
   flex: none;
   margin-left: auto;
   padding-right: 0.25rem;
-  color: var(--on-chrome-weak);
-  font: 400 0.6875rem / 1 var(--font-mono);
+  color: var(--app-on-chrome-weak);
+  font: 400 0.6875rem / 1 var(--app-font-mono);
 }
 
 .layers__mode ~ .layers__end {
@@ -84,11 +84,11 @@
   height: 1.375rem;
   margin-left: -0.25rem;
   padding: 0 0.25rem;
-  border-radius: var(--radius-group);
-  background: var(--chrome);
-  color: var(--on-chrome);
+  border-radius: var(--app-radius-group);
+  background: var(--app-chrome);
+  color: var(--app-on-chrome);
   font: inherit;
-  box-shadow: 0 0 0 1.5px var(--accent);
+  box-shadow: 0 0 0 1.5px var(--app-accent);
 }
 
 /* drag: the dragged row dims, the row it goes into is outlined, the line marks a place between rows */
@@ -105,7 +105,7 @@
 }
 
 .layers__row.is-drop {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--app-accent);
 }
 
 .layers__line {
@@ -114,7 +114,7 @@
   left: calc(0.25rem + var(--depth) * 0.75rem);
   height: 1.5px;
   margin-top: -0.75px;
-  background: var(--accent);
+  background: var(--app-accent);
   pointer-events: none;
 }
 
@@ -124,27 +124,27 @@
   left: calc(0.5625rem + var(--i) * 0.75rem);
   width: 1px;
   height: 100%;
-  background: color-mix(in srgb, var(--guide-color, var(--accent)) 35%, transparent);
+  background: color-mix(in srgb, var(--guide-color, var(--app-accent)) 35%, transparent);
 }
 
 .layers__guide:nth-of-type(6n + 2) {
-  --guide-color: var(--accent-2);
+  --guide-color: var(--app-accent-2);
 }
 
 .layers__guide:nth-of-type(6n + 3) {
-  --guide-color: var(--ok);
+  --guide-color: var(--app-ok);
 }
 
 .layers__guide:nth-of-type(6n + 4) {
-  --guide-color: var(--warn);
+  --guide-color: var(--app-warn);
 }
 
 .layers__guide:nth-of-type(6n + 5) {
-  --guide-color: var(--palette-red);
+  --guide-color: var(--app-palette-red);
 }
 
 .layers__guide:nth-of-type(6n) {
-  --guide-color: var(--palette-purple);
+  --guide-color: var(--app-palette-purple);
 }
 
 /* caret: open points down, .is-closed right; a leaf keeps the empty space */
@@ -154,8 +154,8 @@
   flex: none;
   width: 0.625rem;
   margin-right: -0.25rem;
-  color: var(--on-chrome-weak);
-  transition: transform var(--transition);
+  color: var(--app-on-chrome-weak);
+  transition: transform var(--app-transition);
 }
 
 .layers__caret.is-closed {
@@ -164,7 +164,7 @@
 
 /* a layer hidden at this width (D4): muted, still in the file; its eye-slash stays */
 .layers__row.is-hidden {
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
 }
 
 .layers__mode {
@@ -176,7 +176,7 @@
   max-width: 50%;
   margin-left: auto;
   overflow: hidden;
-  color: var(--on-chrome-weak);
+  color: var(--app-on-chrome-weak);
   font-size: 0.6875rem;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -189,10 +189,10 @@
   place-items: center;
   width: 1.375rem;
   height: 1.375rem;
-  border-radius: var(--radius-group);
-  color: var(--on-chrome-weak);
+  border-radius: var(--app-radius-group);
+  color: var(--app-on-chrome-weak);
   opacity: 0;
-  transition: opacity var(--transition);
+  transition: opacity var(--app-transition);
 }
 
 .layers__row:hover .layers__eye,
@@ -202,5 +202,5 @@
 }
 
 .layers__eye:hover {
-  color: var(--on-chrome);
+  color: var(--app-on-chrome);
 }

@@ -1,0 +1,68 @@
+/* roles: the editor's API of colours and measures (`--app-*`), each reading the theme (theme.css),
+   never another role; light-dark() takes the light or the dark value. A sheet or a component reads only
+   these (and its own variables). The names come from the UI design file in design/, in English:
+   ladrilho → chrome (a panel tile; superfície in the dark), sobre-chrome → on-chrome, -fraco → -weak,
+   chrome-controle → control, chrome-linha → line, tela → canvas, contorno → outline, ilha → island
+   (the floor of the window), véu → veil, inverso → inverse, flutua → float, texto → text,
+   raio/janela → radius-window. */
+:root {
+  color-scheme: light dark;
+
+  --app-island: light-dark(var(--theme-color-black), var(--theme-color-stone-7));
+  --app-island-edge: light-dark(transparent, var(--theme-color-stone-19));
+  --app-on-island: var(--theme-color-white);
+  --app-on-island-weak: var(--theme-color-stone-64);
+  --app-veil: var(--theme-color-white-12);
+  --app-chrome: light-dark(var(--theme-color-white), var(--theme-color-stone-6));
+  --app-on-chrome: light-dark(var(--theme-color-gray-11), var(--theme-color-gray-97));
+  --app-on-chrome-weak: light-dark(var(--theme-color-gray-48), var(--theme-color-gray-67));
+  --app-control: light-dark(var(--theme-color-gray-97), var(--theme-color-gray-24));
+  --app-control-strong: light-dark(var(--theme-color-white), var(--theme-color-gray-33)); /* the field in focus, the pressed segment */
+  --app-line: light-dark(var(--theme-color-gray-91), var(--theme-color-gray-26));
+  --app-canvas: light-dark(var(--theme-color-stone-95), var(--theme-color-black));
+  --app-outline: light-dark(var(--theme-color-stone-85), var(--theme-color-stone-19));
+  --app-inverse: light-dark(var(--theme-color-black), var(--theme-color-white));
+  --app-menu: light-dark(var(--theme-color-gray-11), var(--theme-color-stone-17)); /* a field's dark menu (W, H, Gap), as Figma's, in both themes */
+  --app-on-menu: var(--theme-color-white);
+  --app-on-menu-weak: var(--theme-color-gray-67);
+  --app-menu-edge: var(--theme-color-white-12);
+  --app-on-inverse: light-dark(var(--theme-color-white), var(--theme-color-black));
+  --app-text: light-dark(var(--theme-color-black), var(--theme-color-white));
+  --app-text-weak: light-dark(var(--theme-color-stone-47), var(--theme-color-stone-64));
+  --app-accent: var(--theme-color-cobalt);
+  --app-accent-2: var(--theme-color-petrol);
+  --app-on-accent: var(--theme-color-white);
+  --app-gap: var(--theme-color-magenta); /* gap ticks of the selection */
+  --app-guide: var(--theme-color-orange); /* the magnet's guides and Alt's distances */
+  --app-selection: light-dark(var(--theme-color-cobalt-15), var(--theme-color-cobalt-35)); /* the selected row, the lit position button */
+  --app-palette-red: var(--theme-color-vermilion); /* a guide of the Layers */
+  --app-palette-purple: var(--theme-color-purple); /* a guide of the Layers */
+  --app-danger: var(--theme-color-red);
+  --app-danger-strong: color-mix(in srgb, var(--theme-color-red), var(--theme-color-black) 15%); /* the value of a property the page ignores */
+  --app-ok: var(--theme-color-green);
+  --app-warn: var(--theme-color-ochre);
+  --app-component: var(--theme-color-magenta-dark); /* what is a component (D16) */
+  --app-component-tint: var(--theme-color-magenta-12);
+  --app-on-component: var(--theme-color-white); /* the bar of a variation made in place */
+  --app-component-field: var(--theme-color-white-18); /* its name field */
+  --app-variable: var(--theme-color-purple-70); /* the mark of a field whose value is a variable */
+  --app-page: var(--theme-color-white); /* a frame's paper under its page, in both themes */
+  --app-draw-fill: var(--theme-color-white-40); /* a page as it is drawn */
+  --app-float-shade: var(--theme-color-black-8); /* --app-float's two colours, for a plate on the canvas */
+  --app-float-edge: var(--theme-color-black-6);
+  --app-shadow: var(--theme-color-black-30); /* under a list or a menu */
+  --app-modal-shadow: var(--theme-color-black-14);
+  --app-backdrop: var(--theme-color-black-20);
+
+  --app-font-ui: var(--theme-font-ui);
+  --app-font-mono: var(--theme-font-mono);
+
+  --app-radius-window: var(--theme-radius-window); /* the tile's corners; with the window radius known (niri), that radius − --app-gutter (App.svelte) */
+  --app-radius-field: var(--theme-radius-field);
+  --app-radius-group: var(--theme-radius-group);
+  --app-radius-pill: var(--theme-radius-pill);
+  --app-ring: var(--theme-ring);
+  --app-gutter: var(--theme-gutter); /* vão: the floor around the tile */
+  --app-float: 0 0.25rem 1rem var(--theme-color-black-8), 0 0 0 1px var(--theme-color-black-6);
+  --app-transition: var(--theme-transition);
+}

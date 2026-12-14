@@ -5,9 +5,9 @@
   padding: 0.25rem;
   border: 0;
   border-radius: 0.75rem; /* the items inside: 0.75 − 0.25 = 0.5rem */
-  background: var(--island);
-  box-shadow: 0 0 0 1px var(--island-edge);
-  color: var(--on-island);
+  background: var(--app-island);
+  box-shadow: 0 0 0 1px var(--app-island-edge);
+  color: var(--app-on-island);
   --icon-size: 1rem;
 }
 
@@ -22,17 +22,17 @@
   border-radius: 0.5rem;
   font-size: 0.75rem;
   text-align: left;
-  transition: background-color var(--transition);
+  transition: background-color var(--app-transition);
 }
 
 .dock__item:hover,
 .dock__item:focus-visible,
 .dock__item.is-open {
-  background: var(--veil);
+  background: var(--app-veil);
 }
 
 .dock__item:disabled {
-  color: var(--on-island-weak);
+  color: var(--app-on-island-weak);
   background: none;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .dock__key {
-  color: var(--on-island-weak);
+  color: var(--app-on-island-weak);
 }
 
 /* an item without an icon keeps its name in line with the others */
@@ -54,5 +54,5 @@
   display: block;
   height: 1px;
   margin: 0.25rem 0.5rem;
-  background: var(--veil);
+  background: var(--app-veil);
 }

@@ -3,6 +3,7 @@
   import Design from "./Design.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import Dock, { ADDS } from "./Dock.svelte";
+  import { viewport } from "./viewport.svelte.js";
   import { heldStates, isLocked, library, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
   import { refusal } from "../../ui/refusal.js";
@@ -31,7 +32,6 @@
   let space = $state(false);
   let drag = $state(null);
   let fitted = $state(false);
-  let fresh = $state(false);
   let dockBar = $state(); // the tool dock (Dock)
   let menuOpen = $state(false); // the dock's tools menu on screen: its Esc, Delete and arrows are its own
   let mode = $state("select"); // "select": a click selects; "hand": a drag pans; "use": the pages get the pointer; "page": a drag draws a page (D26); "frame": a drag draws a frame (a design canvas's, D9 of the CL)
@@ -63,7 +63,6 @@
   // `also`: the keys of the other frames of its plate and page holding the same paths (C4).
   let selection = $state(null);
   const NONE = [];
-  let zoomEnd;
   $effect(() => {
     const f = selection && frameRefs[selection.key];
     const last = f?.selectionInfo() || null;
@@ -639,15 +638,10 @@
       const [w, h] = f.box ?? (f.width ? [f.width, heights[f.key] ?? VIEWPORT] : (sizes[f.key] ?? [0, 0]));
       return [f.x, f.y, f.x + w, f.y + h];
     });
-    if (!box.length || !el) return;
-    const [l, t] = [0, 1].map((i) => Math.min(...box.map((b) => b[i])));
-    const [r, b] = [2, 3].map((i) => Math.max(...box.map((bb) => bb[i])));
-    const { clientWidth: w, clientHeight: h } = el;
-    const rem = 16;
-    const [px, top, bottom] = [64 + SIDE * rem, 48 + TOP * rem, 64 + BOTTOM * rem];
-    const z = Math.min(1, (w - 2 * px) / (r - l), (h - top - bottom) / (b - t));
-    view = { x: (w - (r - l) * z) / 2 - l * z, y: top + (h - top - bottom - (b - t) * z) / 2 - t * z, z };
+    vp.fit(box);
   }
+
+  const vp = viewport(() => view, (v) => (view = v), () => el, [64 + SIDE * 16, 48 + TOP * 16, 64 + BOTTOM * 16]); // pan, zoom, fit
 
   // A design canvas's frames as drawn on the plane ([{x, y, box: [w, h]}]; Fit content: its height
   // now), or only the one at <body> index `i`; none drawn yet: the world.
@@ -664,33 +658,6 @@
       if (then) show(then.src, then.width, then.frame), (then = null);
     }
   });
-
-  // The plane is its own layer, so pan and zoom only move pixels already drawn; 150 ms after
-  // a zoom it leaves the layer for one frame to be drawn sharp at the new scale.
-  // cx, cy are window coordinates.
-  function zoomAt(cx, cy, factor) {
-    const r = el.getBoundingClientRect();
-    [cx, cy] = [cx - r.left, cy - r.top];
-    clearTimeout(zoomEnd);
-    zoomEnd = setTimeout(() => ((fresh = true), requestAnimationFrame(() => requestAnimationFrame(() => (fresh = false)))), 150);
-    const z = Math.min(4, Math.max(0.02, view.z * factor));
-    view = { x: cx - ((cx - view.x) * z) / view.z, y: cy - ((cy - view.y) * z) / view.z, z };
-  }
-
-  // Two fingers / wheel pan; Ctrl + wheel and pinch (Chromium sends ctrlKey) zoom at the cursor,
-  // a wheel notch at most e^0.5; the − and + of the zoom do one notch at the canvas center.
-  const NOTCH = 50;
-  const RATE = 0.01;
-  function wheel(e) {
-    e.preventDefault?.();
-    const k = e.deltaMode === 1 ? 16 : 1;
-    if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-NOTCH, Math.min(NOTCH, e.deltaY * k)) * RATE));
-    else view = { ...view, x: view.x - e.deltaX * k, y: view.y - e.deltaY * k };
-  }
-  function zoomStep(dir) {
-    const r = el.getBoundingClientRect();
-    zoomAt(r.left + r.width / 2, r.top + r.height / 2, Math.exp(dir * NOTCH * RATE));
-  }
 
   // Ctrl+Z / Ctrl+Shift+Z: a step of changes on disk, the user's or the AI's; a short notice
   // above the mode bar says what came back, or which file changed since and kept it all.
@@ -1123,7 +1090,7 @@
   data-canvas={canvasFile}
   data-mode={mode}
   data-view="{view.x} {view.y} {view.z}"
-  {@attach (node) => ((el = node), node.addEventListener("wheel", wheel, { passive: false }), node.addEventListener("mousedown", select))}
+  {@attach (node) => ((el = node), node.addEventListener("wheel", vp.wheel, { passive: false }), node.addEventListener("mousedown", select))}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={() => (drag = null)}
@@ -1132,7 +1099,7 @@
 >
   <div
     class="canvas__plane"
-    class:is-fresh={fresh}
+    class:is-fresh={vp.fresh}
     style:transform="translate({view.x}px, {view.y}px) scale({view.z})"
     style:--z={view.z}
     style:--u="min({1 / view.z}rem, {CAP / 16}rem)"
@@ -1174,7 +1141,7 @@
       {#each p.shown as f (f.id)}
       {@const twin = !!selection?.also?.includes(f.key)}
       {@const on = selection?.key === f.key || twin}
-      <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing && !design ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={wheel} onkey={key} edge={editing && mode === "select" && !design} sizing={sizing?.key === f.key}
+      <Frame {...f} span={p.spans[f.width] ?? spans(f.spec.widths, f.spec)[f.width]} active={f.key === active} onadd={editing && !design ? (b) => addMenu(f.key, b) : null} bind:this={frameRefs[f.key]} bind:height={heights[f.key]} onwheel={vp.wheel} onkey={key} edge={editing && mode === "select" && !design} sizing={sizing?.key === f.key}
         selected={on ? selection.path : null} others={on ? selection.others ?? NONE : NONE} picked={twin} grip={twin ? null : grip}
         hovered={selection?.key === f.key && hovered?.key === f.key ? hovered.path : null} using={mode === "use"} zoom={view.z} {modes} alt={alt && selection?.key === f.key} />
       {/each}
@@ -1199,9 +1166,9 @@
 
 <!-- zoom: small, in the canvas color, so it does not pull the eye -->
 <div class="zoom">
-  <button class="zoom__step" aria-label="Zoom out" title="Zoom out" onclick={() => zoomStep(-1)}><Icon name="minus" /></button>
+  <button class="zoom__step" aria-label="Zoom out" title="Zoom out" onclick={() => vp.zoomStep(-1)}><Icon name="minus" /></button>
   <span class="zoom__value" data-zoom={view.z}>{Math.round(view.z * 100)}%</span>
-  <button class="zoom__step" aria-label="Zoom in" title="Zoom in" onclick={() => zoomStep(1)}><Icon name="plus" /></button>
+  <button class="zoom__step" aria-label="Zoom in" title="Zoom in" onclick={() => vp.zoomStep(1)}><Icon name="plus" /></button>
 </div>
 
 <Dock bind:this={dockBar} bind:mode bind:side bind:menuOpen {space} design={!!design} {editing} onadd={add} onclose={closePlace}

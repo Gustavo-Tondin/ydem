@@ -1,0 +1,549 @@
+/* tokens: a section of the Assets tabs, a base the components build on (layer base), then
+   Tokens and the variables' window (layer features). The order of each layer is the one in styles/app.css. */
+@layer base {
+  /* Styles tab section: title with a note on the right, rows, "Show all" (Tokens) */
+  .tokens__section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tokens__title {
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .tokens__note {
+    margin-left: auto;
+    color: var(--on-chrome-weak);
+    font-size: 0.6875rem;
+    font-weight: 400;
+  }
+
+  .tokens__more {
+    align-self: flex-start;
+    height: 1.5rem;
+    color: var(--on-chrome-weak);
+    font-size: 0.6875rem;
+  }
+
+  .tokens__more:hover {
+    color: var(--on-chrome);
+  }
+}
+
+@layer features {
+  /* Tokens.svelte */
+  /* the variables (left.html "left-panel assets"): a collection = a grey box that folds, its mode
+     picker in the head, then rows of swatch, name, value in mono (.fold, .section-head in ui/panel.css) */
+  .tokens {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* this tab's sections (Organize's root is a .tokens__section too) */
+  :where(.tokens) .tokens__section {
+    gap: 0.375rem;
+  }
+
+  .tokens__action {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--radius-group);
+    color: var(--on-chrome-weak);
+    --icon-size: 0.875rem;
+  }
+
+  .tokens__action:hover {
+    background: var(--control);
+    color: var(--on-chrome);
+  }
+
+  .tokens__fold {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    height: 100%;
+    color: inherit;
+    font: inherit;
+    --icon-size: 0.625rem;
+  }
+
+  .tokens__fold > .icon {
+    color: var(--on-chrome-weak);
+  }
+
+  .tokens__pick {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.375rem;
+    margin-left: auto;
+    padding: 0 0.375rem;
+    border-radius: var(--radius-group);
+    color: var(--on-chrome-weak);
+    font-weight: 400;
+    --icon-size: 0.75rem;
+  }
+
+  .tokens__pick:hover,
+  .tokens__pick:focus-within {
+    background: var(--chrome);
+    color: var(--on-chrome);
+  }
+
+  .tokens__pick .icon:last-child {
+    --icon-size: 0.5rem;
+  }
+
+  .tokens__select {
+    appearance: none;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.6875rem;
+  }
+
+  .tokens__pick:has(:focus-visible) {
+    outline: var(--ring) solid var(--accent);
+  }
+
+  .tokens__select:focus-visible {
+    outline: none;
+  }
+
+  .tokens__note--empty {
+    padding: 0 0.625rem;
+  }
+
+  .tokens__row > .icon {
+    color: var(--accent);
+  }
+
+  .tokens__swatch {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: var(--radius-pill);
+  }
+
+  /* the value typed in place: mono, grey, to the right; black and left while typed */
+  .tokens__value {
+    flex: 0 1 6rem;
+    min-width: 3rem;
+    padding: 0.125rem 0.25rem;
+    border: 0;
+    border-radius: var(--radius-group);
+    background: none;
+    color: var(--on-chrome-weak);
+    font: 400 0.6875rem / 1 var(--font-mono);
+    text-align: right;
+    outline: none;
+  }
+
+  .tokens__row.is-default .tokens__value {
+    opacity: 60%;
+  }
+
+  .tokens__value:focus {
+    background: var(--chrome);
+    box-shadow: 0 0 0 var(--ring) var(--accent);
+    color: var(--on-chrome);
+    text-align: left;
+    opacity: 100%;
+  }
+
+  .tokens__row.is-failed .tokens__value {
+    color: var(--danger);
+  }
+
+  .tokens__more {
+    color: var(--on-chrome-weak);
+    font-size: 0.6875rem;
+  }
+
+  /* By width: as before, a field per value */
+  .tokens__name {
+    overflow: hidden;
+    flex: 0 1 auto;
+    color: var(--on-chrome);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .tokens__row .style__hint {
+    font-family: var(--font-mono);
+  }
+
+  /* VariablesTable.svelte */
+  /* the table over the canvas: collections on the left, the open one's grid on the right */
+  .vars {
+    position: absolute;
+    z-index: 5;
+    top: 3rem;
+    left: 50%;
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    width: min(60rem, 100% - 2rem);
+    max-height: calc(100% - 6rem);
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--chrome);
+    color: var(--on-chrome);
+    font-size: 0.75rem;
+    box-shadow: 0 0 0 1px var(--line), 0 1rem 3rem rgb(0 0 0 / 30%);
+    transform: translateX(-50%);
+  }
+
+  /* moved or resized: where it was left, inside the canvas however small it gets */
+  .vars.is-placed {
+    top: max(0rem, min(var(--y), 100% - var(--h)));
+    left: max(0rem, min(var(--x), 100% - var(--w)));
+    width: min(var(--w), 100%);
+    height: min(var(--h), 100%);
+    max-height: none;
+    transform: none;
+  }
+
+  .vars.is-max {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: calc(100% - 1rem);
+    height: calc(100% - 1rem);
+    max-height: none;
+    transform: none;
+  }
+
+  /* the edges and corners that resize: only the cursor shows */
+  .vars__edge {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+  }
+
+  .vars__edge--n,
+  .vars__edge--s {
+    right: 0.5rem;
+    left: 0.5rem;
+    height: 0.375rem;
+    cursor: ns-resize;
+  }
+
+  .vars__edge--e,
+  .vars__edge--w {
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 0.375rem;
+    cursor: ew-resize;
+  }
+
+  .vars__edge--n,
+  .vars__edge--ne,
+  .vars__edge--nw {
+    top: 0;
+  }
+
+  .vars__edge--s,
+  .vars__edge--se,
+  .vars__edge--sw {
+    bottom: 0;
+  }
+
+  .vars__edge--e,
+  .vars__edge--ne,
+  .vars__edge--se {
+    right: 0;
+  }
+
+  .vars__edge--w,
+  .vars__edge--nw,
+  .vars__edge--sw {
+    left: 0;
+  }
+
+  .vars__edge--ne,
+  .vars__edge--nw,
+  .vars__edge--se,
+  .vars__edge--sw {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .vars__edge--ne,
+  .vars__edge--sw {
+    cursor: nesw-resize;
+  }
+
+  .vars__edge--nw,
+  .vars__edge--se {
+    cursor: nwse-resize;
+  }
+
+  .vars__side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    overflow-y: auto;
+    padding: 0.5rem;
+    border-right: 1px solid var(--line);
+  }
+
+  .vars__head,
+  .vars__top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .vars__head {
+    justify-content: space-between;
+    padding: 0.25rem 0.25rem 0.5rem;
+    font-weight: 600;
+  }
+
+  .vars__item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.375rem 0.5rem;
+    border: none;
+    border-radius: var(--radius-group);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  .vars__item:hover,
+  .vars__item.is-active {
+    background: var(--control);
+  }
+
+  .vars__count,
+  .vars__sub,
+  .vars__end {
+    color: var(--on-chrome-weak);
+    font-style: normal;
+  }
+
+  .vars__main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: auto;
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .vars__top {
+    padding-bottom: 0.5rem;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .is-max .vars__top {
+    cursor: default;
+  }
+
+  .vars__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-right: auto;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .vars__sub {
+    font-size: 0.6875rem;
+    font-weight: 400;
+  }
+
+  .vars__table {
+    display: grid;
+    align-items: center;
+    border-top: 1px solid var(--line);
+  }
+
+  .vars__th,
+  .vars__name,
+  .vars__cell {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    min-height: 2rem;
+    padding: 0 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .vars__th {
+    position: relative;
+    color: var(--on-chrome-weak);
+  }
+
+  .vars__default {
+    padding: 0 0.25rem;
+    border-radius: var(--radius-group);
+    background: var(--control);
+    font-size: 0.625rem;
+    font-style: normal;
+  }
+
+  .vars__more {
+    margin-left: auto;
+    opacity: 0;
+  }
+
+  .vars__th:hover .vars__more,
+  .vars__more:focus-visible {
+    opacity: 1;
+  }
+
+  .vars__name {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .vars__value {
+    width: 100%;
+    min-width: 0;
+    padding: 0.25rem;
+    border: none;
+    border-radius: var(--radius-group);
+    background: none;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+  }
+
+  .vars__value::placeholder {
+    color: var(--on-chrome-weak);
+  }
+
+  .vars__value:hover,
+  .vars__value:focus {
+    background: var(--control);
+  }
+
+  .vars__btn,
+  .vars__new,
+  .vars__create {
+    --icon-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: none;
+    border-radius: var(--radius-group);
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .vars__btn:hover,
+  .vars__new:hover {
+    background: var(--control);
+  }
+
+  .vars__new {
+    grid-column: 1 / -1;
+    width: fit-content;
+    margin-top: 0.25rem;
+    color: var(--on-chrome-weak);
+  }
+
+  .vars__create {
+    padding: 0.25rem 0.5rem;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .vars__form {
+    display: flex;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .vars__form--row {
+    grid-column: 1 / -1;
+    padding: 0.25rem 0;
+  }
+
+  .vars__input {
+    min-width: 0;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: none;
+    border-radius: var(--radius-group);
+    background: var(--control);
+    color: inherit;
+    font: inherit;
+  }
+
+  .vars__search {
+    width: 10rem;
+  }
+
+  .vars__menu {
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 10rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-field);
+    background: var(--control-strong);
+    box-shadow: 0 0 0 1px var(--line), 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
+  }
+
+  .vars__menu-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 0.5rem;
+    border: none;
+    border-radius: var(--radius-group);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  .vars__menu-item:hover:not(:disabled) {
+    background: var(--control);
+  }
+
+  .vars__menu-item:disabled {
+    color: var(--on-chrome-weak);
+  }
+
+  .vars__menu-item--danger {
+    color: var(--danger);
+  }
+
+  .vars__failed {
+    padding-top: 0.5rem;
+    color: var(--danger);
+  }
+
+  .vars :focus-visible {
+    outline: var(--ring) solid var(--accent);
+  }
+}

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
+import postcss from "postcss";
 
 const repo = resolve(import.meta.dirname, "../..");
 const rel = (f) => relative(repo, f);
@@ -34,34 +35,12 @@ const EXCEPT = {
   // (d) every editor file in shell/, features/<m>/ or ui/; at the root only these.
   editorLoose: [],
   // (e) a component without a <style>: its CSS in a sheet of its function (D1).
-  styled: [
-    "src/editor/features/canvas/Canvas.svelte",
-    "src/editor/features/canvas/Frame.svelte",
-    "src/editor/features/code/CodeView.svelte",
-    "src/editor/features/components/Components.svelte",
-    "src/editor/features/components/Variants.svelte",
-    "src/editor/features/convert/ConvertNotice.svelte",
-    "src/editor/features/export/ExportDialog.svelte",
-    "src/editor/features/export/ExportSection.svelte",
-    "src/editor/features/layers/Layers.svelte",
-    "src/editor/features/organize/Organize.svelte",
-    "src/editor/features/style/ModeList.svelte",
-    "src/editor/features/style/StyleEdit.svelte",
-    "src/editor/features/style/StyleField.svelte",
-    "src/editor/features/style/StyleList.svelte",
-    "src/editor/features/style/StylePanel.svelte",
-    "src/editor/features/style/Styles.svelte",
-    "src/editor/features/tokens/Tokens.svelte",
-    "src/editor/features/tokens/VariablesTable.svelte",
-    "src/editor/shell/App.svelte",
-    "src/editor/shell/Assets.svelte",
-    "src/editor/shell/TitleBar.svelte",
-    "src/editor/ui/FloatList.svelte",
-    "src/editor/ui/Icon.svelte",
-  ],
+  styled: [],
   // (f) a colour written out only in the theme (the CSS; a value the app writes into a page is content).
-  colour: ["src/editor/features/canvas/Canvas.svelte", "src/editor/ui/FloatList.svelte", "src/editor/features/style/StyleField.svelte",
-    "src/editor/features/tokens/VariablesTable.svelte", "src/editor/styles/base.css"],
+  colour: ["src/editor/features/canvas/canvas.css", "src/editor/features/style/style.css", "src/editor/features/tokens/tokens.css",
+    "src/editor/ui/float-list.css", "src/editor/ui/modal.css"],
+  // (g) a class that leads rules in more than one sheet.
+  anchors: [],
 };
 const ROOT_OK = new Set(["main.js", "index.html", "registry.js"]);
 const THEME = ["src/editor/styles/tokens.css"]; // theme.css and roles.css from session 7 (D2)
@@ -97,7 +76,9 @@ test("(d) features meet by their index.js; ui/ imports no feature; nothing loose
   const EDIT = join(repo, "src/editor");
   const featureOf = (f) => { const p = relative(EDIT, f).split("/"); return p[0] === "features" && p.length > 2 ? p[1] : null; };
   same(EDITOR.filter((f) => dirname(f) === EDIT && !ROOT_OK.has(relative(EDIT, f))).map(rel), EXCEPT.editorLoose);
-  const wrong = EDITOR.flatMap((f) => imports(f).filter((to) => featureOf(to) && featureOf(to) !== featureOf(f) && (!to.endsWith("/index.js") || relative(EDIT, f).startsWith("ui/")))
+  // The aggregator (styles/app.css) imports every sheet: a sheet is not a contract.
+  const sheet = (f, to) => rel(f) === "src/editor/styles/app.css" && to.endsWith(".css");
+  const wrong = EDITOR.flatMap((f) => imports(f).filter((to) => featureOf(to) && featureOf(to) !== featureOf(f) && !sheet(f, to) && (!to.endsWith("/index.js") || relative(EDIT, f).startsWith("ui/")))
     .map((to) => `${rel(f)} → ${rel(to)}`));
   same(wrong, []);
 });
@@ -113,4 +94,18 @@ test("(f) colours written out only in the theme; --theme-* only in theme.css and
   const css = (f) => (f.endsWith(".css") ? read(f) : [...read(f).matchAll(/^<style[^>]*>([\s\S]*?)^<\/style>/gm)].map((m) => m[1]).join("\n")).replace(/\/\*[\s\S]*?\*\//g, "");
   same(EDITOR.filter((f) => !f.endsWith(".js") && !THEME.includes(rel(f)) && literal.test(css(f))).map(rel), EXCEPT.colour);
   same(EDITOR.filter((f) => !/\/(theme|roles)\.css$/.test(f) && /--theme-/.test(read(f))).map(rel), []);
+});
+
+test("(g) the class that leads a rule is styled in one sheet only", () => {
+  // A rule's anchor: the first class of each of its selectors that is not a state (is-*, has-*), so
+  // context (`.export__row > .style__field`) and states stay free; tags and :root have none.
+  const sheets = new Map();
+  for (const f of EDITOR.filter((f) => f.endsWith(".css"))) postcss.parse(read(f)).walkRules((r) => {
+    if (r.parent.type === "atrule" && /keyframes$/.test(r.parent.name)) return;
+    for (const sel of r.selectors) {
+      const anchor = [...sel.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]).find((c) => !/^(is|has)-/.test(c));
+      if (anchor) (sheets.get(anchor) ?? sheets.set(anchor, new Set()).get(anchor)).add(rel(f));
+    }
+  });
+  same([...sheets].filter(([, s]) => s.size > 1).map(([a, s]) => `.${a}: ${[...s].sort().join(", ")}`), EXCEPT.anchors);
 });

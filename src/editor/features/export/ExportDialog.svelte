@@ -59,31 +59,3 @@
     </div>
   {/if}
 </dialog>
-
-<style>
-  /* where the site goes: a folder, the path cut at the end, and Change… */
-  .export__to {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.375rem 0.375rem 0.625rem;
-    --icon-size: 0.875rem;
-    border-radius: var(--radius-field);
-    background: var(--control);
-  }
-
-  /* a long path loses its start, not the folder's name */
-  .export__to .modal__mono {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    direction: rtl;
-    text-align: left;
-  }
-
-  .export__to .modal__button {
-    background: var(--chrome);
-  }
-</style>

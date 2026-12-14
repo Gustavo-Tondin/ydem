@@ -1,0 +1,206 @@
+/* Layers.svelte */
+/* layers (left.html "layer-row"): caret, the type's icon, the name, the eye on hover; indented
+   0.75rem per level, one guide line per level in the level's colour */
+.layers {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.layers__row {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.875rem;
+  padding: 0 0.25rem 0 calc(0.25rem + var(--depth) * 0.75rem);
+  border-radius: var(--radius-field);
+  color: var(--on-chrome);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-align: left;
+  transition: background-color var(--transition);
+  --icon-size: 0.875rem;
+}
+
+/* in the page's grey box (.fold) the hover lightens, as a box's row does */
+.layers__row:hover {
+  background: var(--chrome);
+}
+
+.layers__row[aria-selected="true"],
+.layers__row.is-renaming {
+  background: var(--selection);
+}
+
+/* the type's icon in blue; an instance and a group of variations in magenta, name too (D16);
+   a layer with no name in grey (D5) */
+.layers__type {
+  display: grid;
+  flex: none;
+  color: var(--accent);
+}
+
+.layers__row--instance,
+.layers__row--variants,
+.layers__row--instance .layers__type,
+.layers__row--variants .layers__type {
+  color: var(--component);
+}
+
+.layers__row--unnamed,
+.layers__row--unnamed .layers__type,
+.layers__row.is-hidden .layers__type,
+.layers__row.is-off,
+.layers__row.is-off .layers__type {
+  color: var(--on-chrome-weak);
+}
+
+.layers__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the breakpoint at the end of its row, as the frame's bar marks it (≤ 768; the primary its width) */
+.layers__end {
+  flex: none;
+  margin-left: auto;
+  padding-right: 0.25rem;
+  color: var(--on-chrome-weak);
+  font: 400 0.6875rem / 1 var(--font-mono);
+}
+
+.layers__mode ~ .layers__end {
+  margin-left: 0;
+}
+
+.layers__field {
+  flex: 1;
+  min-width: 0;
+  height: 1.375rem;
+  margin-left: -0.25rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-group);
+  background: var(--chrome);
+  color: var(--on-chrome);
+  font: inherit;
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+/* drag: the dragged row dims, the row it goes into is outlined, the line marks a place between rows */
+.layers.is-dragging {
+  cursor: grabbing;
+}
+
+.layers.is-refused {
+  cursor: not-allowed;
+}
+
+.layers__row.is-dragged {
+  opacity: 0.4;
+}
+
+.layers__row.is-drop {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.layers__line {
+  position: absolute;
+  right: 0.25rem;
+  left: calc(0.25rem + var(--depth) * 0.75rem);
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.layers__guide {
+  position: absolute;
+  top: 0;
+  left: calc(0.5625rem + var(--i) * 0.75rem);
+  width: 1px;
+  height: 100%;
+  background: color-mix(in srgb, var(--guide-color, var(--accent)) 35%, transparent);
+}
+
+.layers__guide:nth-of-type(6n + 2) {
+  --guide-color: var(--accent-2);
+}
+
+.layers__guide:nth-of-type(6n + 3) {
+  --guide-color: var(--ok);
+}
+
+.layers__guide:nth-of-type(6n + 4) {
+  --guide-color: var(--warn);
+}
+
+.layers__guide:nth-of-type(6n + 5) {
+  --guide-color: var(--palette-red);
+}
+
+.layers__guide:nth-of-type(6n) {
+  --guide-color: var(--palette-purple);
+}
+
+/* caret: open points down, .is-closed right; a leaf keeps the empty space */
+.layers__caret {
+  --icon-size: 0.625rem;
+  display: flex;
+  flex: none;
+  width: 0.625rem;
+  margin-right: -0.25rem;
+  color: var(--on-chrome-weak);
+  transition: transform var(--transition);
+}
+
+.layers__caret.is-closed {
+  transform: rotate(-90deg);
+}
+
+/* a layer hidden at this width (D4): muted, still in the file; its eye-slash stays */
+.layers__row.is-hidden {
+  color: var(--on-chrome-weak);
+}
+
+.layers__mode {
+  --icon-size: 0.75rem;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 50%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--on-chrome-weak);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* the eye: on hover, always when hidden */
+.layers__eye {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--radius-group);
+  color: var(--on-chrome-weak);
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.layers__row:hover .layers__eye,
+.layers__row:focus-visible .layers__eye,
+.layers__row.is-hidden .layers__eye {
+  opacity: 1;
+}
+
+.layers__eye:hover {
+  color: var(--on-chrome);
+}

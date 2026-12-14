@@ -31,12 +31,3 @@
     {/each}
   {/if}
 </FloatList>
-
-<style>
-  /* a group's name over its rows */
-  .modes-list__group {
-    padding: 0.25rem 0.5rem;
-    color: var(--on-chrome-weak);
-    font-size: 0.6875rem;
-  }
-</style>

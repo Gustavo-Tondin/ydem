@@ -1,6 +1,26 @@
-/* editor styles: cascade order, then the files */
-@layer reset, tokens, base;
+/* editor styles: the layers, then the sheets. A component has no <style>: its rules are in the
+   sheet of its function, BEM. Layer base: the page and what the components build on; ui, features,
+   shell: the components' own rules, over the base. Inside a layer a later sheet wins a tie, so the
+   sheets go in the order their rules had in 0.116.1 (a sheet with a base part has it in a block). */
+@layer reset, tokens, base, ui, features, shell;
 
 @import "./reset.css" layer(reset);
 @import "./tokens.css" layer(tokens);
 @import "./base.css" layer(base);
+@import "../ui/icon.css" layer(ui);
+@import "../features/components/components.css" layer(features);
+@import "../features/canvas/frame.css" layer(features);
+@import "../features/canvas/canvas.css";
+@import "../features/code/code.css" layer(features);
+@import "../features/convert/convert.css" layer(features);
+@import "../features/layers/layers.css" layer(features);
+@import "../features/export/export.css" layer(features);
+@import "../features/style/style.css";
+@import "../ui/float-list.css" layer(ui);
+@import "../ui/panel.css" layer(base);
+@import "../features/tokens/tokens.css";
+@import "../ui/menu.css" layer(base);
+@import "../ui/modal.css" layer(base);
+@import "../features/canvas/design.css" layer(base);
+@import "../features/organize/organize.css" layer(features);
+@import "../shell/shell.css" layer(shell);

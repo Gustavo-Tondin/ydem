@@ -1,0 +1,58 @@
+/* island menu: a black panel of items (the dock's tools, the right button, the folder's); check, icon, name, key.
+   Placement is the user's (an anchor, the pointer) */
+.dock__menu {
+  min-width: 10rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.75rem; /* the items inside: 0.75 − 0.25 = 0.5rem */
+  background: var(--island);
+  box-shadow: 0 0 0 1px var(--island-edge);
+  color: var(--on-island);
+  --icon-size: 1rem;
+}
+
+.dock__item {
+  display: grid;
+  grid-template-columns: 0.75rem auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  text-align: left;
+  transition: background-color var(--transition);
+}
+
+.dock__item:hover,
+.dock__item:focus-visible,
+.dock__item.is-open {
+  background: var(--veil);
+}
+
+.dock__item:disabled {
+  color: var(--on-island-weak);
+  background: none;
+}
+
+.dock__check {
+  display: flex;
+  --icon-size: 0.75rem;
+}
+
+.dock__key {
+  color: var(--on-island-weak);
+}
+
+/* an item without an icon keeps its name in line with the others */
+.ctx__blank {
+  width: var(--icon-size, 0.875rem);
+}
+
+.ctx__divider {
+  display: block;
+  height: 1px;
+  margin: 0.25rem 0.5rem;
+  background: var(--veil);
+}

@@ -1,0 +1,28 @@
+/* design canvas (Design.svelte): the name over each frame, at the screen's size down to 1/6
+   zoom (--u), as the plates' chrome */
+.design__name {
+  position: absolute;
+  height: calc(1.5 * var(--u));
+  translate: 0 -100%;
+  overflow: hidden;
+  color: var(--text-weak);
+  font: 500 calc(0.75 * var(--u)) / calc(1.5 * var(--u)) var(--font-ui);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.design__name.is-selected {
+  color: var(--accent);
+}
+
+.design__field {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: calc(1px / var(--z)) solid var(--accent);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+}

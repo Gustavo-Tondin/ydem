@@ -1,0 +1,148 @@
+/* modal of the app: a question that blocks the window until answered */
+.modal {
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 22rem;
+  margin: auto;
+  padding: 1.25rem;
+  border: 0;
+  border-radius: var(--radius-window);
+  background: var(--chrome);
+  box-shadow: 0 0 0 1px var(--line), 0 1rem 2.5rem rgb(0 0 0 / 14%);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--on-chrome);
+}
+
+.modal[open] {
+  display: flex;
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 20%);
+}
+
+.modal__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  --icon-size: 1.125rem;
+}
+
+/* the result: one line of state (vars: --status, the icon's colour), then what did not come */
+.modal__status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  --icon-size: 0.875rem;
+}
+
+.modal__status .icon {
+  color: var(--status, currentColor);
+}
+
+.modal__lost {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.modal__lost-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.modal__list {
+  display: flex;
+  padding: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  --icon-size: 0.875rem;
+}
+
+.modal__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.modal__list li > .icon {
+  margin-top: 0.1875rem;
+  flex: none;
+  color: var(--on-chrome-weak);
+}
+
+.modal__list li > span {
+  min-width: 0;
+}
+
+.modal__mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.modal__why {
+  display: block;
+  color: var(--on-chrome-weak);
+  font-size: 0.75rem;
+}
+
+.modal__error {
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
+.modal__actions {
+  display: flex;
+  gap: 0.375rem;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}
+
+/* pill button; --primary fills it with the accent; --go keeps one width for each of its labels */
+.modal__button {
+  height: 1.875rem;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-pill);
+  background: var(--control);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.modal__button--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* its label changes while it works (Converting 12 of 44): one width for all */
+.modal__button--go {
+  width: 9.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a dialog with a third button (Convert this folder) */
+.modal--wide {
+  width: 27rem;
+}
+
+/* a secondary way, apart from Cancel and the main button */
+.modal__button--start {
+  margin-right: auto;
+}
+
+.modal__button:disabled {
+  opacity: 50%;
+}
+
+.modal :focus-visible {
+  outline: var(--ring) solid var(--accent);
+  outline-offset: 0.125rem;
+}

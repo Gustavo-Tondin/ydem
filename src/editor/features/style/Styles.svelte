@@ -61,38 +61,3 @@
     {/if}
   </div>
 {/each}
-
-<style>
-  /* a Style: its section's icon, name, its values in mono at the right; unused in grey, the one
-     the right panel edits lit */
-  .styles__row > :global(.icon:first-child) {
-    color: var(--accent);
-  }
-
-  .styles__row.is-open {
-    background: var(--selection);
-  }
-
-  .styles__row.is-unused,
-  .styles__row.is-unused > :global(.icon:first-child) {
-    color: var(--on-chrome-weak);
-  }
-
-  .styles__summary {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .styles__field {
-    flex: 1;
-  }
-
-  .styles__failed {
-    padding: 0 0.5rem;
-    color: var(--danger);
-    font-size: 0.6875rem;
-  }
-</style>

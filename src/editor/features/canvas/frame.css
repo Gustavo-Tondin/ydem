@@ -1,0 +1,423 @@
+/* Frame.svelte */
+.frame {
+  position: absolute;
+}
+
+/* bar over the frame, in --u (a rem of chrome, set by the canvas); .is-active in black, with
+   what it covers and "Breakpoint +". It never widens the frame: the bar is the container, its
+   em the bar's font (so the steps hold at any zoom). The mark never gives way to the rest: what it
+   covers and the word Breakpoint go first, then the overrides, then the name, then the + (Add
+   breakpoint stays on the right button); only then the mark ends in … */
+.frame__bar {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(0.375 * var(--u));
+  width: 100%;
+  height: calc(1.75 * var(--u));
+  margin: 0 0 calc(0.375 * var(--u));
+  padding: 0 calc(0.25 * var(--u)) 0 calc(0.5 * var(--u));
+  border-radius: calc(0.5 * var(--u));
+  color: var(--text-weak);
+  font: 500 calc(0.75 * var(--u)) / 1 var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  container-type: inline-size;
+  --icon-size: calc(0.875 * var(--u));
+}
+
+.frame__bar > .icon {
+  flex: none;
+}
+
+.frame__bar.is-active {
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+
+.frame__bar b {
+  flex: none;
+  overflow: hidden;
+  min-width: 0;
+  font: 500 calc(0.6875 * var(--u)) / 1 var(--font-mono);
+  text-overflow: ellipsis;
+}
+
+.frame__kind,
+.frame__span,
+.frame__add-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.frame__kind {
+  flex: 0 9 auto;
+}
+
+@container (width < 22em) {
+  .frame__span,
+  .frame__add-name {
+    display: none;
+  }
+}
+
+@container (width < 16em) {
+  .frame__overrides {
+    display: none;
+  }
+}
+
+@container (width < 11em) {
+  .frame__kind {
+    display: none;
+  }
+}
+
+@container (width < 7em) {
+  .frame__bar b {
+    flex: 0 1 auto;
+  }
+
+  .frame__add {
+    display: none;
+  }
+}
+
+/* a variation's overrides: a pill in the selection blue, as the panel's tags of its own values */
+.frame__overrides {
+  flex: 0 99 auto;
+  overflow: hidden;
+  padding: calc(0.125 * var(--u)) calc(0.375 * var(--u));
+  border-radius: var(--radius-pill);
+  background: var(--selection);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.frame__span {
+  flex: 0 999 auto;
+  font: 400 calc(0.6875 * var(--u)) / 1 var(--font-mono);
+  opacity: 0.6;
+}
+
+.frame__add {
+  display: flex;
+  flex: 0 99 auto;
+  min-width: 0;
+  margin-left: auto;
+  align-items: center;
+  gap: calc(0.375 * var(--u));
+}
+
+/* small filled square holding a +, as Framer's "Breakpoint +" */
+.frame__plus {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(1.125 * var(--u));
+  height: calc(1.125 * var(--u));
+  border-radius: calc(0.3125 * var(--u));
+  background: var(--on-inverse);
+  color: var(--inverse);
+  --icon-size: calc(0.625 * var(--u));
+}
+
+/* The outline keeps its screen size at any zoom. */
+.frame__doc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  border: 0;
+  outline: calc(1px / var(--z)) solid var(--line);
+  background: white;
+}
+
+/* a design canvas's world: the canvas shows between its frames */
+.frame__doc.is-world {
+  outline: 0;
+  background: none;
+}
+
+/* Hit area over the page: in Select mode it takes the pointer, so the page gets no click
+   or hover; Use mode (.is-off) lets them through and outlines the frame in accent-2. */
+.frame__hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* The right border (C2): a strip just outside it, so the page's own handles keep theirs. */
+.frame__edge {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: calc(0.5 * var(--u));
+  cursor: ew-resize;
+}
+
+.frame__edge.is-over {
+  left: calc(100% - 0.25 * var(--u));
+}
+
+/* Under the pointer or held: the border itself in the accent, as Figma's */
+.frame__edge::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(2px / var(--z));
+  background: var(--accent);
+  opacity: 0;
+  transform: translateX(-50%);
+  content: "";
+}
+
+.frame__edge.is-over::after {
+  left: 50%;
+}
+
+.frame__edge:hover::after,
+.frame__edge.is-held::after {
+  opacity: 1;
+}
+
+.frame__hit.is-off {
+  pointer-events: none;
+  outline: calc(1.5px / var(--z)) solid var(--accent-2);
+}
+
+.frame__hit.is-off :is(.sel, .hov) {
+  display: none;
+}
+
+/* Selection: a hairline in the accent, ticks for padding (accent) and gap (magenta) as in
+   Figma, label with the element and its size; all at screen size, placed in page px.
+   .hov: the same hairline, for the layer under the pointer. */
+.sel,
+.hov {
+  position: absolute;
+  outline: calc(1px / var(--z)) solid var(--accent);
+  pointer-events: none;
+}
+
+/* the instance made a variation in place (D13): dashed magenta, the page around it dimmed */
+.placing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.placing__box {
+  position: absolute;
+  outline: 1.5px dashed var(--component);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--canvas) 65%, transparent);
+}
+
+/* A component's element (an instance, a main, a part of one): magenta, as in Figma (D16) */
+.sel.is-component {
+  outline-color: var(--component);
+}
+
+/* A drag on the canvas: .slot where the element goes (it is there, live), .ghost its box under
+   the pointer; .hov outlines the box it goes into. */
+.slot,
+.ghost {
+  position: absolute;
+  outline: calc(1.5px / var(--z)) solid var(--accent);
+  pointer-events: none;
+}
+
+.ghost {
+  background: color-mix(in oklch, var(--accent) 12%, transparent);
+  outline-style: dashed;
+}
+
+/* vars: --tick-color; horizontal by default, .is-v vertical */
+.sel__tick {
+  --tick-color: var(--accent);
+  position: absolute;
+  width: calc(0.75rem / var(--z));
+  height: calc(1px / var(--z));
+  background: var(--tick-color);
+  transform: translate(-50%, -50%);
+}
+
+.sel__tick.is-v {
+  width: calc(1px / var(--z));
+  height: calc(0.75rem / var(--z));
+}
+
+.sel__tick--gap {
+  --tick-color: var(--gap);
+}
+
+/* handle over a padding band or a gap: its area, at least 0.5rem of screen thick; the pointer only
+   here (the outline has none); its band tinted under the pointer, as in Figma; vars: --bw, --bh */
+.sel__grip {
+  --tick-color: var(--accent);
+  position: absolute;
+  width: var(--bw);
+  height: max(var(--bh), calc(0.5rem / var(--z)));
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: ns-resize;
+}
+
+.sel__grip.is-v {
+  width: max(var(--bw), calc(0.5rem / var(--z)));
+  height: var(--bh);
+  cursor: ew-resize;
+}
+
+.sel__grip--gap {
+  --tick-color: var(--gap);
+}
+
+.sel__grip:hover {
+  background: rgb(from var(--tick-color) r g b / 20%);
+}
+
+/* size handles (D7, D9 as in Figma): a side is only its cursor over a strip on the line; a
+   corner a white square with the accent outline; all at screen size, a strip at most half the
+   box thick (a small box keeps its middle for the click that goes in) */
+.sel__size {
+  position: absolute;
+  width: 100%;
+  height: min(calc(0.5rem / var(--z)), 50%);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.sel__size[data-size^="-1 0"],
+.sel__size[data-size^="1 0"] {
+  width: min(calc(0.5rem / var(--z)), 50%);
+  height: 100%;
+}
+
+.sel__size.is-corner {
+  width: calc(0.5rem / var(--z));
+  height: calc(0.5rem / var(--z));
+  outline: calc(1px / var(--z)) solid var(--accent);
+  background: var(--on-accent);
+}
+
+/* The magnet's guides and Alt's distances (D9, as in Figma), and Canvas's guide while a plate
+   or a reference is carried: a hairline in --guide, .is-dashed
+   on to the target's side, the number in a pill on its middle; .hov--measure the target. */
+.line {
+  position: absolute;
+  border: 0 solid var(--guide);
+  border-top-width: calc(1px / var(--z));
+  pointer-events: none;
+}
+
+.line.is-v {
+  border-top-width: 0;
+  border-left-width: calc(1px / var(--z));
+}
+
+.line.is-dashed {
+  border-style: dashed;
+}
+
+.hov--measure {
+  outline-color: var(--guide);
+}
+
+.measure {
+  position: absolute;
+  padding: calc(0.125rem / var(--z)) calc(0.3125rem / var(--z));
+  border-radius: var(--radius-pill);
+  background: var(--guide);
+  color: var(--on-accent);
+  font: 600 calc(0.625rem / var(--z)) / 1.2 var(--font-ui);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sel__label {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: calc(0.25rem / var(--z));
+  padding: calc(0.1875rem / var(--z)) calc(0.5rem / var(--z));
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 calc(0.625rem / var(--z)) / 1.2 var(--font-ui);
+  white-space: nowrap;
+}
+
+/* No room above the element (top of the frame): the label goes inside. */
+.sel__label.is-inside {
+  top: calc(0.25rem / var(--z));
+  bottom: auto;
+  left: calc(0.25rem / var(--z));
+  margin: 0;
+}
+
+/* Wave: a diagonal band of the accent sweeping the frame while it changes or the AI looks
+   at it. Frames further right start later, so it reads as one wave over the canvas. */
+.frame__wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* --b band width, --hx half the horizontal reach of the band once tilted 30°. */
+.frame__band {
+  --b: calc(var(--w) * 0.5px);
+  --hx: calc(var(--h) * 0.289px + var(--b) * 0.577);
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--b);
+  height: calc(var(--h) * 1.155px + var(--b) * 0.577);
+  background: linear-gradient(90deg, transparent, rgb(from var(--accent) r g b / 40%), transparent);
+  animation: sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) min(calc(var(--x) * 0.25ms), 1s) infinite backwards;
+  will-change: transform;
+}
+
+@keyframes sweep {
+  from {
+    transform: translate(calc(-1 * var(--hx) - var(--b) / 2), -50%) rotate(30deg);
+  }
+
+  to {
+    transform: translate(calc(var(--w) * 1px + var(--hx) - var(--b) / 2), -50%) rotate(30deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame__band {
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgb(from var(--accent) r g b / 15%);
+    animation-name: glow;
+  }
+}
+
+@keyframes glow {
+  50% {
+    opacity: 1;
+  }
+
+  from,
+  to {
+    opacity: 0;
+  }
+}

@@ -3,7 +3,9 @@
 // (`fresh` of the smoke's helpers), the light theme set, the pointer moved off, then one capture.
 // `--out <dir>`: the PNGs and env.json (session, window, Electron, commit). `--base <dir>`: the
 // same run compared with those PNGs, pixel by pixel (`diffBitmaps`, 2 levels of 255); exits 1 when the
-// environment or a state differs, with the state, its pixels and a map in --out.
+// environment or a state differs, with the state, its pixels and a map in --out. `--styles`: also the
+// computed style of every element of the editor (and its ::before/::after with content), per state, in
+// <state>.styles.gz, compared with the base's when it has them: a change no pixel shows still counts.
 // The working copy sits at a fixed place (the Export dialog shows its path), deleted at the start
 // and the end (Chromium writes its profile again on the way out: a user-data folder may stay).
 // Usage: electron test/ui-shots.js --out <dir> [--base <dir>] (npm run shots, X11 with no display)
@@ -12,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { diffBitmaps } from "../src/core/kit/pixel-diff.js";
 import { openProject } from "../src/main/app.js";
 import { helpers, wait } from "./smoke/helpers.js";
@@ -19,6 +22,7 @@ import { helpers, wait } from "./smoke/helpers.js";
 const args = process.argv.slice(2);
 const opt = (name) => (args.includes(name) ? resolve(process.env.INIT_CWD ?? ".", args[args.indexOf(name) + 1]) : null);
 const [out, base] = [opt("--out"), opt("--base")];
+const styles = args.includes("--styles");
 // GPU raster antialiases the edges of a scaled frame by tile, tens of pixels a run apart; the CPU raster, a few.
 app.disableHardwareAcceleration();
 const fixtures = resolve(import.meta.dirname, "fixtures");
@@ -106,6 +110,31 @@ const settle = async (t) => {
 const pulse = (t) => t.js('(() => { const p = document.querySelector(".canvas__plane"); if (p && !p.classList.contains("is-fresh")) p.classList.add("is-fresh"), requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove("is-fresh"))); })()');
 const still = async (t) => (await settle(t), await pulse(t), settle(t));
 
+// Every element's computed style, keyed by its place in the tree (tag and index, no class); the
+// server's port, which changes each run, out of the url()s.
+const DUMP = `(() => {
+  const at = (e) => { const p = []; for (; e.parentElement; e = e.parentElement) p.unshift(e.localName + ":" + [...e.parentElement.children].indexOf(e)); return p.join(">"); };
+  const all = (cs) => Array.from(cs, (p) => p + ":" + cs.getPropertyValue(p)).join(";").replaceAll(location.host, "host");
+  const out = {};
+  for (const e of document.querySelectorAll("*")) {
+    out[at(e)] = all(getComputedStyle(e));
+    for (const pe of ["::before", "::after"]) { const cs = getComputedStyle(e, pe); if (cs.content !== "none") out[at(e) + pe] = all(cs); }
+  }
+  return JSON.stringify(out);
+})()`;
+// The elements and properties that differ, at most `max` lines.
+const styleDiff = (a, b, max = 12) => {
+  const lines = [];
+  const props = (s) => new Map(s.split(";").map((d) => [d.slice(0, d.indexOf(":")), d.slice(d.indexOf(":") + 1)]));
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (a[k] === b[k]) continue;
+    if (!a[k] || !b[k]) { lines.push(`${k}: ${a[k] ? "gone" : "new"}`); continue; }
+    const [x, y] = [props(a[k]), props(b[k])];
+    for (const [p, v] of y) if (x.get(p) !== v) lines.push(`${k} ${p}: ${x.get(p)} → ${v}`);
+  }
+  return { count: lines.length, text: lines.slice(0, max).join("\n    ") };
+};
+
 async function main() {
   if (!out) throw new Error("usage: ui-shots --out <dir> [--base <dir>]");
   mkdirSync(out, { recursive: true });
@@ -141,13 +170,24 @@ async function main() {
     t.send({ type: "mouseMove", x: 1, y: 1 });
     const shot = await still(t);
     writeFileSync(join(out, `${name}.png`), shot.toPNG());
+    let restyled = 0;
+    if (styles) {
+      const now = await t.js(DUMP);
+      writeFileSync(join(out, `${name}.styles.gz`), gzipSync(now));
+      const file = base && join(base, `${name}.styles.gz`);
+      if (file && existsSync(file)) {
+        const { count, text } = styleDiff(JSON.parse(gunzipSync(readFileSync(file))), JSON.parse(now));
+        if (count) (restyled = count), console.log(`styles: ${name} · ${count} DIFFER\n    ${text}`);
+      }
+    }
     if (!base) { console.log(`shot: ${name}`); continue; }
     const file = join(base, `${name}.png`);
     const was = existsSync(file) && nativeImage.createFromPath(file);
     const [a, b] = [was?.getSize(), shot.getSize()];
     if (!was || a.width !== b.width || a.height !== b.height) { bad++; console.log(`shot: ${name} · ${was ? `size ${b.width}×${b.height}, base ${a.width}×${a.height}` : "NOT IN THE BASE"}`); continue; }
     const { exact, fuzzy, map } = diffBitmaps(was.toBitmap(), shot.toBitmap(), FUZZ);
-    if (fuzzy) bad++, writeFileSync(join(out, `${name}-diff.png`), nativeImage.createFromBitmap(map, b).toPNG());
+    if (fuzzy || restyled) bad++;
+    if (fuzzy) writeFileSync(join(out, `${name}-diff.png`), nativeImage.createFromBitmap(map, b).toPNG());
     console.log(`shot: ${name} · ${fuzzy ? `${fuzzy} px DIFFER` : "0 px"}${exact && !fuzzy ? ` (${exact} px within 2 levels)` : ""}`);
   }
   nativeTheme.themeSource = "system";

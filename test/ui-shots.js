@@ -6,6 +6,8 @@
 // environment or a state differs, with the state, its pixels and a map in --out. `--styles`: also the
 // computed style of every element of the editor (and its ::before/::after with content), per state, in
 // <state>.styles.gz, compared with the base's when it has them: a change no pixel shows still counts.
+// The comparison leaves the custom properties out: a variable shows in the properties that read it,
+// and its name is no style (the tokens renamed to roles in 0.116.3 changed no property).
 // The working copy sits at a fixed place (the Export dialog shows its path), deleted at the start
 // and the end (Chromium writes its profile again on the way out: a user-data folder may stay).
 // Usage: electron test/ui-shots.js --out <dir> [--base <dir>] (npm run shots, X11 with no display)
@@ -142,7 +144,7 @@ const styleDiff = (a, b, max = 12) => {
     if (a[k] === b[k]) continue;
     if (!a[k] || !b[k]) { lines.push(`${k}: ${a[k] ? "gone" : "new"}`); continue; }
     const [x, y] = [props(a[k]), props(b[k])];
-    for (const [p, v] of y) if (x.get(p) !== v) lines.push(`${k} ${p}: ${x.get(p)} → ${v}`);
+    for (const [p, v] of y) if (!p.startsWith("--") && x.get(p) !== v) lines.push(`${k} ${p}: ${x.get(p)} → ${v}`);
   }
   return { count: lines.length, text: lines.slice(0, max).join("\n    ") };
 };

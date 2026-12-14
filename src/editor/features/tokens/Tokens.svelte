@@ -117,7 +117,8 @@
     overflow-y: auto;
   }
 
-  .tokens__section {
+  /* this tab's sections (Organize's root is a .tokens__section too) */
+  :where(.tokens) .tokens__section {
     gap: 0.375rem;
   }
 

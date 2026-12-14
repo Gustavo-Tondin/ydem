@@ -1313,7 +1313,7 @@
   {/if}
 </div>
 {/if}
-<div class="dock__menu" id="dock-tools" popover role="menu" aria-label="Tools" style:position-anchor="--dock-{menuOf}" bind:this={menu} ontoggle={(e) => (menuOpen = e.newState === "open")}>
+<div class="dock__menu canvas__menu" id="dock-tools" popover role="menu" aria-label="Tools" style:position-anchor="--dock-{menuOf}" bind:this={menu} ontoggle={(e) => (menuOpen = e.newState === "open")}>
   {#each dock[menuOf] as [t, icon, name, k], i (t)}
     <button class="dock__item" role="menuitemradio" aria-checked={tools[menuOf][0] === t} onclick={() => (menu.hidePopover(), use(menuOf, i))}>
       <span class="dock__check">{#if tools[menuOf][0] === t}<Icon name="check" />{/if}</span>
@@ -1340,19 +1340,19 @@
         </button>
       {/if}
     {/snippet}
-    <div class="dock__menu ctx__panel" role="menu" aria-label={ctx.note}>
+    <div class="dock__menu canvas__menu ctx__panel" role="menu" aria-label={ctx.note}>
       <p class="ctx__note">{ctx.note}</p>
       {#each ctx.actions as a (a.name)}{@render item(a, false)}{/each}
     </div>
     <!-- an action with `items` opens them beside it, as Add breakpoint does -->
     {#each ctx.actions.filter((a) => a.items && a.name === ctx.open) as open (open.name)}
-      <div class="dock__menu ctx__panel ctx__widths" role="menu" aria-label={open.name}>
+      <div class="dock__menu canvas__menu ctx__panel ctx__widths" role="menu" aria-label={open.name}>
         {#each open.items as a (a.name)}{@render item(a, true)}{/each}
       </div>
     {/each}
   {:else if ctx}
     {#if !ctx.only}
-      <div class="dock__menu ctx__panel" role="menu" aria-label="Breakpoint">
+      <div class="dock__menu canvas__menu ctx__panel" role="menu" aria-label="Breakpoint">
         <p class="ctx__note">{ctxFrame ? `${kind(ctxFrame.width)[0]} ${ctxFrame.width} of ${ctxFrame.src}` : ctxFrames[0]?.src}</p>
         <button class="dock__item" class:is-open={ctx.sub} role="menuitem" aria-haspopup="menu" aria-expanded={ctx.sub} onclick={() => (ctx.sub = true)} onpointerenter={() => (ctx.sub = true)}>
           <span></span><Icon name="plus" /><span class="dock__name">Add breakpoint</span><Icon name="caret-right" />
@@ -1390,7 +1390,7 @@
       </div>
     {/if}
     {#if ctx.sub}
-      <div class="dock__menu ctx__panel ctx__widths" role="menu" aria-label="Add breakpoint">
+      <div class="dock__menu canvas__menu ctx__panel ctx__widths" role="menu" aria-label="Add breakpoint">
         {#if first}
           <p class="ctx__note">First breakpoint of {ctxFrames[0].src}</p>
           <div class="ctx__sense" role="group" aria-label="Sense">
@@ -1770,7 +1770,7 @@
   }
 
   /* tools menu (base.css): above the dock, from its left edge */
-  .dock__menu {
+  .canvas__menu {
     position-anchor: --dock;
     inset: auto;
     bottom: anchor(top);

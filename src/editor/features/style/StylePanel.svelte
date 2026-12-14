@@ -533,7 +533,7 @@
   {#if st}
     <div class="style__applied" data-applied={st.name} title="{st.name}: {summary(st)}">
       <span class="style__applied-name">{st.name}</span>
-      <button class="style__action" data-detach aria-label="Detach Style" title="Detach Style" disabled={!s.can} onclick={() => s.styleOp("detach", { name: st.name })}><Icon name="link-break" /></button>
+      <button class="style__action style__action--panel" data-detach aria-label="Detach Style" title="Detach Style" disabled={!s.can} onclick={() => s.styleOp("detach", { name: st.name })}><Icon name="link-break" /></button>
     </div>
   {/if}
 {/snippet}
@@ -549,7 +549,7 @@
 <!-- the row's button that takes a list's item away: its declarations here, one write -->
 {#snippet removeTool(label, names)}
   {@const own = names.filter((n) => s.p[n].tag === "here")}
-  <button class="style__action prop-row__tool" aria-label={label} title={own.length ? `${label}: ${own.join(", ")}` : "nothing set here"} data-remove={label} disabled={!own.length || !s.can} onclick={() => drop(own)}><Icon name="minus" /></button>
+  <button class="style__action style__action--panel prop-row__tool" aria-label={label} title={own.length ? `${label}: ${own.join(", ")}` : "nothing set here"} data-remove={label} disabled={!own.length || !s.can} onclick={() => drop(own)}><Icon name="minus" /></button>
 {/snippet}
 <!-- a row of fields over the first two columns: [[name, StyleField's props]] -->
 {#snippet fields(list)}
@@ -625,17 +625,17 @@
   </div>
   <div class="style__section" data-section="Breakpoints">
     <h2 class="style__title">Breakpoints<span class="style__tools">
-      <button class="style__action" data-add-breakpoint aria-label="Add breakpoint" title="Add breakpoint" disabled={!s.can} onclick={(e) => props.onwidth("add", null, e.currentTarget)}><Icon name="plus" /></button>
+      <button class="style__action style__action--panel" data-add-breakpoint aria-label="Add breakpoint" title="Add breakpoint" disabled={!s.can} onclick={(e) => props.onwidth("add", null, e.currentTarget)}><Icon name="plus" /></button>
     </span></h2>
     {#each [...spec.widths].sort((a, b) => b - a) as w (w)}
       {@const primary = w === spec.source}
       <div class="prop-row prop-row--default" data-breakpoint={w}>
         <span class="prop-row__label style__breakpoint"><Icon name={kind(w)[1]} />{kind(w)[0]}</span>
         <div class="prop-row__controls"><span class="style__breakpoint-width">{mark(w, spec)}
-          <button class="style__action" class:is-on={primary} data-primary={w} aria-pressed={primary} aria-label={primary ? "The primary" : "Make primary"} title={primary ? "The primary" : "Make primary"}
+          <button class="style__action style__action--panel" class:is-on={primary} data-primary={w} aria-pressed={primary} aria-label={primary ? "The primary" : "Make primary"} title={primary ? "The primary" : "Make primary"}
             disabled={!s.can} onclick={() => primary || props.onwidth("source", w)}><Icon name="star" /></button>
         </span></div>
-        <button class="style__action prop-row__tool" data-remove="Remove breakpoint" aria-label="Remove breakpoint" title={primary ? "The primary stays: make another width primary first" : "Remove breakpoint"}
+        <button class="style__action style__action--panel prop-row__tool" data-remove="Remove breakpoint" aria-label="Remove breakpoint" title={primary ? "The primary stays: make another width primary first" : "Remove breakpoint"}
           disabled={!s.can || primary} onclick={() => props.onwidth("remove", w)}><Icon name="minus" /></button>
       </div>
     {/each}
@@ -658,7 +658,7 @@
           <span class="style__thumb" style:background-image={shownLayers[i] ?? paint(t)}></span><span class="style__mode-name">{decodeURIComponent(layerName(t))}</span>
         </button>
       </div>
-      <button class="style__action prop-row__tool" aria-label="Remove layer" title="Remove layer" data-remove-layer={i} disabled={!s.can} onclick={() => dropLayer(i)}><Icon name="minus" /></button>
+      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove layer" title="Remove layer" data-remove-layer={i} disabled={!s.can} onclick={() => dropLayer(i)}><Icon name="minus" /></button>
     </div>
   {/each}
   <!-- the picked layer: Linear (D2) · Image (D28); none lit for one the controls do not read, shown as its text -->
@@ -679,7 +679,7 @@
     </div>
     <div class="style__group">
       <span class="style__tag style__scrub" title="{image.name} · {s.p[image.name].note}" {@attach turnScrub}>Angle</span>
-      <div class="style__row">
+      <div class="style__row style__row--panel">
         <label class="style__field" data-origin={tag} title="0° up, 90° right, as CSS measures">
           <span class="style__dial style__scrub" style:--angle="{lin.angle}deg" {@attach turnScrub}></span>
           <input class="style__input" data-prop="angle" value="{lin.angle}°" disabled={!can} spellcheck="false" onchange={(e) => angleTo(e.currentTarget)}
@@ -693,7 +693,7 @@
     <div class="style__group">
       <span class="style__tag">Stops</span>
       {#each lin.stops as st, i (i)}
-        <div class="style__row style__stop-row" class:is-active={i === picked} data-stop={i}>
+        <div class="style__row style__row--panel style__stop-row" class:is-active={i === picked} data-stop={i}>
           <label class="style__field style__field--pos" data-origin={tag}>
             <input class="style__input" data-prop="stop-at" value={st.at === null ? "" : `${st.at}%`} placeholder="{spots[i]}%" disabled={!can} spellcheck="false" onfocus={() => (chosen = { el: s.el, i })}
               onchange={(e) => placeTo(i, e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
@@ -739,7 +739,7 @@
           <Icon name="caret-down" />
         </label>
       </div>
-      <button class="style__action prop-row__tool" class:is-on={sideBorders[s.el]} data-sides="border" aria-pressed={!!sideBorders[s.el]} aria-label="Border per side" title="Border per side" onclick={() => (sideBorders[s.el] = !sideBorders[s.el])}><Icon name="frame-corners" /></button>
+      <button class="style__action style__action--panel prop-row__tool" class:is-on={sideBorders[s.el]} data-sides="border" aria-pressed={!!sideBorders[s.el]} aria-label="Border per side" title="Border per side" onclick={() => (sideBorders[s.el] = !sideBorders[s.el])}><Icon name="frame-corners" /></button>
     </div>
   {/if}
   {#if !border || sideBorders[s.el]}
@@ -757,14 +757,14 @@
     <div class="prop-row prop-row--default" data-effect={inset(x) ? "inner" : "drop"}>
       <span class="prop-row__label">{inset(x) ? EFFECTS.inner : EFFECTS.drop}</span>
       <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="box-shadow" tokens="shadow" value={x} placeholder="" title="box-shadow · {s.p['box-shadow'].note}" onchange={(e) => setShadow(i, e.currentTarget)} /></div></div>
-      <button class="style__action prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p["box-shadow"].tag !== "here"} onclick={() => ((added = ""), putShadows(shadows.toSpliced(i, 1)))}><Icon name="minus" /></button>
+      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p["box-shadow"].tag !== "here"} onclick={() => ((added = ""), putShadows(shadows.toSpliced(i, 1)))}><Icon name="minus" /></button>
     </div>
   {/each}
   {#each blurs as n (n)}
     <div class="prop-row prop-row--default" data-effect={n}>
       <span class="prop-row__label">{BLURS[n]}</span>
       <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} icon="drop-half" tokens="length" value={blurOf(s.p[n].value)} placeholder="" title="{n} · {s.p[n].note}" onchange={(e) => setBlur(n, e.currentTarget)} /></div></div>
-      <button class="style__action prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p[n].tag !== "here"} onclick={() => ((added = ""), s.write(n, ""))}><Icon name="minus" /></button>
+      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p[n].tag !== "here"} onclick={() => ((added = ""), s.write(n, ""))}><Icon name="minus" /></button>
     </div>
   {/each}
 {/snippet}
@@ -784,16 +784,16 @@
             <button class="style__chip-count" title="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onclick={() => (chip = s.el)}>{s.mark} · {n}</button>
             <span class="style__chip-open">{n} {n > 1 ? "values" : "value"} at <b>{s.mark}</b>
               <button class="style__apply" data-apply style:anchor-name="--apply-to" aria-haspopup="dialog" aria-expanded={applyList} onclick={() => (applyList = !applyList)}>Apply to…</button>
-              <button class="style__action" data-reset-width aria-label="Reset this width" title="Reset this width" onclick={() => s.resetWidth()}><Icon name="arrow-counter-clockwise" /></button>
+              <button class="style__action style__action--panel" data-reset-width aria-label="Reset this width" title="Reset this width" onclick={() => s.resetWidth()}><Icon name="arrow-counter-clockwise" /></button>
             </span>
           </span>
         {/if}
         <span class="style__tools">
           {#if componentAt(selected) && !componentAt(selected).instance && componentAt(selected).c.variants.length > 1}
-            <button class="style__action" class:is-on={multiEdit.on} data-multi aria-pressed={multiEdit.on} aria-label="Multi-edit variants"
+            <button class="style__action style__action--panel" class:is-on={multiEdit.on} data-multi aria-pressed={multiEdit.on} aria-label="Multi-edit variants"
               title="Multi-edit variants: the same part in every variant" onclick={() => (multiEdit.on = !multiEdit.on)}><Icon name="stack" /></button>
           {/if}
-          <button class="style__action" data-match aria-label="Select matching layers" title="Select matching layers" onclick={() => props.onmatch()}><Icon name="selection-all" /></button>
+          <button class="style__action style__action--panel" data-match aria-label="Select matching layers" title="Select matching layers" onclick={() => props.onmatch()}><Icon name="selection-all" /></button>
         </span>
       </h2>
       {/if}
@@ -827,7 +827,7 @@
       <div class="prop-row prop-row--fields">
         <div class="prop-row__controls">{@render choice("display", stacks, layout, stack)}</div>
         {#if pad && !pad.grid}
-          <button class="style__action prop-row__tool" class:is-on={direction === "wrap"} data-prop="flex-wrap" aria-pressed={direction === "wrap"} aria-label="Wrap" title="flex-wrap: wrap · {s.p['flex-wrap'].note}"
+          <button class="style__action style__action--panel prop-row__tool" class:is-on={direction === "wrap"} data-prop="flex-wrap" aria-pressed={direction === "wrap"} aria-label="Wrap" title="flex-wrap: wrap · {s.p['flex-wrap'].note}"
             disabled={!s.can} onclick={() => direct("wrap", direction === "wrap")}><Icon name="arrow-u-down-left" /></button>
         {/if}
       </div>
@@ -881,7 +881,7 @@
             <div class="prop-row__cell"><StyleField {s} name="padding" icon="padding-x" tokens="length" /></div>
           {/if}
         </div>
-        <button class="style__action prop-row__tool" class:is-on={perSide} data-sides="padding" aria-pressed={perSide} aria-label="Padding per side" title="Padding per side" onclick={() => (sidePads[s.el] = !perSide)}><Icon name="frame-corners" /></button>
+        <button class="style__action style__action--panel prop-row__tool" class:is-on={perSide} data-sides="padding" aria-pressed={perSide} aria-label="Padding per side" title="Padding per side" onclick={() => (sidePads[s.el] = !perSide)}><Icon name="frame-corners" /></button>
       </div>
       {#if perSide}
         <div class="prop-row prop-row--fields"><div class="prop-row__controls">{#each [["2", "padding-bottom"], ["3", "padding-left"]] as [i, icon] (i)}{@render padField(i, icon)}{/each}</div></div>
@@ -896,14 +896,14 @@
 
     <div class="style__section" data-section="Appearance">
       <h2 class="style__title">Appearance<span class="style__tools">
-        <button class="style__action" data-hide aria-pressed={selected.computed.display === "none"} aria-label={selected.computed.display === "none" ? "Show" : "Hide"} title="{selected.computed.display === 'none' ? 'Hidden at this width: show' : 'Hide at this width'}" disabled={!s.can || !props.onhide} onclick={() => props.onhide()}><Icon name={selected.computed.display === "none" ? "eye-slash" : "eye"} /></button>
+        <button class="style__action style__action--panel" data-hide aria-pressed={selected.computed.display === "none"} aria-label={selected.computed.display === "none" ? "Show" : "Hide"} title="{selected.computed.display === 'none' ? 'Hidden at this width: show' : 'Hide at this width'}" disabled={!s.can || !props.onhide} onclick={() => props.onhide()}><Icon name={selected.computed.display === "none" ? "eye-slash" : "eye"} /></button>
       </span></h2>
       <div class="prop-row prop-row--fields">
         <div class="prop-row__controls">
           <div class="prop-row__cell"><StyleField {s} name="opacity" icon="drop-half" /></div>
           <div class="prop-row__cell"><StyleField {s} name="border-radius" icon="radius" tokens="radius" /></div>
         </div>
-        <button class="style__action prop-row__tool" class:is-on={perCorner} data-sides="radius" aria-pressed={perCorner} aria-label="Radius per corner" title="Radius per corner" onclick={() => (corners[s.el] = !perCorner)}><Icon name="corners-out" /></button>
+        <button class="style__action style__action--panel prop-row__tool" class:is-on={perCorner} data-sides="radius" aria-pressed={perCorner} aria-label="Radius per corner" title="Radius per corner" onclick={() => (corners[s.el] = !perCorner)}><Icon name="corners-out" /></button>
       </div>
       {#if perCorner}
         {#each [CORNERS.slice(0, 2), CORNERS.slice(2)] as pair, j (j)}
@@ -1045,7 +1045,7 @@
         <div class="other-row" class:is-ignored={ignored} data-other={d.name} title={ignored ? "the browser ignores this" : null}>
           <span class="other-row__name" title="{d.name} · {d.note}">{d.name}</span>
           <StyleField {s} name={d.name} placeholder="" />
-          <button class="style__action other-row__remove" aria-label="Remove {d.name}" title="Remove" data-other-remove={d.name} disabled={!s.can} onclick={() => s.write(d.name, "")}><Icon name="minus" /></button>
+          <button class="style__action style__action--panel other-row__remove" aria-label="Remove {d.name}" title="Remove" data-other-remove={d.name} disabled={!s.can} onclick={() => s.write(d.name, "")}><Icon name="minus" /></button>
         </div>
       {/each}
       {#if adding === s.el}
@@ -1053,7 +1053,7 @@
           <label class="style__field"><input class="style__input" data-other-name placeholder="property" spellcheck="false" aria-label="Property" {@attach (el) => el.focus()}
             onkeydown={(e) => (e.key === "Enter" || e.key === "Tab") && e.currentTarget.value.trim() && (e.preventDefault(), e.currentTarget.closest(".other-row").querySelector("[data-other-value]").focus())} /></label>
           <label class="style__field"><input class="style__input" data-other-value placeholder="value" spellcheck="false" aria-label="Value" onkeydown={(e) => e.key === "Enter" && addOther(e.currentTarget)} /></label>
-          <button class="style__action other-row__remove" aria-label="Cancel" title="Cancel" onclick={() => (adding = null)}><Icon name="x" /></button>
+          <button class="style__action style__action--panel other-row__remove" aria-label="Cancel" title="Cancel" onclick={() => (adding = null)}><Icon name="x" /></button>
         </div>
         {#if otherFailed}<p class="style__note style__note--failed">{otherFailed}</p>{/if}
       {/if}
@@ -1336,11 +1336,13 @@
     text-overflow: ellipsis;
   }
 
-  .style__row > :global(.style__field) {
+  /* the panel's own rows (--panel): Export's and the fluid rows size their fields themselves */
+  .style__row--panel > :global(.style__field) {
     flex: 1;
   }
 
-  .style__field--pick :global(.icon) {
+  /* in the panel only: a Style's edit has a pick of its own */
+  :where(.style) .style__field--pick :global(.icon) {
     --icon-size: 0.625rem;
   }
 
@@ -1615,7 +1617,8 @@
     color: var(--component);
   }
 
-  .style__action:focus-visible,
+  /* the panel's own actions (--panel): Variants', Export's and a Style's edit keep the page's ring */
+  .style__action--panel:focus-visible,
   .style__chip-count:focus-visible,
   .style__apply:focus-visible {
     outline: 1px solid var(--accent);

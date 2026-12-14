@@ -761,6 +761,7 @@
   {/if}
   {#each docs as id (id)}
     <iframe
+      class="frame__doc"
       class:is-world={world}
       src={urlOf(src)}
       sandbox="allow-same-origin"
@@ -968,7 +969,7 @@
   }
 
   /* The outline keeps its screen size at any zoom. */
-  iframe {
+  .frame__doc {
     position: absolute;
     top: 0;
     left: 0;
@@ -980,7 +981,7 @@
   }
 
   /* a design canvas's world: the canvas shows between its frames */
-  iframe.is-world {
+  .frame__doc.is-world {
     outline: 0;
     background: none;
   }

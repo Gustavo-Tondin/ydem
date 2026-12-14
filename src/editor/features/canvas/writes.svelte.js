@@ -298,5 +298,5 @@ export function writes(c) {
     addEventListener("pointerup", up);
     addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
   }
-  return { get refused() { return refused; }, add, paste, offSource, moveLayer, insertHtml, deleteLayer, deleteLayers, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll, group, nudge, lift };
+  return { get refused() { return refused; }, add, paste, offSource, moveLayer, insertHtml, deleteLayer, deleteLayers, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll, group, lastAt, nudge, lift };
 }

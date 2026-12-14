@@ -74,6 +74,18 @@ const STATES = [
     await t.until('document.querySelector("[data-organize] .tokens__note")');
   } }],
   ["dark", { dark: true }],
+  // A Style's edit (StyleEdit, its own section.style), Fluid on: the rows with the width's pick. The
+  // fixture has no Style: one of text goes into the working copy's styles.css first.
+  ["style-edit", { bare: true, go: async (t) => {
+    const file = join(work, "projeto", "styles.css"), css = readFileSync(file, "utf8");
+    writeFileSync(file, css.replace(/\}\s*$/, "\n    .body-text {\n        font-size: 1.25rem;\n        line-height: 1.5;\n    }\n}\n"));
+    await t.at(tab("Assets"));
+    await t.until('document.querySelector(\'[data-style-row="body-text"]\')');
+    await t.at('document.querySelector(\'[data-style-row="body-text"]\')');
+    await t.until('document.querySelector(\'[data-style-edit="body-text"] [data-fluid]\')');
+    await t.at('document.querySelector(\'[data-style-edit="body-text"] [data-fluid]\')');
+    await t.until('document.querySelector(\'[data-fluid-row="1"] input\')');
+  } }],
   ["convert", { bare: true, go: async (t) => {
     const dir = join(work, "exemplo");
     cpSync(join(fixtures, "site-exemplo"), dir, { recursive: true });
@@ -89,14 +101,6 @@ const STATES = [
     await t.js(`document.querySelector('.panel__row--canvas[data-file="${file}"]').click()`);
     await t.until(`document.querySelector(".canvas").dataset.canvas === "${file}" && document.querySelector(".canvas").dataset.fitted === "true" && fs.length && fs.every(({ d }) => d?.readyState === "complete")`, 15000);
     await t.tap('.design__name[data-index="1"]');
-  } }],
-  // A Style's edit (StyleEdit, its own section.style), Fluid on: the rows with the width's pick.
-  ["style-edit", { bare: true, go: async (t) => {
-    await t.at(tab("Assets"));
-    await t.at('document.querySelector(\'[data-style-row="body-text"]\')');
-    await t.until('document.querySelector(\'[data-style-edit="body-text"] [data-fluid]\')');
-    await t.at('document.querySelector(\'[data-style-edit="body-text"] [data-fluid]\')');
-    await t.until('document.querySelector(\'[data-fluid-row="1"] input\')');
   } }],
 ];
 
@@ -190,7 +194,7 @@ async function main() {
     }
     if (!base) { console.log(`shot: ${name}`); continue; }
     const file = join(base, `${name}.png`);
-    const was = existsSync(file) && nativeImage.createFromPath(file);
+    const was = existsSync(file) ? nativeImage.createFromPath(file) : null;
     const [a, b] = [was?.getSize(), shot.getSize()];
     if (!was || a.width !== b.width || a.height !== b.height) { bad++; console.log(`shot: ${name} · ${was ? `size ${b.width}×${b.height}, base ${a.width}×${a.height}` : "NOT IN THE BASE"}`); continue; }
     const { exact, fuzzy, map } = diffBitmaps(was.toBitmap(), shot.toBitmap(), FUZZ);

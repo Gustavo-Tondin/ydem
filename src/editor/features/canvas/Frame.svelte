@@ -1,7 +1,8 @@
 <script>
   import { editState, isComponent, library, placing, stateFor } from "../components/index.js";
   import { untrack } from "svelte";
-  import { VIEWPORT, fitHeight, TEXT, VOID, distances, dropAt, snap, condAt, parseRange, ranges, layerType, typeIcon, ATTRS } from "../../../core/format/index.js";
+  import { VIEWPORT, fitHeight, TEXT, VOID, distances, dropAt, snap, condAt, parseRange, ranges } from "../../../core/format/index.js";
+  import { live, treeOf, stops, held, pathOf, classes, holdsText } from "./live.js";
   import FrameBar from "./FrameBar.svelte";
 
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
@@ -43,6 +44,10 @@
 
   let layout = $state(0); // bumped when the page scrolls or resizes, to measure the selection again
   const applied = (kind) => ((how = kind), version++);
+  // The live page: found, measured and changed in place (live.js); the canvas calls these by the frame's key.
+  const page = live({ get frame() { return frame; }, get src() { return src; }, get width() { return width; }, get key() { return key; }, get version() { return version; }, applied, moved: () => layout++ });
+  export const { pick, at, classesAt, nodeAt, kid, rects, previewOwn, shiftLive, moveLive, insertLive, removeLive, probe, withClass, matching } = page;
+  const { resolve, local, boxOf, infoOf } = page;
   // A variation's overrides (D15): the declarations in its width's range of every element's
   // <style>@scope, as the loaded page has them (the condition compared as a range: Chrome may
   // write it its own way); the source has none.
@@ -79,7 +84,6 @@
     version++;
   }
   $effect(() => void (!sizing && frame && (fixed, untrack(() => (measure(frame), layout++))))); // let go (Esc), or another Height: its height again
-  const HTML = "http://www.w3.org/1999/xhtml";
   const urlOf = (path) => new URL(`/project/${path}`, location.href).pathname;
 
   // Probes two heights in the same task (same-origin layout is synchronous); Fixed, its height alone.
@@ -109,8 +113,6 @@
     const css = screenCss(world), d = frame?.contentDocument;
     if (d && sheets.get(d)) untrack(() => (sheets.get(d).replaceSync(css), measure(frame), layout++));
   });
-  // A world's frames as drawn, in frame px: [{left, top, width, height}] by the <body>'s order.
-  export const rects = () => [...(frame?.contentDocument?.body.children ?? [])].map((k) => k.getBoundingClientRect());
 
   async function onload(el) {
     const w = el.contentWindow;
@@ -197,59 +199,6 @@
     applied("css");
   }
 
-  // Runs `fn` (sync or async) with the page's own transitions held, so its style change lands in one frame.
-  async function held(d, fn) {
-    const hold = d.createElement("style");
-    hold.textContent = "*, *::before, *::after { transition: none !important; }"; // must beat the page's rules
-    d.head.append(hold);
-    try {
-      await fn();
-    } finally {
-      getComputedStyle(d.documentElement).color; // apply while transitions are off
-      hold.remove();
-    }
-  }
-
-  // The element's own style shown without writing, on the page `page` (the panel's scrub and its
-  // write): `own.css` (scopeText) is the text of the <style> that is its first child, emptied
-  // with "" (kept: the kids' paths hold until the write's shift); one missing is made as its last
-  // child, which moves no path of its kids (with several selected one inside another, the inner
-  // one's path still holds); `own.attr` its style="" ("" takes it out). `own` null (a refused
-  // write): the element as before its first preview since the page loaded.
-  const before = new WeakMap(); // element → {s: its <style>, css, attr} before its first preview
-  export function previewOwn(page, path, own) {
-    const el = page === src && resolve(path);
-    if (!el || (!own && !before.has(el))) return;
-    const find = () => [el.firstElementChild, el.lastElementChild].find((c) => c?.localName === "style");
-    if (!before.has(el)) before.set(el, { s: find(), css: find()?.textContent, attr: el.getAttribute("style") });
-    held(el.ownerDocument, () => {
-      if (!own) {
-        const b = before.get(el);
-        before.delete(el);
-        if (find() !== b.s) find().remove();
-        if (b.s) b.s.textContent = b.css;
-        return b.attr === null ? el.removeAttribute("style") : el.setAttribute("style", b.attr);
-      }
-      if (own.css !== undefined) {
-        const s = find();
-        if (s || own.css) (s ?? el.appendChild(el.ownerDocument.createElement("style"))).textContent = own.css;
-      }
-      if (own.attr !== undefined) own.attr === "" ? el.removeAttribute("style") : el.setAttribute("style", own.attr);
-    }).then(() => layout++);
-  }
-
-  // The <style> a write gave (`by` 1) or took (-1) from the element at `path`, at once in the live
-  // page, so its kids keep the file's paths until the reload brings its text (a page already
-  // reloaded has it as the file); one the preview made as the last child goes to the front.
-  export function shiftLive(path, by) {
-    const el = resolve(path);
-    const has = el?.firstElementChild?.localName === "style";
-    if (!el || has === by > 0) return;
-    if (by > 0) el.prepend(el.lastElementChild?.localName === "style" ? el.lastElementChild : el.ownerDocument.createElement("style"));
-    else el.firstElementChild.remove();
-    applied("style");
-  }
-
   // A drag on a handle of the selection, as in Figma: the value follows the pointer (page px =
   // screen px ÷ zoom; a band grows toward the content) in the frames, written once on release;
   // Esc puts back the value declared before.
@@ -333,37 +282,6 @@
   // The size handles: sides, then corners on top of them.
   const SIZES = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]];
 
-  // The element under a point of the editor window (no point: the page's <body>) as
-  // {path, levels}: `path` = child indices from <html>, `levels` = the path lengths worth a
-  // stop when going in. A wrapper with the same box as its parent looks the same on screen,
-  // so it is no stop. null outside the page.
-  export function pick(cx, cy) {
-    const r = frame.getBoundingClientRect();
-    const z = r.width / width;
-    const d = frame.contentDocument;
-    return stops(cx === undefined ? d.body : d.elementFromPoint((cx - r.left) / z, (cy - r.top) / z));
-  }
-
-  // The same {path, levels} for an element given by its path (a click on a layer); null if gone.
-  export const at = (path) => stops(resolve(path));
-  // The classes of the element at `path` (whether it is an instance, D6).
-  export const classesAt = (path) => [...(resolve(path)?.classList ?? [])];
-  // {tag, classes} of the element at `path` (what html-edit checks), or null.
-  export const nodeAt = (path) => ((e) => e && { tag: e.localName, classes: classes(e) })(resolve(path));
-  // A world's frame at <body> index `j`, live (the canvas moves it on screen while it is dragged).
-  export const kid = (j) => frame?.contentDocument?.body.children[j] ?? null;
-
-  const resolve = (path) => path && frame?.contentDocument && path.reduce((e, i) => e?.children[i], frame.contentDocument.documentElement);
-
-  // The move html-edit just wrote, done at once in the live page (before child `index` of `to`,
-  // as the tree was): the reload the write brings comes later and swaps in the same tree.
-  export function moveLive(from, to, index) {
-    const [el, parent] = [resolve(from), resolve(to)];
-    if (!el || !parent) return;
-    parent.insertBefore(el, parent.children[index] ?? null);
-    applied("move");
-  }
-
   // The element at `path` dragged on the canvas from the point `cx, cy` (D6, D11): only this frame
   // shows it, and `to(cx, cy)` puts it, live, where a drop there sends it: into the box under the
   // pointer that takes children (a box not holding it yet only from its middle, near its edges
@@ -383,7 +301,6 @@
     const [d, cs] = [frame.contentDocument, (e) => getComputedStyle(e)];
     if (free(el)) return others.length ? null : carry(el, cx, cy);
     const [home, next, start] = [el.parentElement, el.nextElementSibling, el.getBoundingClientRect()];
-    const local = (cx, cy) => { const r = frame.getBoundingClientRect(), z = r.width / width; return [(cx - r.left) / z, (cy - r.top) / z]; };
     const [gx, gy] = local(cx, cy).map((v, i) => v - [start.left, start.top][i]);
     const axis = (c) => (/flex/.test(cs(c).display) ? (cs(c).flexDirection.startsWith("column") ? "y" : "x") : /grid/.test(cs(c).display) ? "x" : "y");
     const reverse = (c) => /flex/.test(cs(c).display) && cs(c).flexDirection.endsWith("reverse"); // the file's order runs against the screen's
@@ -502,63 +419,6 @@
     return { from: node(el), to: node(home), index: [...home.children].indexOf(all[i + dir]) + (dir > 0 ? 1 : 0) };
   }
   let lifting = $state(null); // the drag on screen: {ghost: [w, h], at: [x, y], slot, into} (rects in frame px)
-  const pathOf = (e) => { const p = []; for (; e.parentElement; e = e.parentElement) p.unshift([...e.parentElement.children].indexOf(e)); return p; };
-
-  // The insert html-edit just wrote (`html` as the new child at `path`), done at once in the live
-  // page; `hidden`: its <style> hides it at this width, and until the reload brings it, it does not show.
-  export function insertLive(path, html, hidden = false) {
-    const parent = resolve(path.slice(0, -1));
-    if (!parent) return;
-    const t = parent.ownerDocument.createElement("template");
-    t.innerHTML = html.trim();
-    if (hidden) t.content.firstElementChild.style.display = "none";
-    parent.insertBefore(t.content.firstElementChild, parent.children[path.at(-1)] ?? null);
-    applied("insert");
-  }
-
-  // The element html-edit just took out of the file, gone at once from the live page.
-  export function removeLive(path) {
-    resolve(path)?.remove();
-    applied("remove");
-  }
-
-  // The display `html` would get beside the element at `path` (D14: the natural display of
-  // something not in the page yet, put in and out again, unseen); "" if gone.
-  export function probe(path, html) {
-    const parent = resolve(path)?.parentElement;
-    if (!parent) return "";
-    const t = parent.ownerDocument.createElement("template");
-    t.innerHTML = html.trim();
-    const el = parent.appendChild(t.content.firstElementChild);
-    const display = getComputedStyle(el).display;
-    el.remove();
-    return display;
-  }
-  // Every element of the page with the tag and the name of the one at `path`, itself too, in the
-  // file's order (Select matching layers): the name is its data-name, else its classes but the
-  // variations' (`card--destaque` matches `card`), else nothing (then only its siblings of that tag).
-  // Every element with class `cls` in the page (Select all uses of a Style).
-  export const withClass = (cls) => (frame?.contentDocument ? [...frame.contentDocument.getElementsByClassName(cls)].map(pathOf) : []);
-  export function matching(path) {
-    const el = resolve(path);
-    if (!el) return [];
-    const name = (e) => e.getAttribute("data-name") ?? [...e.classList].filter((c) => !c.includes("--")).sort().join(".");
-    const same = name(el) ? (e) => name(e) === name(el) : (e) => !name(e) && e.parentElement === el.parentElement;
-    return [...el.ownerDocument.getElementsByTagName(el.localName)].filter(same).map(pathOf);
-  }
-  const classes = (el) => [...el.classList];
-  // The mode of each collection the element is in (D20), {collection: mode}: the data-<collection>
-  // of its nearest container that has one (the canvas's preview on <html> included); `own`: only its
-  // own. The selection's `modes(only)`: "own" its own, "parent" its parent's, else where it is.
-  function modesOf(el, own) {
-    const out = {};
-    for (let e = el; e; e = own ? null : e.parentElement)
-      for (const { name, value } of e.attributes) {
-        const c = name.match(/^data-(.+)$/)?.[1];
-        if (c && c !== "name" && !(c in out)) out[c] = value;
-      }
-    return out;
-  }
 
   // The mode of each collection the canvas previews (D20), data-<collection> on each new document's
   // <html>; taken off, the page's own value comes back. The version moves: the selection's computed
@@ -592,14 +452,6 @@
     return () => frame?.contentDocument === d && each(false);
   });
 
-  function stops(el) {
-    const chain = [];
-    for (let e = el; e?.parentElement; e = e.parentElement) chain.unshift(e);
-    const same = (a, b) => ["left", "top", "right", "bottom"].every((k) => Math.abs(a[k] - b[k]) < 0.5);
-    const levels = chain.map((e, i) => i + 1).filter((n, i) => !i || !same(chain[i].getBoundingClientRect(), chain[i - 1].getBoundingClientRect()));
-    return chain.length ? { path: chain.map((e) => [...e.parentElement.children].indexOf(e)), levels } : null;
-  }
-
   // In Select mode the pages get no pointer; a page that scrolls inside keeps its plain wheel.
   function hitWheel(e) {
     if (!scrolls || e.ctrlKey) return; // the canvas pans or zooms
@@ -608,106 +460,16 @@
     frame.contentWindow.scrollBy({ left: e.deltaX * k, top: e.deltaY * k, behavior: "instant" });
   }
 
-  // The selected element measured in the frame (iframe viewport px, as drawn) and in the page
-  // (what the MCP reports); a path that no longer resolves (the HTML changed) selects nothing.
+  // The selected element measured (live.js `boxOf`); a path that no longer resolves (the HTML
+  // changed) selects nothing. `selectionInfo()` for the style panel (`infoOf`), `selectionInfos()`
+  // the same for each of the `others`.
   const sel = $derived.by(() => (layout, version, boxOf(selected))); // measure again on scroll, resize and applied changes
   const rest = $derived.by(() => (layout, version, others.map(boxOf).filter(Boolean)));
-  function boxOf(path) {
-    const el = resolve(path);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const cs = frame.contentWindow.getComputedStyle(el);
-    const sides = (f) => ["Top", "Right", "Bottom", "Left"].map((s) => Math.round(parseFloat(cs[f(s)]) || 0));
-    const [padding, margin, border] = [sides((s) => `padding${s}`), sides((s) => `margin${s}`), sides((s) => `border${s}Width`)];
-    const { scrollX, scrollY } = frame.contentWindow;
-    // Ticks as in Figma, in px of the element box: one per padding side (`side` 0 top…3 left),
-    // parallel to it in the middle of the band; one per gap between in-flow children of a flex or
-    // grid container. `bw` × `bh`: the band around it, the handle's area.
-    const [w, h] = [r.width, r.height];
-    const ticks = [];
-    const tick = (kind, x, y, v, bw, bh, side) => ticks.push({ kind, x, y, v, bw, bh, side });
-    const [iw, ih] = [w - border[1] - border[3], h - border[0] - border[2]];
-    if (padding[0] > 0) tick("pad", w / 2, border[0] + padding[0] / 2, false, iw, padding[0], 0);
-    if (padding[2] > 0) tick("pad", w / 2, h - border[2] - padding[2] / 2, false, iw, padding[2], 2);
-    if (padding[3] > 0) tick("pad", border[3] + padding[3] / 2, h / 2, true, padding[3], ih, 3);
-    if (padding[1] > 0) tick("pad", w - border[1] - padding[1] / 2, h / 2, true, padding[1], ih, 1);
-    if (/flex|grid/.test(cs.display) && (parseFloat(cs.rowGap) || parseFloat(cs.columnGap))) {
-      const kids = [...el.children].filter((k) => k.checkVisibility() && !["absolute", "fixed"].includes(frame.contentWindow.getComputedStyle(k).position))
-        .map((k) => k.getBoundingClientRect());
-      const between = (a0, a1, b0, b1) => (a1 <= b0 + 0.5 ? [a1, b0] : b1 <= a0 + 0.5 ? [b1, a0] : null); // the space between two spans
-      const mid = (a0, a1, b0, b1) => (Math.max(a0, b0) + Math.min(a1, b1)) / 2; // middle of their overlap
-      for (let i = 1; i < kids.length; i++) {
-        const [a, b] = [kids[i - 1], kids[i]];
-        const x = between(a.left, a.right, b.left, b.right);
-        const y = between(a.top, a.bottom, b.top, b.bottom);
-        const span = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0); // their overlap
-        if (x && span(a.top, a.bottom, b.top, b.bottom) > 0) tick("gap", (x[0] + x[1]) / 2 - r.left, mid(a.top, a.bottom, b.top, b.bottom) - r.top, true, x[1] - x[0], span(a.top, a.bottom, b.top, b.bottom));
-        else if (y && span(a.left, a.right, b.left, b.right) > 0) tick("gap", mid(a.left, a.right, b.left, b.right) - r.left, (y[0] + y[1]) / 2 - r.top, false, span(a.left, a.right, b.left, b.right), y[1] - y[0]);
-      }
-    }
-    const label = el.tagName.toLowerCase() + classes(el).map((c) => `.${c}`).join("");
-    const data = { page: src, width, label, ...(el.getAttribute("data-name") && { name: el.getAttribute("data-name") }), selector: `:root${path.map((i) => ` > :nth-child(${i + 1})`).join("")}`,
-      box: [r.left + scrollX, r.top + scrollY, r.width, r.height].map(Math.round), padding, margin };
-    // What the style panel shows when a property has no value of its own.
-    const computed = Object.fromEntries(["font-family", "font-size", "font-weight", "line-height", "color", "display", "gap", "margin", "position", "flex-direction", "flex-wrap", "justify-content", "align-items", "justify-items", "width", "height", "max-width", "inset",
-      "background-color", "background-image", "object-fit", "object-position", "border-top-width", "border-top-style", "border-top-color", "border-radius", "opacity", "box-shadow",
-      "left", "top", "rotate", "z-index", "letter-spacing", "text-align", "overflow", "min-width", "min-height", "max-height",
-      "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"].map((p) => [p, cs.getPropertyValue(p)]));
-    // Fill, as in Figma: as wide as the parent's content box.
-    const up = el.parentElement && frame.contentWindow.getComputedStyle(el.parentElement);
-    const fill = !!up && Math.abs(r.width - (el.parentElement.clientWidth - parseFloat(up.paddingLeft) - parseFloat(up.paddingRight))) < 1;
-    return { rect: r, ticks, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "", type: typeOf(el, cs.display), attrs: Object.fromEntries(ATTRS.map((n) => [n, el.getAttribute(n)])) }, path,
-      text: `${label} · ${Math.round(r.width)} × ${Math.round(r.height)}` };
-  }
-
-  // The selection for the style panel: data-selection's fields, the computed values, the live
-  // {tag, classes} (html-edit checks the file against them), and the version of the page, which
-  // changes after each applied change (the panel reads the rules again).
-  // `value(prop)` is the element's computed value now (a variable with its var() resolved);
-  // `fill` as wide as its parent's content; `within()` the paths of it and of its kids shown
-  // (Selection colors). `selectionInfos()`: the same for each of the `others`.
-  const infoOf = (s) => ({ ...s.data, computed: s.computed, fill: s.fill, node: s.node, version, key, path: s.path,
-    value: (prop) => { const e = resolve(s.path); return e ? getComputedStyle(e).getPropertyValue(prop).trim() : ""; },
-    modes: (only) => (only === "parent" ? modesOf(resolve(s.path)?.parentElement) : modesOf(resolve(s.path), only === "own")),
-    within: () => within(s.path) });
   export const selectionInfo = () => sel && infoOf(sel);
   export const selectionInfos = () => rest.map(infoOf);
 
-  // The element at `path` and its kids that draw (no <style>, <script>… as in the layers, none
-  // hidden), as [{path, el: {tag, classes}}] (the main checks each against the file).
-  function within(path) {
-    const e = resolve(path);
-    const of = (k, p) => ({ path: p, el: { tag: k.tagName.toLowerCase(), classes: classes(k) } });
-    return e ? [of(e, path), ...[...e.children].flatMap((k, i) => (hidden.has(k.tagName) || !k.checkVisibility() ? [] : [of(k, [...path, i])]))] : [];
-  }
-
-  // The live tree under <body> for the layers panel, read again after each applied change:
-  // {tag, classes, path, name (data-name, "" if none), type, icon, sample (a Text's start), kids, hidden, order, flow, text, styled}; elements that never draw (script, style…) are
-  // left out; `hidden`: display none at this width (D4); `flow`: a flex or grid parent, whose kids
-  // come as they show, by their computed `order` (D6); `text`: `holdsText`, nothing goes into it; `styled`: its first child is its <style>.
-  const hidden = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "LINK", "META"]);
-  // An HTML box with text of its own that takes no element beside it (format.js's looseText): the
-  // main refuses to put one in ("<div> holds text"). MIXED is format.js's list (parse5, not for the browser).
-  const MIXED = new Set([...TEXT, ..."li td th dt dd figcaption blockquote caption summary".split(" ")]);
-  const holdsText = (e) => e.namespaceURI === HTML && !MIXED.has(e.localName) && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
-  // The text an element shows: its text nodes and its kids', not a <style>'s or a <script>'s.
-  const textOf = (e) => [...e.childNodes].map((n) => (n.nodeType === 3 ? n.data : n.nodeType === 1 && n.localName !== "style" && n.localName !== "script" ? textOf(n) : "")).join("");
-  // The layer's type (F1; core layers.js), null for <body> (its breakpoint's row stands for it).
-  const typeOf = (el, display) => (el.localName === "body" ? null : layerType({ tag: el.localName, display, text: holdsText(el) }));
-  const tree = $derived.by(() => {
-    version;
-    const body = frame?.contentDocument?.body;
-    const node = (el, path) => {
-      const { display, order, flexDirection } = getComputedStyle(el);
-      const type = typeOf(el, display);
-      const flow = /flex|grid/.test(display);
-      const kids = [...el.children].flatMap((k, i) => (hidden.has(k.tagName) ? [] : [node(k, [...path, i])]));
-      if (flow) kids.sort((a, b) => a.order - b.order || a.path.at(-1) - b.path.at(-1));
-      return { tag: el.tagName.toLowerCase(), classes: classes(el), path, name: el.getAttribute("data-name") ?? "", type, icon: typeIcon(type, flexDirection.startsWith("row")),
-        sample: type === "Text" ? textOf(el).trim().replace(/\s+/g, " ").slice(0, 60) : "", hidden: display === "none", order: +order || 0, flow, text: holdsText(el), styled: el.firstElementChild?.localName === "style", modes: modesOf(el, true), kids };
-    };
-    return body ? node(body, [[...body.parentElement.children].indexOf(body)]) : null;
-  });
+  // The live tree under <body> for the layers panel (live.js `treeOf`), read again after each applied change.
+  const tree = $derived.by(() => (version, treeOf(frame?.contentDocument?.body)));
   export const layers = () => tree;
 
   // The layer under the pointer, outlined on the page.
@@ -729,7 +491,6 @@
     const box = t?.getBoundingClientRect();
     return box && { box, lines: distances(sel.rect, box) };
   });
-  const local = (e) => { const r = frame.getBoundingClientRect(), z = r.width / width; return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; };
 
   // A file changed on disk: act only if it is this page or something this page loaded. The
   // wave shows only when someone else (the AI) changed it, not on the panel's own write.
@@ -764,7 +525,7 @@
     ></iframe>
   {/each}
   <!-- svelte-ignore a11y_no_static_element_interactions (the pointer's place, for Alt's distances) -->
-  <div class="frame__hit" class:is-off={using} style:height="{height ?? VIEWPORT}px" onwheel={hitWheel} onpointermove={(e) => (point = local(e))} onpointerleave={() => (point = null)}>
+  <div class="frame__hit" class:is-off={using} style:height="{height ?? VIEWPORT}px" onwheel={hitWheel} onpointermove={(e) => (point = local(e.clientX, e.clientY))} onpointerleave={() => (point = null)}>
     {#if placed}
       <div class="placing"><div class="placing__box" style:left="{placed.left}px" style:top="{placed.top}px" style:width="{placed.width}px" style:height="{placed.height}px"></div></div>
     {/if}

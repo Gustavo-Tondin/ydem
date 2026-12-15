@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.116.7 · 2026-12-15
+
+### Interno
+- **O código na forma da arquitetura modular (P0, 0.114.2 a 0.116.7), sem mudança na tela.** O núcleo em módulos com contrato e em camadas sem ciclo, o disco por uma porta só, o host fino, o editor em `shell/`, `features/` e `ui/` com o CSS em folhas por função e as cores em papéis sobre um tema, e nenhum arquivo acima de 800 linhas; cada passo provado em pixel contra a versão de antes (0.114.1 e, depois do canvas livre, 0.116.1, também no estilo computado).
+
 ## 0.116.0 · 2026-12-10
 
 ### Added

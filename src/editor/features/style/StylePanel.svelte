@@ -6,13 +6,22 @@
   import ModeList from "./ModeList.svelte";
   import FloatList from "../../ui/FloatList.svelte";
   import StyleList from "./StyleList.svelte";
+  import Applied from "./Applied.svelte";
+  import AttrField from "./AttrField.svelte";
+  import Choice from "./Choice.svelte";
+  import Fields from "./Fields.svelte";
+  import ListSection from "./ListSection.svelte";
+  import Named from "./Named.svelte";
+  import RemoveTool from "./RemoveTool.svelte";
+  import StyleButton from "./StyleButton.svelte";
+  import { HEADS, Panel, color, hex } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
   import { kind, mark } from "../../ui/breakpoint.js";
-  import { tick, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { gradient, layersOf, parseGradient, positions, shiftPath, urlFrom, typeIcon, BLURS, SECTIONS, blurOf, tagsFor, valueAt } from "../../../core/format/index.js";
   import { refusal } from "../../ui/refusal.js";
   import { SIDES, SPREAD, Style, giver, namedOf } from "./style.svelte.js";
-  import { clean, hint, modeName, parts, round, shown, summary, variable } from "../../ui/values.js";
+  import { clean, hint, modeName, parts, round, shown, variable } from "../../ui/values.js";
 
   // Style panel of the selection (D7: text size, weight, line height and color; gap, padding
   // and margin), written on the element: its <style>@scope, at the width of the frame it was
@@ -38,14 +47,11 @@
     });
   });
   const s = new Style(() => props, () => rest); // a closure: the props object as it is now
-  let chip = $state(null); // the element whose width chip is open (a click; the hover opens it too)
   const selected = $derived(props.selected);
   // The elements selected, each once: the same one in several breakpoints (C4) is one.
   const many = $derived(new Set([selected, ...(props.others ?? [])].filter(Boolean).map((o) => `${o.page}|${o.path.join()}`)).size);
+  const p = new Panel({ get selected() { return selected; }, get many() { return many; } });
 
-  // A segment pressed by the computed value (another one, as inline or contents, presses none and
-  // shows as the hint); a click writes it, on the pressed one declared here takes it away.
-  const press = (name, v, on) => s.write(name, on && s.p[name].tag === "here" ? "" : v);
   // Layout as Framer's four (sessão 9): Block, Stack down, Stack right, Grid; Wrap is the row's button.
   const stacks = [["block", "square", "Block", "display: block"], ["column", "rows", "Stack down", "display: flex; flex-direction: column"], ["row", "columns", "Stack right", "display: flex"], ["grid", "grid-four", "Grid", "display: grid"]];
   const row = $derived(!selected?.computed["flex-direction"].startsWith("column"));
@@ -104,39 +110,22 @@
     const below = s.rules.groups.some((g) => !g.inherited && g.origin === "rule" && g.decls.some((d) => d.name === "justify-content" && SPREAD[d.value]));
     await s.writeAll([["justify-content", s.p["justify-content"].tag === "here" && !below ? "" : "flex-start"], ["gap", t]], input);
   }
-  // Fill, Border and Effects open with a value (D9): while the target or a winning rule declares one
-  // of the section's properties, or after its "+", which writes the first one and focuses its field.
-  let added = $state("");
-  // The section whose Style list is open (D21); another selection closes it.
-  let listOf = $state(null);
-  $effect(() => void (s.el, (listOf = null), (modeList = null), (tagList = false), (applyList = false), (tagFailed = ""), (imageList = null), (imageFailed = ""), (effectList = false), (adding = null), (otherFailed = ""), (attrFailed = "")));
+  // The lists over the panel close with another element (Panel).
+  $effect(() => void (s.el, p.close()));
   // The rows' buttons (sessão 9): padding, radius and border per side, on for an element while the app is open.
-  const sidePads = $state({});
-  const corners = $state({});
-  const sideBorders = $state({});
   const CORNERS = ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"];
-  const perSide = $derived(sidePads[s.el] ?? s.pad.length > 2);
-  const perCorner = $derived(corners[s.el] ?? CORNERS.some((n) => s.p[n].tag !== "none"));
+  const perSide = $derived(p.sidePads[s.el] ?? s.pad.length > 2);
+  const perCorner = $derived(p.corners[s.el] ?? CORNERS.some((n) => s.p[n].tag !== "none"));
   const clip = $derived(/hidden|clip/.test(selected?.computed.overflow ?? ""));
   const FILL = SECTIONS.Fill;
   // Other (K2): `+` opens a row with the name and value to type; Enter on the value writes it.
-  let adding = $state(null); // the element whose new row is open
-  let otherFailed = $state("");
   async function addOther(input) {
     const name = input.closest(".other-row").querySelector("[data-other-name]").value.trim().toLowerCase();
-    if (!/^-?[a-z][a-z0-9-]*$/.test(name)) return void (otherFailed = `"${name}" is not a property name`);
+    if (!/^-?[a-z][a-z0-9-]*$/.test(name)) return void (p.otherFailed = `"${name}" is not a property name`);
     if (!input.value.trim()) return;
     await s.write(name, input.value);
-    otherFailed = s.failed?.prop === name ? s.failed.message : "";
-    if (!otherFailed) adding = null;
-  }
-  // Accessibility (D6), folded until opened: the tag in its group and the aria-label. An attribute
-  // of the panel's (ATTRS: Accessibility, Image, Form field) written one element at a time.
-  const a11y = $state({ open: false });
-  let attrFailed = $state("");
-  async function writeAttr(name, value) {
-    const r = await window.bridge.editHtml({ page: selected.page, op: "attr", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, name, value, ...namedOf(selected) });
-    attrFailed = r.error ? refusal(r.error) : "";
+    p.otherFailed = s.failed?.prop === name ? s.failed.message : "";
+    if (!p.otherFailed) p.adding = null;
   }
   // Height (H3) of the page's width: Auto, as tall as the page; Fixed, the window an app screen stands
   // for (900 by default), the frame cut there. A bare number is px (the field gives it in rem).
@@ -148,27 +137,25 @@
     const m = v.trim().match(/^(-?\d*\.?\d+)(px|rem)?$/);
     const h = m ? Math.round(m[2] === "rem" ? m[1] * 16 : +m[1]) : null;
     if ((v.trim() && !/^auto$/i.test(v.trim()) && !m) || (m && !(h >= 100 && h <= 16000)))
-      return void ((pageFailed = `${m ? h : `"${v}"`} is not a height: 100 to 16000 px, or Auto`), (el.value = props.page.fixed ?? Math.round(props.pageHeight ?? 0)));
-    pageFailed = "";
+      return void ((p.pageFailed = `${m ? h : `"${v}"`} is not a height: 100 to 16000 px, or Auto`), (el.value = props.page.fixed ?? Math.round(props.pageHeight ?? 0)));
+    p.pageFailed = "";
     props.onwidth("height", props.page.width, h);
   }
   // Page (D6): the page selected (`props.page`, its frame: {key, src, section, spec}) shows its
   // Title (<title>), Language (<html lang>) and Background (the <body>'s), then its breakpoints,
   // each edit the frame's menu's (`props.onwidth(op, width, button)`), instead of the sections.
-  let head = $state({ title: "", lang: "" });
-  let pageFailed = $state("");
   $effect(() => {
     const src = props.page?.src;
     void selected?.version; // read again once the frame shows a change
     if (src) fetch(new URL(`/project/${src}`, location.href)).then((r) => r.text()).then((t) => {
       const d = new DOMParser().parseFromString(t, "text/html");
-      if (props.page?.src === src) head = { title: d.title, lang: d.documentElement.lang };
+      if (props.page?.src === src) p.head = { title: d.title, lang: d.documentElement.lang };
     }, (e) => console.warn(e.message));
   });
   async function writeHead(name, value) {
     const edit = name === "title" ? { op: "title", value } : { op: "attr", path: [], el: { tag: "html" }, name, value };
     const r = await window.bridge.editHtml({ page: props.page.src, ...edit });
-    pageFailed = r.error ? refusal(r.error) : "";
+    p.pageFailed = r.error ? refusal(r.error) : "";
   }
   // Image (D6, only an <img>): Source (its src, from the project's images), Fit, Focus and Alt.
   const FITS = { cover: "Cover", contain: "Contain", fill: "Stretch", none: "None" };
@@ -180,31 +167,22 @@
   const typed = $derived(selected?.node.attrs?.type?.toLowerCase() || "text");
   // Modes (D20; formato-modos.html, 3): a row per collection the element sets; + picks a collection,
   // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
-  let modeList = $state(null);
   const modal = $derived((props.vars?.collections ?? []).filter((c) => c.name && c.modes.length > 1));
   const ownModes = $derived(selected ? (selected.version, selected.modes("own")) : {});
   const setModes = $derived(modal.filter((c) => ownModes[c.name]));
-  const pickMode = (collection, mode) => (mode === null ? (modeList = { ...modeList, collection }) : s.modeOp(collection, mode).then(() => (modeList = null)));
-  async function add(e, title, [prop, value]) {
-    const box = e.currentTarget.closest(".style__section");
-    added = `${s.el}|${title}`;
-    await tick();
-    box.querySelector(`[data-prop="${prop}"]`)?.focus();
-    s.write(prop, typeof value === "function" ? await value() : value);
-  }
+  const pickMode = (collection, mode) => (mode === null ? (p.modeList = { ...p.modeList, collection }) : s.modeOp(collection, mode).then(() => (p.modeList = null)));
   const firstColor = async () => (await s.choices("color")).items[0]?.text ?? "transparent";
   const firstShadow = async () => (await s.choices("shadow")).items[0]?.text ?? "0 0.25rem 1rem rgb(0 0 0 / 15%)";
   // Effects (D6, sessão 9): a row per effect, Drop and Inner shadow the items of box-shadow, Layer
   // and Background blur a filter or backdrop-filter that is one blur(); + opens the list under it.
   const EFFECTS = { drop: "Drop shadow", inner: "Inner shadow", filter: BLURS.filter, "backdrop-filter": BLURS["backdrop-filter"] };
-  let effectList = $state(false);
   const shadows = $derived(selected ? layersOf(s.p["box-shadow"].value).filter((x) => x !== "none") : []);
   const blurs = $derived(selected ? Object.keys(BLURS).filter((n) => blurOf(s.p[n]?.value ?? "") !== null) : []);
   const inset = (x) => /(^|\s)inset(\s|$)/.test(x);
   const putShadows = (list, input) => s.write("box-shadow", list.join(", "), input);
   async function addEffect(k) {
-    effectList = false;
-    added = `${s.el}|Effects`;
+    p.effectList = false;
+    p.added = `${s.el}|Effects`;
     if (k === "drop") return putShadows([...shadows, s.css(await firstShadow())]);
     if (k === "inner") return putShadows([...shadows, "inset 0 0.125rem 0.25rem rgb(0 0 0 / 15%)"]);
     await s.write(k, k === "filter" ? "blur(0.25rem)" : "blur(0.5rem)");
@@ -219,35 +197,24 @@
     if (!v) return void (input.value = blurOf(s.p[n].value));
     s.write(n, `blur(${s.css(v)})`, input);
   }
-  // "−" on an open section: each of its declarations in the target taken away, one write.
-  function drop(names) {
-    added = "";
-    s.writeAll(names.map((n) => [n, ""]));
-  }
   // Typography open by itself on a text element or an inline one, or one that sets a text property
   // itself; folded on a container (its text inherits it); a click decides for that element while the app is open.
   const TEXT = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "a", "span", "li", "label", "button", "strong", "em", "small", "blockquote", "figcaption"];
-  const folds = $state({});
   const spot = $derived(selected && `${selected.page}|${selected.selector}`);
-  const typography = $derived(folds[spot] ?? (!!selected && (TEXT.includes(selected.node.tag) || /^inline(-block)?$/.test(selected.computed.display) || SECTIONS.Typography.some((n) => /here|source/.test(s.p[n].tag)))));
+  const typography = $derived(p.folds[spot] ?? (!!selected && (TEXT.includes(selected.node.tag) || /^inline(-block)?$/.test(selected.computed.display) || SECTIONS.Typography.some((n) => /here|source/.test(s.p[n].tag)))));
   // Tag (D27, D6): Typography's heading level (a Paragraph made a Heading 1 to 6 and back) and
   // Accessibility's tag, another of its group (headings are Typography's); one element at a time, only
   // the tag changes in the file (html-edit's `setTag`), the page reloads with the selection where it was.
-  const HEADS = { p: "Paragraph", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6" };
   const tags = $derived(selected ? tagsFor(selected.node.tag).filter((t) => !HEADS[t] || t === "p" || t === selected.node.tag) : []);
-  let tagList = $state(false); // "heading" | "a11y" while one is open
   // The chip's Apply to… (C4): its list open, the other breakpoints of the page widest first, then All.
-  let applyList = $state(false);
-  const applyTo = (w) => ((applyList = false), (chip = null), s.applyTo(w));
-  let tagFailed = $state("");
+  const applyTo = (w) => ((p.applyList = false), (p.chip = null), s.applyTo(w));
   async function retag(tag) {
-    tagList = false;
+    p.tagList = false;
     if (tag === selected.node.tag) return;
     const r = await window.bridge.editHtml({ page: selected.page, op: "tag", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, tag, ...namedOf(selected) });
-    tagFailed = r.error ? refusal(r.error) : "";
+    p.tagFailed = r.error ? refusal(r.error) : "";
   }
   const family = $derived(selected?.computed["font-family"]?.split(",")[0].trim().replace(/^["']|["']$/g, "") ?? "");
-  const color = (c) => (c === "rgba(0, 0, 0, 0)" ? "transparent" : c);
   // The background's image (D2): the declaration that holds it (`background-image`, or a `background`
   // with no image longhand), read as a linear gradient's controls (`g`); `g` null = shown as its text.
   const image = $derived.by(() => {
@@ -259,8 +226,7 @@
   // The image's layers (sessão 9: Fill in layers, the color under them), top first; one picked
   // (`layerPick`) is the one the controls edit. A `background` shorthand is one layer, as written.
   const layers = $derived(!image ? [] : image.name === "background" ? [image.text] : layersOf(image.text));
-  let layerPick = $state(null); // {el, i}
-  const li = $derived(layerPick?.el === s.el ? Math.min(layerPick.i, layers.length - 1) : 0);
+  const li = $derived(p.layerPick?.el === s.el ? Math.min(p.layerPick.i, layers.length - 1) : 0);
   const layer = $derived(layers[li] ?? "");
   const shownLayers = $derived(selected ? layersOf(selected.computed["background-image"]) : []); // as the frame resolves them (urls whole)
   const withLayer = (text) => (layers.length ? layers.with(li, text) : [text]).join(", ");
@@ -271,11 +237,11 @@
   // (with no layer left, the image's declaration goes, or none hides one from elsewhere).
   async function addLayer() {
     const g = gradient({ angle: 180, stops: [{ color: await fromColor(), at: null }, { color: "transparent", at: null }] });
-    layerPick = { el: s.el, i: 0 };
+    p.layerPick = { el: s.el, i: 0 };
     await s.write(image?.name ?? "background-image", [g, ...layers].join(", "));
   }
   function dropLayer(i) {
-    layerPick = { el: s.el, i: Math.max(0, i - 1) };
+    p.layerPick = { el: s.el, i: Math.max(0, i - 1) };
     const rest = layers.toSpliced(i, 1);
     if (rest.length) return s.write(image.name, rest.join(", "));
     const urls = !!image.text.match(/url\(/);
@@ -285,11 +251,8 @@
   let draft = $state(null); // {el, from, g}
   const lin = $derived(draft?.el === s.el && draft.from === image?.text ? draft.g : parseGradient(layer));
   const spots = $derived(lin ? positions(lin.stops) : []);
-  let chosen = $state(null); // {el, i}: the stop picked on the bar or in its row
-  const picked = $derived(chosen?.el === s.el ? chosen.i : -1);
-  // A var() in a stop as the frame resolves it, for the bar and the swatches.
-  const paint = (c) => c.replace(/var\((--[\w-]+)\)/g, (m, n) => selected.value(n) || m);
-  const bar = $derived(lin && `linear-gradient(90deg, ${lin.stops.map((st, i) => `${paint(st.color)} ${spots[i]}%`).join(", ")})`);
+  const picked = $derived(p.chosen?.el === s.el ? p.chosen.i : -1);
+  const bar = $derived(lin && `linear-gradient(90deg, ${lin.stops.map((st, i) => `${p.paint(st.color)} ${spots[i]}%`).join(", ")})`);
   const live = (g) => ((draft = { el: s.el, from: image.text, g }), s.live(image.name, withLayer(gradient(g))));
   // One write, the declaration that holds the gradient, the other layers as they are.
   async function put(g) {
@@ -310,20 +273,16 @@
   // An image as Fill (D28): one of the project's, as `url()` from the page (a page of the
   // Components canvas has its <base> at the root), covering the box; Import puts new ones into img/.
   const pic = $derived(image && !lin && layer.match(/^url\(\s*["']?([^"')]+)/)?.[1]);
-  let imageList = $state(null); // the project's images while the list is open
-  let imageFor = $state("fill"); // which one it picks: the Fill's image or an <img>'s src
-  let imageFailed = $state("");
   const projectUrl = (file) => `/project/${file.split("/").map(encodeURIComponent).join("/")}`;
   const fromPage = (file) => urlFrom(selected.page, file);
-  const openImages = async (to = "fill") => ((imageFor = to), (imageList = imageList ? null : await window.bridge.images()));
-  async function putPic(file) {
-    imageList = null;
-    if (imageFor === "src") return writeAttr("src", fromPage(file));
-    await s.writeAll([layerWrite(`url("${fromPage(file)}")`), ["background-size", s.p["background-size"].value || "cover"], ["background-position", s.p["background-position"].value || "center"]]);
-  }
+  // What the images' list puts (Panel.openImages): the picked layer's url() covering the box, or an <img>'s src.
+  const fillImage = { anchor: "--fill-image", now: () => pic,
+    put: (url) => s.writeAll([layerWrite(`url("${url}")`), ["background-size", s.p["background-size"].value || "cover"], ["background-position", s.p["background-position"].value || "center"]]) };
+  const srcImage = { anchor: "--image-src", now: () => selected.node.attrs.src, put: (url) => p.writeAttr("src", url) };
+  const putPic = (file) => ((p.images = null), p.imageFor.put(fromPage(file)));
   async function importPics() {
     const r = await window.bridge.importImages();
-    imageFailed = r.error ? refusal(r.error) : "";
+    p.imageFailed = r.error ? refusal(r.error) : "";
     if (r.length) await putPic(r[0].file);
   }
   const angled = (a) => ({ ...lin, angle: ((Math.round(a) % 360) + 360) % 360 });
@@ -360,7 +319,7 @@
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.focus();
-    chosen = { el: s.el, i };
+    p.chosen = { el: s.el, i };
     const [box, g0, x0] = [e.currentTarget.parentElement.getBoundingClientRect(), lin, e.clientX];
     const [lo, hi] = [spots[i - 1] ?? 0, spots[i + 1] ?? 100];
     let g = g0;
@@ -379,15 +338,15 @@
   }
   function addStop(e) {
     if (e.button !== 0 || !s.can) return;
-    const p = percent(e, e.currentTarget.getBoundingClientRect());
-    const i = spots.findIndex((v) => v > p);
+    const x = percent(e, e.currentTarget.getBoundingClientRect());
+    const i = spots.findIndex((v) => v > x);
     const k = i === -1 ? lin.stops.length : i;
-    chosen = { el: s.el, i: k };
-    put({ ...lin, stops: lin.stops.toSpliced(k, 0, { color: lin.stops[Math.max(0, k - 1)].color, at: p }) });
+    p.chosen = { el: s.el, i: k };
+    put({ ...lin, stops: lin.stops.toSpliced(k, 0, { color: lin.stops[Math.max(0, k - 1)].color, at: x }) });
   }
   function dropStop(i) {
     if (lin.stops.length <= 2) return;
-    chosen = { el: s.el, i: Math.max(0, i - 1) };
+    p.chosen = { el: s.el, i: Math.max(0, i - 1) };
     put({ ...lin, stops: lin.stops.toSpliced(i, 1) });
   }
   function stopKey(e, i) {
@@ -428,7 +387,6 @@
     if (part !== "width" && b[part] && !b.width) b.width = "1px";
     s.write("border", [b.width, b.style || (b.width || b.color ? "solid" : ""), b.color].filter(Boolean).join(" "), input, shown(border[part]));
   }
-  const hex = (c) => c.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).reduce((h, n) => h + (+n).toString(16).padStart(2, "0"), "#") ?? c;
   // Selection colors, as in Figma: each color the selection and its visible children declare in
   // their own CSS, as it holds at this frame's width (a color from a class or from outside is not
   // listed). `uses`: where each declares it, at the width that gives it.
@@ -457,7 +415,6 @@
   }
   // `text` with each `from` of its colors as `to`, the rest of it as it is.
   const swap = (text, from, to) => colorsIn(text).filter((c) => c.value === from).reduceRight((t, c) => t.slice(0, c.at) + to + t.slice(c.at + from.length), text);
-  let palette = $state.raw(null); // {el, list: [{value, uses: [{path, el, prop, width, text}]}]}
   const colorsKey = $derived(s.ready && `${s.el}|${selected.version}`);
   $effect(() => {
     if (!colorsKey) return;
@@ -473,14 +430,13 @@
             (out.get(c) ?? out.set(c, { value: c, uses: [] }).get(c)).uses.push({ path: items[i].path, el: items[i].el, prop: d.name, width: w, text });
         }
       });
-      if (s.el === el) palette = { el, list: [...out.values()] };
+      if (s.el === el) p.palette = { el, list: [...out.values()] };
     }, (e) => console.warn(e.message));
   });
-  const colors = $derived(palette?.el === s.el ? palette.list : []);
+  const colors = $derived(p.palette?.el === s.el ? p.palette.list : []);
   // A color picked (D4): swapped where the selection and its children declare it, each at the width
   // that gives it, one batch (one undo step).
   let recoloring = $state(false);
-  let recolored = $state(null); // {el, message}
   async function recolor(c, input) {
     const value = s.css(input.value.trim());
     if (!value || value === c.value) return void (input.value = shown(c.value));
@@ -491,14 +447,14 @@
         value: swap(u.text, c.value, value) }));
       const r = await window.bridge.editHtml({ page: selected.page, op: "batch", edits });
       if (r.error) throw new Error(r.error);
-      recolored = null;
+      p.recolored = null;
       // A use that gained or lost its <style> moves the paths under it, as the panel's writes.
       const shifts = (r.all ?? [r]).flatMap((a) => (a.shift ? [{ page: selected.page, at: a.path, by: a.shift }] : []));
       const all = [...(props.others ?? []), selected];
-      const paths = all.map((o) => shifts.reduce((p, x) => (o.page === x.page ? shiftPath(p, x.at, x.by) : p), [...o.path]));
-      if (shifts.length) props.onpaths(paths.some((p, i) => p.join() !== all[i].path.join()) ? paths : null, shifts);
+      const paths = all.map((o) => shifts.reduce((path, x) => (o.page === x.page ? shiftPath(path, x.at, x.by) : path), [...o.path]));
+      if (shifts.length) props.onpaths(paths.some((path, i) => path.join() !== all[i].path.join()) ? paths : null, shifts);
     } catch (e) {
-      recolored = { el, message: refusal(clean(e.message)) };
+      p.recolored = { el, message: refusal(clean(e.message)) };
       input.value = shown(c.value);
     } finally {
       recoloring = false;
@@ -514,51 +470,6 @@
   const limits = (n) => [`min-${n}`, `max-${n}`].filter((l) => s.p[l].tag === "none").map((l) => ({ label: `Add ${l.replace("-", " ")}…`, text: "", group: "", icon: l.startsWith("min") ? "arrows-in-line-horizontal" : "size-max", turn: n === "height", run: () => s.write(l, rem(n)) }));
 </script>
 
-{#snippet choice(name, list, now, pick = (v, on) => press(name, v, on))}
-  <div class="style__segments style__segments--icons" data-prop={name} title={list.some(([v]) => v === now) ? s.p[name].note : `${now} · ${s.p[name].note}`}>
-    {#each list as [v, icon, label, css] (v)}
-      <button class="style__segment" aria-pressed={v === now} aria-label={label} title={css ?? `${name}: ${v}`} data-value={v} disabled={!s.can} onclick={() => pick(v, v === now)}><Icon name={icon} /></button>
-    {/each}
-    {#if !list.some(([v]) => v === now)}<span class="style__hint">{now}</span>{/if}
-  </div>
-{/snippet}
-
-{#snippet styleButton(kind)}
-  <button class="style__add style__styles" aria-label="{kind} Styles" title="Apply or create a {kind === 'Typography' ? 'text' : kind.toLowerCase()} Style" data-styles={kind}
-    style:anchor-name="--styles-{kind}" disabled={!s.can} onclick={() => (listOf = listOf === kind ? null : kind)}><Icon name="grid-four" /></button>
-{/snippet}
-<!-- The section's Style (D17): its name on top, Detach copies its values onto the element and takes it off. -->
-{#snippet applied(kind)}
-  {@const st = s.applied[kind]}
-  {#if st}
-    <div class="style__applied" data-applied={st.name} title="{st.name}: {summary(st)}">
-      <span class="style__applied-name">{st.name}</span>
-      <button class="style__action style__action--panel" data-detach aria-label="Detach Style" title="Detach Style" disabled={!s.can} onclick={() => s.styleOp("detach", { name: st.name })}><Icon name="link-break" /></button>
-    </div>
-  {/if}
-{/snippet}
-<!-- a list's section (Fill, Effects): open with a value or after its +; `plus` {label, title, run(e, open)} keeps the + on the open one -->
-{#snippet section(title, names, first, body, plus = null)}
-  {@const open = added === `${s.el}|${title}` || names.some((n) => s.p[n].tag !== "none")}
-  <div class="style__section" data-section={title} data-open={open}>
-    <h2 class="style__title">{title}<span class="style__tools">{@render styleButton(title)}{#if !open || plus}<button class="style__add" style:anchor-name="--add-{title}" aria-label={plus?.label ?? `Add ${title.toLowerCase()}`} title={plus?.title ?? `${first[0]}: ${typeof first[1] === "string" ? first[1] : "the first color token"}`}
-      data-add={title} disabled={!s.can} onclick={(e) => (plus ? plus.run(e, open) : add(e, title, first))}><Icon name="plus" /></button>{/if}</span></h2>
-    {#if open}{@render applied(title)}{@render body()}{/if}
-  </div>
-{/snippet}
-<!-- the row's button that takes a list's item away: its declarations here, one write -->
-{#snippet removeTool(label, names)}
-  {@const own = names.filter((n) => s.p[n].tag === "here")}
-  <button class="style__action style__action--panel prop-row__tool" aria-label={label} title={own.length ? `${label}: ${own.join(", ")}` : "nothing set here"} data-remove={label} disabled={!own.length || !s.can} onclick={() => drop(own)}><Icon name="minus" /></button>
-{/snippet}
-<!-- a row of fields over the first two columns: [[name, StyleField's props]] -->
-{#snippet fields(list)}
-  <div class="prop-row prop-row--fields">
-    <div class="prop-row__controls">
-      {#each list as [n, o] (n)}<div class="prop-row__cell"><StyleField {s} name={n} {...o} /></div>{/each}
-    </div>
-  </div>
-{/snippet}
 <!-- a select in a field (Position, Border's style): the value pressed, capitalized -->
 {#snippet pick(name, list, now, onpick)}
   <label class="style__field style__field--pick" data-origin={s.p[name].tag} title="{name} · {s.p[name].note}">
@@ -571,25 +482,6 @@
 {#snippet padField(i, icon)}
   <div class="prop-row__cell"><StyleField {s} name="padding" tokens="length" {icon} side={i} value={s.sideOf(i)} placeholder={`${selected.padding[+i]}`} onchange={(e) => s.writePad(i, e.currentTarget.value, e.currentTarget)} /></div>
 {/snippet}
-<!-- an attribute of the element (ATTRS): Enter writes it, Escape gives it back -->
-{#snippet attrField(name, prefix, none)}
-  {@const v = selected.node.attrs[name] ?? ""}
-  <label class="style__field" data-origin={selected.node.attrs[name] != null ? "here" : "none"} title={name}>
-    {#if prefix}<span class="style__prefix">{prefix}</span>{/if}
-    <input class="style__input" data-attr={name} value={v} placeholder={none} spellcheck="false" disabled={!s.can || many > 1}
-      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = v), e.currentTarget.blur()))} onchange={(e) => writeAttr(name, e.currentTarget.value.trim())} />
-  </label>
-{/snippet}
-<!-- a select of a few values with their names (Image's Fit and Focus, Form field's Type); one not listed shows as it is -->
-{#snippet named(prop, names, now, onpick, origin = s.p[prop]?.tag ?? "none")}
-  <label class="style__field style__field--pick" data-origin={origin} title={prop}>
-    <select class="style__select" data-prop={prop} aria-label={prop} disabled={!s.can || many > 1} value={now} onchange={(e) => onpick(e.currentTarget.value)}>
-      {#each [...new Set([...Object.keys(names), now])] as v (v)}<option value={v}>{names[v] ?? v}</option>{/each}
-    </select>
-    <Icon name="caret-down" />
-  </label>
-{/snippet}
-
 <!-- Page (D6): Title, Language and Background, then the breakpoints with the frame menu's edits -->
 {#snippet headField(name, value)}
   <label class="style__field" data-origin={value ? "here" : "none"} title={name === "title" ? "<title>" : "<html lang>"}>
@@ -604,11 +496,11 @@
     <h2 class="style__title">Page</h2>
     <div class="prop-row prop-row--default" data-page="title">
       <span class="prop-row__label">Title</span>
-      <div class="prop-row__controls">{@render headField("title", head.title)}</div>
+      <div class="prop-row__controls">{@render headField("title", p.head.title)}</div>
     </div>
     <div class="prop-row prop-row--default" data-page="lang">
       <span class="prop-row__label">Language</span>
-      <div class="prop-row__controls">{@render headField("lang", head.lang)}</div>
+      <div class="prop-row__controls">{@render headField("lang", p.head.lang)}</div>
     </div>
     <div class="prop-row prop-row--default" data-page="background">
       <span class="prop-row__label">Background</span>
@@ -621,7 +513,7 @@
           placeholder={String(Math.round(props.pageHeight ?? 0) || "")} extra={props.page.fixed ? "Fixed" : "Auto"} onchange={(e) => setHeight(e.currentTarget.value, e.currentTarget)} />
       </div></div>
     </div>
-    {#if pageFailed}<p class="style__note style__note--failed">{pageFailed}</p>{/if}
+    {#if p.pageFailed}<p class="style__note style__note--failed">{p.pageFailed}</p>{/if}
   </div>
   <div class="style__section" data-section="Breakpoints">
     <h2 class="style__title">Breakpoints<span class="style__tools">
@@ -646,7 +538,7 @@
 {#snippet fillColor()}
   <div class="prop-row prop-row--fields">
     <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
-    {@render removeTool("Remove fill", FILL)}
+    <RemoveTool {s} {p} label="Remove fill" names={FILL} />
   </div>
 {/snippet}
 {#snippet fill()}
@@ -654,8 +546,8 @@
   {#each layers as t, i (i)}
     <div class="prop-row prop-row--fields fill-layer" class:is-active={i === li && layers.length > 1} data-layer={i}>
       <div class="prop-row__controls">
-        <button class="style__field style__tag-pick" aria-pressed={i === li} title={t} onclick={() => (layerPick = { el: s.el, i })}>
-          <span class="style__thumb" style:background-image={shownLayers[i] ?? paint(t)}></span><span class="style__mode-name">{decodeURIComponent(layerName(t))}</span>
+        <button class="style__field style__tag-pick" aria-pressed={i === li} title={t} onclick={() => (p.layerPick = { el: s.el, i })}>
+          <span class="style__thumb" style:background-image={shownLayers[i] ?? p.paint(t)}></span><span class="style__mode-name">{decodeURIComponent(layerName(t))}</span>
         </button>
       </div>
       <button class="style__action style__action--panel prop-row__tool" aria-label="Remove layer" title="Remove layer" data-remove-layer={i} disabled={!s.can} onclick={() => dropLayer(i)}><Icon name="minus" /></button>
@@ -664,17 +556,17 @@
   <!-- the picked layer: Linear (D2) · Image (D28); none lit for one the controls do not read, shown as its text -->
   <div class="style__segments" data-fill={lin ? "linear" : pic ? "image" : image ? "text" : "solid"}>
     <button class="style__segment" aria-pressed={!!lin} title="background-image: linear-gradient(…)" disabled={!s.can} onclick={linear}>Linear</button>
-    <button class="style__segment" aria-pressed={!!pic} style:anchor-name="--fill-image" title="background-image: url(…), one of the project's images" data-fill-image disabled={!s.can} onclick={() => openImages()}>Image</button>
+    <button class="style__segment" aria-pressed={!!pic} style:anchor-name="--fill-image" title="background-image: url(…), one of the project's images" data-fill-image disabled={!s.can} onclick={() => p.openImages(fillImage)}>Image</button>
   </div>
-  {#if imageFailed}<p class="style__note style__note--failed">{imageFailed}</p>{/if}
+  {#if p.imageFailed}<p class="style__note style__note--failed">{p.imageFailed}</p>{/if}
   {#if lin}
     {@const tag = s.p[image.name].tag}
     {@const can = s.can}
     <!-- svelte-ignore a11y_no_static_element_interactions (a click adds a stop; the stops are the buttons) -->
     <div class="style__grad" data-grad style:--grad={bar} title="click to add a stop" onpointerdown={addStop}>
       {#each lin.stops as st, i (i)}
-        <button class="style__stop" class:is-active={i === picked} style:left="{spots[i]}%" style:--stop={paint(st.color)} aria-label="Stop {i + 1}, {shown(st.color)} {spots[i]}%" data-stop={i} disabled={!can}
-          onpointerdown={(e) => grab(e, i)} onfocus={() => (chosen = { el: s.el, i })} onkeydown={(e) => stopKey(e, i)}></button>
+        <button class="style__stop" class:is-active={i === picked} style:left="{spots[i]}%" style:--stop={p.paint(st.color)} aria-label="Stop {i + 1}, {shown(st.color)} {spots[i]}%" data-stop={i} disabled={!can}
+          onpointerdown={(e) => grab(e, i)} onfocus={() => (p.chosen = { el: s.el, i })} onkeydown={(e) => stopKey(e, i)}></button>
       {/each}
     </div>
     <div class="style__group">
@@ -695,10 +587,10 @@
       {#each lin.stops as st, i (i)}
         <div class="style__row style__row--panel style__stop-row" class:is-active={i === picked} data-stop={i}>
           <label class="style__field style__field--pos" data-origin={tag}>
-            <input class="style__input" data-prop="stop-at" value={st.at === null ? "" : `${st.at}%`} placeholder="{spots[i]}%" disabled={!can} spellcheck="false" onfocus={() => (chosen = { el: s.el, i })}
+            <input class="style__input" data-prop="stop-at" value={st.at === null ? "" : `${st.at}%`} placeholder="{spots[i]}%" disabled={!can} spellcheck="false" onfocus={() => (p.chosen = { el: s.el, i })}
               onchange={(e) => placeTo(i, e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </label>
-          <StyleField {s} name={image.name} tokens="color" value={st.color} swatch={paint(st.color)} placeholder="" origin={tag} {can} title="stop {i + 1}: {st.color}" onchange={(e) => recolorStop(i, e.currentTarget)} />
+          <StyleField {s} name={image.name} tokens="color" value={st.color} swatch={p.paint(st.color)} placeholder="" origin={tag} {can} title="stop {i + 1}: {st.color}" onchange={(e) => recolorStop(i, e.currentTarget)} />
           <button class="style__add style__remove" aria-label="Remove stop {i + 1}" title="remove the stop" disabled={!can || lin.stops.length <= 2} onclick={() => dropStop(i)}><Icon name="minus" /></button>
         </div>
       {/each}
@@ -707,7 +599,7 @@
   {:else if pic}
     <div class="style__group">
       <span class="style__tag">Image</span>
-      <button class="style__field style__tag-pick" data-image-pick={pic} title={pic} disabled={!s.can} onclick={() => openImages()}>
+      <button class="style__field style__tag-pick" data-image-pick={pic} title={pic} disabled={!s.can} onclick={() => p.openImages(fillImage)}>
         <span class="style__thumb" style:background-image={selected.computed["background-image"]}></span><span class="style__mode-name">{decodeURIComponent(pic.split("/").at(-1))}</span><Icon name="caret-down" />
       </button>
     </div>
@@ -739,10 +631,10 @@
           <Icon name="caret-down" />
         </label>
       </div>
-      <button class="style__action style__action--panel prop-row__tool" class:is-on={sideBorders[s.el]} data-sides="border" aria-pressed={!!sideBorders[s.el]} aria-label="Border per side" title="Border per side" onclick={() => (sideBorders[s.el] = !sideBorders[s.el])}><Icon name="frame-corners" /></button>
+      <button class="style__action style__action--panel prop-row__tool" class:is-on={p.sideBorders[s.el]} data-sides="border" aria-pressed={!!p.sideBorders[s.el]} aria-label="Border per side" title="Border per side" onclick={() => (p.sideBorders[s.el] = !p.sideBorders[s.el])}><Icon name="frame-corners" /></button>
     </div>
   {/if}
-  {#if !border || sideBorders[s.el]}
+  {#if !border || p.sideBorders[s.el]}
     {#each border ? SIDES.slice(0, 4) : [...(s.p.border.tag === "none" ? [] : ["border"]), ...sides] as n (n)}
       <div class="prop-row" data-border={n}>
         <span class="prop-row__label">{n}</span>
@@ -757,14 +649,14 @@
     <div class="prop-row prop-row--default" data-effect={inset(x) ? "inner" : "drop"}>
       <span class="prop-row__label">{inset(x) ? EFFECTS.inner : EFFECTS.drop}</span>
       <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="box-shadow" tokens="shadow" value={x} placeholder="" title="box-shadow · {s.p['box-shadow'].note}" onchange={(e) => setShadow(i, e.currentTarget)} /></div></div>
-      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p["box-shadow"].tag !== "here"} onclick={() => ((added = ""), putShadows(shadows.toSpliced(i, 1)))}><Icon name="minus" /></button>
+      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p["box-shadow"].tag !== "here"} onclick={() => ((p.added = ""), putShadows(shadows.toSpliced(i, 1)))}><Icon name="minus" /></button>
     </div>
   {/each}
   {#each blurs as n (n)}
     <div class="prop-row prop-row--default" data-effect={n}>
       <span class="prop-row__label">{BLURS[n]}</span>
       <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} icon="drop-half" tokens="length" value={blurOf(s.p[n].value)} placeholder="" title="{n} · {s.p[n].note}" onchange={(e) => setBlur(n, e.currentTarget)} /></div></div>
-      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p[n].tag !== "here"} onclick={() => ((added = ""), s.write(n, ""))}><Icon name="minus" /></button>
+      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p[n].tag !== "here"} onclick={() => ((p.added = ""), s.write(n, ""))}><Icon name="minus" /></button>
     </div>
   {/each}
 {/snippet}
@@ -780,10 +672,10 @@
         <span class="style__name">{many > 1 ? `${many} selected` : selected.label}</span><span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
         {#if s.overrides.length}
           {@const n = s.overrides.length}
-          <span class="style__chip" class:is-open={chip === s.el || applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (chip = null)}>
-            <button class="style__chip-count" title="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onclick={() => (chip = s.el)}>{s.mark} · {n}</button>
+          <span class="style__chip" class:is-open={p.chip === s.el || p.applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (p.chip = null)}>
+            <button class="style__chip-count" title="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onclick={() => (p.chip = s.el)}>{s.mark} · {n}</button>
             <span class="style__chip-open">{n} {n > 1 ? "values" : "value"} at <b>{s.mark}</b>
-              <button class="style__apply" data-apply style:anchor-name="--apply-to" aria-haspopup="dialog" aria-expanded={applyList} onclick={() => (applyList = !applyList)}>Apply to…</button>
+              <button class="style__apply" data-apply style:anchor-name="--apply-to" aria-haspopup="dialog" aria-expanded={p.applyList} onclick={() => (p.applyList = !p.applyList)}>Apply to…</button>
               <button class="style__action style__action--panel" data-reset-width aria-label="Reset this width" title="Reset this width" onclick={() => s.resetWidth()}><Icon name="arrow-counter-clockwise" /></button>
             </span>
           </span>
@@ -818,14 +710,14 @@
         <span class="prop-row__label">Position</span>
         <div class="prop-row__controls">{@render pick("position", ["static", "relative", "absolute", "fixed", "sticky"], selected.computed.position, (v) => s.write("position", v))}</div>
       </div>
-      {@render fields([["left", { label: "X", tokens: "length" }], ["top", { label: "Y", tokens: "length" }]])}
-      {@render fields([["rotate", { icon: "arrow-clockwise" }], ["z-index", { label: "Z" }]])}
+      <Fields {s} list={[["left", { label: "X", tokens: "length" }], ["top", { label: "Y", tokens: "length" }]]} />
+      <Fields {s} list={[["rotate", { icon: "arrow-clockwise" }], ["z-index", { label: "Z" }]]} />
     </div>
 
     <div class="style__section" data-section="Layout">
       <h2 class="style__title">Layout</h2>
       <div class="prop-row prop-row--fields">
-        <div class="prop-row__controls">{@render choice("display", stacks, layout, stack)}</div>
+        <div class="prop-row__controls"><Choice {s} name="display" list={stacks} now={layout} pick={stack} /></div>
         {#if pad && !pad.grid}
           <button class="style__action style__action--panel prop-row__tool" class:is-on={direction === "wrap"} data-prop="flex-wrap" aria-pressed={direction === "wrap"} aria-label="Wrap" title="flex-wrap: wrap · {s.p['flex-wrap'].note}"
             disabled={!s.can} onclick={() => direct("wrap", direction === "wrap")}><Icon name="arrow-u-down-left" /></button>
@@ -842,7 +734,7 @@
         <div class="prop-row" data-limit={n}>
           <span class="prop-row__label">{n[0].toUpperCase() + n.slice(1).replace("-", " ")}</span>
           <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} tokens="length" /></div></div>
-          {@render removeTool(`Remove ${n.replace("-", " ")}`, [n])}
+          <RemoveTool {s} {p} label={`Remove ${n.replace("-", " ")}`} names={[n]} />
         </div>
       {/each}
       {#if pad}
@@ -881,7 +773,7 @@
             <div class="prop-row__cell"><StyleField {s} name="padding" icon="padding-x" tokens="length" /></div>
           {/if}
         </div>
-        <button class="style__action style__action--panel prop-row__tool" class:is-on={perSide} data-sides="padding" aria-pressed={perSide} aria-label="Padding per side" title="Padding per side" onclick={() => (sidePads[s.el] = !perSide)}><Icon name="frame-corners" /></button>
+        <button class="style__action style__action--panel prop-row__tool" class:is-on={perSide} data-sides="padding" aria-pressed={perSide} aria-label="Padding per side" title="Padding per side" onclick={() => (p.sidePads[s.el] = !perSide)}><Icon name="frame-corners" /></button>
       </div>
       {#if perSide}
         <div class="prop-row prop-row--fields"><div class="prop-row__controls">{#each [["2", "padding-bottom"], ["3", "padding-left"]] as [i, icon] (i)}{@render padField(i, icon)}{/each}</div></div>
@@ -903,7 +795,7 @@
           <div class="prop-row__cell"><StyleField {s} name="opacity" icon="drop-half" /></div>
           <div class="prop-row__cell"><StyleField {s} name="border-radius" icon="radius" tokens="radius" /></div>
         </div>
-        <button class="style__action style__action--panel prop-row__tool" class:is-on={perCorner} data-sides="radius" aria-pressed={perCorner} aria-label="Radius per corner" title="Radius per corner" onclick={() => (corners[s.el] = !perCorner)}><Icon name="corners-out" /></button>
+        <button class="style__action style__action--panel prop-row__tool" class:is-on={perCorner} data-sides="radius" aria-pressed={perCorner} aria-label="Radius per corner" title="Radius per corner" onclick={() => (p.corners[s.el] = !perCorner)}><Icon name="corners-out" /></button>
       </div>
       {#if perCorner}
         {#each [CORNERS.slice(0, 2), CORNERS.slice(2)] as pair, j (j)}
@@ -915,11 +807,11 @@
       {#if modal.length}
         <div class="style__modes" data-modes>
           <span class="style__tag style__modes-label">Modes<button class="style__add" aria-label="Set a mode" title="Set a mode" data-mode-add style:anchor-name="--modes-add"
-            disabled={!s.can || setModes.length === modal.length} onclick={() => (modeList = modeList ? null : { collection: null, anchor: "--modes-add" })}><Icon name="plus" /></button></span>
+            disabled={!s.can || setModes.length === modal.length} onclick={() => (p.modeList = p.modeList ? null : { collection: null, anchor: "--modes-add" })}><Icon name="plus" /></button></span>
           {#each setModes as c (c.name)}
             <div class="style__mode" data-mode-row={c.name}>
               <span class="style__mode-coll">{c.name}</span>
-              <button class="style__field style__mode-pick" style:anchor-name="--modes-{c.name}" disabled={!s.can} onclick={() => (modeList = { collection: c.name, anchor: `--modes-${c.name}` })}>
+              <button class="style__field style__mode-pick" style:anchor-name="--modes-{c.name}" disabled={!s.can} onclick={() => (p.modeList = { collection: c.name, anchor: `--modes-${c.name}` })}>
                 <Icon name="circle-half" /><span class="style__mode-name">{modeName(ownModes[c.name])}</span><Icon name="caret-down" />
               </button>
               <button class="style__add" aria-label="Back to Auto" title="Back to Auto" data-mode-auto={c.name} disabled={!s.can} onclick={() => s.modeOp(c.name, "")}><Icon name="minus" /></button>
@@ -935,26 +827,26 @@
         {#if selected.node.tag === "input"}
           <div class="prop-row prop-row--default" data-field="type">
             <span class="prop-row__label">Type</span>
-            <div class="prop-row__controls">{@render named("type", TYPES, typed, (v) => writeAttr("type", v === "text" && !selected.node.attrs.type ? "" : v), selected.node.attrs.type ? "here" : "none")}</div>
+            <div class="prop-row__controls"><Named {s} {p} prop="type" names={TYPES} now={typed} onpick={(v) => p.writeAttr("type", v === "text" && !selected.node.attrs.type ? "" : v)} origin={selected.node.attrs.type ? "here" : "none"} /></div>
           </div>
         {/if}
         {#if selected.node.tag !== "select"}
           <div class="prop-row prop-row--default" data-field="placeholder">
             <span class="prop-row__label">Placeholder</span>
-            <div class="prop-row__controls">{@render attrField("placeholder", "", "None")}</div>
+            <div class="prop-row__controls"><AttrField {s} {p} name="placeholder" none="None" /></div>
           </div>
         {/if}
         <div class="prop-row prop-row--default" data-field="name">
           <span class="prop-row__label">Name</span>
-          <div class="prop-row__controls">{@render attrField("name", "", "None")}</div>
+          <div class="prop-row__controls"><AttrField {s} {p} name="name" none="None" /></div>
         </div>
         <div class="prop-row prop-row--fields" data-field="required">
           <div class="prop-row__controls">
             <button class="check" role="checkbox" aria-checked={selected.node.attrs.required != null} data-attr="required" title="required" disabled={!s.can || many > 1}
-              onclick={() => writeAttr("required", selected.node.attrs.required == null)}><span class="check__box"><Icon name="check" /></span>Required</button>
+              onclick={() => p.writeAttr("required", selected.node.attrs.required == null)}><span class="check__box"><Icon name="check" /></span>Required</button>
           </div>
         </div>
-        {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
+        {#if p.attrFailed}<p class="style__note style__note--failed">{p.attrFailed}</p>{/if}
       </div>
     {/if}
 
@@ -965,58 +857,58 @@
         <div class="prop-row prop-row--default" data-image-row="src">
           <span class="prop-row__label">Source</span>
           <div class="prop-row__controls">
-            <button class="style__field style__tag-pick" style:anchor-name="--image-src" data-image-src={src} title={src} disabled={!s.can || many > 1} onclick={() => openImages("src")}>
+            <button class="style__field style__tag-pick" style:anchor-name="--image-src" data-image-src={src} title={src} disabled={!s.can || many > 1} onclick={() => p.openImages(srcImage)}>
               <span class="style__thumb" style:background-image={src && `url("${new URL(src, location.origin + projectUrl(selected.page)).href}")`}></span><span class="style__mode-name">{decodeURIComponent(src.split("/").at(-1)) || "None"}</span><Icon name="caret-down" />
             </button>
           </div>
         </div>
         <div class="prop-row prop-row--default" data-image-row="fit">
           <span class="prop-row__label">Fit</span>
-          <div class="prop-row__controls">{@render named("object-fit", FITS, s.p["object-fit"].value || selected.computed["object-fit"], (v) => s.write("object-fit", v))}</div>
+          <div class="prop-row__controls"><Named {s} {p} prop="object-fit" names={FITS} now={s.p["object-fit"].value || selected.computed["object-fit"]} onpick={(v) => s.write("object-fit", v)} /></div>
         </div>
         <div class="prop-row prop-row--default" data-image-row="focus">
           <span class="prop-row__label">Focus</span>
-          <div class="prop-row__controls">{@render named("object-position", FOCI, focus(s.p["object-position"].value || selected.computed["object-position"]), (v) => s.write("object-position", v))}</div>
+          <div class="prop-row__controls"><Named {s} {p} prop="object-position" names={FOCI} now={focus(s.p["object-position"].value || selected.computed["object-position"])} onpick={(v) => s.write("object-position", v)} /></div>
         </div>
         <div class="prop-row prop-row--stacked" data-image-row="alt">
           <span class="prop-row__label">Alt</span>
-          <div class="prop-row__controls">{@render attrField("alt", "Aa", "Decorative")}</div>
+          <div class="prop-row__controls"><AttrField {s} {p} name="alt" prefix="Aa" none="Decorative" /></div>
         </div>
-        {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
+        {#if p.attrFailed}<p class="style__note style__note--failed">{p.attrFailed}</p>{/if}
       </div>
     {:else}
     <div class="style__section" data-section="Typography" data-typography={typography ? "open" : "closed"}>
-      <h2 class="style__title"><button class="style__fold" aria-expanded={typography} onclick={() => (folds[spot] = !typography)}><Icon name={typography ? "caret-down" : "caret-right"} />Typography</button>
-        <span class="style__tools">{@render styleButton("Typography")}</span></h2>
+      <h2 class="style__title"><button class="style__fold" aria-expanded={typography} onclick={() => (p.folds[spot] = !typography)}><Icon name={typography ? "caret-down" : "caret-right"} />Typography</button>
+        <span class="style__tools"><StyleButton {s} {p} kind="Typography" /></span></h2>
       {#if typography}
-        {@render applied("Typography")}
-        {@render fields([["font-family", { tokens: "font" }]])}
-        {@render fields([["font-weight", {}], ["font-size", { icon: "text-aa", tokens: "length", extra: hint(selected.computed["font-size"], s.p["font-size"].value) }]])}
-        {@render fields([["line-height", { icon: "arrows-vertical", tokens: "length", extra: hint(selected.computed["line-height"], s.p["line-height"].value) }], ["letter-spacing", { icon: "arrows-horizontal", tokens: "length" }]])}
+        <Applied {s} kind="Typography" />
+        <Fields {s} list={[["font-family", { tokens: "font" }]]} />
+        <Fields {s} list={[["font-weight", {}], ["font-size", { icon: "text-aa", tokens: "length", extra: hint(selected.computed["font-size"], s.p["font-size"].value) }]]} />
+        <Fields {s} list={[["line-height", { icon: "arrows-vertical", tokens: "length", extra: hint(selected.computed["line-height"], s.p["line-height"].value) }], ["letter-spacing", { icon: "arrows-horizontal", tokens: "length" }]]} />
         <div class="prop-row prop-row--fields" data-tag-row>
           <div class="prop-row__controls">
-            {@render choice("text-align", ALIGNS, aligned)}
+            <Choice {s} name="text-align" list={ALIGNS} now={aligned} />
             {#if HEADS[selected.node.tag]}
-              <button class="style__field style__tag-pick" style:anchor-name="--tag-pick" title="heading level" disabled={!s.can || many > 1} data-tag={selected.node.tag} onclick={() => (tagList = tagList === "heading" ? false : "heading")}>
+              <button class="style__field style__tag-pick" style:anchor-name="--tag-pick" title="heading level" disabled={!s.can || many > 1} data-tag={selected.node.tag} onclick={() => (p.tagList = p.tagList === "heading" ? false : "heading")}>
                 <span class="style__mode-name">{HEADS[selected.node.tag]}</span><Icon name="caret-down" />
               </button>
             {/if}
           </div>
         </div>
-        {#if tagFailed}<p class="style__note style__note--failed">{tagFailed}</p>{/if}
-        {@render fields([["color", { tokens: "color" }]])}
+        {#if p.tagFailed}<p class="style__note style__note--failed">{p.tagFailed}</p>{/if}
+        <Fields {s} list={[["color", { tokens: "color" }]]} />
       {/if}
     </div>
     {/if}
-    {@render section("Fill", FILL.slice(0, 3), ["background-color", firstColor], fill, { label: "Add layer", title: "a layer on top: the color to transparent", run: (e, open) => (open ? addLayer() : add(e, "Fill", ["background-color", firstColor])) })}
+    <ListSection {s} {p} title="Fill" names={FILL.slice(0, 3)} first={["background-color", firstColor]} plus={{ label: "Add layer", title: "a layer on top: the color to transparent", run: (e, open, add) => (open ? addLayer() : add(e)) }}>{@render fill()}</ListSection>
     <div class="style__section" data-section="Border" data-open="true">
-      <h2 class="style__title">Border<span class="style__tools">{@render styleButton("Border")}</span></h2>
-      {@render applied("Border")}
+      <h2 class="style__title">Border<span class="style__tools"><StyleButton {s} {p} kind="Border" /></span></h2>
+      <Applied {s} kind="Border" />
       {@render stroke()}
     </div>
-    {@render section("Effects", ["box-shadow", ...blurs], ["box-shadow", firstShadow], effects, { label: "Add effect", title: "Add effect", run: () => (effectList = !effectList) })}
-    {#if effectList}
-      <FloatList name="effect-list" anchor="--add-Effects" label="Effects" below onclose={() => (effectList = false)}>
+    <ListSection {s} {p} title="Effects" names={["box-shadow", ...blurs]} first={["box-shadow", firstShadow]} plus={{ label: "Add effect", title: "Add effect", run: () => (p.effectList = !p.effectList) }}>{@render effects()}</ListSection>
+    {#if p.effectList}
+      <FloatList name="effect-list" anchor="--add-Effects" label="Effects" below onclose={() => (p.effectList = false)}>
         {#each Object.entries(EFFECTS) as [k, name] (k)}
           <button class="style__option style__option--pick" data-add-effect={k} disabled={(k === "filter" || k === "backdrop-filter") && !!s.p[k]?.value} title={k === "drop" || k === "inner" ? "box-shadow" : `${k}: blur()`} onclick={() => addEffect(k)}><span class="style__option-name">{name}</span></button>
         {/each}
@@ -1026,19 +918,19 @@
       <div class="style__section" data-colors>
         <h2 class="style__title">Selection colors</h2>
         {#each colors as c (c.value)}
-          {@const resolved = paint(c.value)}
+          {@const resolved = p.paint(c.value)}
           <div data-color={c.value}>
             <StyleField {s} name="color" tokens="color" pick value={c.value} swatch={resolved} placeholder="" extra={variable(c.value) ? hex(resolved) : ""} origin="here" can={!recoloring && s.can}
               title="{shown(c.value)}{variable(c.value) ? ` · ${hex(resolved)}` : ''} · {c.uses.length} {c.uses.length > 1 ? 'uses' : 'use'}" onchange={(e) => recolor(c, e.currentTarget)} />
           </div>
         {/each}
-        {#if recolored?.el === s.el}<p class="style__note style__note--failed">{recolored.message}</p>{/if}
+        {#if p.recolored?.el === s.el}<p class="style__note style__note--failed">{p.recolored.message}</p>{/if}
       </div>
     {/if}
 
     <div class="style__section" data-section="Other">
       <h2 class="style__title">Other<span class="style__tools">
-        <button class="style__add" aria-label="Add property" title="Add property: a declaration with no field" data-other-add disabled={!s.can} onclick={() => (adding = s.el)}><Icon name="plus" /></button>
+        <button class="style__add" aria-label="Add property" title="Add property: a declaration with no field" data-other-add disabled={!s.can} onclick={() => (p.adding = s.el)}><Icon name="plus" /></button>
       </span></h2>
       {#each s.other as d (d.name)}
         {@const ignored = !CSS.supports(d.name, d.value)}
@@ -1048,74 +940,74 @@
           <button class="style__action style__action--panel other-row__remove" aria-label="Remove {d.name}" title="Remove" data-other-remove={d.name} disabled={!s.can} onclick={() => s.write(d.name, "")}><Icon name="minus" /></button>
         </div>
       {/each}
-      {#if adding === s.el}
+      {#if p.adding === s.el}
         <div class="other-row other-row--new" data-other-new>
           <label class="style__field"><input class="style__input" data-other-name placeholder="property" spellcheck="false" aria-label="Property" {@attach (el) => el.focus()}
             onkeydown={(e) => (e.key === "Enter" || e.key === "Tab") && e.currentTarget.value.trim() && (e.preventDefault(), e.currentTarget.closest(".other-row").querySelector("[data-other-value]").focus())} /></label>
           <label class="style__field"><input class="style__input" data-other-value placeholder="value" spellcheck="false" aria-label="Value" onkeydown={(e) => e.key === "Enter" && addOther(e.currentTarget)} /></label>
-          <button class="style__action style__action--panel other-row__remove" aria-label="Cancel" title="Cancel" onclick={() => (adding = null)}><Icon name="x" /></button>
+          <button class="style__action style__action--panel other-row__remove" aria-label="Cancel" title="Cancel" onclick={() => (p.adding = null)}><Icon name="x" /></button>
         </div>
-        {#if otherFailed}<p class="style__note style__note--failed">{otherFailed}</p>{/if}
+        {#if p.otherFailed}<p class="style__note style__note--failed">{p.otherFailed}</p>{/if}
       {/if}
     </div>
 
-    <div class="style__section" data-section="Accessibility" data-open={a11y.open}>
-      <h2 class="style__title"><button class="style__fold" aria-expanded={a11y.open} onclick={() => (a11y.open = !a11y.open)}><Icon name={a11y.open ? "caret-down" : "caret-right"} />Accessibility</button></h2>
-      {#if a11y.open}
+    <div class="style__section" data-section="Accessibility" data-open={p.a11y}>
+      <h2 class="style__title"><button class="style__fold" aria-expanded={p.a11y} onclick={() => (p.a11y = !p.a11y)}><Icon name={p.a11y ? "caret-down" : "caret-right"} />Accessibility</button></h2>
+      {#if p.a11y}
         {@const tags = tagsFor(selected.node.tag).filter((t) => !HEADS[t] || t === "p" || t === selected.node.tag)}
         <div class="prop-row" data-a11y="tag">
           <span class="prop-row__label">Tag</span>
           <div class="prop-row__controls">
-            <button class="style__field style__tag-pick" style:anchor-name="--a11y-tag" title="the element" disabled={!s.can || many > 1 || tags.length < 2} data-a11y-tag={selected.node.tag} onclick={() => (tagList = tagList === "a11y" ? false : "a11y")}>
+            <button class="style__field style__tag-pick" style:anchor-name="--a11y-tag" title="the element" disabled={!s.can || many > 1 || tags.length < 2} data-a11y-tag={selected.node.tag} onclick={() => (p.tagList = p.tagList === "a11y" ? false : "a11y")}>
               <span class="style__mode-name">{selected.node.tag}</span>{#if tags.length > 1}<Icon name="caret-down" />{/if}
             </button>
           </div>
         </div>
         <div class="prop-row" data-a11y="name">
           <span class="prop-row__label">Name</span>
-          <div class="prop-row__controls">{@render attrField("aria-label", "", "None")}</div>
+          <div class="prop-row__controls"><AttrField {s} {p} name="aria-label" none="None" /></div>
         </div>
-        {#if attrFailed}<p class="style__note style__note--failed">{attrFailed}</p>{/if}
+        {#if p.attrFailed}<p class="style__note style__note--failed">{p.attrFailed}</p>{/if}
       {/if}
     </div>
     {/if}
     <datalist id="style-weights">{#each [100, 200, 300, 400, 500, 600, 700, 800, 900] as w (w)}<option value={w}></option>{/each}</datalist>
-    {#if modeList}
-      {@const c = modal.find((x) => x.name === modeList.collection)}
+    {#if p.modeList}
+      {@const c = modal.find((x) => x.name === p.modeList.collection)}
       <ModeList collection={c} collections={modal.filter((x) => !ownModes[x.name])} own={c ? ownModes[c.name] : ""} auto={c ? (selected.modes("parent")[c.name] ?? c.modes[0].name) : ""}
-        anchor={modeList.anchor} onpick={pickMode} onclose={() => (modeList = null)} />
+        anchor={p.modeList.anchor} onpick={pickMode} onclose={() => (p.modeList = null)} />
     {/if}
     <ExportSection {selected} />
-    {#if imageList}
-      <FloatList name="image-list" anchor={imageFor === "src" ? "--image-src" : "--fill-image"} label="Images" onclose={() => (imageList = null)}>
+    {#if p.images}
+      <FloatList name="image-list" anchor={p.imageFor.anchor} label="Images" onclose={() => (p.images = null)}>
         <button class="style__option style__option--pick" data-import onclick={importPics}><Icon name="plus" /><span class="style__option-name">Import…</span></button>
-        {#if !imageList.length}<p class="style__note image-list__none">No images in the folder yet</p>{/if}
+        {#if !p.images.length}<p class="style__note image-list__none">No images in the folder yet</p>{/if}
         <div class="image-list__grid">
-          {#each imageList as f (f)}
-            <button class="image-list__item" class:is-active={imageFor === "src" ? fromPage(f) === selected.node.attrs.src : pic && fromPage(f) === pic} data-pick-image={f} title={f} onclick={() => putPic(f)}>
+          {#each p.images as f (f)}
+            <button class="image-list__item" class:is-active={fromPage(f) === p.imageFor.now()} data-pick-image={f} title={f} onclick={() => putPic(f)}>
               <img class="image-list__img" src={projectUrl(f)} alt="" loading="lazy" draggable="false" />
             </button>
           {/each}
         </div>
       </FloatList>
     {/if}
-    {#if applyList && s.overrides.length}
-      <FloatList name="apply-list" anchor="--apply-to" label="Apply to" onclose={() => (applyList = false)}>
+    {#if p.applyList && s.overrides.length}
+      <FloatList name="apply-list" anchor="--apply-to" label="Apply to" onclose={() => (p.applyList = false)}>
         {#each (props.spec?.widths ?? []).filter((w) => w !== s.width).toSorted((a, b) => b - a) as w (w)}
           <button class="style__option style__option--pick" data-apply-to={w} onclick={() => applyTo(w)}><span class="style__option-name">{mark(w, props.spec)}</span></button>
         {/each}
         <button class="style__option style__option--pick" data-apply-to="all" title="The source's value; no breakpoint keeps its own" onclick={() => applyTo(0)}><span class="style__option-name">All</span></button>
       </FloatList>
     {/if}
-    {#if tagList}
-      <FloatList name="tag-list" anchor={tagList === "a11y" ? "--a11y-tag" : "--tag-pick"} label="Tag" onclose={() => (tagList = false)}>
-        {#each tagList === "a11y" ? tags.map((t) => [t, t]) : Object.entries(HEADS) as [t, name] (t)}
+    {#if p.tagList}
+      <FloatList name="tag-list" anchor={p.tagList === "a11y" ? "--a11y-tag" : "--tag-pick"} label="Tag" onclose={() => (p.tagList = false)}>
+        {#each p.tagList === "a11y" ? tags.map((t) => [t, t]) : Object.entries(HEADS) as [t, name] (t)}
           <button class="style__option style__option--pick" class:is-active={selected.node.tag === t} data-pick-tag={t} onclick={() => retag(t)}>
             <span class="style__option-name">{name}</span>{#if selected.node.tag === t}<Icon name="check" />{/if}
           </button>
         {/each}
       </FloatList>
     {/if}
-    {#if listOf}<StyleList {s} kind={listOf} styles={props.styles ?? []} anchor="--styles-{listOf}" onclose={() => (listOf = null)} />{/if}
+    {#if p.listOf}<StyleList {s} kind={p.listOf} styles={props.styles ?? []} anchor="--styles-{p.listOf}" onclose={() => (p.listOf = null)} />{/if}
   </section>
 {/if}

@@ -2,8 +2,7 @@
   import { editState, isComponent, library, placing, stateFor } from "../components/index.js";
   import { untrack } from "svelte";
   import { VIEWPORT, fitHeight, TEXT, VOID, distances, dropAt, snap, condAt, parseRange, ranges, layerType, typeIcon, ATTRS } from "../../../core/format/index.js";
-  import Icon from "../../ui/Icon.svelte";
-  import { kind, mark } from "../../ui/breakpoint.js";
+  import FrameBar from "./FrameBar.svelte";
 
   // `selected`: child-index path from <html> of the selected element, or null; `using`: the
   // pages get the pointer (Use mode) and the selection is hidden.
@@ -26,10 +25,7 @@
   // by dx, dy on screen only (so frames at negative coordinates show), as tall as its frames + pad.
   let { src, width, x, y, key, fixed = null, world = null, height = $bindable(), onwheel, onkey, selected = null, others = [], hovered = null, using = false, zoom = 1,
     source = false, span = "", active = false, picked = false, onadd, spec = null, modes = {}, grip, alt = false, edge = false, sizing = false } = $props();
-  const [kindName, kindIcon] = $derived(kind(width));
   const range = $derived(!source && spec?.widths.includes(width) ? condAt(width, spec) : null); // this width's @media
-  const covers = $derived(mark(width, spec)); // ≤ 768, ≥ 768, the source's width alone (D3)
-  const alone = $derived(source && !(spec?.widths.length > 1)); // the source with no breakpoint: Primary
   // The frame itself selected (its <body>, as a click on its bar does) or nothing in it: its right
   // border is the breakpoint's (C2), the <body> has no side handles there.
   const whole = $derived(!selected || sel?.node.tag === "body");
@@ -749,16 +745,7 @@
 </script>
 
 <div class="frame" data-key={key} style:left="{x}px" style:top="{y}px" style:width="{width}px">
-  <!-- bar (D3): kind icon and ≤ 768 always, the name when it fits, what it covers on the active
-       one only (Primary for a source alone); a press on it selects the page's <body> -->
-  {#if !world}
-  <p class="frame__bar" class:is-active={active || picked} class:is-source={source} title="{src} · {kindName} {covers}{source ? " · primary" : ""} · {span}{scrolls ? " · scrolls inside" : ""}">
-    <Icon name={kindIcon} /><span class="frame__kind">{kindName}</span><b>{covers}</b>
-    {#if active}<span class="frame__span">{alone ? "Primary" : span}</span>{/if}
-    {#if overrides}<span class="frame__overrides" title="values of this breakpoint's own, in its @media">{overrides} override{overrides > 1 ? "s" : ""}</span>{/if}
-    {#if active}<button class="frame__add" class:is-inert={!onadd} inert={!onadd} aria-haspopup="menu" title="Add a breakpoint to {src}" onclick={(e) => onadd?.(e.currentTarget)}><span class="frame__add-name">Breakpoint</span><span class="frame__plus"><Icon name="plus" /></span></button>{/if}
-  </p>
-  {/if}
+  {#if !world}<FrameBar {src} {width} {spec} {source} {span} {active} {picked} {scrolls} {overrides} {onadd} />{/if}
   {#each docs as id (id)}
     <iframe
       class="frame__doc"

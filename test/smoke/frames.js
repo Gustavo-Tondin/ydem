@@ -41,8 +41,9 @@ export default async function framesGestures(t) {
   const drag = async (from, to, modifiers = [], during = null) => {
     send({ type: "mouseDown", ...from, button: "left", clickCount: 1, modifiers });
     for (let k = 1; k <= 10; k++) send({ type: "mouseMove", x: Math.round(from.x + ((to.x - from.x) * k) / 10), y: Math.round(from.y + ((to.y - from.y) * k) / 10), button: "left", modifiers }), await wait(15);
-    await wait(80);
-    const seen = during && (await js(during));
+    // What `during` sees while held: read again until it shows, up to 1 s (a loaded machine paints late).
+    let seen = during && (await js(during));
+    for (const t0 = Date.now(); during && !seen && Date.now() - t0 < 1000; await wait(10)) seen = await js(during);
     send({ type: "mouseUp", ...to, button: "left", clickCount: 1, modifiers });
     return seen;
   };

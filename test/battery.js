@@ -56,7 +56,7 @@ const runs = await Promise.all([...live.map(smoke), exec("mcp-client", process.e
 if (!quick) live.push({ name: "fps", flags: ["--fps"] }), runs.push(await smoke({ name: "fps", fx: "site-formato", flags: ["--fps"] }));
 
 // Per process: its exit and time, each failed module, the modules it never reached (the steps
-// before them failed, or it crashed or timed out), the MCP client's FAIL and --fps's numbers.
+// before them failed, or it crashed or timed out), the MCP client's FAIL, --fps's numbers and --drawing's pan and zoom.
 const lines = [], bad = [];
 for (const r of runs) {
   const log = readFileSync(join(out, `${r.name}.log`), "utf8");
@@ -66,7 +66,7 @@ for (const r of runs) {
   lines.push(`${r.name} · exit ${r.code} · ${r.s} s${done.size ? ` · ${done.size - fails.length} ok` : ""}`);
   if (fails.length) lines.push(`  FAIL ${fails.join(" ")}`);
   if (missing.length) lines.push(`  NOT RUN ${missing.join(" ")}`);
-  lines.push(...log.split("\n").filter((l) => /^FAIL |^(fps|drag)[ :].*paints/.test(l)).map((l) => `  ${l}`));
+  lines.push(...log.split("\n").filter((l) => /^FAIL |^fps: |^drag[ :].*paints|^  pan \d+ paints/.test(l)).map((l) => `  ${l}`));
   if (r.code !== 0) bad.push(r.name);
 }
 lines.push(`${bad.length ? `failed: ${bad.join(" ")}` : "all green"} · ${Math.round((Date.now() - t0) / 1000)} s after the build`);

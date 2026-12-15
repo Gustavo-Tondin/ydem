@@ -25,7 +25,8 @@ export default async function image(t) {
   await tap('.dock__tool[data-tool="frame"]'); // the Frame button: Frame
   send({ type: "keyDown", keyCode: "R" }); // Rectangle, as the dock's key
   await changed(before);
-  const rect = await selected();
+  let rect = await selected(); // the Rectangle's selection may come after its write
+  for (const t0 = Date.now(); (!rect || rect.selector === first?.selector) && Date.now() - t0 < 5000; await wait(10)) rect = await selected();
   await until(`document.querySelector(".style")?.dataset.for?.endsWith(${JSON.stringify(`|${rect.selector}`)})`);
   const line = () => read().match(/<div data-name="Rectangle \d+">\s*<style>([^<]*)<\/style>/)?.[1] ?? ""; // the Rectangle's own CSS
   await tap("[data-fill-image]");

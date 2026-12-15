@@ -45,9 +45,12 @@ export default async function exportSite(t) {
   // of Design: + gives PNG 1x; a 2nd row as PDF, a 3rd as PNG 2x; Export cards writes
   // cards-1440.png (the section's box), cards-1440.pdf (text as text) and cards-1440@2x.png.
   const SRC = 'fs.find(({ f }) => f.dataset.src === "sobre.html" && f.dataset.width === "1440" && !f.nextElementSibling?.matches("iframe"))';
+  // The panel may still show the previous selection's Export section: wait for the new one, or
+  // the click on + lands on the empty panel between the two.
+  await js('window.oldExport = document.querySelector("[data-export-add]")');
   click(await frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector('[data-name="Cards"]').getBoundingClientRect();
     return { x: Math.round(r.left + (b.left + 8) * z), y: Math.round(r.top + (b.top + 8) * z) }; })(${SRC})`), 1, ["control"]);
-  await until('document.querySelector("[data-export-add]")');
+  await until('((b) => b && b !== window.oldExport)(document.querySelector("[data-export-add]"))');
   const box = JSON.parse(await js('document.querySelector("[data-selection]").dataset.selection')).box;
   const shots = join(t.out, "export-shots");
   rmSync(shots, { recursive: true, force: true });

@@ -18,6 +18,8 @@
   import Selection from "./sections/Selection.svelte";
   import Page from "./sections/Page.svelte";
   import Appearance from "./sections/Appearance.svelte";
+  import Effects from "./sections/Effects.svelte";
+  import Border from "./sections/Border.svelte";
   import Layout from "./sections/Layout.svelte";
   import { HEADS, Panel, color, hex } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
@@ -84,31 +86,6 @@
   const modal = $derived((props.vars?.collections ?? []).filter((c) => c.name && c.modes.length > 1));
   const ownModes = $derived(selected ? (selected.version, selected.modes("own")) : {});
   const pickMode = (collection, mode) => (mode === null ? (p.modeList = { ...p.modeList, collection }) : s.modeOp(collection, mode).then(() => (p.modeList = null)));
-  const firstShadow = async () => (await s.choices("shadow")).items[0]?.text ?? "0 0.25rem 1rem rgb(0 0 0 / 15%)";
-  // Effects (D6, sessão 9): a row per effect, Drop and Inner shadow the items of box-shadow, Layer
-  // and Background blur a filter or backdrop-filter that is one blur(); + opens the list under it.
-  const EFFECTS = { drop: "Drop shadow", inner: "Inner shadow", filter: BLURS.filter, "backdrop-filter": BLURS["backdrop-filter"] };
-  const shadows = $derived(selected ? layersOf(s.p["box-shadow"].value).filter((x) => x !== "none") : []);
-  const blurs = $derived(selected ? Object.keys(BLURS).filter((n) => blurOf(s.p[n]?.value ?? "") !== null) : []);
-  const inset = (x) => /(^|\s)inset(\s|$)/.test(x);
-  const putShadows = (list, input) => s.write("box-shadow", list.join(", "), input);
-  async function addEffect(k) {
-    p.effectList = false;
-    p.added = `${s.el}|Effects`;
-    if (k === "drop") return putShadows([...shadows, s.css(await firstShadow())]);
-    if (k === "inner") return putShadows([...shadows, "inset 0 0.125rem 0.25rem rgb(0 0 0 / 15%)"]);
-    await s.write(k, k === "filter" ? "blur(0.25rem)" : "blur(0.5rem)");
-  }
-  function setShadow(i, input) {
-    const v = s.css(input.value.trim());
-    if (!v) return void (input.value = shown(shadows[i]));
-    putShadows(shadows.with(i, v), input);
-  }
-  function setBlur(n, input) {
-    const v = input.value.trim();
-    if (!v) return void (input.value = blurOf(s.p[n].value));
-    s.write(n, `blur(${s.css(v)})`, input);
-  }
   // Typography open by itself on a text element or an inline one, or one that sets a text property
   // itself; folded on a container (its text inherits it); a click decides for that element while the app is open.
   const TEXT = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "a", "span", "li", "label", "button", "strong", "em", "small", "blockquote", "figcaption"];
@@ -136,27 +113,6 @@
     const r = await window.bridge.importImages();
     p.imageFailed = r.error ? refusal(r.error) : "";
     if (r.length) await putPic(r[0].file);
-  }
-  // `border` in 1-3 words as width, style and color; with more, a word of a kind twice or a side's
-  // own border (SIDES), a text field for each declared one.
-  const STYLES = ["none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset"];
-  const sides = $derived(SIDES.filter((n) => s.p[n]?.tag !== "none"));
-  const border = $derived.by(() => {
-    const w = parts(s.p.border.value);
-    if (sides.length || w.length > 3) return null;
-    const b = { width: "", style: "", color: "" };
-    for (const x of w) {
-      const k = STYLES.includes(x) ? "style" : /^(-?[\d.]|thin$|medium$|thick$|(calc|clamp|min|max)\()/.test(x) ? "width" : "color";
-      if (b[k]) return null;
-      b[k] = x;
-    }
-    return b;
-  });
-  // One part changed, `border` written whole; a width or color with no style gets solid.
-  function setBorder(part, text, input) {
-    const b = { ...border, [part]: s.css(text.trim()) };
-    if (part !== "width" && b[part] && !b.width) b.width = "1px";
-    s.write("border", [b.width, b.style || (b.width || b.color ? "solid" : ""), b.color].filter(Boolean).join(" "), input, shown(border[part]));
   }
   // Selection colors, as in Figma: each color the selection and its visible children declare in
   // their own CSS, as it holds at this frame's width (a color from a class or from outside is not
@@ -244,52 +200,6 @@
     <Icon name="caret-down" />
   </label>
 {/snippet}
-{#snippet stroke()}
-  {#if border}
-    {@const none = selected.computed["border-top-style"] === "none"}
-    <div class="prop-row prop-row--fields"><div class="prop-row__controls"><div class="prop-row__cell">
-      <StyleField {s} name="border" side="color" tokens="color" value={border.color} swatch={none ? "" : selected.computed["border-top-color"]} placeholder={none ? "None" : selected.computed["border-top-color"]} onchange={(e) => setBorder("color", e.currentTarget.value, e.currentTarget)} />
-    </div></div></div>
-    <div class="prop-row prop-row--fields">
-      <div class="prop-row__controls">
-        <div class="prop-row__cell"><StyleField {s} name="border" side="width" icon="line-vertical" tokens="length" value={border.width} placeholder={round(selected.computed["border-top-width"])} onchange={(e) => setBorder("width", e.currentTarget.value, e.currentTarget)} /></div>
-        <label class="style__field style__field--pick" data-origin={s.p.border.tag} title="border style · {s.p.border.note}">
-          <select class="style__select" data-prop="border" data-side="style" disabled={!s.can} value={border.style || selected.computed["border-top-style"]} onchange={(e) => setBorder("style", e.currentTarget.value)}>
-            {#each [...new Set(["solid", "dashed", "dotted", "double", "none", border.style || selected.computed["border-top-style"]])] as v (v)}<option value={v}>{v[0].toUpperCase() + v.slice(1)}</option>{/each}
-          </select>
-          <Icon name="caret-down" />
-        </label>
-      </div>
-      <button class="style__action style__action--panel prop-row__tool" class:is-on={p.sideBorders[s.el]} data-sides="border" aria-pressed={!!p.sideBorders[s.el]} aria-label="Border per side" title="Border per side" onclick={() => (p.sideBorders[s.el] = !p.sideBorders[s.el])}><Icon name="frame-corners" /></button>
-    </div>
-  {/if}
-  {#if !border || p.sideBorders[s.el]}
-    {#each border ? SIDES.slice(0, 4) : [...(s.p.border.tag === "none" ? [] : ["border"]), ...sides] as n (n)}
-      <div class="prop-row" data-border={n}>
-        <span class="prop-row__label">{n}</span>
-        <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} placeholder="" /></div></div>
-      </div>
-    {/each}
-  {/if}
-{/snippet}
-
-{#snippet effects()}
-  {#each shadows as x, i (i)}
-    <div class="prop-row prop-row--default" data-effect={inset(x) ? "inner" : "drop"}>
-      <span class="prop-row__label">{inset(x) ? EFFECTS.inner : EFFECTS.drop}</span>
-      <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="box-shadow" tokens="shadow" value={x} placeholder="" title="box-shadow · {s.p['box-shadow'].note}" onchange={(e) => setShadow(i, e.currentTarget)} /></div></div>
-      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p["box-shadow"].tag !== "here"} onclick={() => ((p.added = ""), putShadows(shadows.toSpliced(i, 1)))}><Icon name="minus" /></button>
-    </div>
-  {/each}
-  {#each blurs as n (n)}
-    <div class="prop-row prop-row--default" data-effect={n}>
-      <span class="prop-row__label">{BLURS[n]}</span>
-      <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name={n} icon="drop-half" tokens="length" value={blurOf(s.p[n].value)} placeholder="" title="{n} · {s.p[n].note}" onchange={(e) => setBlur(n, e.currentTarget)} /></div></div>
-      <button class="style__action style__action--panel prop-row__tool" aria-label="Remove effect" title="Remove effect" data-remove="Remove effect" disabled={!s.can || s.p[n].tag !== "here"} onclick={() => ((p.added = ""), s.write(n, ""))}><Icon name="minus" /></button>
-    </div>
-  {/each}
-{/snippet}
-
 {#if selected && s.ready}
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
     <Selection {s} {p} page={props.page} onmatch={props.onmatch} />
@@ -399,19 +309,8 @@
     </div>
     {/if}
     <Fill {s} {p} />
-    <div class="style__section" data-section="Border" data-open="true">
-      <h2 class="style__title">Border<span class="style__tools"><StyleButton {s} {p} kind="Border" /></span></h2>
-      <Applied {s} kind="Border" />
-      {@render stroke()}
-    </div>
-    <ListSection {s} {p} title="Effects" names={["box-shadow", ...blurs]} first={["box-shadow", firstShadow]} plus={{ label: "Add effect", title: "Add effect", run: () => (p.effectList = !p.effectList) }}>{@render effects()}</ListSection>
-    {#if p.effectList}
-      <FloatList name="effect-list" anchor="--add-Effects" label="Effects" below onclose={() => (p.effectList = false)}>
-        {#each Object.entries(EFFECTS) as [k, name] (k)}
-          <button class="style__option style__option--pick" data-add-effect={k} disabled={(k === "filter" || k === "backdrop-filter") && !!s.p[k]?.value} title={k === "drop" || k === "inner" ? "box-shadow" : `${k}: blur()`} onclick={() => addEffect(k)}><span class="style__option-name">{name}</span></button>
-        {/each}
-      </FloatList>
-    {/if}
+    <Border {s} {p} />
+    <Effects {s} {p} />
     {#if colors.length}
       <div class="style__section" data-colors>
         <h2 class="style__title">Selection colors</h2>

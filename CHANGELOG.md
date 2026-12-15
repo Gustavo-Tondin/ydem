@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.116.8 · 2026-12-15
+
+### Interno
+- **Bateria do smoke em 4 min em vez de 25:** `npm run battery -- --out <dir>` faz um `vite build` e divide as flags em processos paralelos (a `site-formato` em 4, pelo tempo de cada módulo; um por fixture; o cliente MCP junto; o `--fps` sozinho no fim), com resumo em `<dir>/summary.txt`. `--quick` roda só o caminho crítico (7 flags e o MCP) em 1 min.
+- **O smoke não para na primeira falha de um módulo:** imprime `ok` ou `FAIL` com o tempo de cada um e sai com 1 no fim se algum falhou.
+- **Três smokes sem corrida de tempo:** o `--export` esperava o botão + de Export da seleção anterior, ainda na tela, e o clique caía no painel vazio entre as duas seções (falhava 1 em 2 depois do `--components`); o `--image` lia a seleção do retângulo uma vez só, logo depois da gravação; o `--frames` lia o contorno durante o arrasto 80 ms depois do último movimento. Os dois últimos só falhavam com a máquina carregada, como na bateria paralela; agora esperam o que leem.
+
 ## 0.116.7 · 2026-12-15
 
 ### Interno

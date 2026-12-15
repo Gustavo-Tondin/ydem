@@ -1,5 +1,5 @@
 <script>
-  import { tick, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { Canvas } from "../features/canvas/index.js";
   import { CodeView } from "../features/code/index.js";
   import { ConvertNotice } from "../features/convert/index.js";
@@ -10,6 +10,8 @@
   import TitleBar from "./TitleBar.svelte";
   import { VariablesTable } from "../features/tokens/index.js";
   import Assets from "./Assets.svelte";
+  import { Canvases } from "./canvases.svelte.js";
+  import { Panels, UI } from "./panels.svelte.js";
   import { kind, mark } from "../ui/breakpoint.js";
   import { spans } from "../../core/format/index.js";
   import { LEFT, RIGHT } from "../registry.js";
@@ -27,97 +29,8 @@
   readAccess();
 
   let canvas = $state();
-  let canvasFile = $state(); // the file of the canvas on screen
-  let list = $state({ canvases: [], outside: [] });
-  const current = $derived(list.canvases.find((c) => c.file === canvasFile));
-  // The canvases themselves (D13, canvas-lista.html): `+` names a new one, a double click
-  // renames, the right button on a page of Layers moves, copies or takes it off, and a page on no
-  // canvas goes on one. `naming`: {file (null: a new one), value, then?: {src, move}} while typed.
-  let naming = $state(null);
-  const canvasEdit = async (edit) => {
-    const r = await window.bridge.editCanvases(edit);
-    if (r.error) canvas.say(r.error);
-    else if (r.moved) canvas.say(`${r.moved.from ?? "The canvas"} moved to ${r.moved.created}`);
-    return r;
-  };
-  // `src`: a page, or several (one write per canvas, so one undo step).
-  const pageOp = (op, src, c) => canvasEdit(op === "move" ? { op, file: canvasFile, to: c.file, src } : { op, file: c.file, src })
-    .then((r) => r.error || r.moved || canvas.say(`${[src].flat().length > 1 ? `${src.length} pages` : src} ${{ move: "moved to", add: "added to", remove: "taken off" }[op]} ${c.name}`));
-  // Not on a canvas: a click picks a page, Shift the range from the last one, Ctrl one more or one
-  // less; the right button, the + and a drag take the picked ones when the row is one of them.
-  let picked = $state([]);
-  let anchor = null;
-  function pick(src, e) {
-    const all = list.outside, at = all.indexOf(src), from = Math.max(0, all.indexOf(anchor));
-    if (e.shiftKey && anchor) return (picked = all.slice(Math.min(from, at), Math.max(from, at) + 1));
-    anchor = src;
-    picked = e.ctrlKey || e.metaKey ? (picked.includes(src) ? picked.filter((s) => s !== src) : [...picked, src]) : [src];
-  }
-  const group = (src) => (picked.includes(src) ? picked.filter((s) => list.outside.includes(s)) : [src]);
-  // A page dragged onto a canvas of the list (D13; canvas-lista.html, 3): from Layers it moves
-  // there, with Ctrl a copy; from Not on a canvas, it and the picked ones go on it. Past 4 px the
-  // row follows (the panel holds the pointer, so the click after it lands on none); a canvas
-  // that has one of them already takes none. Esc drops nothing.
-  let carry = $state.raw(null); // {srcs, op: "move" | "add", x, y, on, to: canvas, copy}
-  function carryDown(e, srcs, op) {
-    if (e.button === 0 && editing) carry = { srcs, op, x: e.clientX, y: e.clientY, on: false, to: null, copy: false };
-  }
-  function carryMove(e) {
-    if (!carry || (!carry.on && Math.hypot(e.clientX - carry.x, e.clientY - carry.y) < 4)) return;
-    if (!carry.on) e.currentTarget.setPointerCapture(e.pointerId);
-    const file = document.elementFromPoint(e.clientX, e.clientY)?.closest(".panel__row--canvas")?.dataset.file;
-    const to = list.canvases.find((c) => c.file === file && !c.design && !carry.srcs.some((s) => c.pages.includes(s)));
-    carry = { ...carry, on: true, to, copy: e.ctrlKey || e.metaKey };
-  }
-  function carryUp() {
-    const c = carry;
-    carry = null;
-    if (c?.on && c.to) pageOp(c.op === "move" && !c.copy ? "move" : "add", c.op === "move" ? c.srcs[0] : c.srcs, c.to);
-  }
-  const carryKey = (e) => {
-    if (!carry?.on) return;
-    if (e.key === "Escape") e.stopPropagation(), (carry = null);
-    else if (e.key === "Control" || e.key === "Meta") carry = { ...carry, copy: e.type === "keydown" };
-  };
-  const carryLabel = (c) => `${carry.op === "add" ? "Add" : carry.copy ? "Copy" : "Move"} to ${c.name}`;
-  function nameCanvas(c, then = null) {
-    let n = list.canvases.length + 1;
-    while (list.canvases.some((x) => x.name === `canvas-${n}`)) n++;
-    naming = c ? { file: c.file, value: c.name } : { file: null, value: `canvas-${n}`, then };
-  }
-  async function nameDone(value) {
-    const n = naming;
-    naming = null;
-    if (!n || !value.trim() || (n.file && value === n.value)) return;
-    // The + makes a design canvas (D9 of the CL), a page's New canvas… one of breakpoints; a design
-    // canvas's name is its <title>.
-    const drawing = n.file ? list.canvases.find((c) => c.file === n.file)?.design : !n.then;
-    const r = drawing ? await designEdit(n.file ? { page: n.file, op: "title", value: value.trim() } : { op: "create", name: value })
-      : await canvasEdit(n.file ? { op: "rename", file: n.file, name: value } : { op: "create", name: value });
-    if (r.error) return;
-    if (drawing) return n.file || canvas.open(r.file);
-    if (n.file === canvasFile) canvas.open(r.file);
-    if (n.then) pageOp(n.then.move ? "move" : "add", n.then.src, { file: r.file, name: r.file.split("/").pop().slice(0, -5) });
-  }
-  const designEdit = async (edit) => {
-    const r = await (edit.page ? window.bridge.editHtml(edit) : window.bridge.editDesign(edit));
-    if (r.error) canvas.say(r.error);
-    return r;
-  };
-  // The canvases a page can go to: those without it, then a new one.
-  const targets = (src, op) => [...list.canvases.filter((c) => !c.reserved && !c.design && ![src].flat().some((s) => c.pages.includes(s))).map((c) => ({ name: c.name, run: () => pageOp(op, src, c) })),
-    { icon: "plus", name: "New canvas…", divide: true, run: () => nameCanvas(null, { src, move: op === "move" }) }];
-  const pageMenu = (src, e) => canvas.actionMenu(e.clientX, e.clientY, src, [
-    ...(library.groups.some((g) => g.file === src) ? [] : [{ icon: "copy", name: "Duplicate page", run: () => canvasEdit({ op: "duplicate", file: canvasFile, src }) }]),
-    { icon: "arrow-right", name: "Move to canvas", items: targets(src, "move"), divide: true },
-    { icon: "copy", name: "Copy to canvas", items: targets(src, "add") },
-    { icon: "minus", name: `Remove from ${current?.name}`, divide: true, run: () => pageOp("remove", src, current) },
-  ]);
-  function outsideMenu(src, e) {
-    if (!picked.includes(src)) (picked = [src]), (anchor = src);
-    const srcs = group(src);
-    canvas.actionMenu(e.clientX, e.clientY, srcs.length > 1 ? `${srcs.length} pages` : src, [{ icon: "plus", name: "Add to canvas", items: targets(srcs, "add") }]);
-  }
+  // The canvases list of the left panel, with its menus and the drag of a page onto a canvas.
+  const canvases = new Canvases({ get canvas() { return canvas; }, get editing() { return editing; } });
   let design = $state(); // the style panel: the canvas's handles write through it
   let frames = $state([]);
   let view = $state({ x: 0, y: 0, z: 1 });
@@ -128,7 +41,7 @@
   let pageKey = $state(null);
   const page = $derived(pageKey && frames.find((f) => f.key === pageKey));
   const content = $derived(!!(selected || styles.some((st) => st.name === styleOpen)));
-  const right = $derived(open.right && content); // collapsed by hand, its reopen button shows only when there is something to show
+  const right = $derived(panels.open.right && content); // collapsed by hand, its reopen button shows only when there is something to show
   let twins = $state([]); // the same in the other breakpoints picked with it (C4)
   // The width of the selection's frame when it is not its plate's source, else 0.
   const variation = $derived(selected && !frames.find((f) => f.key === selected.key)?.source ? selected.width : 0);
@@ -162,7 +75,7 @@
   let assets;
   const readOrganize = () => tab === "assets" && window.bridge.organize().then((l) => (proposals = l), () => (proposals = []));
   $effect(() => void (tab === "assets" && untrack(readOrganize)));
-  const organize = () => ((tab = "assets"), (open.left = true), assets ? assets.organize() : (organizing = true));
+  const organize = () => ((tab = "assets"), (panels.open.left = true), assets ? assets.organize() : (organizing = true));
   window.bridge.onFileChanged((path) => void (path.endsWith(".css") && readTokens(), /\.(css|html)$/.test(path) && (readStyles(), readModes(), readLibrary(), readOrganize()), readAccess()));
   // Create component (D16): the selection made a component, its 1st instance where it is; the
   // component's main goes to its group on the Components canvas. Go to component: that canvas,
@@ -173,9 +86,9 @@
     if (!r.error) readLibrary();
     return r;
   }
-  const goToComponent = (g, c) => canvas.goTo(list.canvases.find((x) => x.reserved).file, g.file, c.path);
+  const goToComponent = (g, c) => canvas.goTo(canvases.list.canvases.find((x) => x.reserved).file, g.file, c.path);
   // An element of a group page selected (a variation from the Variants list, a new one).
-  const pickInGroup = (file, path) => (readLibrary(), canvas.goTo(list.canvases.find((x) => x.reserved).file, file, path));
+  const pickInGroup = (file, path) => (readLibrary(), canvas.goTo(canvases.list.canvases.find((x) => x.reserved).file, file, path));
   // Multi-edit variants on (D16): one part selected on the Components canvas selects it in every variation.
   $effect(() => {
     const at = multiEdit.on && selected && selection.length < 2 && componentAt(selected);
@@ -215,52 +128,17 @@
   // For the style panel, the page's breakpoints of the selected frame and its source, the base width.
   const spec = $derived(frames.find((f) => f.key === selected?.key)?.spec);
   const source = $derived(spec?.source);
-  // Each side panel collapses into an icon in the canvas corner of its side; the canvas takes its
-  // place and the view shifts by as much, so the pages stay where they were on screen.
-  let open = $state({ left: true, right: true });
   let main;
-  async function toggle(side) {
-    const before = main.getBoundingClientRect().left;
-    open[side] = !open[side];
-    await tick();
-    view = { ...view, x: view.x + before - main.getBoundingClientRect().left };
-  }
-  // The panels' widths and the left one's split, dragged from their edges (D4, D16) and kept in the
-  // app's ui.json (D5) on release; a double-click gives the default back. The pages stay where they
-  // were on screen, as when a panel collapses.
-  const UI = { left: 16, right: 17.5, split: null, vars: null }; // rem, rem, % of the left panel (null: its content, up to 45 %), the variables window
-  // The variables window's place ({x, y, w, h} in rem, max), or null when ui.json has none that makes sense.
-  const box = (b) => (b && typeof b === "object" ? ["x", "y", "w", "h"].every((k) => Number.isFinite(b[k]) && b[k] >= 0) ? { x: b.x, y: b.y, w: b.w, h: b.h, max: !!b.max } : b.max ? { max: true } : null : null);
-  const LIMIT = { left: [12, 28], right: [12, 28], split: [20, 80] };
-  const fit = (key, v) => (v == null || !Number.isFinite(+v) ? UI[key] : Math.min(LIMIT[key][1], Math.max(LIMIT[key][0], +v)));
-  let ui = $state({ ...UI });
-  window.bridge.getUi().then((u) => (ui = { left: fit("left", u.left), right: fit("right", u.right), split: fit("split", u.split), vars: box(u.vars) }));
-  function set(key, v) {
-    if (key === "left") view = { ...view, x: view.x + (ui.left - v) * parseFloat(getComputedStyle(document.documentElement).fontSize) };
-    ui[key] = v;
-  }
-  const keep = () => window.bridge.setUi($state.snapshot(ui));
-  function resize(e, key) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const edge = e.currentTarget, panel = edge.closest(".panel");
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const tall = panel.clientHeight - parseFloat(getComputedStyle(panel).paddingTop) * 2;
-    const from = key === "split" ? (panel.querySelector(".panel__top-pane").offsetHeight / tall) * 100 : ui[key];
-    edge.setPointerCapture(e.pointerId);
-    edge.onpointermove = (m) =>
-      set(key, fit(key, key === "split" ? from + ((m.clientY - e.clientY) / tall) * 100 : from + ((m.clientX - e.clientX) * (key === "left" ? 1 : -1)) / rem));
-    edge.onlostpointercapture = () => ((edge.onpointermove = edge.onlostpointercapture = null), keep());
-  }
+  const panels = new Panels({ get view() { return view; }, set view(v) { view = v; }, get main() { return main; } });
 </script>
 
 {#snippet edge(key, label)}
   <div class="panel__edge panel__edge--{key}" role="separator" aria-label={label} aria-orientation={key === "split" ? "horizontal" : "vertical"}
-    onpointerdown={(e) => resize(e, key)} ondblclick={() => (set(key, UI[key]), keep())}></div>
+    onpointerdown={(e) => panels.resize(e, key)} ondblclick={() => (panels.set(key, UI[key]), panels.keep())}></div>
 {/snippet}
 
 {#snippet collapse(side, label)}
-  <button class="panel__collapse panel__collapse--{side}" aria-label={label} title={label} aria-expanded={open[side]} onclick={() => toggle(side)}><Icon name="sidebar-simple" /></button>
+  <button class="panel__collapse panel__collapse--{side}" aria-label={label} title={label} aria-expanded={panels.open[side]} onclick={() => panels.toggle(side)}><Icon name="sidebar-simple" /></button>
 {/snippet}
 
 <!-- The parts the registry's tabs and views show (registry.js), by id: `tabs` below Canvases, `views` in the right panel. -->
@@ -283,8 +161,8 @@
     {#each groups.filter((g) => !g.all[0].world) as g (g.section)}
       {@const closed = !!folded[g.section]}
       <div class="page-group fold">
-        <button class="panel__page" class:is-selected={page?.section === g.section} class:is-carried={carry?.on && carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => (canvas.show(g.src), canvas.selectPage(g.section))}
-          onpointerdown={(e) => carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && pageMenu(g.src, e))}>
+        <button class="panel__page" class:is-selected={page?.section === g.section} class:is-carried={canvases.carry?.on && canvases.carry.srcs[0] === g.src} data-src={g.src} aria-expanded={!closed} onclick={() => (canvas.show(g.src), canvas.selectPage(g.section))}
+          onpointerdown={(e) => canvases.carryDown(e, [g.src], "move")} oncontextmenu={(e) => (e.preventDefault(), editing && canvases.pageMenu(g.src, e))}>
           <span class="panel__caret" class:is-closed={closed} role="presentation" onclick={(e) => (e.stopPropagation(), (folded[g.section] = !closed))}><Icon name="caret-down" /></span><span class="panel__name">{g.src}</span>
         </button>
         <div class="page-group__frames" hidden={closed}>
@@ -333,13 +211,13 @@
   {#if shown && selected}<CodeView {rules} {selected} />{/if}
 {/snippet}
 
-<svelte:window onkeydowncapture={carryKey} onkeyupcapture={carryKey} />
+<svelte:window onkeydowncapture={canvases.carryKey} onkeyupcapture={canvases.carryKey} />
 
-<div class="app" class:is-left-closed={!open.left} class:is-right-closed={!right} style:--left-w="{ui.left}rem" style:--right-w="{ui.right}rem" style:--split={ui.split == null ? null : `${ui.split}%`}>
+<div class="app" class:is-left-closed={!panels.open.left} class:is-right-closed={!right} style:--left-w="{panels.ui.left}rem" style:--right-w="{panels.ui.right}rem" style:--split={panels.ui.split == null ? null : `${panels.ui.split}%`}>
   <TitleBar onorganize={organize} />
 
   <!-- the drag of a page onto a canvas, from any of its rows (carryDown) -->
-  <nav class="panel" aria-label="Pages and layers" hidden={!open.left} onpointermove={carryMove} onpointerup={carryUp} onpointercancel={() => (carry = null)}>
+  <nav class="panel" aria-label="Pages and layers" hidden={!panels.open.left} onpointermove={canvases.carryMove} onpointerup={canvases.carryUp} onpointercancel={() => (canvases.carry = null)}>
     <div class="panel__top">
       {@render collapse("left", "Collapse left panel")}
       <div class="panel__tabs panel__tabs--icons" role="tablist">
@@ -354,38 +232,38 @@
       <!-- the canvases by name (D13; canvas-lista.html): a click opens one, its pages are in Layers -->
       {#snippet nameField()}
         <div class="panel__row panel__row--canvas">
-          <Icon name={(naming.file ? list.canvases.find((c) => c.file === naming.file)?.design : !naming.then) ? "hash" : "frame-corners"} />
-          <input class="panel__field" value={naming.value} aria-label="Canvas name" spellcheck="false" {@attach (el) => (el.focus(), el.select())}
-            onkeydown={(e) => (e.key === "Enter" ? nameDone(e.currentTarget.value) : e.key === "Escape" && (naming = null))} onblur={(e) => nameDone(e.currentTarget.value)} />
+          <Icon name={(canvases.naming.file ? canvases.list.canvases.find((c) => c.file === canvases.naming.file)?.design : !canvases.naming.then) ? "hash" : "frame-corners"} />
+          <input class="panel__field" value={canvases.naming.value} aria-label="Canvas name" spellcheck="false" {@attach (el) => (el.focus(), el.select())}
+            onkeydown={(e) => (e.key === "Enter" ? canvases.nameDone(e.currentTarget.value) : e.key === "Escape" && (canvases.naming = null))} onblur={(e) => canvases.nameDone(e.currentTarget.value)} />
         </div>
       {/snippet}
       <section class="panel__group" aria-label="Canvases">
         <h2 class="panel__title">Canvases
-          <button class="panel__action" class:is-inert={!editing} inert={!editing} aria-label="New canvas" title="New canvas" data-new-canvas onclick={() => nameCanvas(null)}><Icon name="plus" /></button>
+          <button class="panel__action" class:is-inert={!editing} inert={!editing} aria-label="New canvas" title="New canvas" data-new-canvas onclick={() => canvases.nameCanvas(null)}><Icon name="plus" /></button>
         </h2>
-        {#each list.canvases as c (c.file)}
-          {#if naming?.file === c.file}
+        {#each canvases.list.canvases as c (c.file)}
+          {#if canvases.naming?.file === c.file}
             {@render nameField()}
           {:else}
-            <button class="panel__row panel__row--canvas" class:is-drop={carry?.to?.file === c.file} aria-current={c.file === canvasFile ? "true" : undefined} data-file={c.file} title={c.file}
-              class:is-component={c.reserved} onclick={() => canvas.open(c.file)} ondblclick={() => editing && !c.reserved && nameCanvas(c)}>
+            <button class="panel__row panel__row--canvas" class:is-drop={canvases.carry?.to?.file === c.file} aria-current={c.file === canvases.file ? "true" : undefined} data-file={c.file} title={c.file}
+              class:is-component={c.reserved} onclick={() => canvas.open(c.file)} ondblclick={() => editing && !c.reserved && canvases.nameCanvas(c)}>
               <Icon name={c.reserved ? "diamonds-four" : c.design ? "hash" : "frame-corners"} /><span class="panel__name">{c.name}</span>
-              {#if carry?.to?.file === c.file}<span class="panel__badge"><Icon name={carry.op === "move" && !carry.copy ? "arrow-right" : "plus"} />{carryLabel(c)}</span>
+              {#if canvases.carry?.to?.file === c.file}<span class="panel__badge"><Icon name={canvases.carry.op === "move" && !canvases.carry.copy ? "arrow-right" : "plus"} />{canvases.carryLabel(c)}</span>
               {:else}<span class="panel__count">{c.design ? c.frames : c.pages.length}</span>{/if}
             </button>
           {/if}
         {/each}
-        {#if naming && !naming.file}{@render nameField()}{/if}
-        {#if list.outside.length}
-          <h2 class="panel__title panel__title--weak">Not on a canvas<span class="panel__count">{list.outside.length}</span></h2>
-          {#each list.outside as src (src)}
+        {#if canvases.naming && !canvases.naming.file}{@render nameField()}{/if}
+        {#if canvases.list.outside.length}
+          <h2 class="panel__title panel__title--weak">Not on a canvas<span class="panel__count">{canvases.list.outside.length}</span></h2>
+          {#each canvases.list.outside as src (src)}
             <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events (pointer only; the + and the menu are the keyboard's way) -->
-            <div class="panel__row panel__row--outside" class:is-picked={editing && picked.includes(src)} class:is-carried={carry?.on && carry.srcs.includes(src)} data-src={src}
-              onclick={(e) => editing && pick(src, e)} onpointerdown={(e) => carryDown(e, group(src), "add")}
-              oncontextmenu={(e) => (e.preventDefault(), editing && outsideMenu(src, e))}>
+            <div class="panel__row panel__row--outside" class:is-picked={editing && canvases.picked.includes(src)} class:is-carried={canvases.carry?.on && canvases.carry.srcs.includes(src)} data-src={src}
+              onclick={(e) => editing && canvases.pick(src, e)} onpointerdown={(e) => canvases.carryDown(e, canvases.group(src), "add")}
+              oncontextmenu={(e) => (e.preventDefault(), editing && canvases.outsideMenu(src, e))}>
               <Icon name="file" /><span class="panel__name">{src}</span>
-              {#if editing && current}<button class="panel__add" aria-label="Add {src} to {current.name}" title="Add to {current.name}" onpointerdown={(e) => e.stopPropagation()}
-                onclick={(e) => (e.stopPropagation(), pageOp("add", group(src), current))}><Icon name="plus" /></button>{/if}
+              {#if editing && canvases.current}<button class="panel__add" aria-label="Add {src} to {canvases.current.name}" title="Add to {canvases.current.name}" onpointerdown={(e) => e.stopPropagation()}
+                onclick={(e) => (e.stopPropagation(), canvases.pageOp("add", canvases.group(src), canvases.current))}><Icon name="plus" /></button>{/if}
             </div>
           {/each}
         {/if}
@@ -399,11 +277,11 @@
   </nav>
 
   <main class="app__canvas" bind:this={main}>
-    <Canvas bind:this={canvas} bind:canvasFile bind:list bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} bind:selectedPage={pageKey} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
-    {#if !open.left}<button class="app__reopen" aria-label="Show left panel" title="Show left panel" onclick={() => toggle("left")}><Icon name="sidebar-simple" /></button>{/if}
-    {#if table && editing}<VariablesTable {vars} {tokens} bind:box={ui.vars} onbox={keep} onclose={() => (table = false)} />{/if}
+    <Canvas bind:this={canvas} bind:canvasFile={canvases.file} bind:list={canvases.list} bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} bind:selectedPage={pageKey} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
+    {#if !panels.open.left}<button class="app__reopen" aria-label="Show left panel" title="Show left panel" onclick={() => panels.toggle("left")}><Icon name="sidebar-simple" /></button>{/if}
+    {#if table && editing}<VariablesTable {vars} {tokens} bind:box={panels.ui.vars} onbox={panels.keep} onclose={() => (table = false)} />{/if}
     {#if access?.access === "read"}<ConvertNotice count={access.count} />{/if}
-    {#if !open.right && content}<button class="app__reopen app__reopen--right" aria-label="Show right panel" title="Show right panel" onclick={() => toggle("right")}><Icon name="sidebar-simple" /></button>{/if}
+    {#if !panels.open.right && content}<button class="app__reopen app__reopen--right" aria-label="Show right panel" title="Show right panel" onclick={() => panels.toggle("right")}><Icon name="sidebar-simple" /></button>{/if}
   </main>
 
   <aside class="panel panel--right" hidden={!right}>

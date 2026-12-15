@@ -23,6 +23,8 @@
   import Colors from "./sections/Colors.svelte";
   import Typography from "./sections/Typography.svelte";
   import Image from "./sections/Image.svelte";
+  import FormField from "./sections/FormField.svelte";
+  import Position from "./sections/Position.svelte";
   import Layout from "./sections/Layout.svelte";
   import { HEADS, Panel, color, hex, projectUrl } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
@@ -73,10 +75,6 @@
     p.otherFailed = s.failed?.prop === name ? s.failed.message : "";
     if (!p.otherFailed) p.adding = null;
   }
-  // Form field (D6: input, textarea, select): Type (an input's), Placeholder, Name, Required.
-  const FIELD = ["input", "textarea", "select"];
-  const TYPES = { text: "Text", email: "Email", number: "Number", tel: "Phone", url: "URL", password: "Password", search: "Search", date: "Date", time: "Time", checkbox: "Checkbox", radio: "Radio" };
-  const typed = $derived(selected?.node.attrs?.type?.toLowerCase() || "text");
   // Modes (D20; formato-modos.html, 3): a row per collection the element sets; + picks a collection,
   // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
   const modal = $derived((props.vars?.collections ?? []).filter((c) => c.name && c.modes.length > 1));
@@ -106,15 +104,6 @@
   export const grip = (name, i) => (name === "move" ? s.move() : name === "width" || name === "height" ? s.size(name) : s.grip(name, i));
 </script>
 
-<!-- a select in a field (Position, Border's style): the value pressed, capitalized -->
-{#snippet pick(name, list, now, onpick)}
-  <label class="style__field style__field--pick" data-origin={s.p[name].tag} title="{name} · {s.p[name].note}">
-    <select class="style__select" data-prop={name} aria-label={name} disabled={!s.can} value={now} onchange={(e) => onpick(e.currentTarget.value)}>
-      {#each [...new Set([...list, now])] as v (v)}<option value={v}>{v[0].toUpperCase() + v.slice(1)}</option>{/each}
-    </select>
-    <Icon name="caret-down" />
-  </label>
-{/snippet}
 {#if selected && s.ready}
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
     <Selection {s} {p} page={props.page} onmatch={props.onmatch} />
@@ -130,48 +119,13 @@
       </div>
     {/if}
 
-    <div class="style__section" data-section="Position">
-      <h2 class="style__title">Position</h2>
-      <div class="prop-row">
-        <span class="prop-row__label">Position</span>
-        <div class="prop-row__controls">{@render pick("position", ["static", "relative", "absolute", "fixed", "sticky"], selected.computed.position, (v) => s.write("position", v))}</div>
-      </div>
-      <Fields {s} list={[["left", { label: "X", tokens: "length" }], ["top", { label: "Y", tokens: "length" }]]} />
-      <Fields {s} list={[["rotate", { icon: "arrow-clockwise" }], ["z-index", { label: "Z" }]]} />
-    </div>
+    <Position {s} />
 
     <Layout {s} {p} />
 
     <Appearance {s} {p} {modal} {ownModes} onhide={props.onhide} />
 
-    {#if FIELD.includes(selected.node.tag)}
-      <div class="style__section" data-section="Form field">
-        <h2 class="style__title">Form field</h2>
-        {#if selected.node.tag === "input"}
-          <div class="prop-row prop-row--default" data-field="type">
-            <span class="prop-row__label">Type</span>
-            <div class="prop-row__controls"><Named {s} {p} prop="type" names={TYPES} now={typed} onpick={(v) => p.writeAttr("type", v === "text" && !selected.node.attrs.type ? "" : v)} origin={selected.node.attrs.type ? "here" : "none"} /></div>
-          </div>
-        {/if}
-        {#if selected.node.tag !== "select"}
-          <div class="prop-row prop-row--default" data-field="placeholder">
-            <span class="prop-row__label">Placeholder</span>
-            <div class="prop-row__controls"><AttrField {s} {p} name="placeholder" none="None" /></div>
-          </div>
-        {/if}
-        <div class="prop-row prop-row--default" data-field="name">
-          <span class="prop-row__label">Name</span>
-          <div class="prop-row__controls"><AttrField {s} {p} name="name" none="None" /></div>
-        </div>
-        <div class="prop-row prop-row--fields" data-field="required">
-          <div class="prop-row__controls">
-            <button class="check" role="checkbox" aria-checked={selected.node.attrs.required != null} data-attr="required" title="required" disabled={!s.can || many > 1}
-              onclick={() => p.writeAttr("required", selected.node.attrs.required == null)}><span class="check__box"><Icon name="check" /></span>Required</button>
-          </div>
-        </div>
-        {#if p.attrFailed}<p class="style__note style__note--failed">{p.attrFailed}</p>{/if}
-      </div>
-    {/if}
+    <FormField {s} {p} />
 
     {#if selected.node.tag === "img"}
       <Image {s} {p} />

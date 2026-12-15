@@ -1,6 +1,6 @@
 import { parse, parseFragment } from "parse5";
 import { VOID } from "../format/index.js";
-import { takesStyle } from "../check/index.js";
+import { takesStyle } from "../document/index.js";
 
 // A component's instances (D9, D16): the class is the mark. The component `c` is the element with
 // class `c` (its 1st variation, the main one, in a page of .ydem/components/), each part an element

@@ -1,5 +1,5 @@
 import postcss from "postcss";
-import { declaration } from "../sheets/index.js";
+import { declaration } from "../document/index.js";
 import { NAME } from "../check/index.js";
 import { parseRange } from "../format/index.js";
 

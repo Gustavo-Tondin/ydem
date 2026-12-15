@@ -1,8 +1,7 @@
 import { parse, parseFragment } from "parse5";
 import postcss from "postcss";
-import { declaration } from "../sheets/index.js";
 import { movedPath, TEXT, VOID, newStyle, rebreak, scopeStyle, setOwn, widthRules, autoBase, nextName, tagsFor } from "../format/index.js";
-import { looseText, scopeDecls, takesStyle } from "../check/index.js";
+import { declaration, looseText, scopeDecls, takesStyle } from "./own-style.js";
 
 // Edits a page's HTML by slices of the original text: only the touched element's lines
 // change; comments, blank lines and the rest of the formatting come back byte for byte.

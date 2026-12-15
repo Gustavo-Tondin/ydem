@@ -4,7 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { isGroup } from "../../core/components/index.js";
 import { locate } from "../../core/document/index.js";
-import { SHEETS } from "../../core/check/index.js";
+import { SHEETS } from "../../core/format/index.js";
 import { exportFolder, exportSelection } from "../../core/export/index.js";
 import { existsAt, resolveInside } from "../../core/kit/index.js";
 import { same, sameSummary } from "../convert.js";

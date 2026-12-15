@@ -1,6 +1,6 @@
 import { join, posix } from "node:path";
 import { exportPage, exportSelection, namer, rulesCss } from "../core/export/index.js";
-import { SHEETS } from "../core/check/index.js";
+import { SHEETS } from "../core/format/index.js";
 import { locate } from "../core/document/index.js";
 import { cropPdf, exists, existsAt, readText, write } from "../core/kit/index.js";
 import { render } from "./render.js";

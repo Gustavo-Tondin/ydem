@@ -7,7 +7,8 @@ import { render } from "./render.js";
 import { startServer } from "./server.js";
 import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas/index.js";
 import { copyForConvert, diffBitmaps, makeFolder, readText, write } from "../core/kit/index.js";
-import { NAME, lint, takesStyle } from "../core/check/index.js";
+import { NAME, lint } from "../core/check/index.js";
+import { takesStyle } from "../core/document/index.js";
 import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert/index.js";
 
 // A site → a copy in the format (docs/formato.md), checked by pixels. A page with scripts is run

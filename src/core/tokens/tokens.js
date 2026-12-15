@@ -1,25 +1,7 @@
 import postcss from "postcss";
 import { listFiles, readText } from "../kit/index.js";
-import { inRange } from "../format/index.js";
+import { inRange, ruleMode } from "../format/index.js";
 
-// The rules of tokens.css that hold variables (D20, src/core/tokens/modes.js): `:root`, a collection's
-// default `:root, [data-c="m"]`, another of its modes `[data-c="m"]`.
-const NAME = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
-const ATTR = new RegExp(`^\\[data-(${NAME})=(["'])(${NAME})\\2\\]$`);
-// data-name is the layer's name (D10), never a collection.
-export const RESERVED = new Set(["name"]);
-
-// What a rule of tokens.css is → {collection, mode, base} (`base`: it holds :root; "" for the
-// :root alone) or null for any other selector.
-export function ruleMode(selector) {
-  const parts = selector.split(",").map((s) => s.trim());
-  const base = parts[0] === ":root";
-  const rest = parts.slice(+base);
-  if (rest.length > 1 || (!base && !rest.length)) return null;
-  if (!rest.length) return { collection: "", mode: "", base };
-  const m = rest[0].match(ATTR);
-  return m && !RESERVED.has(m[1]) ? { collection: m[1], mode: m[3], base } : null;
-}
 
 // Custom properties declared on :root or on a [data-*] theme selector, in source order.
 // Each: {name, value, selector, media, line}; `media` is the enclosing @media, or "".

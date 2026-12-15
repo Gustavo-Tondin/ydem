@@ -1,7 +1,8 @@
 import { parse } from "parse5";
 import { posix } from "node:path";
-import { NONE, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules } from "../format/index.js";
-import { RESET, SHEETS, layered, looseText } from "../check/index.js";
+import { NONE, SHEETS, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules } from "../format/index.js";
+import { RESET, layered } from "../check/index.js";
+import { looseText } from "../document/index.js";
 export { rulesText, scopeStyle, widthRules } from "../format/index.js";
 import { encode } from "../canvas/index.js";
 

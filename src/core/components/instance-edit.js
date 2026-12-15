@@ -1,6 +1,5 @@
 import { parse } from "parse5";
-import { takesStyle } from "../check/index.js";
-import { locate, ownStyle, setOwnStyle } from "../document/index.js";
+import { locate, ownStyle, setOwnStyle, takesStyle } from "../document/index.js";
 import { instanceOf, keyOf, leaf, syncAt } from "./instances.js";
 import { readVariant, writeVariants } from "./variants.js";
 import { SHEET, WIDTH, blocksOf, classesOf, isGroup, kids, mainBlocks, read, rowIn, specOf, syncPages, variantsOf, widthsOfValue } from "./group.js";

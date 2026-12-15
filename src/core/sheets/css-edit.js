@@ -1,7 +1,8 @@
 import postcss from "postcss";
 import { describe } from "./components.js";
 import { readText, resolveInside, write } from "../kit/index.js";
-import { ruleMode } from "../tokens/index.js";
+import { ruleMode } from "../format/index.js";
+import { declaration } from "../document/index.js";
 
 // Edits one declaration of a stylesheet and returns the new text. Everything else
 // (comments, blank lines, indentation, order) comes back byte for byte: PostCSS keeps
@@ -17,20 +18,6 @@ const bodyOf = (root) => root.nodes.find((n) => n.type === "atrule" && n.name ==
 const ruleIndent = (body) => body.nodes.find((n) => n.type !== "comment")?.raws.before.match(/[^\S\n]*$/)[0] ?? (body.type === "root" ? "" : "    ");
 const decls = (rules, prop) => rules.flatMap((r) => r.nodes.filter((n) => n.type === "decl" && n.prop === prop));
 
-// `prop: value` parsed alone: a value smuggling `;`, `{` or `}` gives more than one node. The
-// format takes no `!important`, no if() (a width is a @media) and no `</` (it would close a <style>).
-export function declaration(prop, value) {
-  let nodes;
-  try {
-    const root = /^-{0,2}[a-zA-Z][\w-]*$/.test(prop) && postcss.parse(`a{${prop}:${value}}`);
-    nodes = root?.nodes.length === 1 ? root.first.nodes : null;
-  } catch {}
-  if (nodes?.length !== 1 || nodes[0].type !== "decl" || nodes[0].prop !== prop || !nodes[0].value) throw new Error(`bad declaration "${prop}: ${value}"`);
-  if (nodes[0].important) throw new Error(`${prop}: no !important in the format`);
-  if (/(^|[^\w-])if\(/i.test(nodes[0].value)) throw new Error(`${prop}: no if(); a value per width is the frame's`);
-  if (nodes[0].value.includes("</")) throw new Error(`${prop}: no "</" in a value`);
-  return nodes[0];
-}
 
 function find(sheet, selector, media) {
   const root = bodyOf(sheet);

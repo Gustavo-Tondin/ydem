@@ -3,7 +3,7 @@ import { parse } from "parse5";
 import { APP_DIR, encode, pagesOf } from "./canvas.js";
 import { addPage, canvasName, copyPage } from "./canvas-edit.js";
 import { setTitle } from "../document/index.js";
-import { SHEETS } from "../check/index.js";
+import { SHEETS } from "../format/index.js";
 
 // A page drawn with the dock's Page (D22, D26): `<name>.html` at the project's root, in the format
 // (the three sheets, the language and body class of the site's first page), and a frame for it on

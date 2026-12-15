@@ -1,12 +1,12 @@
 import { parse } from "parse5";
 import { APP_DIR, COMPONENTS, GROUPS, encode, addPage, canvasName, newCanvas } from "../canvas/index.js";
 import { addRule, classList, readClasses } from "../sheets/index.js";
-import { NAME, SHEETS, layerName, takesStyle } from "../check/index.js";
-import { addClass, insert, locate, ownStyle, setOwnStyle } from "../document/index.js";
+import { NAME, layerName } from "../check/index.js";
+import { addClass, insert, locate, ownStyle, setOwnStyle, takesStyle } from "../document/index.js";
 import { keyOf, leaf } from "./instances.js";
 import { SHEET, WIDTH, blocksOf, classesOf, isGroup, kids, read, specOf } from "./group.js";
 import { resolveInside } from "../kit/index.js";
-import { autoBase, NONE, parse as parseValue } from "../format/index.js";
+import { autoBase, NONE, SHEETS, parse as parseValue } from "../format/index.js";
 
 // A part's name from its layer name (one the app gave without its number: "Text 3" → text), else
 // its tag (a heading is a title, a <p> a text…), kebab.

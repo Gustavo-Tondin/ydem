@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lint } from "../../src/core/check/lint.js";
 import { collections, modeEdit, readModes } from "../../src/core/tokens/modes.js";
-import { readTokens, ruleMode } from "../../src/core/tokens/tokens.js";
+import { readTokens } from "../../src/core/tokens/tokens.js";
+import { ruleMode } from "../../src/core/format/selectors.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "modes-"));

@@ -57,6 +57,12 @@ export function senseIn({ widths, source, sense = null }) {
   return sense ?? (below === above ? null : below ? "max" : "min");
 }
 
+// An if() in a value: the format writes none (a value per width is a @media range).
+export const IF = /(^|[^\w-])if\(/i;
+// A width of the cascade of before (each breakpoint inheriting from the next): width-cascade.
+export const CASCADE = /\((?:max|min)-width\s*:/i;
+// The six range forms parseRange reads, as a message says them.
+export const FORMS = "(width <= Bpx), (Apx < width <= Bpx), (width > Apx), (Apx <= width < Bpx), (width >= Apx) or (width < Bpx)";
 const RANGE = [/^\(width (<=|<|>=|>) (\d+)px\)$/, /^\((\d+)px (<) width (<=) (\d+)px\)$|^\((\d+)px (<=) width (<) (\d+)px\)$/];
 // A range condition, one of the six forms → {lo, hi} (each [width, inclusive] or null), else null.
 export function parseRange(cond) {
@@ -95,7 +101,6 @@ export function condAt(w, spec) {
 // Ranges that never cross, lowest first.
 const low = (c) => range(c).lo?.[0] ?? -Infinity;
 const byRange = ([a], [b]) => low(a) - low(b) || (range(a).lo?.[1] ? 0 : 1) - (range(b).lo?.[1] ? 0 : 1);
-const IF = /(^|[^\w-])if\(/i;
 
 // Text → {base, at: [[condition, value]] lowest first}, or {foreign: text, why} for an `if()` out of
 // the form: "form", "else" (no `else` branch), "empty" (a branch with no value) or "cross" (two

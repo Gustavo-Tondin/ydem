@@ -4,7 +4,8 @@ import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pageSpecs, pagesOf, r
 import { clearSocket, diffBitmaps, diffRegions, exists, isFolder, listening, listFiles, outlineRegions, readText, resolveInside, socketDir, socketPath } from "../core/kit/index.js";
 import { readTokens, readModes } from "../core/tokens/index.js";
 import { readClasses, readStyles } from "../core/sheets/index.js";
-import { SHEETS, lint } from "../core/check/index.js";
+import { lint } from "../core/check/index.js";
+import { SHEETS } from "../core/format/index.js";
 import { componentProblems, readComponents, unnamedLayers, statesOf } from "../core/components/index.js";
 import { proposals } from "../core/organize/index.js";
 import { designFiles, designWarnings, isDesign, loadDesign } from "../core/design/index.js";

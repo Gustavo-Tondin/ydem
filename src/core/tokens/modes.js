@@ -3,7 +3,7 @@ import { addRule, removeDeclaration, setDeclaration } from "../sheets/index.js";
 import { locate, setAttr, setAttrAll } from "../document/index.js";
 import { exists, listFiles, readText } from "../kit/index.js";
 import { designFiles } from "../design/index.js";
-import { RESERVED, ruleMode } from "./tokens.js";
+import { RESERVED, ruleMode } from "../format/index.js";
 
 // Variables in collections, each with its modes (D20), all in tokens.css:
 //   :root, [data-c="m"] { --x: … }   collection c, m its default mode (the first column): every

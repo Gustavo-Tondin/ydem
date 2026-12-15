@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { parse } from "parse5";
 import { autoBase, KINDS, NONE, parse as parseValue, ranges } from "../format/index.js";
-import { takesStyle } from "../check/index.js";
 import { readClasses, readStyles, styleEdit } from "../sheets/index.js";
-import { addClass, ownStyle, setOwnStyle } from "../document/index.js";
+import { addClass, ownStyle, setOwnStyle, takesStyle } from "../document/index.js";
 import { leaf, blocksOf, createComponent } from "../components/index.js";
 import { collections, modeEdit } from "../tokens/index.js";
 import { listFiles, readText } from "../kit/index.js";

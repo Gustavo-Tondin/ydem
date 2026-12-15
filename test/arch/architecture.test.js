@@ -105,3 +105,11 @@ test("(g) the class that leads a rule is styled in one sheet only", () => {
   });
   same([...sheets].filter(([, s]) => s.size > 1).map(([a, s]) => `.${a}: ${[...s].sort().join(", ")}`), []);
 });
+
+test("(h) no source file above 800 lines; no folder with more than 30 of them", () => {
+  // A file a session reads whole; a folder whose list fits a glance. Assets (icons, fonts) do not count.
+  const all = walk("src", ".js", ".cjs", ".svelte", ".css", ".html");
+  same(all.filter((f) => read(f).split("\n").length > 800).map((f) => `${rel(f)}: ${read(f).split("\n").length}`), []);
+  const per = Map.groupBy(all, dirname);
+  same([...per].filter(([, l]) => l.length > 30).map(([d, l]) => `${rel(d)}: ${l.length}`), []);
+});

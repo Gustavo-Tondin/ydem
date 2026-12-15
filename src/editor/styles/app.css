@@ -16,7 +16,12 @@
 @import "../features/convert/convert.css" layer(features);
 @import "../features/layers/layers.css" layer(features);
 @import "../features/export/export.css" layer(features);
+@import "../features/style/style-field.css" layer(features);
+@import "../features/style/mode-list.css" layer(features);
+@import "../features/style/style-list.css" layer(features);
 @import "../features/style/style.css";
+@import "../features/style/style-edit.css" layer(features);
+@import "../features/style/styles.css" layer(features);
 @import "../features/style/sections/layout.css" layer(features);
 @import "../features/style/sections/fill.css" layer(features);
 @import "../features/style/sections/selection.css" layer(features);

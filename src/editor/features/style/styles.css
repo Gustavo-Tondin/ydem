@@ -1,0 +1,33 @@
+/* Styles.svelte */
+/* a Style: its section's icon, name, its values in mono at the right; unused in grey, the one
+   the right panel edits lit */
+.styles__row > .icon:first-child {
+  color: var(--app-accent);
+}
+
+.styles__row.is-open {
+  background: var(--app-selection);
+}
+
+.styles__row.is-unused,
+.styles__row.is-unused > .icon:first-child {
+  color: var(--app-on-chrome-weak);
+}
+
+.styles__summary {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.styles__field {
+  flex: 1;
+}
+
+.styles__failed {
+  padding: 0 0.5rem;
+  color: var(--app-danger);
+  font-size: 0.6875rem;
+}

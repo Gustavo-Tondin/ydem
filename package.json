@@ -12,6 +12,7 @@
     "start": "vite build && electron .",
     "test": "node --test test/core test/main test/arch",
     "smoke": "vite build --logLevel warn && electron test/smoke.js",
+    "battery": "node test/battery.js",
     "shots": "vite build --logLevel warn && XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= electron test/ui-shots.js"
   },
   "devDependencies": {

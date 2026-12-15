@@ -51,8 +51,10 @@
 //   --fps          pan, zoom and drag in paints a second
 //   --edit <file>  how a change on disk reaches the frames
 // The app's projects.json goes to a userData of its own under --out. Each flag is a module,
-// test/smoke/<flag>.js (--undo is in panel.js), marked `gesture` or `model`; what they share is in
-// test/smoke/helpers.js, and every check of what a step wrote goes through its `wrote`.
+// test/smoke/<flag>.js (--undo is in panel.js), marked `gesture` or `model`, listed in
+// test/smoke/flags.js; what they share is in test/smoke/helpers.js, and every check of what a step
+// wrote goes through its `wrote`. A failure in the steps above stops the smoke; a module's does not.
+// Every flag at once, split over parallel processes: test/battery.js.
 // Usage:
 //   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
 import { app, nativeTheme } from "electron";
@@ -61,6 +63,7 @@ import { join, resolve } from "node:path";
 import { openProject } from "../src/main/app.js";
 import { startControl } from "../src/main/control.js";
 import { render } from "../src/main/render.js";
+import { early, late, looking } from "./smoke/flags.js";
 import { helpers, wait } from "./smoke/helpers.js";
 
 const args = process.argv.slice(2);
@@ -68,20 +71,21 @@ const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null
 const cwd = process.env.INIT_CWD ?? ".";
 const out = resolve(cwd, opt("--out") ?? ".");
 const edit = opt("--edit");
-// The modules in the order they run: --read before the selection checks, --edit last.
-const early = ["--read"];
-const late = ["--canvases", "--screens", "--variant", "--arrange", "--edge", "--panel", "--enter", "--move", "--insert", "--rename", "--page", "--commands", "--design", "--drawing", "--frames", "--tag", "--image", "--code", "--bp", "--source", "--breakpoints", "--hide", "--order", "--drag", "--multi",
-  "--tokens", "--layout", "--field-menu", "--fill", "--library", "--token-field", "--colors", "--styles", "--modes", "--components", "--variants", "--instances", "--export", "--organize", "--handles", "--resize", "--guides", "--nudge", "--panels", "--fps"];
-// These only look (--read makes copies of its own); the others write, on a copy of the folder.
-const looking = ["--read", "--screens", "--code", "--panels", "--fps"];
 const on = (flag) => args.includes(flag) || (flag === "--panel" && args.includes("--undo"));
-// A module's `return` is the smoke's exit code; none, the next one runs. Each one after --read
-// starts from the fixture as it is and the editor as it opens (`fresh`): none leans on another.
+// A module that returns non-zero or throws fails, and the next one runs anyway; the smoke exits 1
+// at the end if any failed. Each one after --read starts from the fixture as it is and the editor
+// as it opens (`fresh`): none leans on another. `smoke --flag: ok|FAIL · N s` is what
+// test/battery.js reads.
+const failed = [];
 const run = async (t, flags) => {
   for (const flag of flags.filter(on)) {
-    if (!early.includes(flag)) await t.fresh();
-    const code = await (await import(`./smoke/${flag.slice(2)}.js`)).default(t);
-    if (code !== undefined) return code;
+    const t0 = Date.now();
+    const code = await (async () => {
+      if (!early.includes(flag)) await t.fresh();
+      return (await import(`./smoke/${flag.slice(2)}.js`)).default(t);
+    })().catch((err) => (console.error(err), 1));
+    if (code) failed.push(flag);
+    console.log(`smoke ${flag}: ${code ? "FAIL" : "ok"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
 };
 
@@ -145,8 +149,7 @@ async function main() {
   // render gives for the published selector.
   const target = await aim();
   Object.assign(t, { target, list, at });
-  const early1 = await run(t, early); // --read
-  if (early1 !== undefined) return early1;
+  await run(t, early); // --read
   // One fast series of clicks: the first one already below <body> (as in Figma), each further
   // one a stop deeper, until the target.
   const chain = [];
@@ -399,9 +402,9 @@ async function main() {
   console.log(`  zoom + ${z0.toFixed(3)} → ${z1.toFixed(3)} (×${(z1 / z0).toFixed(4)}, "${shownZ}") · − → ${z2.toFixed(3)} · H → ${hand[0]} "${hand[1]}" · drag ${handMoved} (want 40,20), ${handBack ? "back" : "NOT BACK"} · dark floor ${floor} · ${chromeOk ? "ok" : "FAIL"}`);
   if (!chromeOk) return 1;
 
-  const late1 = await run(t, late);
-  if (late1 !== undefined) return late1;
-  return edit ? ((await run(t, ["--edit"])) ?? 0) : 0;
+  await run(t, edit ? [...late, "--edit"] : late);
+  if (failed.length) console.log(`smoke failed: ${failed.join(" ")}`);
+  return failed.length ? 1 : 0;
 }
 
 app.whenReady()

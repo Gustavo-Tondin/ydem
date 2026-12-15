@@ -16,6 +16,7 @@
   import StyleButton from "./StyleButton.svelte";
   import Fill from "./sections/Fill.svelte";
   import Selection from "./sections/Selection.svelte";
+  import Page from "./sections/Page.svelte";
   import Layout from "./sections/Layout.svelte";
   import { HEADS, Panel, color, hex } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
@@ -71,36 +72,6 @@
     await s.write(name, input.value);
     p.otherFailed = s.failed?.prop === name ? s.failed.message : "";
     if (!p.otherFailed) p.adding = null;
-  }
-  // Height (H3) of the page's width: Auto, as tall as the page; Fixed, the window an app screen stands
-  // for (900 by default), the frame cut there. A bare number is px (the field gives it in rem).
-  const heightItems = $derived([
-    { label: `Fixed height (${props.page?.fixed ?? 900})`, text: String(props.page?.fixed ?? 900), group: "", mode: "Fixed", icon: "size-fixed", turn: true, title: "the window's height: 100vh is it, the frame cut there" },
-    { label: "Auto", text: "", group: "", mode: "Auto", icon: "size-hug", turn: true, title: "as tall as the page" },
-  ]);
-  function setHeight(v, el) {
-    const m = v.trim().match(/^(-?\d*\.?\d+)(px|rem)?$/);
-    const h = m ? Math.round(m[2] === "rem" ? m[1] * 16 : +m[1]) : null;
-    if ((v.trim() && !/^auto$/i.test(v.trim()) && !m) || (m && !(h >= 100 && h <= 16000)))
-      return void ((p.pageFailed = `${m ? h : `"${v}"`} is not a height: 100 to 16000 px, or Auto`), (el.value = props.page.fixed ?? Math.round(props.pageHeight ?? 0)));
-    p.pageFailed = "";
-    props.onwidth("height", props.page.width, h);
-  }
-  // Page (D6): the page selected (`props.page`, its frame: {key, src, section, spec}) shows its
-  // Title (<title>), Language (<html lang>) and Background (the <body>'s), then its breakpoints,
-  // each edit the frame's menu's (`props.onwidth(op, width, button)`), instead of the sections.
-  $effect(() => {
-    const src = props.page?.src;
-    void selected?.version; // read again once the frame shows a change
-    if (src) fetch(new URL(`/project/${src}`, location.href)).then((r) => r.text()).then((t) => {
-      const d = new DOMParser().parseFromString(t, "text/html");
-      if (props.page?.src === src) p.head = { title: d.title, lang: d.documentElement.lang };
-    }, (e) => console.warn(e.message));
-  });
-  async function writeHead(name, value) {
-    const edit = name === "title" ? { op: "title", value } : { op: "attr", path: [], el: { tag: "html" }, name, value };
-    const r = await window.bridge.editHtml({ page: props.page.src, ...edit });
-    p.pageFailed = r.error ? refusal(r.error) : "";
   }
   // Image (D6, only an <img>): Source (its src, from the project's images), Fit, Focus and Alt.
   const FITS = { cover: "Cover", contain: "Contain", fill: "Stretch", none: "None" };
@@ -276,58 +247,6 @@
     <Icon name="caret-down" />
   </label>
 {/snippet}
-<!-- Page (D6): Title, Language and Background, then the breakpoints with the frame menu's edits -->
-{#snippet headField(name, value)}
-  <label class="style__field" data-origin={value ? "here" : "none"} title={name === "title" ? "<title>" : "<html lang>"}>
-    <input class="style__input" data-head={name} {value} placeholder="None" spellcheck="false" disabled={!s.can}
-      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = value), e.currentTarget.blur()))}
-      onchange={(e) => writeHead(name, e.currentTarget.value.trim())} />
-  </label>
-{/snippet}
-{#snippet pageSection()}
-  {@const spec = props.page.spec}
-  <div class="style__section" data-section="Page">
-    <h2 class="style__title">Page</h2>
-    <div class="prop-row prop-row--default" data-page="title">
-      <span class="prop-row__label">Title</span>
-      <div class="prop-row__controls">{@render headField("title", p.head.title)}</div>
-    </div>
-    <div class="prop-row prop-row--default" data-page="lang">
-      <span class="prop-row__label">Language</span>
-      <div class="prop-row__controls">{@render headField("lang", p.head.lang)}</div>
-    </div>
-    <div class="prop-row prop-row--default" data-page="background">
-      <span class="prop-row__label">Background</span>
-      <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
-    </div>
-    <div class="prop-row prop-row--default" data-page="height">
-      <span class="prop-row__label" title="Height at {props.page.width}">Height</span>
-      <div class="prop-row__controls"><div class="prop-row__cell">
-        <StyleField {s} name="height" tokens="height" menu items={heightItems} value={props.page.fixed ? String(props.page.fixed) : ""} origin={props.page.fixed ? "here" : "none"}
-          placeholder={String(Math.round(props.pageHeight ?? 0) || "")} extra={props.page.fixed ? "Fixed" : "Auto"} onchange={(e) => setHeight(e.currentTarget.value, e.currentTarget)} />
-      </div></div>
-    </div>
-    {#if p.pageFailed}<p class="style__note style__note--failed">{p.pageFailed}</p>{/if}
-  </div>
-  <div class="style__section" data-section="Breakpoints">
-    <h2 class="style__title">Breakpoints<span class="style__tools">
-      <button class="style__action style__action--panel" data-add-breakpoint aria-label="Add breakpoint" title="Add breakpoint" disabled={!s.can} onclick={(e) => props.onwidth("add", null, e.currentTarget)}><Icon name="plus" /></button>
-    </span></h2>
-    {#each [...spec.widths].sort((a, b) => b - a) as w (w)}
-      {@const primary = w === spec.source}
-      <div class="prop-row prop-row--default" data-breakpoint={w}>
-        <span class="prop-row__label style__breakpoint"><Icon name={kind(w)[1]} />{kind(w)[0]}</span>
-        <div class="prop-row__controls"><span class="style__breakpoint-width">{mark(w, spec)}
-          <button class="style__action style__action--panel" class:is-on={primary} data-primary={w} aria-pressed={primary} aria-label={primary ? "The primary" : "Make primary"} title={primary ? "The primary" : "Make primary"}
-            disabled={!s.can} onclick={() => primary || props.onwidth("source", w)}><Icon name="star" /></button>
-        </span></div>
-        <button class="style__action style__action--panel prop-row__tool" data-remove="Remove breakpoint" aria-label="Remove breakpoint" title={primary ? "The primary stays: make another width primary first" : "Remove breakpoint"}
-          disabled={!s.can || primary} onclick={() => props.onwidth("remove", w)}><Icon name="minus" /></button>
-      </div>
-    {/each}
-  </div>
-{/snippet}
-
 {#snippet stroke()}
   {#if border}
     {@const none = selected.computed["border-top-style"] === "none"}
@@ -377,7 +296,7 @@
 {#if selected && s.ready}
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
     <Selection {s} {p} page={props.page} onmatch={props.onmatch} />
-    {#if props.page}{@render pageSection()}{:else}
+    {#if props.page}<Page {s} {p} page={props.page} pageHeight={props.pageHeight} onwidth={props.onwidth} />{:else}
     <Variants {selected} onpick={props.onpick} onhold={props.onhold} own={s.own} source={props.source} />
 
     {#if s.vars.list.length}

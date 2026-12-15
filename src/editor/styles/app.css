@@ -20,6 +20,7 @@
 @import "../features/style/sections/layout.css" layer(features);
 @import "../features/style/sections/fill.css" layer(features);
 @import "../features/style/sections/selection.css" layer(features);
+@import "../features/style/sections/page.css" layer(features);
 @import "../ui/float-list.css" layer(ui);
 @import "../ui/panel.css" layer(base);
 @import "../features/tokens/tokens.css";

@@ -17,6 +17,7 @@
   import Fill from "./sections/Fill.svelte";
   import Selection from "./sections/Selection.svelte";
   import Page from "./sections/Page.svelte";
+  import Appearance from "./sections/Appearance.svelte";
   import Layout from "./sections/Layout.svelte";
   import { HEADS, Panel, color, hex } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
@@ -61,9 +62,6 @@
   const aligned = $derived({ start: "left", end: "right" }[selected?.computed["text-align"]] ?? selected?.computed["text-align"]);
   // The lists over the panel close with another element (Panel).
   $effect(() => void (s.el, p.close()));
-  // The rows' buttons (sessão 9): padding, radius and border per side, on for an element while the app is open.
-  const CORNERS = ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"];
-  const perCorner = $derived(p.corners[s.el] ?? CORNERS.some((n) => s.p[n].tag !== "none"));
   // Other (K2): `+` opens a row with the name and value to type; Enter on the value writes it.
   async function addOther(input) {
     const name = input.closest(".other-row").querySelector("[data-other-name]").value.trim().toLowerCase();
@@ -85,7 +83,6 @@
   // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
   const modal = $derived((props.vars?.collections ?? []).filter((c) => c.name && c.modes.length > 1));
   const ownModes = $derived(selected ? (selected.version, selected.modes("own")) : {});
-  const setModes = $derived(modal.filter((c) => ownModes[c.name]));
   const pickMode = (collection, mode) => (mode === null ? (p.modeList = { ...p.modeList, collection }) : s.modeOp(collection, mode).then(() => (p.modeList = null)));
   const firstShadow = async () => (await s.choices("shadow")).items[0]?.text ?? "0 0.25rem 1rem rgb(0 0 0 / 15%)";
   // Effects (D6, sessão 9): a row per effect, Drop and Inner shadow the items of box-shadow, Layer
@@ -320,40 +317,7 @@
 
     <Layout {s} {p} />
 
-    <div class="style__section" data-section="Appearance">
-      <h2 class="style__title">Appearance<span class="style__tools">
-        <button class="style__action style__action--panel" data-hide aria-pressed={selected.computed.display === "none"} aria-label={selected.computed.display === "none" ? "Show" : "Hide"} title="{selected.computed.display === 'none' ? 'Hidden at this width: show' : 'Hide at this width'}" disabled={!s.can || !props.onhide} onclick={() => props.onhide()}><Icon name={selected.computed.display === "none" ? "eye-slash" : "eye"} /></button>
-      </span></h2>
-      <div class="prop-row prop-row--fields">
-        <div class="prop-row__controls">
-          <div class="prop-row__cell"><StyleField {s} name="opacity" icon="drop-half" /></div>
-          <div class="prop-row__cell"><StyleField {s} name="border-radius" icon="radius" tokens="radius" /></div>
-        </div>
-        <button class="style__action style__action--panel prop-row__tool" class:is-on={perCorner} data-sides="radius" aria-pressed={perCorner} aria-label="Radius per corner" title="Radius per corner" onclick={() => (p.corners[s.el] = !perCorner)}><Icon name="corners-out" /></button>
-      </div>
-      {#if perCorner}
-        {#each [CORNERS.slice(0, 2), CORNERS.slice(2)] as pair, j (j)}
-          <div class="prop-row prop-row--fields"><div class="prop-row__controls">
-            {#each pair as n, i (n)}<div class="prop-row__cell"><StyleField {s} name={n} label={["↖", "↗", "↘", "↙"][j * 2 + i]} tokens="radius" title="{n} · {s.p[n].note}" /></div>{/each}
-          </div></div>
-        {/each}
-      {/if}
-      {#if modal.length}
-        <div class="style__modes" data-modes>
-          <span class="style__tag style__modes-label">Modes<button class="style__add" aria-label="Set a mode" title="Set a mode" data-mode-add style:anchor-name="--modes-add"
-            disabled={!s.can || setModes.length === modal.length} onclick={() => (p.modeList = p.modeList ? null : { collection: null, anchor: "--modes-add" })}><Icon name="plus" /></button></span>
-          {#each setModes as c (c.name)}
-            <div class="style__mode" data-mode-row={c.name}>
-              <span class="style__mode-coll">{c.name}</span>
-              <button class="style__field style__mode-pick" style:anchor-name="--modes-{c.name}" disabled={!s.can} onclick={() => (p.modeList = { collection: c.name, anchor: `--modes-${c.name}` })}>
-                <Icon name="circle-half" /><span class="style__mode-name">{modeName(ownModes[c.name])}</span><Icon name="caret-down" />
-              </button>
-              <button class="style__add" aria-label="Back to Auto" title="Back to Auto" data-mode-auto={c.name} disabled={!s.can} onclick={() => s.modeOp(c.name, "")}><Icon name="minus" /></button>
-            </div>
-          {/each}
-        </div>
-      {/if}
-    </div>
+    <Appearance {s} {p} {modal} {ownModes} onhide={props.onhide} />
 
     {#if FIELD.includes(selected.node.tag)}
       <div class="style__section" data-section="Form field">

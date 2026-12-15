@@ -22,8 +22,9 @@
   import Border from "./sections/Border.svelte";
   import Colors from "./sections/Colors.svelte";
   import Typography from "./sections/Typography.svelte";
+  import Image from "./sections/Image.svelte";
   import Layout from "./sections/Layout.svelte";
-  import { HEADS, Panel, color, hex } from "./panel.svelte.js";
+  import { HEADS, Panel, color, hex, projectUrl } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
   import { kind, mark } from "../../ui/breakpoint.js";
   import { untrack } from "svelte";
@@ -72,10 +73,6 @@
     p.otherFailed = s.failed?.prop === name ? s.failed.message : "";
     if (!p.otherFailed) p.adding = null;
   }
-  // Image (D6, only an <img>): Source (its src, from the project's images), Fit, Focus and Alt.
-  const FITS = { cover: "Cover", contain: "Contain", fill: "Stretch", none: "None" };
-  const FOCI = { center: "Center", top: "Top", bottom: "Bottom", left: "Left", right: "Right", "left top": "Top left", "right top": "Top right", "left bottom": "Bottom left", "right bottom": "Bottom right" };
-  const focus = (v) => ({ "50% 50%": "center", "50% 0%": "top", "50% 100%": "bottom", "0% 50%": "left", "100% 50%": "right", "0% 0%": "left top", "100% 0%": "right top", "0% 100%": "left bottom", "100% 100%": "right bottom" })[v] ?? v;
   // Form field (D6: input, textarea, select): Type (an input's), Placeholder, Name, Required.
   const FIELD = ["input", "textarea", "select"];
   const TYPES = { text: "Text", email: "Email", number: "Number", tel: "Phone", url: "URL", password: "Password", search: "Search", date: "Date", time: "Time", checkbox: "Checkbox", radio: "Radio" };
@@ -98,10 +95,7 @@
     p.tagFailed = r.error ? refusal(r.error) : "";
   }
   const family = $derived(selected?.computed["font-family"]?.split(",")[0].trim().replace(/^["']|["']$/g, "") ?? "");
-  const projectUrl = (file) => `/project/${file.split("/").map(encodeURIComponent).join("/")}`;
   const fromPage = (file) => urlFrom(selected.page, file);
-  // What the images' list puts for an <img> (Panel.openImages): its src.
-  const srcImage = { anchor: "--image-src", now: () => selected.node.attrs.src, put: (url) => p.writeAttr("src", url) };
   const putPic = (file) => ((p.images = null), p.imageFor.put(fromPage(file)));
   async function importPics() {
     const r = await window.bridge.importImages();
@@ -180,31 +174,7 @@
     {/if}
 
     {#if selected.node.tag === "img"}
-      {@const src = selected.node.attrs.src ?? ""}
-      <div class="style__section" data-section="Image">
-        <h2 class="style__title">Image</h2>
-        <div class="prop-row prop-row--default" data-image-row="src">
-          <span class="prop-row__label">Source</span>
-          <div class="prop-row__controls">
-            <button class="style__field style__tag-pick" style:anchor-name="--image-src" data-image-src={src} title={src} disabled={!s.can || many > 1} onclick={() => p.openImages(srcImage)}>
-              <span class="style__thumb" style:background-image={src && `url("${new URL(src, location.origin + projectUrl(selected.page)).href}")`}></span><span class="style__mode-name">{decodeURIComponent(src.split("/").at(-1)) || "None"}</span><Icon name="caret-down" />
-            </button>
-          </div>
-        </div>
-        <div class="prop-row prop-row--default" data-image-row="fit">
-          <span class="prop-row__label">Fit</span>
-          <div class="prop-row__controls"><Named {s} {p} prop="object-fit" names={FITS} now={s.p["object-fit"].value || selected.computed["object-fit"]} onpick={(v) => s.write("object-fit", v)} /></div>
-        </div>
-        <div class="prop-row prop-row--default" data-image-row="focus">
-          <span class="prop-row__label">Focus</span>
-          <div class="prop-row__controls"><Named {s} {p} prop="object-position" names={FOCI} now={focus(s.p["object-position"].value || selected.computed["object-position"])} onpick={(v) => s.write("object-position", v)} /></div>
-        </div>
-        <div class="prop-row prop-row--stacked" data-image-row="alt">
-          <span class="prop-row__label">Alt</span>
-          <div class="prop-row__controls"><AttrField {s} {p} name="alt" prefix="Aa" none="Decorative" /></div>
-        </div>
-        {#if p.attrFailed}<p class="style__note style__note--failed">{p.attrFailed}</p>{/if}
-      </div>
+      <Image {s} {p} />
     {:else}
     <Typography {s} {p} />
     {/if}

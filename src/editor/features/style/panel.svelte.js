@@ -11,6 +11,9 @@ export const hex = (c) => c.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).redu
 // element (`s.ready`), so what a section remembers for an element, or while the app is open, lives
 // here; the lists over the panel and the refusals close when another element is picked (`close`,
 // from StylePanel's $effect). `c`: the panel as the sections see it ({selected, many}).
+// A project file's URL in the editor's origin, each part encoded.
+export const projectUrl = (file) => `/project/${file.split("/").map(encodeURIComponent).join("/")}`;
+
 export class Panel {
   listOf = $state(null); // the section whose Style list is open (D21)
   modeList = $state(null); // Modes (D20): {collection: name | null, anchor}

@@ -1,44 +1,38 @@
 <script>
   import { ExportSection } from "../export/index.js";
+  import { Variants } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
+  import FloatList from "../../ui/FloatList.svelte";
   import StyleField from "./StyleField.svelte";
   import StyleGroup from "./StyleGroup.svelte";
   import ModeList from "./ModeList.svelte";
-  import FloatList from "../../ui/FloatList.svelte";
   import StyleList from "./StyleList.svelte";
-  import Applied from "./Applied.svelte";
-  import AttrField from "./AttrField.svelte";
-  import Choice from "./Choice.svelte";
-  import Fields from "./Fields.svelte";
-  import ListSection from "./ListSection.svelte";
-  import Named from "./Named.svelte";
-  import RemoveTool from "./RemoveTool.svelte";
-  import StyleButton from "./StyleButton.svelte";
-  import Fill from "./sections/Fill.svelte";
   import Selection from "./sections/Selection.svelte";
   import Page from "./sections/Page.svelte";
-  import Appearance from "./sections/Appearance.svelte";
-  import Effects from "./sections/Effects.svelte";
-  import Border from "./sections/Border.svelte";
-  import Colors from "./sections/Colors.svelte";
-  import Typography from "./sections/Typography.svelte";
-  import Image from "./sections/Image.svelte";
-  import FormField from "./sections/FormField.svelte";
   import Position from "./sections/Position.svelte";
   import Layout from "./sections/Layout.svelte";
-  import { HEADS, Panel, color, hex, projectUrl } from "./panel.svelte.js";
-  import { Variants, componentAt, multiEdit } from "../components/index.js";
-  import { kind, mark } from "../../ui/breakpoint.js";
-  import { untrack } from "svelte";
-  import { gradient, layersOf, parseGradient, positions, shiftPath, urlFrom, typeIcon, BLURS, SECTIONS, blurOf, tagsFor, valueAt } from "../../../core/format/index.js";
+  import Appearance from "./sections/Appearance.svelte";
+  import FormField from "./sections/FormField.svelte";
+  import Image from "./sections/Image.svelte";
+  import Typography from "./sections/Typography.svelte";
+  import Fill from "./sections/Fill.svelte";
+  import Border from "./sections/Border.svelte";
+  import Effects from "./sections/Effects.svelte";
+  import Colors from "./sections/Colors.svelte";
+  import Other from "./sections/Other.svelte";
+  import Accessibility from "./sections/Accessibility.svelte";
+  import { HEADS, Panel, projectUrl } from "./panel.svelte.js";
+  import { Style, namedOf } from "./style.svelte.js";
+  import { mark } from "../../ui/breakpoint.js";
   import { refusal } from "../../ui/refusal.js";
-  import { SIDES, SPREAD, Style, giver, namedOf } from "./style.svelte.js";
-  import { clean, hint, modeName, parts, round, shown, variable } from "../../ui/values.js";
+  import { tagsFor, urlFrom } from "../../../core/format/index.js";
 
   // Style panel of the selection (D7: text size, weight, line height and color; gap, padding
   // and margin), written on the element: its <style>@scope, at the width of the frame it was
   // clicked in (docs/formato.md), through `bridge.editHtml`; a token through `bridge.setStyle`.
-  // The reading and writing live in `Style` (style.svelte.js).
+  // The reading and writing live in `Style` (style.svelte.js), what the sections share and the panel
+  // keeps between selections in `Panel` (panel.svelte.js); each section is a component of sections/,
+  // in the panel's order, and the lists over the panel stay here, after them.
   // `selected` = Frame.selectionInfo(), with several selected the one clicked last (`others`: the
   // rest of them, each read by a Style of its own behind the panel's; one write goes to all);
   // `source` = the source width of its frame's page, `spec` its breakpoints {widths, source, sense}.
@@ -66,17 +60,8 @@
 
   // The lists over the panel close with another element (Panel).
   $effect(() => void (s.el, p.close()));
-  // Other (K2): `+` opens a row with the name and value to type; Enter on the value writes it.
-  async function addOther(input) {
-    const name = input.closest(".other-row").querySelector("[data-other-name]").value.trim().toLowerCase();
-    if (!/^-?[a-z][a-z0-9-]*$/.test(name)) return void (p.otherFailed = `"${name}" is not a property name`);
-    if (!input.value.trim()) return;
-    await s.write(name, input.value);
-    p.otherFailed = s.failed?.prop === name ? s.failed.message : "";
-    if (!p.otherFailed) p.adding = null;
-  }
-  // Modes (D20; formato-modos.html, 3): a row per collection the element sets; + picks a collection,
-  // then its mode; − is Auto. `modeList` {collection: name | null, anchor} the list open.
+  // Modes (D20; formato-modos.html, 3): Appearance's rows and the list its + or a row opens
+  // (`p.modeList` {collection: name | null, anchor}); − is Auto.
   const modal = $derived((props.vars?.collections ?? []).filter((c) => c.name && c.modes.length > 1));
   const ownModes = $derived(selected ? (selected.version, selected.modes("own")) : {});
   const pickMode = (collection, mode) => (mode === null ? (p.modeList = { ...p.modeList, collection }) : s.modeOp(collection, mode).then(() => (p.modeList = null)));
@@ -92,8 +77,8 @@
     const r = await window.bridge.editHtml({ page: selected.page, op: "tag", path: [...selected.path], el: { tag: selected.node.tag, classes: [...selected.node.classes] }, tag, ...namedOf(selected) });
     p.tagFailed = r.error ? refusal(r.error) : "";
   }
-  const family = $derived(selected?.computed["font-family"]?.split(",")[0].trim().replace(/^["']|["']$/g, "") ?? "");
   const fromPage = (file) => urlFrom(selected.page, file);
+  // The project's images (Fill's layer, Image's Source): a pick or an import put where `p.imageFor` says.
   const putPic = (file) => ((p.images = null), p.imageFor.put(fromPage(file)));
   async function importPics() {
     const r = await window.bridge.importImages();
@@ -137,48 +122,9 @@
     <Effects {s} {p} />
     <Colors {s} {p} tokens={props.tokens} source={props.source} others={props.others} onpaths={props.onpaths} />
 
-    <div class="style__section" data-section="Other">
-      <h2 class="style__title">Other<span class="style__tools">
-        <button class="style__add" aria-label="Add property" title="Add property: a declaration with no field" data-other-add disabled={!s.can} onclick={() => (p.adding = s.el)}><Icon name="plus" /></button>
-      </span></h2>
-      {#each s.other as d (d.name)}
-        {@const ignored = !CSS.supports(d.name, d.value)}
-        <div class="other-row" class:is-ignored={ignored} data-other={d.name} title={ignored ? "the browser ignores this" : null}>
-          <span class="other-row__name" title="{d.name} · {d.note}">{d.name}</span>
-          <StyleField {s} name={d.name} placeholder="" />
-          <button class="style__action style__action--panel other-row__remove" aria-label="Remove {d.name}" title="Remove" data-other-remove={d.name} disabled={!s.can} onclick={() => s.write(d.name, "")}><Icon name="minus" /></button>
-        </div>
-      {/each}
-      {#if p.adding === s.el}
-        <div class="other-row other-row--new" data-other-new>
-          <label class="style__field"><input class="style__input" data-other-name placeholder="property" spellcheck="false" aria-label="Property" {@attach (el) => el.focus()}
-            onkeydown={(e) => (e.key === "Enter" || e.key === "Tab") && e.currentTarget.value.trim() && (e.preventDefault(), e.currentTarget.closest(".other-row").querySelector("[data-other-value]").focus())} /></label>
-          <label class="style__field"><input class="style__input" data-other-value placeholder="value" spellcheck="false" aria-label="Value" onkeydown={(e) => e.key === "Enter" && addOther(e.currentTarget)} /></label>
-          <button class="style__action style__action--panel other-row__remove" aria-label="Cancel" title="Cancel" onclick={() => (p.adding = null)}><Icon name="x" /></button>
-        </div>
-        {#if p.otherFailed}<p class="style__note style__note--failed">{p.otherFailed}</p>{/if}
-      {/if}
-    </div>
+    <Other {s} {p} />
 
-    <div class="style__section" data-section="Accessibility" data-open={p.a11y}>
-      <h2 class="style__title"><button class="style__fold" aria-expanded={p.a11y} onclick={() => (p.a11y = !p.a11y)}><Icon name={p.a11y ? "caret-down" : "caret-right"} />Accessibility</button></h2>
-      {#if p.a11y}
-        {@const tags = tagsFor(selected.node.tag).filter((t) => !HEADS[t] || t === "p" || t === selected.node.tag)}
-        <div class="prop-row" data-a11y="tag">
-          <span class="prop-row__label">Tag</span>
-          <div class="prop-row__controls">
-            <button class="style__field style__tag-pick" style:anchor-name="--a11y-tag" title="the element" disabled={!s.can || many > 1 || tags.length < 2} data-a11y-tag={selected.node.tag} onclick={() => (p.tagList = p.tagList === "a11y" ? false : "a11y")}>
-              <span class="style__mode-name">{selected.node.tag}</span>{#if tags.length > 1}<Icon name="caret-down" />{/if}
-            </button>
-          </div>
-        </div>
-        <div class="prop-row" data-a11y="name">
-          <span class="prop-row__label">Name</span>
-          <div class="prop-row__controls"><AttrField {s} {p} name="aria-label" none="None" /></div>
-        </div>
-        {#if p.attrFailed}<p class="style__note style__note--failed">{p.attrFailed}</p>{/if}
-      {/if}
-    </div>
+    <Accessibility {s} {p} />
     {/if}
     <datalist id="style-weights">{#each [100, 200, 300, 400, 500, 600, 700, 800, 900] as w (w)}<option value={w}></option>{/each}</datalist>
     {#if p.modeList}

@@ -15,6 +15,7 @@
   import RemoveTool from "./RemoveTool.svelte";
   import StyleButton from "./StyleButton.svelte";
   import Fill from "./sections/Fill.svelte";
+  import Selection from "./sections/Selection.svelte";
   import Layout from "./sections/Layout.svelte";
   import { HEADS, Panel, color, hex } from "./panel.svelte.js";
   import { Variants, componentAt, multiEdit } from "../components/index.js";
@@ -54,7 +55,6 @@
   const many = $derived(new Set([selected, ...(props.others ?? [])].filter(Boolean).map((o) => `${o.page}|${o.path.join()}`)).size);
   const p = new Panel({ get selected() { return selected; }, get many() { return many; } });
 
-  const row = $derived(!selected?.computed["flex-direction"].startsWith("column"));
   // Text align: the computed one pressed (start is left).
   const ALIGNS = [["left", "text-align-left", "Left"], ["center", "text-align-center", "Center"], ["right", "text-align-right", "Right"]];
   const aligned = $derived({ start: "left", end: "right" }[selected?.computed["text-align"]] ?? selected?.computed["text-align"]);
@@ -376,35 +376,7 @@
 
 {#if selected && s.ready}
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
-    <div class="style__section" data-section="Selection">
-      <!-- the layer: its type's icon, name and breakpoint; off the source, the chip counts this width's own values and opens in place -->
-      {#if props.page}
-      <h2 class="style__title style__title--selection" title="the page"><span class="style__type"><Icon name="file" /></span><span class="style__name">{props.page.src}</span></h2>
-      {:else}
-      <h2 class="style__title style__title--selection" title={selected.node.type ?? selected.node.tag}><span class="style__type"><Icon name={typeIcon(selected.node.type, row)} /></span>
-        <span class="style__name">{many > 1 ? `${many} selected` : selected.label}</span><span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
-        {#if s.overrides.length}
-          {@const n = s.overrides.length}
-          <span class="style__chip" class:is-open={p.chip === s.el || p.applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (p.chip = null)}>
-            <button class="style__chip-count" title="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onclick={() => (p.chip = s.el)}>{s.mark} · {n}</button>
-            <span class="style__chip-open">{n} {n > 1 ? "values" : "value"} at <b>{s.mark}</b>
-              <button class="style__apply" data-apply style:anchor-name="--apply-to" aria-haspopup="dialog" aria-expanded={p.applyList} onclick={() => (p.applyList = !p.applyList)}>Apply to…</button>
-              <button class="style__action style__action--panel" data-reset-width aria-label="Reset this width" title="Reset this width" onclick={() => s.resetWidth()}><Icon name="arrow-counter-clockwise" /></button>
-            </span>
-          </span>
-        {/if}
-        <span class="style__tools">
-          {#if componentAt(selected) && !componentAt(selected).instance && componentAt(selected).c.variants.length > 1}
-            <button class="style__action style__action--panel" class:is-on={multiEdit.on} data-multi aria-pressed={multiEdit.on} aria-label="Multi-edit variants"
-              title="Multi-edit variants: the same part in every variant" onclick={() => (multiEdit.on = !multiEdit.on)}><Icon name="stack" /></button>
-          {/if}
-          <button class="style__action style__action--panel" data-match aria-label="Select matching layers" title="Select matching layers" onclick={() => props.onmatch()}><Icon name="selection-all" /></button>
-        </span>
-      </h2>
-      {/if}
-      {#if s.failed?.prop === ""}<p class="style__note style__note--failed">{s.failed.message}</p>{/if}
-      {#if s.own.error}<p class="style__note style__note--failed">{s.own.error}</p>{/if}
-    </div>
+    <Selection {s} {p} page={props.page} onmatch={props.onmatch} />
     {#if props.page}{@render pageSection()}{:else}
     <Variants {selected} onpick={props.onpick} onhold={props.onhold} own={s.own} source={props.source} />
 

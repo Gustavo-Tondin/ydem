@@ -1,0 +1,83 @@
+/* sections/Selection.svelte */
+/* Selection: the panel's head, the layer's type, name and breakpoint, and the width chip */
+/* the Selection's title (section-head--selection): the type's icon, the name, the breakpoint in grey */
+.style__title--selection {
+  height: 2rem;
+}
+
+.style__type {
+  display: flex;
+  color: var(--app-on-chrome-weak);
+}
+
+.style__weak {
+  flex: none;
+  color: var(--app-on-chrome-weak);
+  font-weight: 400;
+}
+
+/* the width chip (D15): "≤ 768 · 2", small and grey; on hover or a click it opens in place:
+   "2 values at ≤ 768", Apply to all and ↺ */
+.style__chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.25rem;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-control);
+  color: var(--app-on-chrome-weak);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.style__chip-count {
+  padding: 0 0.4375rem;
+  font: 500 0.625rem / 1.25rem var(--app-font-mono);
+}
+
+.style__chip-open {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.625rem;
+}
+
+.style__chip:is(:hover, :focus-within, .is-open) .style__chip-count {
+  display: none;
+}
+
+.style__chip:is(:hover, :focus-within, .is-open) .style__chip-open {
+  display: flex;
+}
+
+.style__chip b {
+  color: var(--app-on-chrome);
+  font-weight: 500;
+}
+
+.style__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* the chip's own buttons keep it too */
+.style__chip-count:focus-visible,
+.style__apply:focus-visible {
+  outline: 1px solid var(--app-accent);
+}
+
+.style__apply {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--app-radius-field);
+  background: var(--app-control);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.style__apply:hover {
+  background: var(--app-control-strong);
+}

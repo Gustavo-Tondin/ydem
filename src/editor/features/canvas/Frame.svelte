@@ -315,7 +315,7 @@
   {/each}
   <!-- svelte-ignore a11y_no_static_element_interactions (the pointer's place, for Alt's distances) -->
   <div class="frame__hit" class:is-off={using} style:height="{height ?? VIEWPORT}px" onwheel={hitWheel} onpointermove={(e) => (point = local(e.clientX, e.clientY))} onpointerleave={() => (point = null)}>
-    <FrameOverlay {sel} {rest} {others} {hov} {placed} {measured} lifting={h.lifting} guides={h.guides} {whole} {picked} {zoom} {grip} {drag} {resize} {hug} />
+    <FrameOverlay {sel} {rest} {others} {hov} {placed} {measured} lifting={h.lifting} guides={h.guides} {whole} {picked} top={world && selected?.length === 2} {zoom} {grip} {drag} {resize} {hug} />
   </div>
   {#if edge && !library.groups.some((g) => g.file === src)}<div class="frame__edge" class:is-over={whole} class:is-held={sizing} style:height="{height ?? VIEWPORT}px" title="Drag to change {width}"></div>{/if}
   {#if waving}

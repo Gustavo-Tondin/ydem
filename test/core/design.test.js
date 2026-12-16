@@ -164,20 +164,20 @@ const geo = (text, name) => { const f = framesOf(text).frames.find((x) => x.name
 // The lint of site-desenho with explore.html as `text`.
 const clean = (text) => assert.deepEqual(lint(folder({ [EXPLORE]: text })), []);
 
-test("addFrame: a frame last in the <body>, its geometry in its <style>; Fit content with no height", () => {
+test("addFrame: a frame last in the <body>, its geometry and white fill in its <style>; Fit content with no height", () => {
   const empty = newDesign("T");
   const a = addFrame(empty, { name: "Home 390", x: 0, y: 0, w: 390, h: 844 });
   assert.deepEqual(a.path, [1, 0]);
   assert.deepEqual(hunk(empty, a.text), [[], [
     '    <div data-name="Home 390">',
-    "        <style>@scope { :scope { position: absolute; left: 0; top: 0; width: 390px; height: 844px; overflow: clip; container-type: size; contain: layout; } }</style>",
+    "        <style>@scope { :scope { position: absolute; left: 0; top: 0; width: 390px; height: 844px; overflow: clip; container-type: size; contain: layout; background-color: #ffffff; } }</style>",
     "    </div>",
   ]]);
   const b = addFrame(a.text, { name: 'Sobre "1"', x: -40.125, y: 1000, w: 1440 });
   assert.deepEqual(b.path, [1, 1]);
   assert.deepEqual(hunk(a.text, b.text)[1], [
     "    <div data-name='Sobre \"1\"'>",
-    "        <style>@scope { :scope { position: absolute; left: -40.13px; top: 1000px; width: 1440px; overflow: clip; container-type: inline-size; contain: layout; } }</style>",
+    "        <style>@scope { :scope { position: absolute; left: -40.13px; top: 1000px; width: 1440px; overflow: clip; container-type: inline-size; contain: layout; background-color: #ffffff; } }</style>",
     "    </div>",
   ]);
   assert.deepEqual(framesOf(b.text).frames.map((f) => [f.name, f.x, f.y, f.w, f.h, f.fit]), [["Home 390", 0, 0, 390, 844, false], ['Sobre "1"', -40.13, 1000, 1440, null, true]]);

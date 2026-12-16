@@ -29,11 +29,12 @@ const free = (html, name, path = []) => {
 };
 const style = (html, path, decls) => decls.reduce((t, [p, v]) => setOwnStyle(t, path, p, v).text, html);
 
-// A new frame `name` at x, y, w × h px (h null: Fit content), last in the <body>.
+// A new frame `name` at x, y, w × h px (h null: Fit content), last in the <body>, white as Figma's
+// frame (D13 of the P1a: the panel's Fill swaps it for a token).
 export function addFrame(html, { name, x, y, w, h = null }) {
   const v = free(html, name);
   const geo = [`left: ${len(x, "x")}`, `top: ${len(y, "y")}`, `width: ${size(w, "width")}`, ...(h == null ? [] : [`height: ${size(h, "height")}`])];
-  const scope = `position: absolute; ${geo.join("; ")}; overflow: clip; container-type: ${h == null ? "inline-size" : "size"}; contain: layout;`;
+  const scope = `position: absolute; ${geo.join("; ")}; overflow: clip; container-type: ${h == null ? "inline-size" : "size"}; contain: layout; background-color: #ffffff;`;
   const r = insert(html, BODY, kids(kids(kids(parse(html))[0])[1]).length, `<div>\n\t<style>@scope { :scope { ${scope} } }</style>\n</div>`);
   return rename(r.text, r.path, v);
 }

@@ -6,9 +6,10 @@
   // screen (`lifting`: the box it goes into, the slot and the ghost), else the selection: with
   // `others`, each one's outline alone (`sel` and `rest`); else `sel` with a tick per padding side and
   // gap (`drag` on its grip), the size handles (`resize`, `hug` on a double click; none at the sides
-  // when `whole`), its label (inside when `zoom` leaves no room above), the magnet's `guides` and Alt's
+  // when `whole`), its label (inside when `zoom` leaves no room above, or when `top`: a design canvas's frame, whose name
+  // is above it, D17 of the P1a), the magnet's `guides` and Alt's
   // `measured` distances. `grip(name, side)` as Frame's; `picked`: outlined as data-picked, no handles.
-  let { sel, rest, others, hov, placed, measured, lifting, guides, whole, picked, zoom, grip, drag, resize, hug } = $props();
+  let { sel, rest, others, hov, placed, measured, lifting, guides, whole, picked, top, zoom, grip, drag, resize, hug } = $props();
   // The size handles: sides, then corners on top of them.
   const SIZES = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]];
 </script>
@@ -49,7 +50,7 @@
         {/if}
       {/each}
     {/if}
-    <span class="sel__label" class:is-inside={r.top * zoom < 24}>{sel.text}</span>
+    <span class="sel__label" class:is-inside={top || r.top * zoom < 24}>{sel.text}</span>
   </div>
   {#each Object.values(guides).filter(Boolean) as g, i (i)}{@render line(g)}{/each}
   {#if measured}

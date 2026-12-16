@@ -1,6 +1,7 @@
 {
   "name": "ydem",
   "productName": "ydem",
+  "desktopName": "ydem.desktop",
   "version": "0.117.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -13,18 +14,44 @@
     "test": "node --test test/core test/main test/arch",
     "smoke": "vite build --logLevel warn && electron test/smoke.js",
     "battery": "node test/battery.js",
-    "shots": "vite build --logLevel warn && XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= electron test/ui-shots.js"
+    "shots": "vite build --logLevel warn && XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= electron test/ui-shots.js",
+    "dist": "vite build --logLevel warn && electron-builder --linux"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "electron": "45.2.1",
+    "electron-builder": "26.18.0",
     "svelte": "5.57.3",
     "vite": "8.3.5"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "electron-updater": "6.8.11",
     "parse5": "8.1.0",
     "postcss": "8.5.32",
     "zod": "4.6.7"
+  },
+  "build": {
+    "appId": "dev.gustavotondin.ydem",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "dist/**",
+      "src/**",
+      "!src/editor/**",
+      "package.json"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Graphics",
+      "artifactName": "${productName}-linux.${ext}",
+      "syncDesktopName": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Gustavo-Tondin",
+      "repo": "ydem"
+    }
   }
 }

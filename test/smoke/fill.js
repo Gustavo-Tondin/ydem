@@ -121,6 +121,11 @@ export default async function fill(t) {
   await type("border-radius", "--radius-s");
   s = step("1 1");
   check(s.ok && own(LEAD).endsWith("border-radius: var(--radius-s); } }") && (await cs(LEAD, "border-radius")) === "8px", `Radius --radius-s → ${s.lines}: "${own(LEAD)}"`);
+  // Per corner: the fields in the order they are seen, row by row (P1a 1); opening them writes nothing.
+  const corners = () => js(`[...document.querySelectorAll('.panel--right [data-section="Appearance"] .style__field[title^="border-"]')].map((f) => f.querySelector(".style__prefix").textContent + f.title.split(" · ")[0].replace(/border-|-radius/g, "")).join(" ")`);
+  for (let k = 0; k < 2 && !(await corners()); k++) click(await at(panel('[data-section="Appearance"] [data-sides="radius"]'))), await painted();
+  const order = await corners();
+  check(order === "↖top-left ↗top-right ↙bottom-left ↘bottom-right", `Radius per corner → ${order}`);
   const effect = async (k) => {
     click(await at(panel('[data-section="Effects"] [data-add="Effects"]'))); // opens the list: no write
     await until('document.querySelector(".effect-list [data-add-effect]")');

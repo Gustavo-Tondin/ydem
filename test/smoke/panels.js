@@ -1,7 +1,8 @@
 // gesture · --panels
 // --panels (D4, D5, D16): real drags on the edges. The right one 80 px left = 22.5rem, the left
-// one 48 px right = 19rem with the pages kept on screen, the Canvases | Layers line 100 px down
-// (past its 20 % floor: site-formato's top pane is short);
+// one 48 px right = 19rem with the pages kept on screen (the panels float over the canvas), the
+// Canvas | Layers line 100 px down (the top pane stays as tall as its rows: the line is its most),
+// then 40 px up (the pane shrinks and scrolls);
 // only the cursor shows (nothing painted, the grip on top of the canvas); ui.json gets each value
 // on release, and the editor opened again has them; a double-click on each gives the default
 // back; a broken ui.json opens with the defaults. Then F and the selection as before. Starts
@@ -43,11 +44,13 @@ export default async function panels(t) {
   await drag("left", 48, 0);
   const afterLeft = await sizes();
   await drag("split", 0, 100);
+  const down = await sizes();
+  await drag("split", 0, -40);
   const s1 = await sizes(), k1 = kept();
   await png("smoke-paineis.png");
   const dragOk = s0.left === 256 && s0.right === 280 && afterRight[0].right === 360 && afterRight[1]?.right === 22.5 && afterLeft.left === 304 && afterLeft.page === s0.page
-    && s1.top >= s0.top + 99 && s1.top <= s0.top + 101 && k1?.left === 19 && k1.right === 22.5 && k1.split > 20 && k1.split < 80;
-  console.log(`panels: cursor/paint/top ${look} · right 80 px → ${afterRight[0].right} px, ui.json right ${afterRight[1]?.right} · left 48 px → ${afterLeft.left} px, pages ${afterLeft.page === s0.page ? "kept" : `MOVED ${s0.page} → ${afterLeft.page}`} · split 100 px → top pane ${s0.top} → ${s1.top} px, ui.json ${JSON.stringify(k1)} · ${lookOk && dragOk ? "ok" : "FAIL"}`);
+    && down.top === s0.top && s1.top >= s0.top - 41 && s1.top <= s0.top - 39 && k1?.left === 19 && k1.right === 22.5 && k1.split > 5 && k1.split < 80;
+  console.log(`panels: cursor/paint/top ${look} · right 80 px → ${afterRight[0].right} px, ui.json right ${afterRight[1]?.right} · left 48 px → ${afterLeft.left} px, pages ${afterLeft.page === s0.page ? "kept" : `MOVED ${s0.page} → ${afterLeft.page}`} · split 100 px down → top pane ${s0.top} → ${down.top} px (want its rows'), 40 px up → ${s1.top} px, ui.json ${JSON.stringify(k1)} · ${lookOk && dragOk ? "ok" : "FAIL"}`);
   const again = await reopened();
   const againOk = again.left === s1.left && again.right === s1.right && Math.abs(again.top - s1.top) <= 1;
   for (const key of ["right", "left", "split"]) {

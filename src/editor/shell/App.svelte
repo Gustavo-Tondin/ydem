@@ -45,7 +45,7 @@
   let twins = $state([]); // the same in the other breakpoints picked with it (C4)
   // The width of the selection's frame when it is not its plate's source, else 0.
   const variation = $derived(selected && !frames.find((f) => f.key === selected.key)?.source ? selected.width : 0);
-  let tab = $state("pages"); // left panel's lower part: "pages" (Layers) | "components" | "assets"; Canvases stay above
+  let tab = $state("pages"); // left panel's lower part: "pages" (Layers) | "components" | "assets"; Canvas stays above
   // The project's tokens (Assets tab, right panel with nothing selected, the selection's colors),
   // read again when a .css changes; the variables by collection with their modes (D20), again
   // when a page changes too (the containers of each mode); the mode of each collection the frames
@@ -142,7 +142,7 @@
   <button class="panel__collapse panel__collapse--{side}" aria-label={label} title={label} aria-expanded={panels.open[side]} onclick={() => panels.toggle(side)}><Icon name="sidebar-simple" /></button>
 {/snippet}
 
-<!-- The parts the registry's tabs and views show (registry.js), by id: `tabs` below Canvases, `views` in the right panel. -->
+<!-- The parts the registry's tabs and views show (registry.js), by id: `tabs` below Canvas, `views` in the right panel. -->
 {#snippet layersTab()}
   <h2 class="panel__title">Layers
     <button class="panel__action" aria-label="Collapse all" title="Collapse all (the path to the selection stays open)" onclick={() => foldAll(false)}><Icon name="arrows-in-line-vertical" /></button>
@@ -228,7 +228,7 @@
         {/each}
       </div>
     </div>
-    <!-- Canvases stay on top; the tabs switch the part below (D14, left.html "left-panel"). -->
+    <!-- Canvas stays on top; the tabs switch the part below (D14, left.html "left-panel"). -->
     <div class="panel__top-pane">
       <!-- the canvases by name (D13; canvas-lista.html): a click opens one, its pages are in Layers -->
       {#snippet nameField()}
@@ -238,8 +238,8 @@
             onkeydown={(e) => (e.key === "Enter" ? canvases.nameDone(e.currentTarget.value) : e.key === "Escape" && (canvases.naming = null))} onblur={(e) => canvases.nameDone(e.currentTarget.value)} />
         </div>
       {/snippet}
-      <section class="panel__group" aria-label="Canvases">
-        <h2 class="panel__title">Canvases
+      <section class="panel__group" aria-label="Canvas">
+        <h2 class="panel__title">Canvas
           <button class="panel__action" class:is-inert={!editing} inert={!editing} aria-label="New canvas" title="New canvas" data-new-canvas onclick={() => canvases.nameCanvas(null)}><Icon name="plus" /></button>
         </h2>
         {#each canvases.list.canvases as c (c.file)}
@@ -270,7 +270,7 @@
         {/if}
       </section>
     </div>
-    {@render edge("split", "Resize canvases and the tab below")}
+    {@render edge("split", "Resize Canvas and the tab below")}
     <section class="panel__group panel__group--fill">
       {@render tabs[tab]()}
     </section>

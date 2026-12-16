@@ -17,6 +17,8 @@
   let last = $state(null); // the group last created in
   let closed = $state({}); // group file → folded
   const at = $derived(componentAt(selected)?.c.name);
+  // A click only marks a tile (until the selection changes); a double-click, or Enter, goes to its main.
+  let marked = $state(null);
   const kebab = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const groups = $derived(library.groups.map((g) => ({ ...g, components: g.components.filter((c) => c.name.includes(kebab(query) || query.trim())) })).filter((g) => g.components.length));
   const open = () => selected && (form = { name: kebab(selected.node.name || "") || selected.node.tag, group: last ?? library.groups[0]?.name ?? "Components" });
@@ -66,8 +68,9 @@
           <div class="components__grid">
             {#each g.components as c (c.name)}
               <!-- component-tile: the main drawn small, ⋯ and + on hover, icon, name, instances -->
-              <div class="tile" class:is-selected={at === c.name} data-component={c.name}>
-                <button class="tile__thumb components__thumb" title="Go to {c.name}" data-go onclick={() => ongo(g, c)}
+              <div class="tile" class:is-selected={at === c.name || (marked?.name === c.name && marked.at === at)} data-component={c.name}>
+                <button class="tile__thumb components__thumb" title="Double-click to go to {c.name}" data-go
+                  onclick={(e) => (e.detail === 0 ? ongo(g, c) : (marked = { name: c.name, at }))} ondblclick={() => ongo(g, c)}
                   oncontextmenu={(e) => (e.preventDefault(), onmenu(e, c.name, actions(g, c)))}>
                   <iframe class="tile__frame" sandbox="allow-same-origin" tabindex="-1" title={c.name} srcdoc={doc(g, c)}></iframe>
                 </button>

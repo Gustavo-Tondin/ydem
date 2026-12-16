@@ -79,7 +79,7 @@ export default async function variants(t) {
   await step(async () => click(await at(`document.querySelector("[data-create-go]")`)));
   await until(`document.querySelector('[data-component="alto"]')`);
   await choose("main > section:nth-of-type(4) h2", "section", 2);
-  // the + of the tile inserts (since 0.107.0 a click on the picture is Go to component)
+  // the + of the tile inserts (a double-click on the picture is Go to component, P1a 1)
   send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="alto"] .components__thumb')`)) });
   await wait(150);
   await step(async () => click(await at(`document.querySelector('[data-component="alto"] [data-insert]')`)));
@@ -89,7 +89,7 @@ export default async function variants(t) {
   // Go to component, then + in Variants.
   send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="alto"] .components__thumb')`)) });
   await wait(150);
-  click(await at(`document.querySelector('[data-component="alto"] [data-go]')`));
+  click(await at(`document.querySelector('[data-component="alto"] [data-go]')`), 2);
   await until(`document.querySelector('[data-variants="alto"]')`, 10000);
   await step(async () => click(await at(`document.querySelector("[data-new-variant]")`)));
   await until(`(() => { const s = JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null"); return s?.label.includes("alto--variant-2"); })()`, 10000);
@@ -162,7 +162,7 @@ export default async function variants(t) {
   await tab("Components");
   send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="alto"] .components__thumb')`)) });
   await wait(150);
-  click(await at(`document.querySelector('[data-component="alto"] [data-go]')`));
+  click(await at(`document.querySelector('[data-component="alto"] [data-go]')`), 2);
   await until(`!!document.querySelector('[data-variants="alto"]')`, 10000);
   const FG = `fs.find(({ f }) => f.dataset.src === "${GROUP}")`;
   await choose(".alto--alerta h2", "h2", 0, FG);
@@ -189,7 +189,7 @@ export default async function variants(t) {
     await tab("Components");
     send({ type: "mouseMove", ...(await at(`document.querySelector('[data-component="alto"] .components__thumb')`)) });
     await wait(150);
-    click(await at(`document.querySelector('[data-component="alto"] [data-go]')`));
+    click(await at(`document.querySelector('[data-component="alto"] [data-go]')`), 2);
     await until(`!!document.querySelector('[data-variants="alto"]')`, 10000);
   };
   await goTo();

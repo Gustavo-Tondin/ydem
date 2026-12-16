@@ -205,12 +205,11 @@
   min-height: 0;
 }
 
-/* top pane: the canvases, at most ~half the column (the tab below keeps the rest) */
+/* top pane: the canvases, as tall as they are up to the line dragged (~half the column by default) */
 .panel__top-pane {
   display: flex;
   flex: none;
   flex-direction: column;
-  height: var(--split, auto);
   max-height: var(--split, 45%);
   min-height: 0;
   overflow-y: auto;
@@ -280,7 +279,7 @@
   transform: rotate(-90deg);
 }
 
-/* edges that resize: the line between Canvases and Layers, and the panels' sides; only the
+/* edges that resize: the line between Canvas and Layers, and the panels' sides; only the
    cursor shows (D4), over a grip wider than the line */
 .panel__edge {
   position: absolute;

@@ -88,8 +88,14 @@ export default async function components(t) {
   const count = await js(`document.querySelector('[data-component="aviso"] .components__count')?.textContent`);
   check(two === 2 && count === "2", `the tile's + → ${two} instances in ${page}, the tile counts ${count}`);
 
-  // Go to component: a click on the tile; the Components canvas, the main selected in magenta.
-  click(await at(`document.querySelector('[data-component="aviso"] [data-go]')`));
+  // Go to component: a click on the tile only marks it (the canvas stays); a double-click goes to the
+  // Components canvas, the main selected in magenta.
+  const tile = await at(`document.querySelector('[data-component="aviso"] [data-go]')`), file0 = await js(`document.querySelector('.panel__row--canvas[aria-current="true"]')?.dataset.file`);
+  click(tile);
+  await wait(400);
+  const stayed = await js(`document.querySelector('.panel__row--canvas[aria-current="true"]')?.dataset.file`), marked = await js(`document.querySelector('[data-component="aviso"]').classList.contains("is-selected")`);
+  check(stayed === file0 && marked, `one click on the tile → canvas ${stayed === file0 ? "kept" : `CHANGED to ${stayed}`}, tile ${marked ? "marked" : "NOT MARKED"}`);
+  click(tile, 2);
   await until(`(() => { const s = JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null"); return s?.page === "${GROUP}" && s.label.startsWith("p.aviso"); })()`, 10000)
     .catch(async (e) => { await png("smoke-components-go-failed.png"); console.log(log.join("\n"), await selected(), await js(`[...document.querySelectorAll("iframe")].map((f) => f.dataset.src + " " + f.dataset.width).join(", ")`)); throw e; });
   const magenta = await js(`getComputedStyle(document.querySelector(".sel")).outlineColor`);

@@ -195,7 +195,7 @@
     position: absolute;
     z-index: 5;
     top: 3rem;
-    left: 50%;
+    left: var(--canvas-mid, 50%);
     display: grid;
     grid-template-columns: 10rem 1fr;
     width: min(60rem, 100% - 2rem);

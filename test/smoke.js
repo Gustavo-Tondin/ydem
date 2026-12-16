@@ -314,7 +314,8 @@ async function main() {
   if (!(orderOk && boxOk && mcpOk && layersOk && useOk)) return 1;
 
   // The window's chrome (0.29.0), real input: each side panel collapses from the icon on its top
-  // and comes back from the canvas corner, the pages staying where they were on screen; − and +
+  // and comes back from the canvas corner; the panels float over the canvas (P1a 1), so neither its
+  // width nor the pages on screen change; − and +
   // of the zoom are one wheel notch each; H takes the hand (a drag pans, no selection); then a
   // capture in the dark theme.
   const where = () => js('(() => { const f = document.querySelector("iframe").getBoundingClientRect(), c = document.querySelector(".app__canvas"); return `${Math.round(f.left)},${Math.round(f.top)} ${c.offsetWidth}`; })()');
@@ -396,9 +397,9 @@ async function main() {
   nativeTheme.themeSource = "system";
   const near = (a, b) => Math.abs(a / b - 1) < 0.001;
   const [pos0, w0] = at0.split(" "), [posC, wC] = closed.split(" ");
-  const chromeOk = posC === pos0 && Number(wC) > Number(w0) && hiddenBoth && reopened === at0 && near(z1, z0 * Math.exp(0.5)) && shownZ === `${Math.round(z1 * 100)}%` && near(z2, z0)
+  const chromeOk = posC === pos0 && wC === w0 && hiddenBoth && reopened === at0 && near(z1, z0 * Math.exp(0.5)) && shownZ === `${Math.round(z1 * 100)}%` && near(z2, z0)
     && hand[0] === "hand" && hand[1] === "HAND (H)" && handMoved === "40,20" && handBack && floor === "rgb(24, 22, 20)";
-  console.log(`chrome: both panels collapsed → canvas ${w0} → ${wC} px wide, first frame ${posC === pos0 ? "kept at" : "MOVED from"} ${pos0}${posC === pos0 ? "" : ` to ${posC}`}, ${hiddenBoth ? "2 reopen buttons" : "PANELS OR BUTTONS WRONG"} · reopened ${reopened === at0 ? "as before" : `DIFFERENT ${reopened}`}`);
+  console.log(`chrome: both panels collapsed → canvas ${w0} → ${wC} px wide (want the same), first frame ${posC === pos0 ? "kept at" : "MOVED from"} ${pos0}${posC === pos0 ? "" : ` to ${posC}`}, ${hiddenBoth ? "2 reopen buttons" : "PANELS OR BUTTONS WRONG"} · reopened ${reopened === at0 ? "as before" : `DIFFERENT ${reopened}`}`);
   console.log(`  zoom + ${z0.toFixed(3)} → ${z1.toFixed(3)} (×${(z1 / z0).toFixed(4)}, "${shownZ}") · − → ${z2.toFixed(3)} · H → ${hand[0]} "${hand[1]}" · drag ${handMoved} (want 40,20), ${handBack ? "back" : "NOT BACK"} · dark floor ${floor} · ${chromeOk ? "ok" : "FAIL"}`);
   if (!chromeOk) return 1;
 

@@ -21,7 +21,7 @@
   // drag nor right-button menu, nothing written but Ctrl+Z of earlier writes, and no dock (the shell puts its bar there).
   // `canvasFile`: the file of the canvas on screen (D13; the main's choice until `open(file)`); `list`:
   // every canvas {name, file, pages} and the pages on none (`outside`), read again as .html files change.
-  let { canvasFile = $bindable(), list = $bindable({ canvases: [], outside: [] }), frames = $bindable([]), view = $bindable({ x: 0, y: 0, z: 1 }), selected = $bindable(null), selectedAll = $bindable([]), selectedWidths = $bindable([]), selectedPage = $bindable(null), modes = {}, grip, editing = false } = $props(); // modes: Frame's; grip: StylePanel's
+  let { canvasFile = $bindable(), list = $bindable({ canvases: [], outside: [] }), frames = $bindable([]), view = $bindable({ x: 0, y: 0, z: 1 }), selected = $bindable(null), selectedAll = $bindable([]), selectedWidths = $bindable([]), selectedPage = $bindable(null), modes = {}, grip, editing = false, cover = [0, 0] } = $props(); // modes: Frame's; grip: StylePanel's; cover: rem of each side under a panel
   let el;
   let heights = $state({});
   let refs = $state([]); // reference images: [{src, x, y, key}]
@@ -275,7 +275,7 @@
     vp.fit(box);
   }
 
-  const vp = viewport(() => view, (v) => (view = v), () => el, [64 + SIDE * 16, 48 + TOP * 16, 64 + BOTTOM * 16]); // pan, zoom, fit
+  const vp = viewport(() => view, (v) => (view = v), () => el, () => [...cover.map((c) => 64 + (SIDE + c) * 16), 48 + TOP * 16, 64 + BOTTOM * 16]); // pan, zoom, fit
 
   // A design canvas's frames as drawn on the plane ([{x, y, box: [w, h]}]; Fit content: its height
   // now), or only the one at <body> index `i`; none drawn yet: the world.

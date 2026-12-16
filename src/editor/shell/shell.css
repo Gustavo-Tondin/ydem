@@ -124,8 +124,9 @@
 }
 
 /* App.svelte */
-/* layout: the black floor (island) with the title bar on it, then one tile: pages | canvas | panel,
-   rounded only at its outer corners, straight hairlines between */
+/* layout: the black floor (island) with the title bar on it, then one tile: the canvas, as wide as
+   the three columns, with the pages | panel floating over it in theirs, rounded only at its outer
+   corners, straight hairlines between; --cover-left/right: how much of the canvas the open panels hide */
 .app {
   display: grid;
   grid-template: "bar bar bar" auto "left canvas right" 1fr / var(--left-w, 16rem) minmax(0, 1fr) var(--right-w, 17.5rem);
@@ -137,24 +138,15 @@
   grid-area: bar;
 }
 
-/* the canvas: a dot grid over the warm grey; it takes the place of a collapsed panel and its corners */
+/* the canvas: a dot grid over the warm grey, under the panels; --canvas-mid: the middle of what shows of it */
 .app__canvas {
-  grid-area: canvas;
+  --canvas-mid: calc(50% + (var(--cover-left, 0rem) - var(--cover-right, 0rem)) / 2);
   position: relative;
+  grid-row: canvas;
+  grid-column: left-start / right-end;
   overflow: hidden;
+  border-radius: var(--app-radius-window);
   background: radial-gradient(circle, var(--app-outline) 1px, transparent 1.5px) 0 0 / 1.25rem 1.25rem, var(--app-canvas);
-}
-
-.is-left-closed .app__canvas {
-  grid-column-start: left;
-  border-top-left-radius: var(--app-radius-window);
-  border-bottom-left-radius: var(--app-radius-window);
-}
-
-.is-right-closed .app__canvas {
-  grid-column-end: right;
-  border-top-right-radius: var(--app-radius-window);
-  border-bottom-right-radius: var(--app-radius-window);
 }
 
 /* button that opens a collapsed panel again: in the canvas corner of its side, a white tile as the panel it brings back */
@@ -185,6 +177,7 @@
 /* panel: a column of the tile, groups 0.75rem apart; --right adds the top row with a line under it */
 .panel {
   position: relative;
+  z-index: 1;
   grid-area: left;
   display: flex;
   flex-direction: column;

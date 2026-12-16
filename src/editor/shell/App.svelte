@@ -128,8 +128,9 @@
   // For the style panel, the page's breakpoints of the selected frame and its source, the base width.
   const spec = $derived(frames.find((f) => f.key === selected?.key)?.spec);
   const source = $derived(spec?.source);
-  let main;
-  const panels = new Panels({ get view() { return view; }, set view(v) { view = v; }, get main() { return main; } });
+  const panels = new Panels();
+  // How much of the canvas each open panel covers (rem): the fit and the canvas's own chrome keep clear of it.
+  const cover = $derived([panels.open.left ? panels.ui.left : 0, right ? panels.ui.right : 0]);
 </script>
 
 {#snippet edge(key, label)}
@@ -213,7 +214,7 @@
 
 <svelte:window onkeydowncapture={canvases.carryKey} onkeyupcapture={canvases.carryKey} />
 
-<div class="app" class:is-left-closed={!panels.open.left} class:is-right-closed={!right} style:--left-w="{panels.ui.left}rem" style:--right-w="{panels.ui.right}rem" style:--split={panels.ui.split == null ? null : `${panels.ui.split}%`}>
+<div class="app" style:--left-w="{panels.ui.left}rem" style:--right-w="{panels.ui.right}rem" style:--cover-left="{cover[0]}rem" style:--cover-right="{cover[1]}rem" style:--split={panels.ui.split == null ? null : `${panels.ui.split}%`}>
   <TitleBar onorganize={organize} />
 
   <!-- the drag of a page onto a canvas, from any of its rows (carryDown) -->
@@ -276,8 +277,8 @@
     {@render edge("left", "Resize left panel")}
   </nav>
 
-  <main class="app__canvas" bind:this={main}>
-    <Canvas bind:this={canvas} bind:canvasFile={canvases.file} bind:list={canvases.list} bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} bind:selectedPage={pageKey} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
+  <main class="app__canvas">
+    <Canvas bind:this={canvas} {cover} bind:canvasFile={canvases.file} bind:list={canvases.list} bind:frames bind:view bind:selected bind:selectedAll={selection} bind:selectedWidths={twins} bind:selectedPage={pageKey} {modes} {editing} grip={editing ? (name, i) => design?.grip(name, i) : null} />
     {#if !panels.open.left}<button class="app__reopen" aria-label="Show left panel" title="Show left panel" onclick={() => panels.toggle("left")}><Icon name="sidebar-simple" /></button>{/if}
     {#if table && editing}<VariablesTable {vars} {tokens} bind:box={panels.ui.vars} onbox={panels.keep} onclose={() => (table = false)} />{/if}
     {#if access?.access === "read"}<ConvertNotice count={access.count} />{/if}

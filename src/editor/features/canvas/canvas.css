@@ -230,12 +230,12 @@
     color: var(--app-text);
   }
 
-  /* tool dock: a black island floating at the bottom of the canvas; the active tool and its caret */
+  /* tool dock: a black island floating at the bottom of the canvas, in the middle of what shows of it; the active tool and its caret */
   /* the bar of a variation made in place: magenta, where the dock is */
   .place {
     position: absolute;
     bottom: 0.75rem;
-    left: 50%;
+    left: var(--canvas-mid, 50%);
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -286,7 +286,7 @@
     anchor-name: --dock;
     position: absolute;
     bottom: 0.75rem;
-    left: 50%;
+    left: var(--canvas-mid, 50%);
     display: flex;
     align-items: center;
     gap: 0.125rem;
@@ -502,6 +502,7 @@
   /* notice: one short line above the dock and its tip (undo, redo, a refusal) */
   .notice {
     bottom: 5rem;
+    left: var(--canvas-mid, 50%);
     padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
     font-weight: 500;
@@ -510,7 +511,7 @@
   /* zoom of the canvas: in its bottom right corner, a − and a + on the sides of the value */
   .zoom {
     position: absolute;
-    right: 0.75rem;
+    right: calc(var(--cover-right, 0rem) + 0.75rem);
     bottom: 0.75rem;
     display: flex;
     align-items: center;

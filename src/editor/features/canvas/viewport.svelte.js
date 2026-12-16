@@ -1,8 +1,8 @@
-// Pan and zoom of the plane: `get()` and `set(view)` the canvas's {x, y, z}, `el()` its root, `margin`
-// [side, top, bottom] screen px a fit leaves around. The plane is its own layer, so pan and zoom
+// Pan and zoom of the plane: `get()` and `set(view)` the canvas's {x, y, z}, `el()` its root, `margin()`
+// [left, right, top, bottom] screen px a fit leaves around (the floating panels in it). The plane is its own layer, so pan and zoom
 // only move pixels already drawn; 150 ms after a zoom it leaves the layer for one frame to be
 // drawn sharp at the new scale (`fresh`).
-export function viewport(get, set, el, [px, top, bottom]) {
+export function viewport(get, set, el, margin) {
   let fresh = $state(false);
   let zoomEnd;
   // cx, cy are window coordinates.
@@ -15,7 +15,7 @@ export function viewport(get, set, el, [px, top, bottom]) {
     set({ x: cx - ((cx - view.x) * z) / view.z, y: cy - ((cy - view.y) * z) / view.z, z });
   }
   // Two fingers / wheel pan; Ctrl + wheel and pinch (Chromium sends ctrlKey) zoom at the cursor,
-  // a wheel notch at most e^0.5; the − and + of the zoom do one notch at the canvas center.
+  // a wheel notch at most e^0.5; the − and + of the zoom do one notch at the center of what shows.
   const [NOTCH, RATE] = [50, 0.01];
   function wheel(e) {
     e.preventDefault?.();
@@ -24,17 +24,17 @@ export function viewport(get, set, el, [px, top, bottom]) {
     else set({ ...view, x: view.x - e.deltaX * k, y: view.y - e.deltaY * k });
   }
   function zoomStep(dir) {
-    const r = el().getBoundingClientRect();
-    zoomAt(r.left + r.width / 2, r.top + r.height / 2, Math.exp(dir * NOTCH * RATE));
+    const [r, [ml, mr]] = [el().getBoundingClientRect(), margin()];
+    zoomAt(r.left + (r.width + ml - mr) / 2, r.top + r.height / 2, Math.exp(dir * NOTCH * RATE));
   }
   // Fits the boxes [left, top, right, bottom] (plane px) in the canvas with `margin` around, never above 100%.
   function fit(box) {
     if (!box.length || !el()) return;
     const [l, t] = [0, 1].map((i) => Math.min(...box.map((b) => b[i])));
     const [r, b] = [2, 3].map((i) => Math.max(...box.map((bb) => bb[i])));
-    const { clientWidth: w, clientHeight: h } = el();
-    const z = Math.min(1, (w - 2 * px) / (r - l), (h - top - bottom) / (b - t));
-    set({ x: (w - (r - l) * z) / 2 - l * z, y: top + (h - top - bottom - (b - t) * z) / 2 - t * z, z });
+    const [{ clientWidth: w, clientHeight: h }, [ml, mr, top, bottom]] = [el(), margin()];
+    const z = Math.min(1, (w - ml - mr) / (r - l), (h - top - bottom) / (b - t));
+    set({ x: ml + (w - ml - mr - (r - l) * z) / 2 - l * z, y: top + (h - top - bottom - (b - t) * z) / 2 - t * z, z });
   }
   return { get fresh() { return fresh; }, wheel, zoomStep, fit };
 }

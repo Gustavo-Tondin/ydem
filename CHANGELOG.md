@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.120.0 · 2026-12-16
+
+### Changed
+- **Frame novo no canvas de desenho nasce branco,** como o do Figma (`background-color: #ffffff` no `<style>` dele); o Fill do painel troca por um token.
+- **Com um frame selecionado, a etiqueta azul (`div.page · 1440 × 900`) fica dentro dele,** no canto de cima: o nome do frame acima continua à vista.
+- **O painel de um elemento do canvas de desenho não mostra mais Desktop** ao lado do nome: o desenho não tem aparelho nem breakpoint.
+- **Campo com dica no painel** (W e H com Fixed, Auto…): o número fica sempre inteiro e a dica é que cede, cortada no fim (`1024px Fi…`); antes o número era cortado (`1024¦ Fixed`).
+- **O nome de um frame estreito no canvas de desenho fica inteiro** (`Home 390`, `Contato 390`), até uns 11 caracteres; só nomes mais longos que isso ainda cortam com reticências.
+
+### Fixed
+- **Ctrl+D duplica o primeiro frame de um canvas de desenho.** O primeiro frame do arquivo (o primeiro que se desenha num canvas novo) era ignorado; os outros duplicavam. Com um elemento de dentro do frame selecionado, Ctrl+D agora avisa "press Esc to select the frame" em vez de não fazer nada.
+- **Arrastar um frame pelo nome não deixa mais rastro:** o nome e o contorno azul acompanham o frame (antes ficavam no lugar antigo, com o frame vazio por dentro), o frame passa por cima dos outros enquanto vai, e ao soltar o canvas de desenho não pisca mais em branco (por um instante ele mostrava o documento vazio que o iframe novo carrega antes da página).
+
 ## 0.119.2 · 2026-12-16
 
 ### Fixed

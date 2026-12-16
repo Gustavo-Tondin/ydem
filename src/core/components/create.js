@@ -32,7 +32,7 @@ const groupPage = (title, lang, body) => `<!DOCTYPE html>
 ${SHEETS.map((s) => `    <link rel="stylesheet" href="${s}">`).join("\n")}
 </head>
 <body${body}>
-    <style>@scope { :scope { display: flex; flex-direction: column; gap: 2rem; padding: 2rem; } }</style>
+    <style>@scope { :scope { display: flex; flex-direction: column; gap: 32px; padding: 32px; } }</style>
 </body>
 </html>
 `;

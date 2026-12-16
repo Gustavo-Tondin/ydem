@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { parse } from "parse5";
-import { autoBase, KINDS, NONE, parse as parseValue, ranges } from "../format/index.js";
+import { asPx, autoBase, KINDS, NONE, parse as parseValue, ranges } from "../format/index.js";
 import { readClasses, readStyles, styleEdit } from "../sheets/index.js";
 import { addClass, ownStyle, setOwnStyle, takesStyle } from "../document/index.js";
 import { leaf, blocksOf, createComponent } from "../components/index.js";
@@ -26,10 +26,10 @@ const FRAME = new Set(["html", "head", "body"]);
 // Top-level words of a value, with where each starts: "1rem clamp(1rem, 2vw, 3rem)" → 2.
 const words = (v) => [...v.matchAll(/(?:[^\s(,]+|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))+/g)].map((m) => [m[0], m.index]);
 
-// A value as one spelling: lowercase, #abc → #aabbcc, rgb() of whole numbers → hex, .5rem → 0.5rem.
+// A value as one spelling: lowercase, #abc → #aabbcc, rgb() of whole numbers → hex, a rem as its px (1rem = 16px), .5px → 0.5px.
 const hex = (n) => (+n).toString(16).padStart(2, "0");
 export function norm(word) {
-  const w = word.trim().toLowerCase();
+  const w = asPx(word.trim().toLowerCase());
   let m = w.match(/^#([\da-f])([\da-f])([\da-f])([\da-f])?$/);
   if (m) return `#${m.slice(1).filter(Boolean).map((c) => c + c).join("")}`.replace(/^(#[\da-f]{6})ff$/, "$1");
   m = w.match(/^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*(?:[,/]\s*(1|100%)\s*)?\)$/);

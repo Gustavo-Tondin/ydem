@@ -57,7 +57,9 @@ test("norm: one spelling per value", () => {
   assert.equal(norm("#FFF"), "#ffffff");
   assert.equal(norm("rgb(27, 26, 28)"), "#1b1a1c");
   assert.equal(norm("rgb(27 26 28 / 100%)"), "#1b1a1c");
-  assert.equal(norm(".5rem"), "0.5rem");
+  assert.equal(norm(".5px"), "0.5px");
+  assert.equal(norm(".5rem"), "8px"); // a rem as its px (D9 of the P1a): 1rem and 16px are one value
+  assert.equal(norm("clamp(1rem, 2vw, 3REM)"), norm("clamp(16px, 2vw, 48px)"));
   assert.equal(norm("Georgia,serif"), "georgia, serif");
 });
 
@@ -74,12 +76,12 @@ test("proposals: links first, then tokens, Styles and components", () => {
   // #1b1a1c is --color-text, which the dark mode changes: no link, and a token of its own.
   assert.ok(!ps.some((p) => p.kind === "link" && p.value === "#1b1a1c"));
   assert.ok(ps.some((p) => p.kind === "token" && p.value === "#1b1a1c" && /^color-\d$/.test(p.name)));
-  // 1.5rem of the Cards' gap is not --radius-l (a radius), and 0.5rem of a radius is --radius-s.
-  assert.ok(!ps.some((p) => p.kind === "link" && p.value === "1.5rem"));
-  assert.ok(ps.some((p) => p.kind === "link" && p.value === "0.5rem" && p.token === "--radius-s"));
+  // 1.5rem of the Cards' gap is not --radius-l (a radius), and 0.5rem of a radius is --radius-s (values as px).
+  assert.ok(!ps.some((p) => p.kind === "link" && p.value === "24px"));
+  assert.ok(ps.some((p) => p.kind === "link" && p.value === "8px" && p.token === "--radius-s"));
   // 0.75rem of a gap and of a margin: one space token; 1.25rem of a padding and of a font-size: two families.
-  assert.equal(ps.find((p) => p.kind === "token" && p.value === "0.75rem").places.length, 4);
-  assert.ok(!ps.some((p) => p.kind === "token" && p.value === "1.25rem" && p.places.length > 3));
+  assert.equal(ps.find((p) => p.kind === "token" && p.value === "12px").places.length, 4);
+  assert.ok(!ps.some((p) => p.kind === "token" && p.value === "20px" && p.places.length > 3));
   const style = ps.find((p) => p.kind === "style" && p.value === "font-size: 1.25rem; font-weight: 600");
   assert.equal(style.places.length, 3);
   const comp = ps.find((p) => p.kind === "component");
@@ -90,10 +92,10 @@ test("proposals: links first, then tokens, Styles and components", () => {
 
 test("link: two variables of one value, each place linked to the one its property fits (H17)", () => {
   const t = project();
-  // --radius-s comes first with 0.5rem; --gap has it too: a margin of 0.5rem is --gap, not a new token.
+  // --radius-s comes first with 0.5rem; --gap has it too: a margin of 8px (0.5rem in px) is --gap, not a new token.
   writeFileSync(join(t.root, "tokens.css"), t.read("tokens.css").replace("--radius-l:", "--gap: 0.5rem;\n        --radius-l:"));
-  writeFileSync(join(t.root, "t.html"), t.read("t.html").replace("margin: 0.75rem", "margin: 0.5rem"));
-  const links = proposals(t.root).filter((p) => p.value === "0.5rem");
+  writeFileSync(join(t.root, "t.html"), t.read("t.html").replace("margin: 0.75rem", "margin: 8px"));
+  const links = proposals(t.root).filter((p) => p.value === "8px");
   assert.deepEqual(links.map((p) => [p.kind, p.token, p.places.map((x) => x.prop)]).sort(), [["link", "--gap", ["margin"]], ["link", "--radius-s", ["border-radius"]]]);
   for (const p of links) t.go(p.id);
   assert.match(t.read("t.html"), /border-radius: var\(--radius-s\); margin: var\(--gap\);/);
@@ -123,7 +125,7 @@ test("link: var() in every place and at every width, one undo step of the pages"
 
 test("token: the variable in tokens.css with the value as written, var() at every width", () => {
   const t = project();
-  const p = t.find("token", "1.25rem");
+  const p = t.find("token", "20px");
   assert.ok(p, "1.25rem of the paddings");
   assert.deepEqual(t.go(p.id, "space-card"), ["t.html", "tokens.css"]);
   assert.match(t.read("tokens.css"), /--space-card: 1.25rem;/);

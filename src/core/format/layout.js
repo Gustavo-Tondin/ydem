@@ -1,5 +1,6 @@
 // Canvas layout with no Node import, for the editor too.
 import { parseRange, ranges } from "./width-value.js";
+import { pxText } from "./units.js";
 
 export const GAP = 80; // between the frames of a section
 
@@ -97,9 +98,9 @@ export function snap(value, targets, tol) {
 // `right`, `bottom`, `left` as declared ("" for none); `inset`: that declaration, or ""; `px`: the
 // four as they measure now. A side is its own, else its word of `inset`; an axis with none (all
 // auto) moves by `left` or `top`. → at([dx, dy], shift, [ex, ey]): [[name, value]] with the box
-// `dx`, `dy` px further (an axis that stays gives nothing), in rem, 0.25rem a step (Shift 1rem;
-// `ex`, `ey`, the magnet's, none: D12; "px", an arrow's, whole px, from the 0.25rem step when
-// the side is not declared, so no measured fraction is written), both sides of an axis by the same way and a
+// `dx`, `dy` px further (an axis that stays gives nothing), in px (D9 of the P1a), 1px a step (Shift 10px;
+// `ex`, `ey`, the magnet's, none: D12; "px", an arrow's, whole px from the whole px of the side, so
+// no measured fraction is written), both sides of an axis by the same way and a
 // word of `inset` in the whole `inset`; null when a side to move holds a function (var(), calc()).
 export function offsets(own, inset, px) {
   const names = ["top", "right", "bottom", "left"];
@@ -108,17 +109,15 @@ export function offsets(own, inset, px) {
   const word = (i) => own[i] || all?.[i] || "auto";
   const axes = [[3, 1], [0, 2]].map((a) => { const set = a.filter((i) => word(i) !== "auto"); return set.length ? set : [a[0]]; });
   if (axes.flat().some((i) => word(i).includes("("))) return null;
-  const rem = (n) => (n ? `${+n.toFixed(4)}rem` : "0");
   return (d, shift, exact) => {
-    const [s, words, out] = [shift ? 1 : 0.25, all && [...all], []];
+    const [s, words, out] = [shift ? 10 : 1, all && [...all], []];
     axes.forEach((set, a) => {
       if (!d[a]) return;
       const sign = set[0] === [3, 0][a] ? 1 : -1; // `right` and `bottom` shrink as the box goes right and down
-      const from = exact[a] === "px" && word(set[0]) === "auto" ? Math.round(px[set[0]] / 4) * 4 : px[set[0]];
-      const first = exact[a] === "px" ? Math.round(from + sign * d[a]) / 16 : (from + sign * d[a]) / 16;
+      const first = exact[a] === "px" ? Math.round(px[set[0]]) + sign * d[a] : px[set[0]] + sign * d[a];
       const n = exact[a] ? first : Math.round(first / s) * s;
       for (const i of set) {
-        const v = rem(i === set[0] ? n : (px[i] - (n * 16 - px[set[0]])) / 16);
+        const v = pxText(i === set[0] ? n : px[i] - (n - px[set[0]]));
         if (own[i] || !all) out.push([names[i], v]);
         else words[i] = v;
       }

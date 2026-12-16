@@ -1,6 +1,6 @@
 import { copy, editPage, insert, remove, rename, setOwnStyle } from "../document/index.js";
 import { parse } from "parse5";
-import { GAP, framesOf } from "../format/index.js";
+import { GAP, asPx, framesOf } from "../format/index.js";
 
 // The writes of a design canvas (docs/formato.md › "Canvas de desenho"), each on its text and
 // giving {text, path}: only the touched frame's lines change, the rest of the file byte for byte.
@@ -77,14 +77,13 @@ export function duplicateFrame(html, path, at = null) {
 // refused when they leave something in the <body> that is no frame (an element moved out of its
 // frame, a frame's geometry taken off; a frame moved into another is an element of it). A frame's
 // height set or taken off (the panel's Height, a handle) brings its container-type along: size
-// (Fixed) or inline-size (Fit content); its place and size in rem (the panel's unit) are written
-// in px, 16 a rem. → {text, all}.
+// (Fixed) or inline-size (Fit content); a place or size given in rem is written in px, 16 a rem
+// (the panel writes px, D9 of the P1a). → {text, all}.
 const GEO = new Set(["left", "top", "width", "height"]);
 export function editDesign(html, edits, guard = {}) {
   const frame = (e) => e.op === "style" && e.path?.length === 2 && e.path[0] === BODY[0] && GEO.has(e.prop);
-  const px = (v) => v.replace(/^(-?\d*\.?\d+)rem$/, (_, n) => `${+(n * 16).toFixed(2)}px`);
   const base = edits.map((e) => (e.width != null && e.width === e.source ? (({ width, source, ...x }) => x)(e) : e))
-    .flatMap((e) => (!frame(e) ? [e] : e.prop === "height" ? [{ ...e, value: px(e.value) }, { ...e, prop: "container-type", value: e.value ? "size" : "inline-size" }] : [{ ...e, value: px(e.value) }]));
+    .flatMap((e) => (!frame(e) ? [e] : e.prop === "height" ? [{ ...e, value: asPx(e.value) }, { ...e, prop: "container-type", value: e.value ? "size" : "inline-size" }] : [{ ...e, value: asPx(e.value) }]));
   let r;
   try {
     r = editPage(html, base, { spec: {}, guard });

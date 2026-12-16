@@ -1,5 +1,6 @@
 // The panel's sections, the Styles' and Fluid (D17, D19), and the tags an element can take, with no
 // Node import: the editor uses them too.
+import { pxOf, pxText } from "./units.js";
 
 // The panel's fields by section (K2), in the panel's order: a property here has a field of its own;
 // any other one the element declares shows in Other, as text. The lint does not check names.
@@ -43,26 +44,27 @@ export const KINDS = {
 // The section of a Style's properties, or null when they are not all of one.
 export const kindOf = (props) => Object.keys(KINDS).find((k) => props.length && props.every((p) => KINDS[k].includes(p))) ?? null;
 
-const n = (x) => +x.toFixed(4);
-const rem = (v) => {
-  const m = String(v).trim().match(/^(-?\d*\.?\d+)(rem|px)$/);
-  if (!m) throw new Error(`"${v}": Fluid takes a size in rem or px`);
-  return m[2] === "px" ? +m[1] / 16 : +m[1];
+const size = (v) => {
+  const n = pxOf(v);
+  if (n == null) throw new Error(`"${v}": Fluid takes a size in px or rem`);
+  return n;
 };
 // A Fluid size (D19): `a` and `b` [width px, size] → the clamp() that gives each size at its
-// width and goes straight between them, held at the two ends: clamp(min, A rem + B cqw, max).
-// cqw, not vw (D13 of the CL): in a frame of a design canvas it is the frame's width; on the
-// site, with no container, the same as svw.
+// width and goes straight between them, held at the two ends: clamp(min, A px + B cqw, max), in
+// px (D9 of the P1a). cqw, not vw (D13 of the CL): in a frame of a design canvas it is the
+// frame's width; on the site, with no container, the same as svw.
 export function fluid(a, b) {
   const [[w1, x1], [w2, x2]] = [a, b].sort((p, q) => p[0] - q[0]);
   if (w1 === w2) throw new Error("Fluid needs two widths");
-  const [r1, r2] = [rem(x1), rem(x2)];
-  const slope = (r2 - r1) / (w2 - w1); // rem per px of width; 1cqw = width / 100 px = width / 1600 rem
-  return `clamp(${n(Math.min(r1, r2))}rem, ${n(r1 - slope * w1)}rem + ${n(slope * 1600)}cqw, ${n(Math.max(r1, r2))}rem)`;
+  const [r1, r2] = [size(x1), size(x2)];
+  const slope = (r2 - r1) / (w2 - w1); // px per px of width; 1cqw = width / 100 px
+  const px = (x) => `${+x.toFixed(2)}px`; // with its unit even at 0: a bare 0 in a clamp() is a number
+  return `clamp(${px(Math.min(r1, r2))}, ${px(r1 - slope * w1)} + ${+(slope * 100).toFixed(4)}cqw, ${px(Math.max(r1, r2))})`;
 }
-// What a clamp() that `fluid` wrote gives at `width`, in rem ("2.5rem"), to 0.001rem; null for any
-// other value. The vw of before the CL reads the same.
+// What a clamp() that `fluid` wrote gives at `width`, in px ("40px"), to 0.01px; null for any
+// other value. The rem and the vw of before read the same (the cqw factor is the same in rem and px).
 export function fluidAt(value, width) {
-  const m = String(value).match(/^clamp\((-?[\d.]+)rem, (-?[\d.]+)rem \+ (-?[\d.]+)(?:cqw|vw), (-?[\d.]+)rem\)$/);
-  return m ? `${+Math.min(+m[4], Math.max(+m[1], +m[2] + (+m[3] * width) / 1600)).toFixed(3)}rem` : null; // 3 decimals: the clamp()'s 4 read back as typed
+  const L = "(-?[\\d.]+(?:px|rem))";
+  const m = String(value).match(new RegExp(`^clamp\\(${L}, ${L} \\+ (-?[\\d.]+)(?:cqw|vw), ${L}\\)$`));
+  return m ? pxText(Math.min(pxOf(m[4]), Math.max(pxOf(m[1]), pxOf(m[2]) + (+m[3] * width) / 100))) : null;
 }

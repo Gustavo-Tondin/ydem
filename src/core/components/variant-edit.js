@@ -70,7 +70,7 @@ export function variantEdit(root, op, e) {
     }
     // The row lays its variations one under the other, apart (the app's page, not the site's).
     const gs = specOf(root, file, WIDTH);
-    if (!ownStyle(html, row).decls.length) for (const [p, v] of [["display", "grid"], ["gap", "1rem"]]) html = setOwnStyle(html, row, p, v, { ...gs, width: gs.source }).text;
+    if (!ownStyle(html, row).decls.length) for (const [p, v] of [["display", "grid"], ["gap", "16px"]]) html = setOwnStyle(html, row, p, v, { ...gs, width: gs.source }).text;
     variants = rowVariants(html, locate(html, row), row, block, blocks);
     const from = variants.find((v) => v.name === (e.from ?? variants.at(-1).name));
     if (!from) throw new Error(`${block} has no variation ${e.from}`);

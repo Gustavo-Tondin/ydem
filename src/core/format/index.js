@@ -6,5 +6,6 @@ export { GAP, SHEETS, TEXT, VOID, distances, dropAt, holdsStyle, offsets, orders
 export { RESERVED, byPath, movedPath, movesOf, pickRows, ruleMode, shiftPath, tops } from "./selectors.js";
 export { SHAPES, frameShape, imageShape, urlFrom } from "./shapes.js";
 export { ATTRS, BLURS, KINDS, SECTIONS, blurOf, fluid, fluidAt, kindOf, sectionOf, tagsFor } from "./style-kinds.js";
+export { asPx, pxOf, pxText } from "./units.js";
 export { VIEWPORT, fitHeight } from "./viewport.js";
 export { CASCADE, FORMS, IF, NONE, condAt, crosses, inRange, newStyle, ownAt, ownerAt, parse, parseRange, ranges, rebreak, rulesText, scopeStyle, scopeText, senseIn, serialize, setAt, setOwn, split, valueAt, widthRules } from "./width-value.js";

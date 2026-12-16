@@ -20,12 +20,12 @@ const copy = () => {
 };
 
 test("SHAPES: Frame, Rectangle and Ellipse named, sized in their <style>, no loose text; Text a <p>", () => {
-  assert.match(SHAPES.frame, /^<div data-name="Frame">\n\t<style>@scope \{ :scope \{ width: 10rem; height: 10rem; \} \}<\/style>\n<\/div>$/);
-  assert.match(SHAPES.rectangle, /width: 6\.25rem; height: 6\.25rem; background-color: #d9d9d9; \}/);
+  assert.match(SHAPES.frame, /^<div data-name="Frame">\n\t<style>@scope \{ :scope \{ width: 160px; height: 160px; \} \}<\/style>\n<\/div>$/);
+  assert.match(SHAPES.rectangle, /width: 100px; height: 100px; background-color: #d9d9d9; \}/);
   assert.match(SHAPES.ellipse, /data-name="Ellipse".*border-radius: 50%; \}/s);
   for (const k of ["frame", "rectangle", "ellipse"]) assert.doesNotMatch(SHAPES[k].replace(/<style>.*<\/style>/, ""), />[^<\s]/);
   assert.equal(SHAPES.text, "<p>Texto</p>");
-  assert.match(imageShape('img/a"b.png', 320, 180), /width: 20rem; height: 11\.25rem; background-image: url\("img\/ab\.png"\); background-size: cover;/);
+  assert.match(imageShape('img/a"b.png', 320, 180), /width: 320px; height: 180px; background-image: url\("img\/ab\.png"\); background-size: cover;/);
 });
 
 test("SHAPES inserted after the selection keep the page in the format", () => {

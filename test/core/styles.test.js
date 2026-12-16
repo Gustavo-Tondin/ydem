@@ -58,13 +58,15 @@ test("kinds and Fluid", () => {
   assert.deepEqual([sectionOf("gap"), sectionOf("rotate"), sectionOf("margin"), sectionOf("aspect-ratio"), sectionOf("--card-pad")], ["Layout", "Position", "Other", "Other", "Component"]);
   assert.deepEqual([sectionOf("object-fit"), sectionOf("filter", "blur(4px)"), sectionOf("backdrop-filter", " blur(0.5rem) "), sectionOf("filter", "grayscale(1)"), sectionOf("filter", "blur(2px) contrast(1.1)")], ["Image", "Effects", "Effects", "Other", "Other"]);
   assert.equal(kindOf(["box-shadow"]), "Effects");
-  const v = fluid([1440, "3.5rem"], [360, "2rem"]);
-  assert.equal(v, "clamp(2rem, 1.5rem + 2.2222cqw, 3.5rem)"); // cqw: the frame's width in a design canvas (D13 of the CL)
-  for (const x of [v, v.replace("cqw", "vw")]) assert.deepEqual([1440, 360, 900, 2000, 100].map((w) => fluidAt(x, w)), ["3.5rem", "2rem", "2.75rem", "3.5rem", "2rem"]); // the vw of before reads the same
-  assert.equal(fluid([360, "32px"], [1440, "56px"]), fluid([360, "2rem"], [1440, "3.5rem"]));
-  assert.throws(() => fluid([360, "2em"], [1440, "3rem"]), /rem or px/);
-  assert.equal(fluidAt("2rem", 360), null);
-  assert.equal(fluidAt(fluid([1440, "1.5rem"], [360, "1rem"]), 1440), "1.5rem"); // 0.8333rem + 0.7407vw = 1.49993rem, read back as typed
+  const v = fluid([1440, "56px"], [360, "32px"]);
+  assert.equal(v, "clamp(32px, 24px + 2.2222cqw, 56px)"); // in px (D9 of the P1a); cqw: the frame's width in a design canvas (D13 of the CL)
+  const old = "clamp(2rem, 1.5rem + 2.2222cqw, 3.5rem)"; // as the app wrote it before the px
+  for (const x of [v, v.replace("cqw", "vw"), old]) assert.deepEqual([1440, 360, 900, 2000, 100].map((w) => fluidAt(x, w)), ["56px", "32px", "44px", "56px", "32px"]); // the vw and the rem of before read the same
+  assert.equal(fluid([360, "2rem"], [1440, "3.5rem"]), v);
+  assert.equal(fluid([360, "0px"], [1440, "20px"]), "clamp(0px, -6.67px + 1.8519cqw, 20px)"); // a 0 with its unit: a bare one is a number in a clamp()
+  assert.throws(() => fluid([360, "2em"], [1440, "3rem"]), /px or rem/);
+  assert.equal(fluidAt("32px", 360), null);
+  assert.equal(fluidAt(fluid([1440, "24px"], [360, "16px"]), 1440), "24px"); // 13.33px + 0.7407cqw = 23.9998px, read back as typed
 });
 
 test("create from the selection: the section's own values at the source go into the Style; the class goes on; the rest stays", () => {

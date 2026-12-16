@@ -94,47 +94,47 @@ test("runs: the plates in a line before a point, not every plate that starts bef
   assert.equal(runs([])(100), 0);
 });
 
-test("offsets: no side declared moves by left and top, each to its 0.25rem step; an axis that stays gives nothing", () => {
+test("offsets: no side declared moves by left and top, each to its 1px step; an axis that stays gives nothing", () => {
   const at = offsets(["", "", "", ""], "", [100, 500, 300, 50]);
-  assert.deepEqual(at([10, 6], false, [false, false]), [["left", "3.75rem"], ["top", "6.75rem"]]);
-  assert.deepEqual(at([10, 0], false, [false, false]), [["left", "3.75rem"]]);
-  assert.deepEqual(at([10, 6], true, [false, false]), [["left", "4rem"], ["top", "7rem"]]); // Shift: 1rem
+  assert.deepEqual(at([10.4, 6], false, [false, false]), [["left", "60px"], ["top", "106px"]]);
+  assert.deepEqual(at([10, 0], false, [false, false]), [["left", "60px"]]);
+  assert.deepEqual(at([10, 6], true, [false, false]), [["left", "60px"], ["top", "110px"]]); // Shift: 10px
   assert.deepEqual(at([-50, 0], false, [false, false]), [["left", "0"]]);
   assert.deepEqual(at([0, 0], false, [false, false]), []);
 });
 
 test("offsets: the sides it declares; right and bottom shrink as the box goes right and down", () => {
   const at = offsets(["", "2rem", "1rem", ""], "", [200, 32, 16, 400]);
-  assert.deepEqual(at([-32, 8], false, [false, false]), [["right", "4rem"], ["bottom", "0.5rem"]]);
-  assert.deepEqual(at([4, 0], false, [true, true]), [["right", "1.75rem"]]);
-  assert.deepEqual(at([40, 0], false, [false, false]), [["right", "-0.5rem"]]);
+  assert.deepEqual(at([-32, 8], false, [false, false]), [["right", "64px"], ["bottom", "8px"]]);
+  assert.deepEqual(at([4, 0], false, [true, true]), [["right", "28px"]]);
+  assert.deepEqual(at([40, 0], false, [false, false]), [["right", "-8px"]]);
 });
 
 test("offsets: exact (the magnet, an arrow) keeps the px, no step", () => {
   const at = offsets(["", "", "", "1rem"], "", [100, 0, 0, 18]);
-  assert.deepEqual(at([4, 4], false, [true, true]), [["left", "1.375rem"], ["top", "6.5rem"]]);
-  assert.deepEqual(at([126.5, 0], false, [true, false]), [["left", "9.0313rem"]]);
+  assert.deepEqual(at([4, 4], false, [true, true]), [["left", "22px"], ["top", "104px"]]);
+  assert.deepEqual(at([126.5, 0], false, [true, false]), [["left", "144.5px"]]);
 });
 
-test("offsets: an arrow goes whole px, from the 0.25rem step when the side is not declared", () => {
-  assert.deepEqual(offsets(["", "", "", ""], "", [100.3, 0, 0, 291.4])([1, 0], false, ["px", "px"]), [["left", "18.3125rem"]]);
-  assert.deepEqual(offsets(["", "", "", ""], "", [100.3, 0, 0, 291.4])([0, -16], false, ["px", "px"]), [["top", "5.25rem"]]);
-  assert.deepEqual(offsets(["", "", "", "18.2129rem"], "", [0, 0, 0, 291.4])([1, 0], false, ["px", "px"]), [["left", "18.25rem"]]);
-  assert.deepEqual(offsets(["", "1rem", "", ""], "", [0, 16, 0, 400])([1, 0], false, ["px", "px"]), [["right", "0.9375rem"]]);
+test("offsets: an arrow goes whole px, from the side's whole px", () => {
+  assert.deepEqual(offsets(["", "", "", ""], "", [100.3, 0, 0, 291.4])([1, 0], false, ["px", "px"]), [["left", "292px"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "", [100.3, 0, 0, 291.4])([0, -10], false, ["px", "px"]), [["top", "90px"]]);
+  assert.deepEqual(offsets(["", "", "", "18.2129rem"], "", [0, 0, 0, 291.4])([1, 0], false, ["px", "px"]), [["left", "292px"]]);
+  assert.deepEqual(offsets(["", "1rem", "", ""], "", [0, 16, 0, 400])([1, 0], false, ["px", "px"]), [["right", "15px"]]);
 });
 
 test("offsets: both sides of an axis go the same way, the box as wide", () => {
   const at = offsets(["", "3rem", "", "1rem"], "", [0, 48, 0, 16]);
-  assert.deepEqual(at([9, 0], false, [false, false]), [["left", "1.5rem"], ["right", "2.5rem"]]);
-  assert.deepEqual(at([-16, 0], false, [true, true]), [["left", "0"], ["right", "4rem"]]);
+  assert.deepEqual(at([9, 0], false, [false, false]), [["left", "25px"], ["right", "39px"]]);
+  assert.deepEqual(at([-16, 0], false, [true, true]), [["left", "0"], ["right", "64px"]]);
 });
 
 test("offsets: the words of inset, written whole and as short as they go; a side of its own beside it", () => {
-  assert.deepEqual(offsets(["", "", "", ""], "1rem auto auto 2rem", [16, 0, 0, 32])([16, 16], false, [false, false]), [["inset", "2rem auto auto 3rem"]]);
-  assert.deepEqual(offsets(["", "", "", ""], "1rem", [16, 16, 16, 16])([16, 0], false, [false, false]), [["inset", "1rem 0 1rem 2rem"]]);
-  assert.deepEqual(offsets(["", "", "", ""], "1rem 2rem", [16, 32, 16, 32])([0, -16], false, [false, false]), [["inset", "0 2rem 2rem"]]);
-  assert.deepEqual(offsets(["", "", "", ""], "auto", [80, 0, 0, 40])([8, 8], false, [false, false]), [["inset", "5.5rem auto auto 3rem"]]);
-  assert.deepEqual(offsets(["", "", "", "10px"], "1rem auto auto 2rem", [16, 0, 0, 10])([6, 16], false, [false, false]), [["left", "1rem"], ["inset", "2rem auto auto 2rem"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "1rem auto auto 2rem", [16, 0, 0, 32])([16, 16], false, [false, false]), [["inset", "32px auto auto 48px"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "1rem", [16, 16, 16, 16])([16, 0], false, [false, false]), [["inset", "1rem 0 1rem 32px"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "1rem 2rem", [16, 32, 16, 32])([0, -16], false, [false, false]), [["inset", "0 2rem 32px"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "auto", [80, 0, 0, 40])([8, 8], false, [false, false]), [["inset", "88px auto auto 48px"]]);
+  assert.deepEqual(offsets(["", "", "", "10px"], "1rem auto auto 2rem", [16, 0, 0, 10])([6, 16], false, [false, false]), [["left", "16px"], ["inset", "32px auto auto 2rem"]]);
 });
 
 test("offsets: a side that holds a function is not moved", () => {

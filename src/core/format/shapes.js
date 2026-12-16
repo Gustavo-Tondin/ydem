@@ -1,10 +1,12 @@
+import { pxText } from "./units.js";
+
 // What the dock adds (D22), as Figma's tools: no class; Frame, Rectangle and Ellipse named as
 // layers (D10) and sized in their local style, the shapes Figma's 100 × 100 grey. A tab is one
 // level of the file's own indentation (`insert` swaps it).
 const div = (name, style) => `<div data-name="${name}">\n\t<style>@scope { :scope { ${style} } }</style>\n</div>`;
-const GREY = "width: 6.25rem; height: 6.25rem; background-color: #d9d9d9;";
-// A Frame `w` × `h` px (the Frame tool dragged in a frame of a design canvas), in rem.
-export const frameShape = (w = 160, h = 160) => div("Frame", `width: ${+(w / 16).toFixed(4)}rem; height: ${+(h / 16).toFixed(4)}rem;`);
+const GREY = "width: 100px; height: 100px; background-color: #d9d9d9;";
+// A Frame `w` × `h` px (the Frame tool dragged in a frame of a design canvas).
+export const frameShape = (w = 160, h = 160) => div("Frame", `width: ${pxText(w)}; height: ${pxText(h)};`);
 export const SHAPES = {
   frame: frameShape(),
   rectangle: div("Rectangle", GREY),
@@ -14,7 +16,7 @@ export const SHAPES = {
 
 // A Rectangle filled with image `url` (D28: an image pasted on the canvas), at its size in px.
 export const imageShape = (url, width, height) =>
-  div("Image", `width: ${width / 16}rem; height: ${height / 16}rem; background-image: url("${url.replace(/["\\\n<]/g, "")}"); background-size: cover; background-position: center;`);
+  div("Image", `width: ${pxText(width)}; height: ${pxText(height)}; background-image: url("${url.replace(/["\\\n<]/g, "")}"); background-size: cover; background-position: center;`);
 
 // Project file `file` as a page's url() reaches it: from the page's folder; a page of the
 // Components canvas (.ydem/) has its <base> at the root.

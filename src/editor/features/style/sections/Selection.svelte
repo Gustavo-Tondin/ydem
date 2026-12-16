@@ -6,7 +6,8 @@
 
   // The panel's head: the layer's type icon, name and breakpoint, or the page; off the source, the
   // width chip (D15) with Apply to… (C4) and ↺; Multi-edit variants (D16) and Select matching layers.
-  let { s, p, page, onmatch } = $props();
+  // `world`: on a design canvas, which has no device (P1a 3).
+  let { s, p, page, world = false, onmatch } = $props();
   const selected = $derived(s.selected);
   const row = $derived(!selected?.computed["flex-direction"].startsWith("column"));
 </script>
@@ -17,7 +18,7 @@
   <h2 class="style__title style__title--selection" title="the page"><span class="style__type"><Icon name="file" /></span><span class="style__name">{page.src}</span></h2>
   {:else}
   <h2 class="style__title style__title--selection" title={selected.node.type ?? selected.node.tag}><span class="style__type"><Icon name={typeIcon(selected.node.type, row)} /></span>
-    <span class="style__name">{p.many > 1 ? `${p.many} selected` : selected.label}</span><span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>
+    <span class="style__name">{p.many > 1 ? `${p.many} selected` : selected.label}</span>{#if !world}<span class="style__weak" title={s.mark}>{kind(s.width)[0]}</span>{/if}
     {#if s.overrides.length}
       {@const n = s.overrides.length}
       <span class="style__chip" class:is-open={p.chip === s.el || p.applyList} data-chip={n} role="group" aria-label="{n} {n > 1 ? 'values' : 'value'} at {s.mark}" onpointerleave={() => (p.chip = null)}>

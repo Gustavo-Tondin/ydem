@@ -91,7 +91,7 @@
 
 {#if selected && s.ready}
   <section class="style" aria-label="Design" data-for={s.rules.for} data-width={s.width} data-source={props.source}>
-    <Selection {s} {p} page={props.page} onmatch={props.onmatch} />
+    <Selection {s} {p} page={props.page} world={props.world} onmatch={props.onmatch} />
     {#if props.page}<Page {s} {p} page={props.page} pageHeight={props.pageHeight} onwidth={props.onwidth} />{:else}
     <Variants {selected} onpick={props.onpick} onhold={props.onhold} own={s.own} source={props.source} />
 

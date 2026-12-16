@@ -93,6 +93,22 @@
     font-weight: 400;
   }
 
+  /* a field with a hint (Fixed, Auto, a size): the value keeps its width and the hint gives way
+     first, cut at its end (W 1024px Fi…), never the number */
+  .style__field:has(> .style__hint) .style__input {
+    flex: 1 1 auto;
+    width: auto;
+    field-sizing: content;
+  }
+
+  .style__field > .style__hint {
+    flex: 0 100 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* a color's dot: in a field, a list's option, a token's row */
   .style__swatch {
     flex: none;

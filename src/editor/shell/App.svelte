@@ -129,6 +129,7 @@
   // For the style panel, the page's breakpoints of the selected frame and its source, the base width.
   const spec = $derived(frames.find((f) => f.key === selected?.key)?.spec);
   const source = $derived(spec?.source);
+  const world = $derived(!!frames.find((f) => f.key === selected?.key)?.world); // a design canvas: no device, no breakpoint
   const panels = new Panels();
   // How much of the canvas each open panel covers (rem): the fit and the canvas's own chrome keep clear of it.
   const cover = $derived([panels.open.left ? panels.ui.left : 0, right ? panels.ui.right : 0]);
@@ -202,7 +203,7 @@
     <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
       previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
       onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)}
-      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {tokens} {vars} {styles}
+      onhide={() => canvas.eyeLayer(selected.key, { path: selected.path, tag: selected.node.tag, classes: selected.node.classes, hidden: selected.computed.display === "none" })} {source} {spec} {world} {tokens} {vars} {styles}
       {page} pageHeight={page && canvas?.heightOf(page.key)} onwidth={(op, width, more) => (op === "add" ? canvas.addMenu(page.key, more) : canvas.pageWidth(page.section, op, width, more))} />
     {#if !selected && styles.find((st) => st.name === styleOpen)}
       <StyleEdit st={styles.find((st) => st.name === styleOpen)} widths={[...new Set(frames.map((f) => f.width).filter(Boolean))].sort((a, b) => b - a)} onselect={(name) => canvas.selectClass(name)} onclose={() => (styleOpen = null)} />

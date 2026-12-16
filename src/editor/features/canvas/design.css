@@ -3,6 +3,7 @@
 .design__name {
   position: absolute;
   height: calc(1.5 * var(--u));
+  min-width: calc(4.5 * var(--u)); /* a narrow frame's name whole (Contato 390), short of the next name at the default gap */
   translate: 0 -100%;
   overflow: hidden;
   color: var(--app-text-weak);

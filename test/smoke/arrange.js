@@ -14,7 +14,7 @@ export default async function arrange(t) {
   // in the middle → the file as it was; released 2 screen px from index.html's left side → the
   // same x, the guide drawn while held; with Ctrl → no guide, the x as dragged; the reference
   // by its image (5 px down: the MCP's compare still pairs it with index.html 360); Ctrl+Z × 4.
-  // Then "Other width…" 600 on index.html: its line and the reference 680 to the right in one
+  // Then 600 typed in the width field on index.html: its line and the reference 680 to the right in one
   // write, Remove breakpoint brings both back, Ctrl+Z × 2 walks through the two.
   // Then the page as a background (B1): index.html's 768 dragged 60 px down by its bar → every
   // width in data-at from the corner, data-size around the frames, the others where they were;
@@ -110,7 +110,8 @@ export default async function arrange(t) {
   await wait(1100);
   await right(frameOf(1440));
   await item("Add breakpoint");
-  await item("Other width");
+  await until('document.querySelector(".ctx:popover-open .ctx__other")');
+  click(await at('document.querySelector(".ctx:popover-open .ctx__other")'));
   await until('document.activeElement?.classList.contains("ctx__other")');
   win.webContents.insertText("600");
   send({ type: "keyDown", keyCode: "Return" });

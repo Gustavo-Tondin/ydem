@@ -7,9 +7,10 @@ import { wait } from "./helpers.js";
 export default async function variant(t) {
   const { click, js, pick, png, root, send, until, win } = t;
   // Right button on sobre.html (site-formato, a copy): remove its 540 from a frame's menu (one
-  // line of the canvas), add it back from the plate head's menu (the file as it was), add
-  // "Other width…" 600 (one line), make 360 the source (data-source="360", Primary there, Remove
-  // off on it); Switch to ≥ (D3): data-range="min" on its two canvases and sobre.html's @media
+  // line of the canvas), add it back from the plate head's menu (the file as it was), type 600 in
+  // the width field always there (one line), make 360 the source (data-source="360", Primary there, Remove
+  // off on it); ≥ on the Add breakpoint toggle, there with any number of widths (D3, P1a 1): the
+  // menu stays open with ≥ pressed, data-range="min" on its two canvases and sobre.html's @media
   // rewritten, each frame the same box by box, the bars ≥; the active bar's "Breakpoint +" opens
   // the widths alone; Ctrl+Z × 5 walks the files back to the start, the canvas redrawn each time.
   // A second apart: one undo step each.
@@ -61,7 +62,8 @@ export default async function variant(t) {
   await wait(1100);
   await right(frameOf(1440));
   await item("Add breakpoint");
-  await item("Other width");
+  await until('document.querySelector(".ctx:popover-open .ctx__other")');
+  click(await at('document.querySelector(".ctx:popover-open .ctx__other")'));
   await until('document.activeElement?.classList.contains("ctx__other")');
   await win.webContents.insertText("600");
   await until('document.activeElement?.value === "600"'); // Enter on a field still empty adds nothing
@@ -89,7 +91,11 @@ export default async function variant(t) {
   const b4 = await boxes();
   await right(frameOf(1024));
   const onBp = await menu();
-  await item("Switch to ≥");
+  await item("Add breakpoint");
+  await until('document.querySelector(".ctx:popover-open .ctx__sense")');
+  const pressed = () => js('document.querySelector(".ctx:popover-open .ctx__sense-option[aria-pressed=true]")?.textContent ?? ""');
+  const sense0 = await pressed();
+  click(await at(`[...document.querySelectorAll(".ctx:popover-open .ctx__sense-option")].find((b) => b.textContent.startsWith("≥"))`));
   await changed(t4);
   const t5 = read();
   await until(`fs.filter(({ f }) => f.dataset.src === "sobre.html").every(({ f, d }) => +f.dataset.version > +${JSON.stringify(Object.fromEntries(b4.map(([w, v]) => [w, v])))}[f.dataset.width] && d?.readyState === "complete")`);
@@ -97,8 +103,12 @@ export default async function variant(t) {
   const b5 = await boxes();
   const marks = await js(`JSON.stringify([...document.querySelectorAll(".frame")].filter((f) => f.querySelector('iframe[data-src="sobre.html"]')).map((f) => f.querySelector(".frame__bar b").textContent))`).then(JSON.parse);
   const p5 = readFileSync(page, "utf8"), o5 = readFileSync(other, "utf8");
+  const sense5 = await pressed(), openAfter = await js('!!document.querySelector(".ctx:popover-open .ctx__sense")');
+  send({ type: "keyDown", keyCode: "Escape" });
+  await until('!document.querySelector(".ctx:popover-open")');
   const switched = diff(t4, t5).length === 1 && / data-range="min"/.test(diff(t4, t5)[0][1]) && / data-range="min"/.test(o5) && p5 !== p4 && !/<= *\d+px|< width <=/.test(p5)
-    && same(b5.map(([w, , x]) => [w, x]), b4.map(([w, , x]) => [w, x])) && same(marks, ["≥ 1440", "≥ 1024", "≥ 768", "≥ 600", "≥ 540", "360"]);
+    && same(b5.map(([w, , x]) => [w, x]), b4.map(([w, , x]) => [w, x])) && same(marks, ["≥ 1440", "≥ 1024", "≥ 768", "≥ 600", "≥ 540", "360"])
+    && sense0 === "≤ Max width" && sense5 === "≥ Min width" && openAfter;
   await wait(1100);
   // "Breakpoint +" of the active bar (1440: a narrow bar at this zoom has no room for it): the widths alone.
   click(await at(`[...document.querySelectorAll(".frame")].find((f) => f.querySelector('iframe[data-src="sobre.html"][data-width="1440"]'))?.querySelector(".frame__bar")`));
@@ -123,7 +133,7 @@ export default async function variant(t) {
   await drawn(before);
   const d1 = diff(t0, t1), d3 = diff(t2, t3), d4 = diff(t3, t4);
   const ok = same(before, ["1440★", "1024", "768", "540", "360"]) && same(onFrame, ["Add breakpoint", "Make primary", "Switch to ≥", "Remove breakpoint"])
-    && same(onHead, ["Add breakpoint", "Switch to ≥", "Duplicate page"]) && same(widths, ["1440 primary (off)", "≤ 1024 added (off)", "≤ 768 added (off)", "≤ 540 361–540", "≤ 360 added (off)", "Other width…"])
+    && same(onHead, ["Add breakpoint", "Switch to ≥", "Duplicate page"]) && same(widths, ["1440 primary (off)", "≤ 1024 added (off)", "≤ 768 added (off)", "≤ 540 361–540", "≤ 360 added (off)"])
     && d1.length === 1 && d1[0][1].includes('data-src="sobre.html" data-widths="1440 1024 768 360"') && t2 === t0
     && d3.length === 1 && d3[0][1].includes('data-widths="1440 1024 768 600 540 360"') && d4.length === 1 && d4[0][1].includes('data-source="360"')
     && same(onSource, ["Add breakpoint", "The primary (off)", "Switch to ≥", "Remove breakpoint (off)"]) && same(onBp, onFrame.with(1, "Make primary")) && switched && unswitched
@@ -132,7 +142,7 @@ export default async function variant(t) {
   console.log(`  remove 540 → ${d1.length} line: ${d1[0]?.[1].trim()}`);
   console.log(`  add 540 from the head → ${t2 === t0 ? "the file as it was" : "NOT THE ORIGINAL"} · other 600 → ${d3.length} line: ${d3[0]?.[1].trim()}`);
   console.log(`  make 360 source → ${d4.length} line: ${d4[0]?.[1].trim()} · its menu ${onSource.join(" / ")} · Breakpoint + → ${plus[0]} panel, widths ${plus[1]}`);
-  console.log(`  Switch to ≥ → ${diff(t4, t5).length} canvas line, fluxo ${/ data-range="min"/.test(o5) ? "min" : "WRONG"}, sobre.html ${p5 === p4 ? "UNCHANGED" : "rewritten"}, boxes ${same(b5.map(([w, , x]) => [w, x]), b4.map(([w, , x]) => [w, x])) ? "the same" : "MOVED"}, bars ${marks.join(" ")} · Ctrl+Z → ${unswitched ? "the three files back" : "WRONG"}`);
+  console.log(`  toggle ${sense0} → ${sense5}, menu ${openAfter ? "kept open" : "CLOSED"} · Switch to ≥ → ${diff(t4, t5).length} canvas line, fluxo ${/ data-range="min"/.test(o5) ? "min" : "WRONG"}, sobre.html ${p5 === p4 ? "UNCHANGED" : "rewritten"}, boxes ${same(b5.map(([w, , x]) => [w, x]), b4.map(([w, , x]) => [w, x])) ? "the same" : "MOVED"}, bars ${marks.join(" ")} · Ctrl+Z → ${unswitched ? "the three files back" : "WRONG"}`);
   console.log(`  Ctrl+Z × 4 → ${undone.map((u) => (u ? "ok" : "WRONG")).join(" ")} · canvas ${(await sobre()).join(" ")} · ${ok ? "ok" : "FAIL"}`);
   if (!ok) return 1;
   await pick(); // the selection the next steps start from

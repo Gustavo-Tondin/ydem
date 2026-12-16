@@ -6,14 +6,15 @@
   import { senseIn, spans } from "../../../core/format/index.js";
 
   // Right button on a plate's head or on a frame (not in Use), or the active bar's "Breakpoint +"
-  // (straight to the widths): add a breakpoint (the first one with its sense, ≤ or ≥, D3), make
-  // this one the source (Primary), switch the page's sense, remove it. The <section> of
+  // (straight to the widths): add a breakpoint (a listed width or one typed; the sense, ≤ or ≥, on
+  // a toggle always there: the first breakpoint's, or the page's switched, D3), make this one the
+  // source (Primary), switch the page's sense, remove it. The <section> of
   // .canvas.html changes (canvas-edit), the watcher redraws, Ctrl+Z goes back. Or a list of
   // actions under a note (Canvas.actionMenu). `isOpen`: the menu on screen (the canvas's keys
   // leave it its own); `onadded(section, width)`: a breakpoint added.
   let { frames, canvasFile, say, onadded, isOpen = $bindable(false) } = $props();
   const WIDTHS = [1440, 1024, 768, 540, 360];
-  let ctx = $state(null); // {section, key (null on the head), x, y, sub, other, only, sense (the first breakpoint's)}
+  let ctx = $state(null); // {section, key (null on the head), x, y, sub, only, sense (the first breakpoint's)}
   let menu = $state();
   const ctxFrames = $derived(ctx ? frames.filter((f) => f.section === ctx.section) : []);
   const ctxFrame = $derived(ctx?.key && frames.find((f) => f.key === ctx.key));
@@ -32,16 +33,19 @@
     return [mark(w, spec), spans(spec.widths, spec)[w]];
   };
   export function open(at) {
-    ctx = { sub: false, other: false, only: false, sense: "max", ...at, x: Math.min(at.x, innerWidth - 400), y: Math.min(at.y, innerHeight - 280) };
+    ctx = { sub: false, only: false, sense: "max", ...at, x: Math.min(at.x, innerWidth - 400), y: Math.min(at.y, innerHeight - 280) };
     menu.showPopover();
   }
-  async function editCanvas(op, width, sense = op === "add" && first ? ctx.sense : undefined) {
+  async function editCanvas(op, width, sense = op === "add" && first ? ctx.sense : undefined, close = true) {
     const { line, src, section } = ctxFrames[0];
-    menu.hidePopover();
+    if (close) menu.hidePopover();
     const r = await window.bridge.editCanvas({ file: canvasFile, op, line, src, width, ...(sense && { sense }) });
     if (r.error) return say(refusal(r.error));
     if (op === "add") onadded(section, width);
   }
+  // The toggle: the first breakpoint's sense, or the page's switched with the menu kept open.
+  const sensed = $derived(first ? ctx?.sense : ctxSpec && senseIn(ctxSpec));
+  const sense = (to) => (first ? (ctx.sense = to) : to !== sensed && editCanvas("sense", undefined, to, false));
   function other(e) {
     if (e.key !== "Enter") return;
     const w = Number(e.currentTarget.value);
@@ -124,11 +128,11 @@
     {/if}
     {#if ctx.sub}
       <div class="dock__menu canvas__menu ctx__panel ctx__widths" role="menu" aria-label="Add breakpoint">
-        {#if first}
-          <p class="ctx__note">First breakpoint of {ctxFrames[0].src}</p>
+        {#if first}<p class="ctx__note">First breakpoint of {ctxFrames[0].src}</p>{/if}
+        {#if !ctxGroup}
           <div class="ctx__sense" role="group" aria-label="Sense">
             {#each [["max", "≤ Max width"], ["min", "≥ Min width"]] as [v, name] (v)}
-              <button class="ctx__sense-option" aria-pressed={ctx.sense === v} onclick={() => (ctx.sense = v)}>{name}</button>
+              <button class="ctx__sense-option" aria-pressed={sensed === v} onclick={() => sense(v)}>{name}</button>
             {/each}
           </div>
         {/if}
@@ -140,12 +144,7 @@
           </button>
         {/each}
         <span class="ctx__divider"></span>
-        {#if ctx.other}
-          <!-- svelte-ignore a11y_autofocus -->
-          <input class="ctx__other" type="number" min="200" max="3840" step="1" placeholder="200–3840, Enter" aria-label="Other width" autofocus onkeydown={other} />
-        {:else}
-          <button class="dock__item" role="menuitem" onclick={() => (ctx.other = true)}><span></span><span></span><span class="dock__name">Other width…</span></button>
-        {/if}
+        <input class="ctx__other" type="number" min="200" max="3840" step="1" placeholder="Other width, Enter" aria-label="Other width" onkeydown={other} />
         {#if first}<p class="ctx__note ctx__foot">The next breakpoints follow this sense.</p>{/if}
       </div>
     {/if}

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.122.0 · 2026-12-16
+
+### Added
+- **Ferramenta Image na dock,** no menu das formas (ao lado de Rectangle e Ellipse, como o Image/video do Figma): escolha uma ou mais imagens no diálogo e cada uma entra na seleção como Image, no tamanho dela até a largura do quadro, copiada para `img/`.
+- **`+` no cabeçalho das Layers:** cria um Frame da largura do elemento selecionado (`width: 100%`, 160 px de altura, sem fundo), dentro dele.
+- **Duplo clique no resto da linha de uma camada** (ícone do tipo, espaço vazio) enquadra a camada no canvas: centrada na área livre entre os painéis e com zoom para preencher, até 400%.
+
+### Changed
+- **Ctrl+V cola a imagem logo depois da camada selecionada, como irmã** (como no Figma); antes entrava dentro dela. Num frame do canvas de desenho, continua entrando dentro do frame. Várias imagens coladas de uma vez ficam na ordem em que vieram.
+- **Duplo clique renomeia só no nome da camada;** no resto da linha, enquadra.
+- **Ímã mais fraco:** puxa a 2 px de tela de uma linha, antes 4 px (alças de tamanho, mover um elemento absoluto, frame pelo nome no canvas de desenho, placa de página). Ctrl segue desligando.
+
 ## 0.121.0 · 2026-12-16
 
 ### Changed

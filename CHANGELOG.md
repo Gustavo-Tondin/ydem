@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.119.2 · 2026-12-16
+
+### Fixed
+- **Um elemento inserido enquanto a página recarrega não some mais do quadro.** Se a página mudava no disco (a IA, outro programa) e logo depois um Rectangle, Text ou Frame entrava pela dock, o quadro podia terminar mostrando a versão de antes, sem o elemento novo e com a seleção vazia, até a próxima mudança.
+
 ## 0.119.1 · 2026-12-16
 
 ### Fixed

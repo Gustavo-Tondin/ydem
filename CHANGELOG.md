@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.117.0 · 2026-12-16
+
+### Changed
+- **Os painéis flutuam sobre o canvas.** Abrir, recolher ou alargar um painel não move mais o desenho nem muda o tamanho do canvas (era a causa do "painel preto" quando um painel fechava); o F, a primeira abertura e o − e + do zoom usam a área que fica à vista, e o dock e o zoom acompanham os painéis abertos. A janela de variáveis passa por cima dos painéis, e maximizada ocupa o canvas inteiro.
+- **Seção Canvas** (era Canvases) com a altura do que tem: com três canvases ela fica do tamanho das três linhas; arrastar a linha de baixo só define até onde ela pode crescer.
+- **Duplo clique na miniatura da aba Components leva ao componente;** um clique só marca a miniatura, sem sair da tela (Enter pelo teclado continua levando).
+- **Radius por canto na ordem em que se vê:** em cima ↖ ↗, embaixo ↙ ↘.
+- **Menu do breakpoint:** o toggle `≤ Max width` / `≥ Min width` aparece com qualquer número de larguras (com duas ou mais, troca o sentido da página na hora, com o menu aberto) e o campo de largura fica sempre à vista, no lugar do "Other width…".
+
 ## 0.116.8 · 2026-12-15
 
 ### Interno

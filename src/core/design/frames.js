@@ -1,4 +1,4 @@
-import { copy, editPage, insert, remove, rename, setOwnStyle } from "../document/index.js";
+import { copy, editPage, insert, remove, rename, setOwnStyle, unwrap, wrap } from "../document/index.js";
 import { parse } from "parse5";
 import { GAP, asPx, framesOf } from "../format/index.js";
 
@@ -29,14 +29,57 @@ const free = (html, name, path = []) => {
 };
 const style = (html, path, decls) => decls.reduce((t, [p, v]) => setOwnStyle(t, path, p, v).text, html);
 
-// A new frame `name` at x, y, w × h px (h null: Fit content), last in the <body>, white as Figma's
-// frame (D13 of the P1a: the panel's Fill swaps it for a token).
-export function addFrame(html, { name, x, y, w, h = null }) {
-  const v = free(html, name);
+// A frame's tag at x, y, w × h px (h null: Fit content), white as Figma's frame (D13 of the P1a: the
+// panel's Fill swaps it for a token).
+function frameTag(x, y, w, h = null) {
   const geo = [`left: ${len(x, "x")}`, `top: ${len(y, "y")}`, `width: ${size(w, "width")}`, ...(h == null ? [] : [`height: ${size(h, "height")}`])];
   const scope = `position: absolute; ${geo.join("; ")}; overflow: clip; container-type: ${h == null ? "inline-size" : "size"}; contain: layout; background-color: #ffffff;`;
-  const r = insert(html, BODY, kids(kids(kids(parse(html))[0])[1]).length, `<div>\n\t<style>@scope { :scope { ${scope} } }</style>\n</div>`);
+  return `<div>\n\t<style>@scope { :scope { ${scope} } }</style>\n</div>`;
+}
+// The first "Frame <n>" no frame of the canvas has.
+const nextFrame = (html) => {
+  const names = new Set(framesOf(html).frames.map((f) => f.name));
+  let n = 1;
+  while (names.has(`Frame ${n}`)) n++;
+  return `Frame ${n}`;
+};
+
+// A new frame `name` at x, y, w × h px (h null: Fit content), last in the <body>.
+export function addFrame(html, { name, x, y, w, h = null }) {
+  const v = free(html, name);
+  const r = insert(html, BODY, kids(kids(kids(parse(html))[0])[1]).length, frameTag(x, y, w, h));
   return rename(r.text, r.path, v);
+}
+
+// The frames at `paths` put into a new frame "Frame <n>" around them (Ctrl+Alt+G), at the first's
+// place in the file; each keeps its place on the canvas, its x, y now from the new frame's corner.
+// `heights`: a Fit content one's height as drawn, in the order of `paths`.
+export function wrapFrames(html, paths, heights = []) {
+  const all = paths.map((p, i) => {
+    const f = frameAt(html, p), h = f.h ?? heights[i];
+    if (!(h > 0)) throw new Error(`${f.name ?? "a frame"} is Fit content: its height as drawn is needed`);
+    return { ...f, h };
+  });
+  const [x, y] = [Math.min(...all.map((f) => f.x)), Math.min(...all.map((f) => f.y))];
+  const [w, h] = [Math.max(...all.map((f) => f.x + f.w)) - x, Math.max(...all.map((f) => f.y + f.h)) - y];
+  const text = all.reduce((t, f) => style(t, f.path, [["left", len(f.x - x, "x")], ["top", len(f.y - y, "y")]]), html);
+  const r = wrap(text, paths, frameTag(x, y, w, h));
+  return rename(r.text, r.path, nextFrame(r.text));
+}
+
+// The frame at `path` taken out (Ctrl+Backspace), the frames in it put on the canvas where they
+// show; something in it that is no frame refuses it (the <body> holds only frames).
+export function unwrapFrame(html, path) {
+  const f = frameAt(html, path);
+  const r = unwrap(html, path);
+  const [was, now] = [framesOf(html).problems.map((q) => q.text), framesOf(r.text)];
+  const bad = now.problems.find((q) => !was.includes(q.text));
+  if (bad) throw new Error(`only frames go on a design canvas: ${bad.text}`);
+  const text = r.paths.reduce((t, p) => {
+    const k = now.frames.find((g) => g.path.join() === p.join());
+    return style(t, p, [["left", len(k.x + f.x, "x")], ["top", len(k.y + f.y, "y")]]);
+  }, r.text);
+  return { text, path: r.path, paths: r.paths };
 }
 
 // The frame at `path` moved to x, y.

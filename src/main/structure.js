@@ -8,7 +8,7 @@ import { nativeImage } from "electron";
 import { dirname } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile } from "../core/canvas/index.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
-import { DESIGN_DIR, addFrame, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame } from "../core/design/index.js";
+import { DESIGN_DIR, addFrame, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame, unwrapFrame, wrapFrames } from "../core/design/index.js";
 import { lint, locks } from "../core/check/index.js";
 import { SHEETS, rebreak, senseIn } from "../core/format/index.js";
 import { locate, rebreakPage, rename } from "../core/document/index.js";
@@ -225,11 +225,13 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
   // A design canvas (CL, docs/formato.md › "Canvas de desenho"), one undo step each: {op: "create",
   // name, lang?} (an empty one in DESIGN_DIR) → {file}; on canvas `file`, {op: "add", name, x, y, w,
   // h?}, and on its frame at `path` ([1, i], framesOf's) {op: "move", x, y}, {op: "size", w?, h?} (h
-  // null: Fit content), {op: "rename", name}, {op: "duplicate", x?, y?}, {op: "remove"} → {file, path}.
+  // null: Fit content), {op: "rename", name}, {op: "duplicate", x?, y?}, {op: "remove"},
+  // {op: "unwrap"} (→ paths too: the frames it held); {op: "wrap", paths, heights?} → {file, path}.
   // What goes inside a frame is the edit-html of the file (pageEdit → editDesign).
   const frameOps = {
     add: (html, e) => addFrame(html, e), move: (html, e) => moveFrame(html, e.path, e.x, e.y), size: (html, e) => sizeFrame(html, e.path, e),
     rename: (html, e) => renameFrame(html, e.path, e.name), duplicate: (html, e) => duplicateFrame(html, e.path, e.x == null ? null : [e.x, e.y]), remove: (html, e) => removeFrame(html, e.path),
+    wrap: (html, e) => wrapFrames(html, e.paths, e.heights), unwrap: (html, e) => unwrapFrame(html, e.path),
   };
   const design = ({ op, file, ...e }) => {
     writable();
@@ -245,7 +247,7 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
     loadDesign(root, file); // one the folder lists, else an error naming them
     const r = frameOps[op](read(file), e);
     write([[file, r.text]]);
-    return { file, path: r.path };
+    return { file, path: r.path, ...(r.paths && { paths: r.paths }) };
   };
 
   // The commands of the MCP: what they change by name, resolved here to what the button sends.

@@ -7,7 +7,7 @@ import { lint, locks } from "../../src/core/check/index.js";
 import { componentProblems, pageEdit, unnamedLayers, variantEdit } from "../../src/core/components/index.js";
 import { readClasses, styleEdit } from "../../src/core/sheets/index.js";
 import { modeEdit } from "../../src/core/tokens/index.js";
-import { DESIGN_DIR, addFrame, designFiles, designWarnings, duplicateFrame, editDesign, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame } from "../../src/core/design/index.js";
+import { DESIGN_DIR, addFrame, designFiles, designWarnings, duplicateFrame, editDesign, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame, unwrapFrame, wrapFrames } from "../../src/core/design/index.js";
 import { framesOf } from "../../src/core/format/index.js";
 
 const fixture = (name) => new URL(`../fixtures/${name}`, import.meta.url).pathname;
@@ -240,6 +240,27 @@ test("removeFrame: its lines leave, the rest byte for byte", () => {
   assert.equal(geo(r.text, "Referências"), undefined);
   clean(r.text);
   assert.throws(() => removeFrame(EX, [1, 0, 1]), /no frame/);
+});
+
+test("wrapFrames, unwrapFrame: a frame around frames where they show, and taken out again", () => {
+  // Home 1024 and Home 390 into "Frame 1" at Home 1024's place; their box is the new frame's.
+  const w = wrapFrames(EX, [[1, 2], [1, 1]]);
+  assert.deepEqual(w.path, [1, 1]);
+  assert.equal(geo(w.text, "Frame 1"), "1,1 1540,0 1514×844");
+  assert.equal(framesOf(w.text).frames.length, 11);
+  assert.match(w.text, /data-name="Home 390"[\s\S]*?left: 1124px; top: 0/);
+  clean(w.text);
+  // A Fit content one needs its height as drawn.
+  assert.throws(() => wrapFrames(EX, [[1, 4]]), /Fit content/);
+  assert.equal(geo(wrapFrames(EX, [[1, 4]], [600]).text, "Frame 1"), "1,4 0,1100 1440×600");
+  // Taken out: the two back where they were, one undo of the other but the lines' indentation.
+  const u = unwrapFrame(w.text, [1, 1]);
+  assert.deepEqual(u.paths, [[1, 1], [1, 2]]);
+  assert.equal(geo(u.text, "Home 1024"), "1,1 1540,0 1024×768");
+  assert.equal(geo(u.text, "Home 390"), "1,2 2664,0 390×844");
+  assert.equal(u.text, EX);
+  // Something in it that is no frame stays: refused.
+  assert.throws(() => unwrapFrame(EX, [1, 0]), /only frames go on a design canvas/);
 });
 
 test("editDesign: a style is the :scope's, no width; an element moves and pastes between frames; the <body> holds only frames", () => {

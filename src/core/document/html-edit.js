@@ -173,6 +173,34 @@ export function copy(html, path) {
   return kept(splice(html, [put.slice(0, 3)]), [...path.slice(0, -1), path.at(-1) + 1], el.tagName, el.parentNode.tagName);
 }
 
+// The siblings at `paths` put into a new element `snippet` (insert's) at the place of the first, in
+// the file's order (Ctrl+Alt+G). Returns {text, path} of the new element.
+export function wrap(html, paths, snippet) {
+  const parent = paths[0].slice(0, -1);
+  if (!paths.every((p) => p.length === paths[0].length && isPrefix(parent, p))) throw new Error("only siblings go into one frame");
+  const at = paths.map((p) => p.at(-1)).toSorted((a, b) => a - b);
+  let { text, path } = insert(html, parent, at[0], snippet);
+  const s = ownTag(get(tree(text), path)) ? 1 : 0;
+  at.forEach((i, n) => ({ text } = move(text, [...parent, i + 1 - n], path, n + s)));
+  return { text, path };
+}
+
+// The element at `path` taken out and its children put in its place, in their order (Ctrl+Backspace);
+// its own <style> and classes go with it (`lost`). Returns {text, path: the first child's, paths,
+// from: the index its first child had in it}.
+export function unwrap(html, path) {
+  const el = get(tree(html), path);
+  if (FIXED.has(el.tagName)) throw new Error(`<${el.tagName}> cannot be taken out`);
+  if (el.childNodes.some((n) => n.nodeName === "#text" && n.value.trim())) throw new Error(`<${el.tagName}> holds text: it has no layers to keep`);
+  const [parent, i, s] = [path.slice(0, -1), path.at(-1), ownTag(el) ? 1 : 0];
+  const n = kids(el).length - s;
+  if (!n) throw new Error(`<${el.tagName}> holds no layer: Delete takes it out`);
+  let text = html;
+  for (let k = 0; k < n; k++) ({ text } = move(text, [...parent, i + k, s], parent, i + k));
+  const paths = Array.from({ length: n }, (_, k) => [...parent, i + k]);
+  return { text: remove(text, [...parent, i + n]).text, path: paths[0], paths, from: s, lost: !!s || classesOf(el).length > 0 };
+}
+
 // Inserts one element written as HTML (`snippet`) at child `index` of `parent`. Leading tabs
 // of its lines are levels of the file's own indentation.
 export function insert(html, parent, index, snippet) {

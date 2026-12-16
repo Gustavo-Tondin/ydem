@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.123.0 · 2026-12-16
+
+### Added
+- **Alt + arrastar deixa uma cópia** onde o elemento estava, e ele vai para onde você soltou, selecionado (como no Figma). Vale com Alt no clique sobre o elemento já selecionado ou com Alt apertado no meio do arrasto; num elemento absoluto também. Alt no resto da página continua movendo o quadro inteiro. Um Ctrl+Z.
+- **Ctrl+D duplica o elemento selecionado** logo depois dele, a cópia selecionada; com vários, cada um. Num quadro que não é a fonte, a cópia aparece só naquela largura, como as formas da dock. Com um frame do canvas de desenho selecionado, segue duplicando o frame.
+- **Ctrl+Alt+G põe um Frame em volta da seleção** (irmãos, no lugar do primeiro), selecionado; **Ctrl+Backspace tira um frame e deixa os filhos no lugar dele**, selecionados (o estilo próprio do frame vai junto, e o aviso diz). No canvas de desenho, os dois também valem para os frames: um frame novo em volta, do tamanho deles, ou os frames de dentro de volta ao canvas onde estavam. Só no quadro da fonte; nos outros, o aviso diz onde fazer. Um Ctrl+Z cada.
+
 ## 0.122.0 · 2026-12-16
 
 ### Added

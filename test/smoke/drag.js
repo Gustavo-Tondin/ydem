@@ -180,6 +180,21 @@ export default async function drag(t) {
     await until(`${versions} !== ${JSON.stringify(v)}`);
     await wait(1100);
   };
+  // Alt + drag on the Marca, absolute with its sides (the "AI" writes them, as --nudge): the copy keeps
+  // the old sides, the Marca goes by its own; one Ctrl+Z.
+  const marca = '<span data-name="Marca"><style>@scope { :scope { position: absolute; width: 20rem; height: 20rem; top: 1rem; left: 18rem; } }</style></span>'; // big enough to press off its handles
+  const sided = origHtml.replace('<span data-name="Marca" style="position: absolute; width: 1rem; height: 1rem"></span>', marca);
+  await rewrite(sided);
+  await choose(1440, '[data-name="Marca"]', "span");
+  await until(`document.querySelector(".style")?.dataset.for === ${JSON.stringify(`${page}|1440|${(await selected()).selector}`)}`).then(() => wait(300)); // the move grip is the panel's
+  const m0 = await point(1440, '[data-name="Marca"]', 0.5, 0.5);
+  r = await drag(m0, { x: m0.x + 60, y: m0.y + 30 }, held, false, 1440, ["alt"]);
+  const htmlM = readHtml();
+  const twoM = (htmlM.match(/data-name="Marca"/g) ?? []).length === 2 && htmlM.split(marca).length === 2 && htmlM.indexOf(marca) > htmlM.indexOf('data-name="Marca"');
+  check(sided !== origHtml && r.seen.startsWith("false,false,false,") && twoM && !lint(root).length, `Alt + the Marca (absolute) +60,+30 screen px → held ${r.seen} · ${twoM ? "a copy after it with the old sides, the Marca by its own" : `NOT as expected (+${added(htmlM, sided)})`}`);
+  await undo();
+  check(readHtml() === sided, `Ctrl+Z → HTML ${readHtml() === sided ? "as before the drag (one step)" : `DIFFERENT (+${added(readHtml(), sided)})`}`);
+  await rewrite(origHtml);
   const grid = ":scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }";
   const reversed = origHtml.replace(grid, ":scope { display: flex; flex-direction: row-reverse; gap: 1.5rem; }");
   await rewrite(reversed);

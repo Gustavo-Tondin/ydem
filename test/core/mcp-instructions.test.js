@@ -17,14 +17,14 @@ test("the cycle and the clean check stand in the first 1,800 characters", () => 
   assert.match(head, /read-only/);
 });
 
-test("says the format: the three sheets in order, the element's <style>@scope, no JavaScript, view only outside it", () => {
+test("says the format: the three sheets in order, the element's <style>@scope, no JavaScript, what locks and what warns", () => {
   assert.match(instructions, /`tokens\.css`, `components\.css`, `styles\.css`, in this order/);
   assert.match(instructions, /<style>@scope \{ :scope \{ … \} @media \(360px < width <= 768px\)/);
   assert.doesNotMatch(instructions, /\(max-width: Npx\)/);
   assert.match(instructions, /`style=""` only where a `<style>` cannot go/);
   assert.match(instructions, /`data-name="Hero"`/);
   assert.match(instructions, /Forbidden: JavaScript/);
-  assert.match(instructions, /opens only to view/);
+  assert.match(instructions, /a blocking problem locks its file in the app, a warning does not/);
   assert.doesNotMatch(instructions, /One CSS file|HTML, CSS and JS/);
 });
 

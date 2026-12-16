@@ -26,7 +26,7 @@ When to call each tool:
 
 Work as the app does: structure by command, content by file. Draw screens on a design canvas, a frame each, any size, no \`@media\` (tools take \`frame\` by name). Breakpoints only when asked, on a breakpoint canvas: one board per page, a frame per breakpoint, a breakpoint only where the layout changes; a layout per width is never a variation (\`.c--x\`). Space: gap and padding, centre by the parent; never margin.
 
-The format (\`format: clean\` in \`project_info\`; else it opens only to view):
+The format (\`format: clean\` in \`project_info\`; a blocking problem locks its file in the app, a warning does not):
 1. Every page links \`tokens.css\`, \`components.css\`, \`styles.css\`, in this order, each in \`@layer <name> { }\`.
 2. \`tokens.css\`: \`:root, [data-c="m"]\` (collection c), \`[data-c="n"]\`, only \`--tokens\`, a mode's \`color: var(--x)\`, and the reset \`*, ::before, ::after\`. \`components.css\`: BEM \`.c\`, \`.c__part\`, \`.c--variant\`, \`.c:hover\`/\`.c.is-x\`, \`@media (Apx < width <= Bpx)\`. \`styles.css\`: only \`.name { }\`, one section's.
 3. An element's own CSS is a \`<style>\` that is its first child: \`<style>@scope { :scope { … } @media (360px < width <= 768px) { :scope { … } } }</style>\`. \`:scope\` holds the source's values; each other width one \`@media\` range inheriting only the source; never \`max-width\`/\`min-width\`. One declaration per property; no comments, \`!important\`, \`if()\`.

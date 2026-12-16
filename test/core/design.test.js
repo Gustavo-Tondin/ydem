@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lint } from "../../src/core/check/index.js";
+import { lint, locks } from "../../src/core/check/index.js";
 import { componentProblems, pageEdit, unnamedLayers, variantEdit } from "../../src/core/components/index.js";
 import { readClasses, styleEdit } from "../../src/core/sheets/index.js";
 import { modeEdit } from "../../src/core/tokens/index.js";
@@ -104,6 +104,15 @@ test("lint design-media: no @media on a design canvas, in a frame or inside one"
   assert.deepEqual(rules(folder({ [T]: at(media) })), [`${T}:13 design-media`]);
   const own = canvas(`<div data-name="F"><style>@scope { :scope { ${FIXED} } ${media} }</style></div>`);
   assert.deepEqual(rules(folder({ [T]: own })), [`${T}:12 design-media`]);
+  // D10: a warning, the canvas still edits; a write to that element refuses and keeps its @media,
+  // one beside it writes.
+  const dir = folder({ [T]: canvas(frame(FIXED, `\n<p data-name="P"><style>@scope { :scope { color: blue; } ${media} }</style>x</p>\n<p data-name="Q">y</p>`)) });
+  assert.deepEqual(locks(lint(dir)), { folder: false, files: [] });
+  assert.equal(lint(dir)[0].severity, "warn");
+  const html = readFileSync(join(dir, T), "utf8");
+  assert.throws(() => editDesign(html, [{ op: "style", path: [1, 0, 1], prop: "padding", value: "8px" }]), /has a @media of the page it came from/);
+  const r = editDesign(html, [{ op: "style", path: [1, 0, 2], prop: "padding", value: "8px" }]);
+  assert.ok(r.text.includes(`${media} }</style>x</p>`) && r.text.includes("padding: 8px"), r.text);
 });
 
 test("lint: a design canvas takes the page rules (sheets by its <base>, known classes, no script)", () => {

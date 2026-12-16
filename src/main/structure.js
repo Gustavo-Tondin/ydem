@@ -9,8 +9,8 @@ import { dirname } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile } from "../core/canvas/index.js";
 import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
 import { DESIGN_DIR, addFrame, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame } from "../core/design/index.js";
-import { lint } from "../core/check/index.js";
-import { rebreak, senseIn } from "../core/format/index.js";
+import { lint, locks } from "../core/check/index.js";
+import { SHEETS, rebreak, senseIn } from "../core/format/index.js";
 import { locate, rebreakPage, rename } from "../core/document/index.js";
 import { exists, makeDir, remove, resolveInside, write } from "../core/kit/index.js";
 import { render } from "./render.js";
@@ -24,10 +24,15 @@ export function writeFiles(root, writes, each = () => {}) {
   }
 }
 
-export function structure(root, { read, write, migrated = () => {}, made = new Set(), port, shown = () => null }) {
-  const writable = () => {
-    if (lint(root).length) throw new Error("view only: the folder is not in the format");
+export function structure(root, { read, write: put, migrated = () => {}, made = new Set(), port, shown = () => null }) {
+  // D11: a file with a "block" problem is not written, and one in a sheet locks the folder.
+  // `files`: the ones a write changes; none checks the folder alone.
+  const writable = (files = []) => {
+    const l = locks(lint(root));
+    const shut = l.folder ? l.files.find((f) => SHEETS.includes(f)) : files.find((f) => l.files.includes(f));
+    if (shut) throw new Error(`view only: ${shut} is not in the format`);
   };
+  const write = (writes) => (writable(writes.map(([f]) => f)), put(writes));
   // Every canvas file of the project, the Components one included, as pageSpecs reads them: [{file, html}].
   const canvasTexts = () => [...new Set([...loadCanvases(root).map((c) => c.file), COMPONENTS])]
     .flatMap((file) => { const html = resolveInside(root, file) && read(file); return typeof html === "string" ? [{ file, html }] : []; });

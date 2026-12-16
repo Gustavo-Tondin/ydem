@@ -225,7 +225,7 @@ export function lint(root) {
               for (const p of scopeProblems(tree, specs.get(file) ?? null))
                 // A component's @media in a drawing (D10): the frame is no width of it; the app writes the base alone.
                 if (design && p.rule === "scope-range") add(file, line(), "design-media", `${p.text.split(":")[0]}: a design canvas has no breakpoint; another width is another frame`);
-                else add(file, line(), p.rule, p.text, true); // the <style> the app rewrites, width-cascade too
+                else add(file, line(), p.rule, p.text);
               tree.walkDecls((d) => value(file, line(), d.prop, d.value, d.important));
             }
           }

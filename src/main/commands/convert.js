@@ -19,13 +19,13 @@ export function register(ipc, c) {
   // CANVAS_DIR gets one (`migrate`: the legacy .canvas.html moved in, else one 1440 frame per page
   // at the root); every page × width of the original's canvases compared in pixels with the copy's
   // (`same`; a page its scripts change, as they left it). → {frames: pairs compared, same, worst,
-  // lint: the copy's problems, losses: [{kind, what, why}]}. Each page and pair as it starts goes to
+  // lint: the copy's blocking problems (D11; warnings do not stop the app), losses: [{kind, what, why}]}. Each page and pair as it starts goes to
   // the editor as "progress" {phase: "convert" | "compare", at, total}.
   const convertInto = async (to) => {
     const r = await convert(c.root, to, { onStep: c.progress });
     if (!hasCanvases(to)) migrate(to);
     const rows = await same(c.root, to, { dom: r.dom, onStep: c.progress });
-    return { ...sameSummary(rows), lint: r.lint.length, losses: r.losses.map(({ kind, what, why }) => ({ kind, what, why })) };
+    return { ...sameSummary(rows), lint: r.lint.filter((p) => p.severity === "block").length, losses: r.losses.map(({ kind, what, why }) => ({ kind, what, why })) };
   };
   let copied = null;
   // Convert to a copy: in a new folder where the user picks (TEST_COPY_TO picks for the smoke),
@@ -40,7 +40,7 @@ export function register(ipc, c) {
     return { copy: to, name: basename(to), ...r };
   }));
   // Convert this folder: converted first into the system's temp folder and compared; then,
-  // only with an empty lint and the folder's pages and sheets as they were when it started, the
+  // only with no blocking problem in the lint (D11) and the folder's pages and sheets as they were when it started, the
   // folder's entries go into APP_DIR/original and the converted files come in (`swapFolder`).
   // Refused, with nothing touched, when the folder or APP_DIR cannot be written or
   // APP_DIR/original exists. The watcher is off during the swap and the undo history starts again
@@ -58,7 +58,7 @@ export function register(ipc, c) {
       const before = stamp();
       const to = join(tmp, basename(root));
       const r = await convertInto(to);
-      if (r.lint) throw new Error(`the converted folder has ${r.lint} problem${r.lint === 1 ? "" : "s"}; nothing changed`);
+      if (r.lint) throw new Error(`the converted folder has ${r.lint} blocking problem${r.lint === 1 ? "" : "s"}; nothing changed`);
       if (stamp() !== before) throw new Error("the folder changed while converting; nothing changed");
       c.pause();
       off = true;

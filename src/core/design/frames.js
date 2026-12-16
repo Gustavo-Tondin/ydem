@@ -84,7 +84,14 @@ export function editDesign(html, edits, guard = {}) {
   const px = (v) => v.replace(/^(-?\d*\.?\d+)rem$/, (_, n) => `${+(n * 16).toFixed(2)}px`);
   const base = edits.map((e) => (e.width != null && e.width === e.source ? (({ width, source, ...x }) => x)(e) : e))
     .flatMap((e) => (!frame(e) ? [e] : e.prop === "height" ? [{ ...e, value: px(e.value) }, { ...e, prop: "container-type", value: e.value ? "size" : "inline-size" }] : [{ ...e, value: px(e.value) }]));
-  const r = editPage(html, base, { spec: {}, guard });
+  let r;
+  try {
+    r = editPage(html, base, { spec: {}, guard });
+  } catch (e) {
+    // An element brought from a page with its @media (D10): its width rules stay as they are.
+    if (/needs the page's source/.test(e.message)) throw new Error("its <style> has a @media of the page it came from, and a design canvas has no breakpoint: change it on that page, or take the @media out");
+    throw e;
+  }
   const [was, now] = [framesOf(html).problems, framesOf(r.text).problems];
   if (now.length > was.length) throw new Error(now.find((p) => !was.some((q) => q.text === p.text))?.text ?? now.at(-1).text);
   return r;

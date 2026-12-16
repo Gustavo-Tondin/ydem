@@ -79,7 +79,8 @@ export async function openProject(root, { dev = false, show = true, focus = true
   c.keep = (canvas) => { try { remember(c.root, { canvas }); } catch (e) { console.warn(e.message); } };
   c.progress = (p) => win.isDestroyed() || win.webContents.send("progress", p);
   // The edits of the structure, the buttons' and the MCP's commands (src/main/structure.js), made again by `reset`.
-  c.writable = () => c.s.writable();
+  // Throws for a folder locked or, with `files`, for one of them locked (D11, structure.js).
+  c.writable = (files) => c.s.writable(files);
   // A change on disk that is exactly what the app wrote is the user's own: no wave. It enters
   // the undo at once, not when the watcher sees it 50 ms later (a quick Ctrl+Z would miss it).
   const written = new Map(); // relative path → text the app wrote
@@ -95,6 +96,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
   };
   // `writes` [{file, text}] written, folders made, each into the undo.
   c.put = (writes) => {
+    c.writable(writes.map((w) => w.file));
     for (const w of writes) makeDir(c.root, dirname(w.file)), write(c.root, w.file, w.text), c.wrote(w.file, w.text);
   };
   // `writes` [[file, text | undefined]] in one undo step however long they take (a variation held

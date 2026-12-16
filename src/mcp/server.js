@@ -99,15 +99,23 @@ const selector = z.string().optional().describe("CSS selector; only this element
 const frame = z.string().optional().describe("with page a design canvas (.ydem/design/<name>.html): the frame, by its name (project_info lists them); rendered alone at 0,0 at its own width and height, so pass no width");
 const pageWidth = width.optional().describe("viewport width in px (200-3840); not with frame");
 
-// `format:` line of project_info and check: the lint's problems [{file, line, rule, text}], `max` at
-// most; `components` (check): what the lint leaves to the components, which does not stop the app.
-const problems = (f, max) => [...f.slice(0, max).map((p) => `  - ${p.file}:${p.line} ${p.rule}: ${p.text}`), ...(f.length > max ? [`  … and ${f.length - max} more`] : [])];
+// `format:` line of project_info and check: the lint's problems [{file, line, rule, text, severity}],
+// `max` at most, the blocking ones first; `components` (check): what the lint leaves to the
+// components, which does not stop the app. D11: a "block" problem locks its file in the app (one in
+// a sheet, the folder); a warning does not stop it.
+const problems = (f, max) => [...f.slice(0, max).map((p) => `  - ${p.file}:${p.line} ${p.rule}${p.severity === "block" ? " (blocks)" : ""}: ${p.text}`), ...(f.length > max ? [`  … and ${f.length - max} more`] : [])];
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const formatLines = (f, max = 10, components = []) => [
-  f.length ? `format: ${plural(f.length, "problem")} (view only in the app until fixed)` : "format: clean", ...problems(f, max),
-  ...(components.length ? [`components: ${plural(components.length, "problem")} (the app still edits)`, ...problems(components, max)] : [])];
+const formatLines = (f, max = 10, components = []) => {
+  const block = f.filter((p) => p.severity === "block"), files = [...new Set(block.map((p) => p.file))];
+  const say = [
+    block.length && `${block.length} blocking (${files.some((x) => x.endsWith(".css")) ? "the app only views the folder" : `the app does not write ${files.join(", ")}`} until fixed)`,
+    f.length > block.length && `${plural(f.length - block.length, "warning")} (the app still edits)`,
+  ].filter(Boolean);
+  return [say.length ? `format: ${say.join(", ")}` : "format: clean", ...problems([...block, ...f.filter((p) => p.severity !== "block")], max),
+    ...(components.length ? [`components: ${plural(components.length, "problem")} (the app still edits)`, ...problems(components, max)] : [])];
+};
 
-tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (the app edits only then), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the design canvases (file and frames, name W×H, fit: as tall as its content), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
+tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (a blocking problem locks its file in the app, one in a sheet the folder; a warning does not), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the design canvases (file and frames, name W×H, fit: as tall as its content), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
   const list = (name, items) => `${name} (${items.length}): ${items.join(", ") || "none"}`;
   const byPage = Object.entries(Object.groupBy(r.frames, (f) => f.src)).map(([src, fs]) => `${src} ${fs.map((f) => f.width).join(" ")}`);
   return text([

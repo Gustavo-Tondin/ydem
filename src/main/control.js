@@ -257,7 +257,7 @@ function tools(project, windows) {
       const components = [...groups.flatMap((g) => g.components.map((c) => comp(c.name, g.file))), ...loose.map((c) => comp(c.name, null))];
       const known = new Set([...styles.map((x) => x.name), ...components.map((c) => c.name)]);
       const other = classes.filter((c) => !known.has(c.name.split(/__|--/)[0]) && !c.name.startsWith("is-"));
-      const ready = organize && !lint(project.root).length;
+      const ready = organize && !lint(project.root).some((p) => p.severity === "block");
       return { styles, components, unruled, other, warnings, ...(organize && { organize: ready ? proposals(project.root) : null }) };
     },
 

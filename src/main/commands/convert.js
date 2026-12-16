@@ -2,6 +2,7 @@
 import { dialog } from "electron";
 import { basename, join } from "node:path";
 import { APP_DIR, hasCanvases, migrate } from "../../core/canvas/index.js";
+import { designFiles } from "../../core/design/index.js";
 import { canWrite, dropTemp, exists, existsAt, listFiles, mtime, productName, swapFolder, tempFolder } from "../../core/kit/index.js";
 import { convert, same, sameSummary } from "../convert.js";
 import { attempt } from "./index.js";
@@ -40,7 +41,7 @@ export function register(ipc, c) {
     return { copy: to, name: basename(to), ...r };
   }));
   // Convert this folder: converted first into the system's temp folder and compared; then,
-  // only with no blocking problem in the lint (D11) and the folder's pages and sheets as they were when it started, the
+  // only with no blocking problem in the lint (D11) and the folder's pages, sheets and design canvases as they were when it started, the
   // folder's entries go into APP_DIR/original and the converted files come in (`swapFolder`).
   // Refused, with nothing touched, when the folder or APP_DIR cannot be written or
   // APP_DIR/original exists. The watcher is off during the swap and the undo history starts again
@@ -50,7 +51,7 @@ export function register(ipc, c) {
     const keep = join(APP_DIR, "original");
     const tmp = tempFolder(`${productName}-convert-`);
     let off = false;
-    const stamp = () => ["html", "css"].flatMap((ext) => listFiles(root, `.${ext}`)).map((f) => `${f} ${mtime(root, f)}`).join("\n");
+    const stamp = () => [...["html", "css"].flatMap((ext) => listFiles(root, `.${ext}`)), ...designFiles(root)].map((f) => `${f} ${mtime(root, f)}`).join("\n");
     try {
       if (exists(root, keep)) throw new Error(`${keep} exists`);
       const shut = [".", APP_DIR].find((d) => !canWrite(root, d));

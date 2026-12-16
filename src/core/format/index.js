@@ -1,4 +1,4 @@
-export { framesOf } from "./design.js";
+export { WORLD_PAD, framesOf, worldOf } from "./design.js";
 export { deviceText, parseDevice } from "./device.js";
 export { gradient, layersOf, parseGradient, positions } from "./gradient.js";
 export { autoBase, layerType, nextName, typeIcon } from "./layers.js";

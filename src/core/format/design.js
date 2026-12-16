@@ -42,3 +42,14 @@ export function framesOf(html) {
   });
   return { title, frames, problems };
 }
+
+// The world a design canvas is drawn in (CL, D7): its frames' box and WORLD_PAD around it (an
+// empty canvas: 1440 × 900 at 0, 0). → {x, y, w, h, dx, dy}: the world's top left in the file's
+// coordinates, its size (a Fit content frame counts no height: it grows with what it shows), and
+// how far the <body> moves for the file's 0, 0 to sit there.
+export const WORLD_PAD = 200;
+export function worldOf(frames) {
+  const [l, t] = frames.length ? [Math.min(...frames.map((f) => f.x)), Math.min(...frames.map((f) => f.y))] : [0, 0];
+  const [r, b] = frames.length ? [Math.max(...frames.map((f) => f.x + f.w)), Math.max(...frames.map((f) => f.y + (f.h ?? 0)))] : [1440, 900];
+  return { x: l - WORLD_PAD, y: t - WORLD_PAD, w: Math.ceil(r - l + 2 * WORLD_PAD), h: Math.ceil(b - t + 2 * WORLD_PAD), dx: WORLD_PAD - l, dy: WORLD_PAD - t };
+}

@@ -11,7 +11,7 @@
   import { heldStates, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
   import { refusal } from "../../ui/refusal.js";
-  import { VIEWPORT, spans, byPath } from "../../../core/format/index.js";
+  import { VIEWPORT, WORLD_PAD, spans, byPath, worldOf } from "../../../core/format/index.js";
 
   // `selected`: the selection as the style panel reads it (Frame.selectionInfo), or null; with
   // several selected, the one clicked last, and `selectedAll` every one of them, in the file's order.
@@ -26,10 +26,9 @@
   let heights = $state({});
   let refs = $state([]); // reference images: [{src, x, y, key}]
   // A design canvas on screen (CL, D7): {file, frames (framesOf's), key} and one frame, its world:
-  // an iframe of the canvas as large as its frames + PAD, its <body> moved so that the file's
+  // an iframe of the canvas as large as its frames + WORLD_PAD (worldOf), its <body> moved so that the file's
   // coordinates are the plane's (Frame `world`); null on a canvas of breakpoints.
   let design = $state(null);
-  const PAD = 200;
   const sizes = $state({}); // ref key → [width, height] once loaded
   let refVersion = $state(0);
   const frameRefs = $state({});
@@ -117,13 +116,11 @@
   // the world's width, its own source (no breakpoint: the panel writes the base, D9 of the CL).
   function world(canvas) {
     const fs = canvas.frames, key = `${canvas.file}|world`;
-    const [l, t] = fs.length ? [Math.min(...fs.map((f) => f.x)), Math.min(...fs.map((f) => f.y))] : [0, 0];
-    const [r, b] = fs.length ? [Math.max(...fs.map((f) => f.x + f.w)), Math.max(...fs.map((f) => f.y + (f.h ?? 0)))] : [1440, 900];
-    const [x, y, w] = [l - PAD, t - PAD, Math.ceil(r - l + 2 * PAD)];
+    const { x, y, w, h, dx, dy } = worldOf(fs);
     design = { file: canvas.file, frames: fs, key };
     ids.has(key) || ids.set(key, ++lastId);
-    frames = [{ src: canvas.file, width: w, x, y, ox: x, oy: y, section: 0, line: 0, fixed: Math.ceil(b - t + 2 * PAD), source: true,
-      spec: { widths: [w], source: w, sense: null }, key, id: ids.get(key), world: { dx: PAD - l, dy: PAD - t, pad: PAD } }];
+    frames = [{ src: canvas.file, width: w, x, y, ox: x, oy: y, section: 0, line: 0, fixed: h, source: true,
+      spec: { widths: [w], source: w, sense: null }, key, id: ids.get(key), world: { dx, dy, pad: WORLD_PAD } }];
     refs = [];
     heldStates.list = [];
     plates.settle(true);

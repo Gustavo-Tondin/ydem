@@ -5,11 +5,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, serializeOuter } from "parse5";
 import { render } from "./render.js";
 import { startServer } from "./server.js";
-import { loadCanvases, pageSpecs, pagesOf } from "../core/canvas/index.js";
+import { loadCanvases } from "../core/canvas/index.js";
+import { designFiles, loadDesign } from "../core/design/index.js";
 import { copyForConvert, diffBitmaps, makeFolder, readText, write } from "../core/kit/index.js";
 import { NAME, lint } from "../core/check/index.js";
 import { takesStyle } from "../core/document/index.js";
-import { contentText, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, senseOf, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert/index.js";
+import { worldOf } from "../core/format/index.js";
+import { contentText, convertPages, cuts, elementsOf, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, styleText, tokenClash, tokensCss, widthRules, winners, writePage } from "../core/convert/index.js";
 
 // A site → a copy in the format (docs/formato.md), checked by pixels. A page with scripts is run
 // once, in a session of its own with no network (`withScripts`), and its DOM as they left it is
@@ -103,12 +105,14 @@ const dirOf = (root, url) => {
   return rel.startsWith("..") ? null : posix.dirname(rel).replace(/^\.$/, "");
 };
 
-// One render of `page` at `width` (`html`: the page as its scripts left it, else the file): the
+// One render of `page` at `width` (`html`: the page as its scripts left it, else the file; `dir`:
+// the folder the page's own URLs are written from; `height`: the window's, else the page's): the
 // scan and, for each styled element `i`, its declarations in cascade order [{name, value,
 // important, dir}] (`dir`: the folder its url()s are written from), and those of its drawn
 // ::before and ::after (`pseudos[i]` {before, after}).
-async function collect(root, page, width, styled, html) {
-  return render(pathToFileURL(join(root, page)).href, width, async ({ dbg }) => {
+async function collect(root, page, width, styled, { html, dir, height }) {
+  const url = pathToFileURL(join(root, page)).href;
+  return render(url, width, async ({ dbg }) => {
     const scan = await evaluate(dbg, SCAN);
     const sheets = new Map();
     const added = (e, method, p) => method === "CSS.styleSheetAdded" && sheets.set(p.header.styleSheetId, p.header.sourceURL);
@@ -121,9 +125,9 @@ async function collect(root, page, width, styled, html) {
     }
     const { root: doc } = await dbg.sendCommand("DOM.getDocument");
     const { nodeIds } = await dbg.sendCommand("DOM.querySelectorAll", { nodeId: doc.nodeId, selector: "*" });
-    const pageDir = posix.dirname(page).replace(/^\.$/, "");
     const pseudos = [];
-    const groupsOf = (rules) => rules.filter((r) => r.rule.origin === "regular").map((r) => [r.rule.style, dirOf(root, sheets.get(r.rule.styleSheetId)) ?? pageDir]);
+    const from = (u) => (u === url ? dir : dirOf(root, u) ?? dir);
+    const groupsOf = (rules) => rules.filter((r) => r.rule.origin === "regular").map((r) => [r.rule.style, from(sheets.get(r.rule.styleSheetId))]);
     const declsOf = (groups) => groups.flatMap(([style, dir]) => style.cssProperties.filter((p) => p.range && p.parsedOk !== false && !p.disabled)
       .map((p) => ({ name: p.name, value: p.value.replace(/\s*!important\s*$/i, "").trim(), important: !!p.important, dir })));
     const lists = await Promise.all(nodeIds.map(async (nodeId, i) => {
@@ -132,14 +136,11 @@ async function collect(root, page, width, styled, html) {
       const drawn = scan.pseudo[i];
       if (drawn?.before || drawn?.after)
         pseudos[i] = Object.fromEntries(["before", "after"].map((k) => [k, drawn[k] && declsOf(groupsOf(m.pseudoElements?.find((p) => p.pseudoType === k)?.matches ?? []))]));
-      return declsOf([...groupsOf(m.matchedCSSRules), ...(m.inlineStyle ? [[m.inlineStyle, pageDir]] : [])]);
+      return declsOf([...groupsOf(m.matchedCSSRules), ...(m.inlineStyle ? [[m.inlineStyle, dir]] : [])]);
     }));
     return { ...scan, lists, pseudos, count: nodeIds.length };
-  }, { html });
+  }, { html, height });
 }
-
-// The page's list, source and sense on the canvases of `root` (the migrator's sense); a page on none: 1440.
-const specOf = (specs, page) => ({ widths: [1440], source: 1440, ...specs.get(page), sense: senseOf(specs.get(page) ?? { widths: [1440], source: 1440 }) });
 
 // `from` → `to` (a new folder). → {pages: [{page, samples, elements}], losses: [{kind, what,
 // why, where}], notes, lint, bytes: [before, after], dom: page → its HTML as its scripts left it
@@ -148,7 +149,7 @@ const specOf = (specs, page) => ({ widths: [1440], source: 1440, ...specs.get(pa
 export async function convert(from, to, { onStep } = {}) {
   // Everything but git, the old sheets and the scripts; the pages are written over below.
   copyForConvert(from, to);
-  const specs = pageSpecs(from).specs;
+  const pages = convertPages(from);
   const notes = [], losses = new Map(), tokens = new Map(), modes = new Map(), fonts = new Set(), out = [];
   const bytes = [0, 0];
   let tokenSource = null;
@@ -162,11 +163,11 @@ export async function convert(from, to, { onStep } = {}) {
   // A page with scripts runs them once, at its source width; when they change its DOM, that DOM
   // is the page converted (`dom`).
   const dom = new Map();
-  const scripted = pagesOf(from).map((page) => [page, readText(from, page)]).filter(([, html]) => elementsOf(html).some((e) => e.tag === "script"));
+  const scripted = pages.filter((p) => !p.world).map((p) => [p, readText(from, p.page)]).filter(([, html]) => elementsOf(html).some((e) => e.tag === "script"));
   if (scripted.length)
     await withScripts(from, async (open, blocked) => {
-      for (const [page, html] of scripted) {
-        const after = await open(page, specOf(specs, page).source, ({ dbg }) => evaluate(dbg, SNAPSHOT));
+      for (const [{ page, spec }, html] of scripted) {
+        const after = await open(page, spec.source, ({ dbg }) => evaluate(dbg, SNAPSHOT));
         const doc = parse(html, { sourceCodeLocationInfo: true }).childNodes.find((n) => n.tagName === "html");
         const changed = after !== serializeOuter(doc);
         const dir = posix.dirname(page).replace(/^\.$/, "");
@@ -197,27 +198,27 @@ export async function convert(from, to, { onStep } = {}) {
     };
     const fill = (list, name) => evaluate(dbg, `(() => { const s = document.createElement("i").style; for (const d of ${JSON.stringify(list)}) s.setProperty(d.name, d.value); return s.getPropertyValue(${JSON.stringify(name)}); })()`);
 
-    const pages = pagesOf(from);
-    for (const [i, page] of pages.entries()) {
+    for (const [i, { page, spec, dir: pageDir, world }] of pages.entries()) {
       onStep?.({ phase: "convert", at: i + 1, total: pages.length });
       const file = readText(from, page);
       bytes[0] += Buffer.byteLength(file);
       const html = dom.get(page) ?? file;
       const els = elementsOf(html);
       const styled = els.map((e) => e.styled);
-      const spec = specOf(specs, page), { source } = spec;
+      const { source } = spec, height = world?.h;
       // A first render at the source reads the @media; then one per interval.
-      const first = await collect(from, page, source, styled, dom.get(page));
+      const first = await collect(from, page, source, styled, { html: dom.get(page), dir: pageDir, height });
       if (first.count !== els.length || first.tags.some((t, i) => t !== els[i].tag)) {
         notes.push(`${page}: the browser's elements are not the file's; skipped`);
         continue;
       }
       const { cuts: cutList, frozen } = cuts(first.medias);
       for (const f of frozen) notes.push(`${page}: @media ${f} frozen at each width`);
-      for (const c of hiddenCuts(cutList, spec)) notes.push(`${page}: the site's @media at ${c}px falls inside one range of the page's widths; the copy has one value there`);
+      // A design canvas has no breakpoint: drawn at its world's width, as the editor draws it (D10).
+      if (!world) for (const c of hiddenCuts(cutList, spec)) notes.push(`${page}: the site's @media at ${c}px falls inside one range of the page's widths; the copy has one value there`);
       const plan = samples(spec.widths);
       const byWidth = new Map([[source, first]]);
-      for (const s of plan) if (!byWidth.has(s.width)) byWidth.set(s.width, await collect(from, page, s.width, styled, dom.get(page)));
+      for (const s of plan) if (!byWidth.has(s.width)) byWidth.set(s.width, await collect(from, page, s.width, styled, { html: dom.get(page), dir: pageDir, height }));
       for (const [kind, what, href] of first.losses) lose(kind, what, [where(href)]);
       for (const f of first.fonts) fonts.add(rebase(f.text, dirOf(from, f.href) ?? "", ""));
       for (const m of first.modes) {
@@ -230,7 +231,6 @@ export async function convert(from, to, { onStep } = {}) {
       }
       await learn([...byWidth.values()].flatMap((r) => [...r.lists, ...r.pseudos.flatMap((p) => [p?.before, p?.after])].flat().filter(Boolean).map((d) => d.name)));
 
-      const pageDir = posix.dirname(page).replace(/^\.$/, "");
       const styles = [];
       for (const [i, el] of els.entries()) {
         if (!el.styled) continue;
@@ -286,8 +286,8 @@ export async function convert(from, to, { onStep } = {}) {
             const has = pcss.base.length || pcss.media.length;
             if (text || has) styles[i][kind] = { name: `${name?.split(" ")[0] ?? el.tag}::${kind}`, text, css: has ? pcss : null };
           }
-        if (el.tag === "html") {
-          // Tokens are page-wide: ranges as the contract's tokens.css has them (no sense), one source for the sheet.
+        if (el.tag === "html" && !world) {
+          // Tokens are page-wide (a design canvas reads the pages' tokens.css): ranges as the contract's tokens.css has them (no sense), one source for the sheet.
           const tspec = { ...spec, sense: null };
           tokenSource ??= source;
           for (const d of (await merge(root, { spec: tspec, longhands, fill })).decls) {
@@ -309,25 +309,26 @@ export async function convert(from, to, { onStep } = {}) {
   });
   const list = (m) => [...m].map(([name, value]) => ({ name, value }));
   write(to, "tokens.css", tokensCss({ root: list(tokens), source: tokenSource, modes: [...modes.values()].map((m) => ({ name: m.name, decls: list(m.decls) })), fonts: [...fonts] }));
-  const withSense = new Map([...specs].map(([page, s]) => [page, { ...s, sense: senseOf(s) }]));
+  const withSense = new Map(pages.filter((p) => !p.world).map((p) => [p.page, p.spec]));
   for (const { file } of loadCanvases(from)) write(to, file, isolateCanvas(readText(from, file), withSense));
   write(to, "components.css", "/* components */\n");
   write(to, "styles.css", "/* styles */\n");
   return { pages: out, losses: [...losses.values()], notes, lint: lint(to), bytes, dom };
 }
 
-// Page × page, at every width the canvases of folder `a` give each page: both rendered off screen
-// as a canvas frame renders them (`dom`: page → A's page as its scripts left it, convert's `dom`),
-// the pixels compared (fuzz 10 %). `maps`: a folder for the map of each pair that differs (A
+// Page × page, at every width the canvases of folder `a` give each page, and frame × frame of its
+// design canvases: both rendered off screen as the canvas renders them (`dom`: page → A's page as
+// its scripts left it, convert's `dom`), the pixels compared (fuzz 10 %). `maps`: a folder for the map of each pair that differs (A
 // faded, what differs in red); `onStep({phase: "compare", at, total})` as each pair starts.
 // → [{page, width, exact, fuzzy, heights}].
 export async function same(a, b, { maps, dom = new Map(), onStep } = {}) {
   const pairs = [...new Set(loadCanvases(a).flatMap((c) => c.frames.map((f) => `${f.src} ${f.width}`)))].map((k) => k.split(" "));
   const shot = (root, page, width, html) => render(pathToFileURL(join(root, page)).href, width, async (r) => ({ png: await r.capture(), height: r.full }), { html });
+  const designs = designFiles(a), total = pairs.length + designs.length;
   if (maps) makeFolder(maps);
   const rows = [];
   for (const [i, [page, w]] of pairs.entries()) {
-    onStep?.({ phase: "compare", at: i + 1, total: pairs.length });
+    onStep?.({ phase: "compare", at: i + 1, total });
     const width = Number(w);
     const [x, y] = [await shot(a, page, width, dom.get(page)), await shot(b, page, width)];
     const h = Math.min(x.height, y.height);
@@ -335,6 +336,27 @@ export async function same(a, b, { maps, dom = new Map(), onStep } = {}) {
     const { exact, fuzzy, map } = diffBitmaps(crop(x), crop(y), 0.1);
     rows.push({ page, width, exact, fuzzy, area: width * h, heights: [x.height, y.height] });
     if (maps && (exact || x.height !== y.height)) write(maps, `${page.replace(/\W/g, "-")}-${width}.png`, nativeImage.createFromBitmap(map, { width, height: h }).toPNG());
+  }
+  // Each design canvas: its world rendered as the editor draws it (worldOf), each frame cut out of
+  // both at the place the original's browser gives it; the row's page is `file › frame`.
+  for (const [i, file] of designs.entries()) {
+    onStep?.({ phase: "compare", at: pairs.length + i + 1, total });
+    const { frames } = loadDesign(a, file), world = worldOf(frames);
+    const css = `:root, body { background: none } body { translate: ${world.dx}px ${world.dy}px }`;
+    const shot = (root) => render(pathToFileURL(join(root, file)).href, world.w, async (r) => {
+      const boxes = await evaluate(r.dbg, "[...document.body.children].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })");
+      const height = Math.max(world.h, ...boxes.map((x) => x[1] + x[3]));
+      return { png: nativeImage.createFromBuffer(await r.capture({ x: 0, y: 0, width: world.w, height })), boxes };
+    }, { height: world.h, css });
+    const [x, y] = [await shot(a), await shot(b)];
+    for (const f of frames) {
+      const [[l, t, width, h], other] = [x.boxes[f.path[1]], y.boxes[f.path[1]]];
+      const crop = (s) => s.png.crop({ x: l, y: t, width, height: h }).toBitmap();
+      const { exact, fuzzy, map } = diffBitmaps(crop(x), crop(y), 0.1);
+      const page = `${file.split("/").pop()} › ${f.name ?? `#${f.path[1] + 1}`}`;
+      rows.push({ page, width, exact, fuzzy, area: width * h, heights: [h, other[3]] });
+      if (maps && (exact || h !== other[3])) write(maps, `${page.replace(/\W/g, "-")}.png`, nativeImage.createFromBitmap(map, { width, height: h }).toPNG());
+    }
   }
   return rows;
 }

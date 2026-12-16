@@ -1,10 +1,11 @@
 import { parse } from "parse5";
 import { posix } from "node:path";
-import { NONE, SHEETS, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules } from "../format/index.js";
+import { NONE, SHEETS, newStyle, ownerAt, parse as parseValue, scopeStyle, senseIn, setAt, widthRules, worldOf } from "../format/index.js";
 import { RESET, layered } from "../check/index.js";
 import { looseText } from "../document/index.js";
 export { rulesText, scopeStyle, widthRules } from "../format/index.js";
-import { encode } from "../canvas/index.js";
+import { encode, pageSpecs, pagesOf } from "../canvas/index.js";
+import { designFiles, loadDesign } from "../design/index.js";
 
 // A static site → the format (docs/formato.md), the pure half: which widths to render, how the
 // winning declarations of each width become the element's <style>@scope (a @media per width),
@@ -48,6 +49,22 @@ export const hiddenCuts = (cutList, spec) => cutList.filter((c) => ownerAt(c, sp
 // The sense the migrator gives a page: max with every breakpoint below the source, min with every
 // one above, none with both sides (or only the source).
 export const senseOf = ({ widths, source }) => senseIn({ widths, source });
+
+// What a conversion of `root` renders, in order → [{page, spec: {widths, source, sense}, dir, world}]:
+// each page at the list its canvases give it (on none: 1440), its URLs written from its folder
+// (`dir`); then each design canvas as one page with no breakpoint, at its world's width and height
+// (`world`, worldOf: the width the editor draws it at), its URLs from the root (its <base>).
+export function convertPages(root) {
+  const { specs } = pageSpecs(root);
+  const spec = (s = { widths: [1440], source: 1440 }) => ({ widths: [1440], source: 1440, ...s, sense: senseOf(s) });
+  return [
+    ...pagesOf(root).map((page) => ({ page, spec: spec(specs.get(page)), dir: posix.dirname(page).replace(/^\.$/, ""), world: null })),
+    ...designFiles(root).map((page) => {
+      const world = worldOf(loadDesign(root, page).frames);
+      return { page, spec: { widths: [world.w], source: world.w, sense: null }, dir: "", world };
+    }),
+  ];
+}
 
 // A canvas's text with `data-source` and `data-range` on the frames of each page of `specs`
 // (page → {widths, source, sense}) that has breakpoints.
@@ -235,7 +252,7 @@ export function writePage(html, styles, { dir = "", modes = [] } = {}) {
       edits.push([l.startOffset - html.slice(0, l.startOffset).match(/\s*$/)[0].length, l.endOffset, ""]);
     }
     const add = [...el.attrs.filter((a) => modal(a) && known(a)).map((a) => `data-mode="${encode(a.value)}"`),
-      s?.name ? `data-name="${encode(s.name)}"` : "", s?.style ? `style="${encode(s.style)}"` : ""].filter(Boolean);
+      s?.name && !el.attrs.some((a) => a.name === "data-name") ? `data-name="${encode(s.name)}"` : "", s?.style ? `style="${encode(s.style)}"` : ""].filter(Boolean);
     const end = loc.startTag.endOffset - (html.slice(loc.startTag.startOffset, loc.startTag.endOffset).endsWith("/>") ? 2 : 1);
     if (add.length) edits.push([end, end, ` ${add.join(" ")}`]);
     const first = `${s?.css ? newStyle(html, loc.startOffset, loc.startTag.endOffset, { base: safe(s.css.base), media: s.css.media.map(([c, d]) => [c, safe(d)]) }, unit) : ""}${s?.before ? span(s.before) : ""}`;

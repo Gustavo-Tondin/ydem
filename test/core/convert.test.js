@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentText, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokenClash, tokensCss, widthRules, winners, writePage } from "../../src/core/convert/convert.js";
+import { contentText, convertPages, cuts, hiddenCuts, isolateCanvas, lostToReset, merge, rebase, samples, scopeStyle, senseOf, tokenClash, tokensCss, widthRules, winners, writePage } from "../../src/core/convert/convert.js";
 
 const L = { padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"], "padding-left": ["padding-left"], color: ["color"], margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], display: ["display"] };
 
@@ -130,6 +130,26 @@ test("writePage: the format's sheets, data-name from the class, the <style> as f
 </body>
 </html>
 `);
+});
+
+test("writePage: an element named already (a design canvas's frame) keeps its name, not its class's", () => {
+  const html = '<!DOCTYPE html>\n<html>\n<head>\n</head>\n<body>\n  <div class="page" data-name="Home 1440"></div>\n</body>\n</html>\n';
+  const styles = [];
+  styles[3] = { name: "page", css: { base: [["width", "1440px"]], media: [] } };
+  const out = writePage(html, styles).html;
+  assert.match(out, /<div data-name="Home 1440"><style>/);
+  assert.equal(out.match(/data-name=/g).length, 1);
+});
+
+test("convertPages: the pages at their canvases' widths, then each design canvas at its world's width, with no breakpoint", () => {
+  const list = convertPages("test/fixtures/site-desenho");
+  assert.deepEqual(list.map((p) => p.page), ["index.html", "sobre.html", ".ydem/design/explore.html"]);
+  assert.deepEqual(list[0].spec, { widths: [360, 540, 768, 1024, 1440], source: 1440, sense: "max" });
+  const d = list[2];
+  // Its frames span 0 → 4594 px wide and 0 → 3900 px tall (the tallest Fixed frame's bottom), WORLD_PAD (200) around.
+  assert.deepEqual(d.world, { x: -200, y: -200, w: 4994, h: 4300, dx: 200, dy: 200 });
+  assert.deepEqual(d.spec, { widths: [4994], source: 4994, sense: null });
+  assert.equal(d.dir, "", "its <base> puts its URLs at the root");
 });
 
 test("rebase and tokensCss", () => {

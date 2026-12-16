@@ -1,8 +1,15 @@
 import { app, BrowserWindow, dialog } from "electron";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { exists, listFiles, projectDir, resolveInside } from "../core/kit/index.js";
 import { openProject, serveProject } from "./app.js";
 import { startControl } from "./control.js";
+
+// `--mcp [folder] [--hidden]`: this executable becomes the MCP server, plain Node on stdio, in
+// the same process (how the packaged app serves it: the server's file is inside the app).
+const mcp = process.argv.indexOf("--mcp");
+if (mcp > 0) process.execve(process.execPath, [process.execPath, fileURLToPath(new URL("../mcp/server.js", import.meta.url)), ...process.argv.slice(mcp + 1)],
+  { ...process.env, ELECTRON_RUN_AS_NODE: "1" });
 
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
 const dev = args.includes("--dev");

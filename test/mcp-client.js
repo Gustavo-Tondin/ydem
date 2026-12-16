@@ -1,6 +1,7 @@
 // Drives the MCP server over stdio like an AI client: calls every tool on a fixture and
 // fails on empty or wrong answers. The app starts hidden on a private socket, with no window
-// (the MCP never opens one by itself), and is closed at the end. Usage: node test/mcp-client.js <folder> [--out <dir for PNGs>]
+// (the MCP never opens one by itself), and is closed at the end. With --appimage, the server is the
+// packaged app's (`<AppImage> --mcp`). Usage: node test/mcp-client.js <folder> [--out <dir for PNGs>] [--appimage <file>]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import assert from "node:assert/strict";
@@ -12,19 +13,21 @@ import { instructions } from "../src/mcp/instructions.js";
 const args = process.argv.slice(2);
 const folder = resolve(args[0] ?? "test/fixtures/site-formato");
 const out = args.includes("--out") ? resolve(args[args.indexOf("--out") + 1]) : null;
+const appimage = args.includes("--appimage") ? resolve(args[args.indexOf("--appimage") + 1]) : null;
 const sock = mkdtempSync(join(tmpdir(), "mcp-client-"));
+// The server of a session on `dir`, with the app on the private socket.
+const serve = (dir) => ({
+  ...(appimage ? { command: appimage, args: ["--mcp", dir, "--hidden"] }
+    : { command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, dir, "--hidden"] }),
+  env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
+});
 const WIDTHS = [1440, 1024, 768, 540, 360];
 if (out) mkdirSync(out, { recursive: true });
 // Line of the first `text` in a file of the fixture, as `grep -n` gives it.
 const line = (file, text) => readFileSync(join(folder, file), "utf8").split("\n").findIndex((l) => l === text || l.trim() === text) + 1;
 
 const client = new Client({ name: "mcp-client-test", version: "1" });
-await client.connect(new StdioClientTransport({
-  command: process.execPath,
-  args: [new URL("../src/mcp/server.js", import.meta.url).pathname, folder, "--hidden"],
-  env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") },
-  stderr: "inherit",
-}));
+await client.connect(new StdioClientTransport(serve(folder)));
 
 let pid;
 let failed = 0;
@@ -376,10 +379,7 @@ try { fixture: {
   await step("app open without the folder: a second session renders it with no window", async () => {
     const other = resolve(folder, "../site-formato-mobile");
     const second = new Client({ name: "mcp-client-test-2", version: "1" });
-    await second.connect(new StdioClientTransport({
-      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, other, "--hidden"],
-      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
-    }));
+    await second.connect(new StdioClientTransport(serve(other)));
     const info = async (c) => (await c.callTool({ name: "project_info", arguments: {} })).content.map((c) => c.text).join("\n");
     try {
       const windows = (await info(client)).match(/^windows .*$/m)[0];
@@ -413,10 +413,7 @@ try { fixture: {
   await step("a page under a folder open in its own window: that window, no new one", async () => {
     const parent = resolve(folder, "..");
     const third = new Client({ name: "mcp-client-test-3", version: "1" });
-    await third.connect(new StdioClientTransport({
-      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, parent, "--hidden"],
-      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
-    }));
+    await third.connect(new StdioClientTransport(serve(parent)));
     const texts = (r) => r.content.filter((c) => c.type === "text").map((c) => c.text);
     try {
       const windows = (await call("project_info")).text.match(/^windows .*$/m)[0];
@@ -442,10 +439,7 @@ try { fixture: {
     const copy = join(sock, "copia");
     cpSync(folder, copy, { recursive: true });
     const fourth = new Client({ name: "mcp-client-test-4", version: "1" });
-    await fourth.connect(new StdioClientTransport({
-      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, copy, "--hidden"],
-      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
-    }));
+    await fourth.connect(new StdioClientTransport(serve(copy)));
     const run = async (name, input) => {
       const r = await fourth.callTool({ name, arguments: input });
       return { error: r.isError, text: r.content.map((c) => c.text).join("\n") };
@@ -516,10 +510,7 @@ try { fixture: {
   await step("component groups: screenshot, check with no page, what came since the last check", async () => {
     const copy = join(sock, "copia");
     const fifth = new Client({ name: "mcp-client-test-5", version: "1" });
-    await fifth.connect(new StdioClientTransport({
-      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, copy, "--hidden"],
-      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
-    }));
+    await fifth.connect(new StdioClientTransport(serve(copy)));
     const run = async (name, input) => {
       const r = await fifth.callTool({ name, arguments: input });
       return { error: r.isError, image: r.content.find((c) => c.type === "image")?.data, text: r.content.filter((c) => c.type === "text").map((c) => c.text).join("\n") };
@@ -546,10 +537,7 @@ try { fixture: {
   await step("design canvas: a frame in project_info, screenshot, tree, rules and check; bad frames refused", async () => {
     const desenho = resolve(folder, "../site-desenho");
     const sixth = new Client({ name: "mcp-client-test-6", version: "1" });
-    await sixth.connect(new StdioClientTransport({
-      command: process.execPath, args: [new URL("../src/mcp/server.js", import.meta.url).pathname, desenho, "--hidden"],
-      env: { ...process.env, CONTROL_SOCKET: join(sock, "control.sock") }, stderr: "inherit",
-    }));
+    await sixth.connect(new StdioClientTransport(serve(desenho)));
     const run = async (name, input) => {
       const r = await sixth.callTool({ name, arguments: input });
       return { error: r.isError, image: r.content.find((c) => c.type === "image")?.data, text: r.content.filter((c) => c.type === "text").map((c) => c.text).join("\n") };

@@ -6,39 +6,43 @@
 // itself: a folder no window shows is rendered off screen, and only `open` and `show` open one.
 // Starts the app, with no window, when it is closed.
 // Usage: node src/mcp/server.js [folder, default the working directory] [--hidden]
+//    or, packaged: <AppImage> --mcp [folder] [--hidden]
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { spawn } from "node:child_process";
 import { existsSync, openSync } from "node:fs";
 import { request } from "node:http";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { listening, productName, projectDir, socketDir, socketPath } from "../core/kit/index.js";
 import { instructions } from "./instructions.js";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
+// Run from inside the packaged app (`--mcp`): the app is the AppImage file (an APPIMAGE inherited
+// from another AppImage, the terminal's, would not be ours).
+const appimage = /\.asar\/?$/.test(repo) ? process.env.APPIMAGE : undefined;
 const args = process.argv.slice(2);
 let folder = resolve(args.find((a) => !a.startsWith("--")) ?? process.cwd()); // this session's project
 const flags = args.filter((a) => a.startsWith("--"));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // App closed → start it with no folder and no window (--background), detached (it outlives this
-// server), and wait for the socket.
+// server), and wait for the socket: the AppImage this server runs from, else the repo's Electron.
 let starting = null;
 function startApp() {
   return (starting ??= (async () => {
-    if (!existsSync(join(repo, "dist", "index.html"))) throw new Error(`editor not built: cd ${repo} && npx vite build`);
+    if (!appimage && !existsSync(join(repo, "dist", "index.html"))) throw new Error(`editor not built: cd ${repo} && npx vite build`);
     const log = join(socketDir(), "app.log");
     const out = openSync(log, "a");
     const env = { ...process.env };
     delete env.ELECTRON_RUN_AS_NODE; // set when the host is itself Electron; it would run main.js as plain Node
-    const electron = createRequire(import.meta.url)("electron");
-    spawn(electron, [repo, "--background", ...flags], { cwd: repo, detached: true, stdio: ["ignore", out, out], env }).unref();
+    const [command, ...argv] = appimage ? [appimage] : [createRequire(import.meta.url)("electron"), repo];
+    spawn(command, [...argv, "--background", ...flags], { cwd: appimage ? dirname(appimage) : repo, detached: true, stdio: ["ignore", out, out], env }).unref();
     for (const t0 = Date.now(); !(await listening(socketPath())); await wait(200))
       if (Date.now() - t0 > 15000)
-        throw new Error(`${productName} did not start in 15 s (log: ${log}). Open it by hand: cd ${repo} && npm start -- ${folder}`);
+        throw new Error(`${productName} did not start in 15 s (log: ${log}). Open it by hand: ${appimage ?? `cd ${repo} && npm start --`} ${folder}`);
   })().finally(() => (starting = null)));
 }
 

@@ -206,7 +206,7 @@ export function writes(c) {
   const among = (nodes, n) => nodes.some((g) => g.path.join() === n.path.join());
 
   // An arrow on the selection, the focus on the canvas or on a page (D8). An absolute or fixed
-  // element goes 1 px that way (Shift 1rem) by the sides it declares (Style.move), each press a
+  // element goes 1 px that way (Shift 10) by the sides it declares (Style.move), each press a
   // write and a series one Ctrl+Z step (the history's 1 s). One in the flow changes places with
   // the previous (← ↑) or the next (→ ↓) as they show: `moveLayer` on the source, `orderLayers`
   // on a variation (Frame.beside); nothing at the ends, nor while the last one is on its way.
@@ -249,7 +249,7 @@ export function writes(c) {
     if (c.selectedAll.length > 1) return void (stepping || nudgeAll(k, variation, dx + dy));
     const op = frameRefs[k]?.beside([...path], variation, dx + dy);
     if (op === "free") {
-      const [g, px] = [c.grip?.("move"), e.shiftKey ? 16 : 1];
+      const [g, px] = [c.grip?.("move"), e.shiftKey ? 10 : 1];
       const values = g?.at([dx * px, dy * px], false, ["px", "px"]);
       if (values) g.live(values), g.done(values);
     } else if (op && !stepping) {

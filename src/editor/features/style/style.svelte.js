@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import { holdsStyle, offsets, shiftPath, KINDS, SECTIONS, sectionOf, NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../../../core/format/index.js";
+import { asPx, holdsStyle, offsets, pxOf, pxText, shiftPath, KINDS, SECTIONS, sectionOf, NONE, inRange, ownAt, parse, scopeText, setOwn, valueAt } from "../../../core/format/index.js";
 import { mark } from "../../ui/breakpoint.js";
 import { refusal } from "../../ui/refusal.js";
 import { clean, css, isVar, parts, round, shown, variable } from "../../ui/values.js";
@@ -131,9 +131,9 @@ export class Style {
   split = $derived(this.pad.length <= 2 && !this.p.padding.value.includes("var("));
   flex = $derived(/flex|grid/.test(this.selected?.computed.display ?? ""));
 
-  // With several selected: whether a property is not the same in all of them, as each shows or computes it;
-  // the same element in another frame (C4) by its value only, as its computed one follows the width.
-  mixed = (name) => this.#rest().some((o) => o.selected && (o.p[name]?.value !== this.p[name]?.value || (!this.#twin(o) && o.selected.value(name) !== this.selected.value(name))));
+  // With several selected: whether a property is not the same in all of them, as each shows or computes it
+  // (1rem and 16px one value); the same element in another frame (C4) by its value only, as its computed one follows the width.
+  mixed = (name) => this.#rest().some((o) => o.selected && (asPx(o.p[name]?.value ?? "") !== asPx(this.p[name]?.value ?? "") || (!this.#twin(o) && o.selected.value(name) !== this.selected.value(name))));
   #twin = (o) => o.selected.page === this.selected.page && o.selected.path.join() === this.selected.path.join();
   // What a Mixed field holds, a line each (its hover): "≤ 360 · 1rem" by breakpoint, widest first, for one
   // element in several frames (C4); several elements, each one's name before.
@@ -146,7 +146,7 @@ export class Style {
 
   // What a field's list offers (D8) → {items: [{label, text, group, hint?, swatch?, font?,
   // source?}], note}: the project's tokens of `kind`, once each ("radius" = the --radius-*, left
-  // out of "length"; "shadow" = the ones named *shadow*; "size" = "length" after Fixed (the size `name` has now, in rem), Hug (no value) and Fill (100%), each with its `mode`; "gap" = "length" after Auto, Around and Evenly, the spread of `justify-content`); for "font" also the families of the project's @font-face, Google's and the
+  // out of "length"; "shadow" = the ones named *shadow*; "size" = "length" after Fixed (the size `name` has now, whole px), Hug (no value) and Fill (100%), each with its `mode`; "gap" = "length" after Auto, Around and Evenly, the spread of `justify-content`); for "font" also the families of the project's @font-face, Google's and the
   // computer's (a family on Google comes from there: latin subsets, a web license). `text` is
   // what the field gets; `source` marks a family to copy into the project first.
   async choices(kind, name) {
@@ -159,7 +159,7 @@ export class Style {
     if (kind === "size") {
       const px = parseFloat(this.selected.computed[name]) || 0;
       const turn = name === "height";
-      items.unshift({ label: `Fixed ${name} (${Math.round(px)})`, text: `${+(px / 16).toFixed(4)}rem`, group: "", mode: "Fixed", icon: "size-fixed", turn },
+      items.unshift({ label: `Fixed ${name} (${Math.round(px)})`, text: pxText(Math.round(px)), group: "", mode: "Fixed", icon: "size-fixed", turn },
         { label: "Hug contents", text: "", group: "", mode: "Hug", icon: "size-hug", turn, title: "no value: the content's size" },
         { label: "Fill container", text: "100%", group: "", mode: "Fill", icon: "arrows-horizontal", turn, title: "100%" });
     }
@@ -332,9 +332,9 @@ export class Style {
   }
   // A handle on the canvas: `gap`, or the `padding` side `i` (0 top, 1 right, 2 bottom, 3 left),
   // written as the panel writes it (at the frame's width): one or two words move the ↕ or ↔ pair, three or
-  // four only that side. → {at(d, shift): the value `d` page px further, 0.25rem a step (4px in px),
-  // Shift 1rem; live, done, back: the element's own value at this width now}, or null with no field to drag either
-  // (a var(), a gap of two words, another unit).
+  // four only that side. → {at(d, shift): the value `d` page px further, in px (a rem read as its px,
+  // D9 of the P1a), 1px a step, Shift 10; live, done, back: the element's own value at this width now}, or null with
+  // no field to drag either (a var(), a gap of two words, another unit).
   grip(name, i = 0) {
     if (!this.selected || !this.can) return null; // before `p`: the rules may still be on their way
     const v = this.p[name].value;
@@ -342,28 +342,21 @@ export class Style {
     const [w, pad] = [parts(v), this.selected.padding];
     const words = name === "gap" ? (w.length ? w : parts(this.selected.computed.gap)) : w.length > 2 ? w : [w[0] ?? `${pad[0]}px`, w[1] ?? w[0] ?? `${pad[3]}px`];
     const k = name === "gap" ? 0 : words.length === 4 ? i : words.length === 3 ? [0, 1, 2, 1][i] : i % 2;
-    const m = words[k]?.match(/^(-?\d*\.?\d+)(rem|em|px)?$/);
-    if ((name === "gap" && words.length !== 1) || !m || (!m[2] && +m[1])) return null;
-    const unit = m[2] ?? "rem";
-    const [step, per] = unit === "px" ? [4, 1] : [0.25, 16];
+    const from = words[k] === "0" ? 0 : pxOf(words[k] ?? "");
+    if ((name === "gap" && words.length !== 1) || from == null) return null;
     return this.#handle(name, (d, shift) => {
-      const s = step * (shift ? 4 : 1);
-      const n = Math.max(0, Math.round((+m[1] + d / per) / s) * s);
-      const out = words.with(k, n ? `${+n.toFixed(4)}${unit}` : "0");
+      const s = shift ? 10 : 1;
+      const out = words.with(k, pxText(Math.max(0, Math.round((from + d) / s) * s)));
       return out.length === 2 && out[0] === out[1] ? out[0] : out.join(" ");
     });
   }
   // A size handle on the canvas (D7): `width` or `height` → {at(px, shift, exact): a box `px` page
-  // px big in rem, 0.25rem a step (Shift 1rem; `exact`, the magnet's, none: D12), at least 0, past
+  // px big, in px, 1px a step (Shift 10; `exact`, the magnet's, none: D12), at least 0, past
   // the parent too; live, done ("" = Hug, no value at this width), back}, or null when it cannot be written
   // or holds a function (var(), calc()).
   size(name) {
     if (!this.selected || !this.can || this.p[name].value.includes("(")) return null;
-    return this.#handle(name, (px, shift, exact) => {
-      const s = shift ? 1 : 0.25;
-      const n = Math.max(0, exact ? px / 16 : Math.round(px / 16 / s) * s);
-      return n ? `${+n.toFixed(4)}rem` : "0";
-    });
+    return this.#handle(name, (px, shift, exact) => pxText(Math.max(0, exact ? px : Math.round(px / (shift ? 10 : 1)) * (shift ? 10 : 1))));
   }
   // The canvas's move of an absolute or fixed selection (D13), by the sides it declares (`offsets`),
   // from the px each measures now → {at([dx, dy], shift, [ex, ey]): [[name, value]]; live; done: one
@@ -398,10 +391,11 @@ export class Style {
   writePad = (side, text, input) => this.write("padding", this.padding(side, text), input, this.sideOf(side));
 
   // Drag on a field's label or icon, as in Figma: the number follows the pointer and the frames
-  // show it live (no write); the release writes once. Steps: 0.25rem for space, 1px (0.0625rem)
-  // for text size, 100 for weight, 0.05 for a unitless line height and the opacity (0-1); Shift × 10.
-  // An empty field (or one showing the computed size, `data-computed`) starts from the computed px, in rem (weight and opacity: the number). Only a single number (with unit) scrubs. A variable: 1 per
-  // step (1px, 1%, 1), 0.0625 in rem or em.
+  // show it live (no write); the release writes once. Steps: 1px (a rem is written as its px, D9 of the
+  // P1a; an em stays, 0.25 for space and 0.0625 for the rest), 100 for weight, 0.05 for a unitless line height
+  // and the opacity (0-1); Shift × 10. An empty field (or one showing the computed size, `data-computed`)
+  // starts from the computed px (weight and opacity: the number). Only a single number (with unit) scrubs.
+  // A variable: 1 per step (1px, 1%, 1), 0.0625 in em.
   scrub = (name, side) => (handle) => {
     const down = (e) => {
       if (e.button !== 0 || !this.can) return;
@@ -409,11 +403,11 @@ export class Style {
       const px = side ? this.selected.padding[{ v: 0, h: 3 }[side] ?? +side] : parseFloat(this.selected.computed[name]);
       const from = "computed" in input.dataset ? "" : input.value;
       const bare = name === "font-weight" || name === "opacity";
-      const m = from ? from.trim().match(/^(-?\d*\.?\d+)([a-z%]*)$/) : !isNaN(px) && [, bare ? px : px / 16, bare ? "" : "rem"];
+      const m = from ? from.trim().match(/^(-?\d*\.?\d+)([a-z%]*)$/) : !isNaN(px) && [, bare ? Math.round(px) : px, bare ? "" : "px"];
       if (!m) return;
-      const [n0, unit] = [+m[1], m[2]];
+      const [n0, unit] = m[2] === "rem" ? [m[1] * 16, "px"] : [+m[1], m[2]];
       const space = /^(gap|padding|margin)$/.test(name);
-      const [step, per] = isVar(name) ? [/^r?em$/.test(unit) ? 0.0625 : 1, 2] : name === "font-weight" ? [100, 10] : !unit ? [0.05, 2] : unit === "px" ? [1, 2] : space ? [0.25, 4] : [0.0625, 2];
+      const [step, per] = isVar(name) ? [unit === "em" ? 0.0625 : 1, 2] : name === "font-weight" ? [100, 10] : !unit ? [0.05, 2] : unit === "px" ? [1, 2] : space ? [0.25, 4] : [0.0625, 2];
       const value = (text) => (side ? this.padding(side, text) : this.css(text));
       const [x0, before] = [e.clientX, input.value];
       // A field showing the computed size follows the frames live, in px, as Figma's; the others show the number.

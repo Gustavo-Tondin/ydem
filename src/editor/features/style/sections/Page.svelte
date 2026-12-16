@@ -12,7 +12,7 @@
   const selected = $derived(s.selected);
   const spec = $derived(page.spec);
   // Height (H3) of the page's width: Auto, as tall as the page; Fixed, the window an app screen stands
-  // for (900 by default), the frame cut there. A bare number is px (the field gives it in rem).
+  // for (900 by default), the frame cut there. A bare number is px (the field writes it so); a value in rem reads too.
   const heightItems = $derived([
     { label: `Fixed height (${page?.fixed ?? 900})`, text: String(page?.fixed ?? 900), group: "", mode: "Fixed", icon: "size-fixed", turn: true, title: "the window's height: 100vh is it, the frame cut there" },
     { label: "Auto", text: "", group: "", mode: "Auto", icon: "size-hug", turn: true, title: "as tall as the page" },

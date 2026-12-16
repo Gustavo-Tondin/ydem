@@ -23,6 +23,7 @@
   import { tick } from "svelte";
   import Icon from "../../ui/Icon.svelte";
   import { modeName, round, shown, variable } from "../../ui/values.js";
+  import { pxText } from "../../../core/format/index.js";
 
   // A style panel field: `label` a draggable prefix (`side` of the padding), swatch, input, `extra`
   // hint; `value` (as declared: a variable shows by its name), `placeholder` (the computed value,
@@ -34,7 +35,7 @@
   // Selection color) gives its own `origin`, `title` and `can`; `pick` opens the list on a click.
   // `menu`: a value with its own choices (W, H, Gap), as Figma's: the value shows as text even
   // when it is the computed one (grey, `data-computed`), so it selects; a click selects all of it,
-  // a bare number is px (written in rem); the caret replaces the hint on hover and opens a dark
+  // a bare number is px (written so, D9 of the P1a); the caret replaces the hint on hover and opens a dark
   // menu: a check on the current choice (`item.mode` = `extra`, or the value), an icon per row
   // (`turn`: a quarter turn, for H), a line between the choices, the `more` rows and the variables.
   // A field that shows a token (D1) changes the token: while a value is typed, the violet ring and
@@ -66,7 +67,7 @@
     text = null;
     if (picking) return;
     const t = e.currentTarget;
-    if (menu && /^-?\d*\.?\d+$/.test(t.value.trim())) t.value = `${+(t.value / 16).toFixed(4)}rem`;
+    if (menu && /^-?\d*\.?\d+$/.test(t.value.trim())) t.value = pxText(t.value);
     (o.onchange ?? ((e) => s.write(name, t.value, t)))(e);
   };
   // The first press selects the whole value (a later one places the caret, a drag selects part).

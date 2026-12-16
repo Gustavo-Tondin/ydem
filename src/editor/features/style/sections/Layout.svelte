@@ -5,6 +5,7 @@
   import RemoveTool from "../RemoveTool.svelte";
   import { SPREAD } from "../style.svelte.js";
   import { hint } from "../../../ui/values.js";
+  import { pxText } from "../../../../core/format/index.js";
 
   // Layout (D3, D6, sessão 9): Block, Stack down, Stack right or Grid with Wrap; W and H with their
   // limits; the align pad with Gap and Stretch; padding in one, a pair or per side; Clip content.
@@ -71,8 +72,8 @@
   const size = (name) => ((name === "width" && selected.fill) || s.p[name].value === "100%" ? "Fill" : s.p[name].tag === "none" ? "Hug" : /^-?[\d.]+(rem|px|em)$/.test(s.p[name].value) ? "Fixed" : "");
   // Their list also adds a minimum or a maximum, from the size it has now; a row each, with its remove.
   const LIMITS = ["min-width", "max-width", "min-height", "max-height"];
-  const rem = (n) => `${+(parseFloat(selected.computed[n]) / 16).toFixed(4) || 0}rem`;
-  const limits = (n) => [`min-${n}`, `max-${n}`].filter((l) => s.p[l].tag === "none").map((l) => ({ label: `Add ${l.replace("-", " ")}…`, text: "", group: "", icon: l.startsWith("min") ? "arrows-in-line-horizontal" : "size-max", turn: n === "height", run: () => s.write(l, rem(n)) }));
+  const now = (n) => pxText(Math.round(parseFloat(selected.computed[n]) || 0)); // the size it shows, whole px
+  const limits = (n) => [`min-${n}`, `max-${n}`].filter((l) => s.p[l].tag === "none").map((l) => ({ label: `Add ${l.replace("-", " ")}…`, text: "", group: "", icon: l.startsWith("min") ? "arrows-in-line-horizontal" : "size-max", turn: n === "height", run: () => s.write(l, now(n)) }));
 </script>
 
 {#snippet padField(i, icon)}

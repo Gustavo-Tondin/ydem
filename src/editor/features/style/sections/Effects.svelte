@@ -9,7 +9,7 @@
   // Effects: the section and the list its + opens under it (`p.effectList`), a type each.
   let { s, p } = $props();
   const selected = $derived(s.selected);
-  const firstShadow = async () => (await s.choices("shadow")).items[0]?.text ?? "0 0.25rem 1rem rgb(0 0 0 / 15%)";
+  const firstShadow = async () => (await s.choices("shadow")).items[0]?.text ?? "0 4px 16px rgb(0 0 0 / 15%)";
   // Effects (D6, sessão 9): a row per effect, Drop and Inner shadow the items of box-shadow, Layer
   // and Background blur a filter or backdrop-filter that is one blur(); + opens the list under it.
   const EFFECTS = { drop: "Drop shadow", inner: "Inner shadow", filter: BLURS.filter, "backdrop-filter": BLURS["backdrop-filter"] };
@@ -21,8 +21,8 @@
     p.effectList = false;
     p.added = `${s.el}|Effects`;
     if (k === "drop") return putShadows([...shadows, s.css(await firstShadow())]);
-    if (k === "inner") return putShadows([...shadows, "inset 0 0.125rem 0.25rem rgb(0 0 0 / 15%)"]);
-    await s.write(k, k === "filter" ? "blur(0.25rem)" : "blur(0.5rem)");
+    if (k === "inner") return putShadows([...shadows, "inset 0 2px 4px rgb(0 0 0 / 15%)"]);
+    await s.write(k, k === "filter" ? "blur(4px)" : "blur(8px)");
   }
   function setShadow(i, input) {
     const v = s.css(input.value.trim());

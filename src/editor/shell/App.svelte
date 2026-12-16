@@ -149,6 +149,7 @@
   <h2 class="panel__title">Layers
     <button class="panel__action" aria-label="Collapse all" title="Collapse all (the path to the selection stays open)" onclick={() => foldAll(false)}><Icon name="arrows-in-line-vertical" /></button>
     <button class="panel__action" aria-label="Expand all" title="Expand all" onclick={() => foldAll(true)}><Icon name="arrows-out-line-vertical" /></button>
+    {#if editing}<button class="panel__action" data-add-frame aria-label="Add a frame" title="Frame as wide as the selected, inside it" onclick={() => canvas.add("fill")}><Icon name="plus" /></button>{/if}
   </h2>
   <div class="panel__layers">
     <!-- a design canvas (CL, D9): its frames at the top, no page nor breakpoint row -->
@@ -159,7 +160,7 @@
         onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
         onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
         onmenu={editing ? (n, e) => layerMenu(f, n, e) : null}
-        onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
+        onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} onfocus={(path) => canvas.focus(f.key, path)} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
     {/each}
     {#each groups.filter((g) => !g.all[0].world) as g (g.section)}
       {@const closed = !!folded[g.section]}
@@ -177,7 +178,7 @@
               onselect={(path) => canvas.selectPath(f.key, path)} onpick={(paths) => canvas.selectPaths(f.key, paths)} onhover={(path) => canvas.hover(f.key, path)}
               variation={!f.source} onmove={editing ? (...a) => canvas.moveLayer(f.key, ...a) : null} onorder={(...a) => canvas.orderLayers(f.key, ...a)}
               onmenu={editing ? (n, e) => layerMenu(f, n, e) : null} group={library.groups.some((x) => x.file === f.src)}
-              onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
+              onrename={editing ? (n, name) => canvas.renameLayer(f.key, n, name) : null} onfocus={(path) => canvas.focus(f.key, path)} oneye={editing ? (n) => canvas.eyeLayer(f.key, n) : null} />
           {/each}
         </div>
       </div>

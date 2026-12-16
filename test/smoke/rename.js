@@ -9,7 +9,8 @@ export default async function rename(t) {
   // Layers with names (F1, F2, D5), real input on index.html of site-formato at 1440: no row shows a
   // tag or a class (an instance its component's name); h1.title (no data-name) shows its text in grey; a double click on its row and
   // "Título" + Enter = only data-name="Título" more in its start tag, the row in black; Enter on the
-  // row opens the name again, Esc and an empty name write nothing; Ctrl+Z = the file as it was.
+  // row opens the name again, Esc and an empty name write nothing; Ctrl+Z = the file as it was. A
+  // double click past the name frames the layer; the + of the Layers adds a Frame as wide as the selected.
   // The panel's first edit on p.lead (no name) writes data-name="Text <n>" with the value, one
   // undo step; a second edit keeps that name. The lint stays empty.
   await settled();
@@ -79,6 +80,38 @@ export default async function rename(t) {
   console.log(`  Ctrl+Z: ${undone ? "the file as it was" : "NOT BACK"}`);
   await png("smoke-rename.png");
 
+  // F: a double click on the row past its name (its type icon) frames the layer: the h1 zoomed in,
+  // whole and centred in the canvas; no name field, nothing written.
+  const z0 = +(await t.view()).split(" ")[2];
+  const screenBox = (q) => frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector(${JSON.stringify(q)}).getBoundingClientRect();
+    return [r.left + b.left * z, r.top + b.top * z, r.left + b.right * z, r.top + b.bottom * z]; })(${F})`);
+  click(await at(`${row(h1)}.querySelector(".layers__type")`), 2);
+  await wait(600);
+  const z1 = +(await t.view()).split(" ")[2];
+  const [l, tp, r, b] = await screenBox("h1.title");
+  const cv = await js('(() => { const r = document.querySelector(".canvas").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()');
+  const whole = l >= cv[0] && r <= cv[2] && tp >= cv[1] && b <= cv[3];
+  const filled = (r - l) / (cv[2] - cv[0]) > 0.4;
+  const framed = z1 > z0 * 1.5 && whole && filled && !(await js('!!document.querySelector(".layers__field")')) && read() === orig;
+  console.log(`  double click on the row's icon: zoom ${z0.toFixed(2)} → ${z1.toFixed(2)} · h1 ${whole ? "whole in the canvas" : "CUT"}, ${Math.round((100 * (r - l)) / (cv[2] - cv[0]))}% of its width · no name field, file kept · ${framed ? "ok" : "FAIL"}`);
+
+  // G: the + of the Layers with the Hero selected (its row): a Frame as wide as the Hero, inside it,
+  // selected (D16); Ctrl+Z = the file as it was.
+  const hero = h1.split(" ").slice(0, -1).join(" ");
+  click(await at(row(hero)));
+  await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.name === "Hero"`, 3000).catch(() => {});
+  await t.tap("[data-add-frame]");
+  const added = await changed(orig);
+  const frameLine = added.match(/<div data-name="Frame \d+">\s*<style>([^<]*)<\/style>\s*<\/div>\s*<\/section>/)?.[1] ?? "";
+  await wait(400);
+  const sel = await selected();
+  const [fw, hw] = await frames(`(({ d }) => { const s = d.querySelector('[data-name="Hero"]'), cs = getComputedStyle(s); return [d.querySelector('[data-name^="Frame "]')?.getBoundingClientRect().width, s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; })(${F})`);
+  await js("document.activeElement?.blur()");
+  send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
+  const plusBack = (await changed(added)) === orig;
+  const plus = /width: 100%; height: 160px;/.test(frameLine) && sel?.label === "div" && Math.abs(fw - hw) < 1 && plusBack;
+  console.log(`  + of the Layers on the Hero: ${frameLine || "NO FRAME AT ITS END"} · selected ${sel?.label} · ${Math.round(fw)} px wide (the Hero's content ${Math.round(hw)}) · Ctrl+Z ${plusBack ? "back" : "NOT BACK"} · ${plus ? "ok" : "FAIL"}`);
+
   // E: the panel's first edit on an unnamed layer names it (D5); the second keeps the name.
   await settled();
   await pickOn("p.lead");
@@ -101,7 +134,7 @@ export default async function rename(t) {
   const problems = lint(root);
   console.log(`  D5: first edit on p.lead → ${leadTag} · second keeps it ${kept} · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · ${touched && kept ? "ok" : "FAIL"}`);
 
-  const ok = clean && grey && one && shown === "Título" && opened && esc && empty && undone && touched && kept && !problems.length;
-  console.log(`rename: names without tag or class, double click and Enter rename, Esc and empty write nothing, Ctrl+Z, the panel names an unnamed layer · ${ok ? "ok" : "FAIL"}`);
+  const ok = clean && grey && one && shown === "Título" && opened && esc && empty && undone && framed && plus && touched && kept && !problems.length;
+  console.log(`rename: names without tag or class, double click on the name and Enter rename, Esc and empty write nothing, Ctrl+Z, a double click past the name frames the layer, the + adds a Frame, the panel names an unnamed layer · ${ok ? "ok" : "FAIL"}`);
   if (!ok) return 1;
 }

@@ -92,6 +92,8 @@ export function live(c) {
   const kid = (j) => c.frame?.contentDocument?.body.children[j] ?? null;
   // A world's frames as drawn, in frame px: [{left, top, width, height}] by the <body>'s order.
   const rects = () => [...(c.frame?.contentDocument?.body.children ?? [])].map((k) => k.getBoundingClientRect());
+  // The element at `path` as drawn (iframe viewport px), or null (a layer framed, Canvas `focus`).
+  const rectOf = (path) => resolve(path)?.getBoundingClientRect() ?? null;
 
   // The element's own style shown without writing, on the page `page` (the panel's scrub and its
   // write): `own.css` (scopeText) is the text of the <style> that is its first child, emptied
@@ -254,5 +256,5 @@ export function live(c) {
     return e ? [of(e, path), ...[...e.children].flatMap((k, i) => (hidden.has(k.tagName) || !k.checkVisibility() ? [] : [of(k, [...path, i])]))] : [];
   }
 
-  return { resolve, local, pick, at, classesAt, nodeAt, kid, rects, previewOwn, shiftLive, moveLive, insertLive, removeLive, probe, withClass, matching, boxOf, infoOf };
+  return { resolve, local, pick, at, classesAt, nodeAt, kid, rects, rectOf, previewOwn, shiftLive, moveLive, insertLive, removeLive, probe, withClass, matching, boxOf, infoOf };
 }

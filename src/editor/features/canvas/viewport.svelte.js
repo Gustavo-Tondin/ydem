@@ -27,13 +27,13 @@ export function viewport(get, set, el, margin) {
     const [r, [ml, mr]] = [el().getBoundingClientRect(), margin()];
     zoomAt(r.left + (r.width + ml - mr) / 2, r.top + r.height / 2, Math.exp(dir * NOTCH * RATE));
   }
-  // Fits the boxes [left, top, right, bottom] (plane px) in the canvas with `margin` around, never above 100%.
-  function fit(box) {
+  // Fits the boxes [left, top, right, bottom] (plane px) in the canvas with `margin` around, never above `max` (100%).
+  function fit(box, max = 1) {
     if (!box.length || !el()) return;
     const [l, t] = [0, 1].map((i) => Math.min(...box.map((b) => b[i])));
     const [r, b] = [2, 3].map((i) => Math.max(...box.map((bb) => bb[i])));
     const [{ clientWidth: w, clientHeight: h }, [ml, mr, top, bottom]] = [el(), margin()];
-    const z = Math.min(1, (w - ml - mr) / (r - l), (h - top - bottom) / (b - t));
+    const z = Math.min(max, (w - ml - mr) / (r - l), (h - top - bottom) / (b - t));
     set({ x: ml + (w - ml - mr - (r - l) * z) / 2 - l * z, y: top + (h - top - bottom - (b - t) * z) / 2 - t * z, z });
   }
   return { get fresh() { return fresh; }, wheel, zoomStep, fit };

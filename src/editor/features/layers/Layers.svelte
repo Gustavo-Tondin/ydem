@@ -24,13 +24,14 @@
   // Each row shows the layer's name (F1, layer-row): its data-name; with none, an instance its
   // component's, a part its own, a Text its start, else its type, in grey (D5). On a page of a group
   // (`group`) a box of <body> holding instances is the component's variations (magenta, D16).
-  // A double click or Enter on a row renames it: `onrename(node, name)` (Esc keeps the name). The
-  // eye at the end hides or shows the layer at this width (`oneye(node)`).
+  // A double click on a row's name or Enter renames it: `onrename(node, name)` (Esc keeps the name);
+  // on the rest of the row it frames the layer on the canvas (`onfocus(path)`). The eye at the end
+  // hides or shows the layer at this width (`oneye(node)`).
   // The root row is the frame's breakpoint (left.html "layer-row--breakpoint"), standing for <body>:
   // `head` = {icon, name, end, title, shown}; it shows before the tree is read too (a click selects
   // <body>). Every row starts closed; a selection opens its path, <body> included.
   // `bare`: no root row, its kids at the top (a design canvas's frames, CL).
-  let { tree = null, head = null, bare = false, key = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye } = $props();
+  let { tree = null, head = null, bare = false, key = null, collections = [], path = null, paths = [], variation = false, group = false, onselect, onpick, onhover, onmove, onorder, onmenu, onrename, oneye, onfocus } = $props();
   let list = $state();
   const open = $state({}); // path id → open
   const id = (p) => p.join(" ");
@@ -210,9 +211,9 @@
       {@const editingName = renaming === id(n.path)}
       <svelte:element this={editingName ? "div" : "button"} class="layers__row layers__row--{kind}" class:is-dragged={drag?.on && drag.nodes.includes(n)} class:is-drop={drag?.drop?.zone === "inside" && drag.drop.row.n === n} class:is-hidden={n.hidden}
         class:is-off={n === tree && head?.shown === false} class:is-renaming={editingName} role="treeitem" tabindex={editingName ? -1 : undefined} aria-selected={current === id(n.path) || picked.has(id(n.path))} aria-expanded={n.kids.length ? isOpen(n) : undefined}
-        title={refused?.id === id(n.path) ? refused.why : n === tree ? head?.title : unnamed ? `${n.type ?? n.tag} with no name (double click: name it)` : undefined}
+        title={refused?.id === id(n.path) ? refused.why : n === tree ? head?.title : unnamed ? `${n.type ?? n.tag} with no name (double click on the name: name it)` : undefined}
         data-path={id(n.path)} style:--depth={depth} onpointerenter={() => drag || onhover(n.path)} onpointerdown={(e) => editingName || down(e, row)}
-        onclick={(e) => dragged || editingName || pick(e, n)} ondblclick={(e) => e.target.closest(".layers__caret, .layers__eye") || startRename(n)} oncontextmenu={(e) => (e.preventDefault(), onmenu?.(n, e))}>
+        onclick={(e) => dragged || editingName || pick(e, n)} ondblclick={(e) => e.target.closest(".layers__caret, .layers__eye") || (e.target.closest(".layers__name") && onrename && n !== tree ? startRename(n) : onfocus?.(n.path))} oncontextmenu={(e) => (e.preventDefault(), onmenu?.(n, e))}>
         {#each { length: depth } as _, i (i)}<i class="layers__guide" style:--i={i}></i>{/each}
         {#if n.kids.length}
           <span class="layers__caret" class:is-closed={!isOpen(n)} role="presentation" onclick={(e) => toggle(e, n)}><Icon name="caret-down" /></span>

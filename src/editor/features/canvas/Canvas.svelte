@@ -166,6 +166,14 @@
     fit(shown.filter((f) => f.src === src && (!width || f.width === width)));
   }
 
+  // A layer framed (a double click on its row, past its name): the canvas centred on it and zoomed
+  // to fill what shows, past 100% up to the zoom's top (4×), as Figma's.
+  export async function focus(k, path) {
+    await reveal(k);
+    const [f, r] = [shown.find((g) => g.key === k), frameRefs[k]?.rectOf(path)];
+    if (f && (r?.width || r?.height)) vp.fit([[f.x + r.left, f.y + r.top, f.x + r.right, f.y + r.bottom]], 4);
+  }
+
   // The layers panel: the live tree of a frame, a layer selected by its path, the one under the pointer.
   let hovered = $state(null); // {key, path}
   export const tree = (k) => frameRefs[k]?.layers();
@@ -458,8 +466,8 @@
     frameRefs, say, selectPath, selectPaths, tree, pageOf, keepAlso, framesBox, actionMenu, sizes, refresh,
   };
   const w = writes(c);
-  export const { moveLayer, insertHtml, deleteLayer, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll } = w;
-  const { add, paste, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
+  export const { add, moveLayer, insertHtml, deleteLayer, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll } = w;
+  const { paste, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
   const plates = platesOf(c);
   const { carry, stretch, size } = plates;
   const dr = drawing(c, plates.unshift);

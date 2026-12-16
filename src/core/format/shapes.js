@@ -9,6 +9,7 @@ const GREY = "width: 100px; height: 100px; background-color: #d9d9d9;";
 export const frameShape = (w = 160, h = 160) => div("Frame", `width: ${pxText(w)}; height: ${pxText(h)};`);
 export const SHAPES = {
   frame: frameShape(),
+  fill: div("Frame", "width: 100%; height: 160px;"), // the + of the Layers (D16 of the P1a): as wide as its parent, no Fill
   rectangle: div("Rectangle", GREY),
   ellipse: div("Ellipse", `${GREY} border-radius: 50%;`),
   text: "<p>Texto</p>",

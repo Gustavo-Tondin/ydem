@@ -9,14 +9,14 @@ import { orders, ordersAll, movedPath, movesOf, shiftPath, tops, ownAt, setOwn, 
 export function writes(c) {
   const { frameRefs, say, selectPath, selectPaths, tree, pageOf, keepAlso } = c;
 
-  // Frame, a shape, Text or Image at the selection (D22): inside it or right after it, as the Insert
-  // list did; off the source at that width only (D5), and the right button on its tool: every width.
+  // Frame, a shape, Text or Image at the selection (D22), named by its type (`fill`, the Layers' +: a
+  // Frame): inside it or right after it, as the Insert list did; off the source at that width only (D5), and the right button on its tool: every width.
   const offSource = () => c.selection && !c.frames.find((f) => f.key === c.selection.key)?.source;
   async function add(t, all = false) {
     if (!c.selection || !c.selected?.node) return say("Select where it goes on the canvas");
     if (t === "image") return images(await window.bridge.importImages(), false, all);
     const only = !all && offSource();
-    if (!(await insertHtml(c.selection.key, c.selection.path, c.selected.node, SHAPES[t], all, t[0].toUpperCase() + t.slice(1))) && only) say(`At ${c.frames.find((f) => f.key === c.selection.key).width} only; right-click the tool for every width`);
+    if (!(await insertHtml(c.selection.key, c.selection.path, c.selected.node, SHAPES[t], all, SHAPES[t].match(/^<div data-name="(\w+)"/)?.[1] ?? "Text")) && only) say(`At ${c.frames.find((f) => f.key === c.selection.key).width} only; right-click the tool for every width`);
   }
   // Ctrl+V (D28): image files copied in a file manager, or a picture, put into img/ and added right
   // after the selection, its siblings (as Figma's); in a frame of a design canvas, inside it.

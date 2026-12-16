@@ -113,7 +113,8 @@ export default async function arrange(t) {
   await until('document.querySelector(".ctx:popover-open .ctx__other")');
   click(await at('document.querySelector(".ctx:popover-open .ctx__other")'));
   await until('document.activeElement?.classList.contains("ctx__other")');
-  win.webContents.insertText("600");
+  await win.webContents.insertText("600");
+  await until('document.activeElement?.value === "600"'); // Enter on a field still empty adds nothing
   send({ type: "keyDown", keyCode: "Return" });
   await changed(t0);
   const t6 = read();

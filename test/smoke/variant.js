@@ -100,7 +100,10 @@ export default async function variant(t) {
   const t5 = read();
   await until(`fs.filter(({ f }) => f.dataset.src === "sobre.html").every(({ f, d }) => +f.dataset.version > +${JSON.stringify(Object.fromEntries(b4.map(([w, v]) => [w, v])))}[f.dataset.width] && d?.readyState === "complete")`);
   await wait(300);
-  const b5 = await boxes();
+  // A loaded machine redraws a moment later: the boxes are read again until they settle (3 s at most).
+  const at4 = (b) => JSON.stringify(b.map(([w, , x]) => [w, x]));
+  let b5 = await boxes();
+  for (const t0 = Date.now(); at4(b5) !== at4(b4) && Date.now() - t0 < 3000; ) await wait(100), (b5 = await boxes());
   const marks = await js(`JSON.stringify([...document.querySelectorAll(".frame")].filter((f) => f.querySelector('iframe[data-src="sobre.html"]')).map((f) => f.querySelector(".frame__bar b").textContent))`).then(JSON.parse);
   const p5 = readFileSync(page, "utf8"), o5 = readFileSync(other, "utf8");
   const sense5 = await pressed(), openAfter = await js('!!document.querySelector(".ctx:popover-open .ctx__sense")');

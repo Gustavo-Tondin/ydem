@@ -39,6 +39,9 @@ export default async function fieldMenu(t) {
     await js("document.activeElement?.blur()");
     send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
     await until(`${versions} !== ${JSON.stringify(v)}`);
+    // Every step here undone leaves the h1 with no width: the panel reads W again as the computed
+    // one (under load well after the frames), what the next step starts from.
+    await until(`(({ i }) => "computed" in i.dataset && i.value === "${px}")({ i: ${W} })`);
     await wait(400);
   };
 

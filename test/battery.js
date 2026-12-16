@@ -2,8 +2,8 @@
 // electron processes (X11 with no display): site-formato split into --jobs of them, longest
 // module first, each to the lightest (each process pays the app start and the steps before the
 // modules once, ~10 s); one process per other fixture and the MCP client beside them; then, alone,
-// site-formato-mobile (--source: twice it hung ~12 min at the start among the others, never alone)
-// and --fps, since it measures speed. A process past 8 min is killed and fails. --quick: the steps before the modules, the critical path's
+// site-formato-mobile (--source: it hung 12 to 40 min at the start among the others, never alone)
+// and --fps, since it measures speed. A process past 8 min is killed and fails, as one with a module failed or not run. --quick: the steps before the modules, the critical path's
 // flags and the MCP client. Summary in <out>/summary.txt and on stdout, a log per process; exits 1
 // if anything failed.
 // Usage: node test/battery.js --out <dir> [--jobs N, default 4, 2 with --quick] [--quick]
@@ -44,7 +44,7 @@ for (const [fx, fs] of Object.entries(Object.groupBy(flags.filter((f) => fixture
 const env = { ...process.env, XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "" };
 const exec = (name, cmd, argv) => new Promise((done) => {
   const t0 = Date.now(), log = openSync(join(out, `${name}.log`), "w");
-  spawn(cmd, argv, { cwd: root, env, stdio: ["ignore", log, log], timeout: 8 * 60e3 })
+  spawn(cmd, argv, { cwd: root, env, stdio: ["ignore", log, log], timeout: 8 * 60e3, killSignal: "SIGKILL" }) // a ready Electron quits SIGTERM with exit 0, after what holds it
     .on("close", (code, signal) => done({ name, code: code ?? signal, s: Math.round((Date.now() - t0) / 1000) }));
 });
 const smoke = (g) => exec(g.name, electron, ["test/smoke.js", `test/fixtures/${g.fx}`, "--out", join(out, g.name), ...g.flags.flatMap(argv)]);
@@ -70,7 +70,7 @@ for (const r of runs) {
   if (fails.length) lines.push(`  FAIL ${fails.join(" ")}`);
   if (missing.length) lines.push(`  NOT RUN ${missing.join(" ")}`);
   lines.push(...log.split("\n").filter((l) => /^FAIL |^fps: |^drag[ :].*paints|^  pan \d+ paints/.test(l)).map((l) => `  ${l}`));
-  if (r.code !== 0) bad.push(r.name);
+  if (r.code !== 0 || fails.length || missing.length) bad.push(r.name);
 }
 lines.push(`${bad.length ? `failed: ${bad.join(" ")}` : "all green"} · ${Math.round((Date.now() - t0) / 1000)} s after the build`);
 writeFileSync(join(out, "summary.txt"), lines.join("\n") + "\n");

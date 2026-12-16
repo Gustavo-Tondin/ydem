@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lint } from "../../src/core/check/lint.js";
+import { lint, locks } from "../../src/core/check/lint.js";
 import { SHUT, holdsStyle } from "../../src/core/format/layout.js";
 
 const fixture = new URL("../fixtures/site-formato", import.meta.url).pathname;
@@ -48,6 +48,23 @@ test("site-formato is in the format; site-exemplo is not", () => {
   assert.ok(old.some((e) => e.rule === "html-style" && e.file === "quebrada.html"));
   assert.ok(old.some((e) => e.rule === "style-selector" && e.text.startsWith(".btn:hover")));
   assert.ok(old.some((e) => e.rule === "at-rule" && e.text.startsWith("@media")));
+});
+
+test("severity (D11): block only where a write would spoil the file; locks: those files, the folder for a sheet", () => {
+  const sev = (files) => Object.fromEntries(lint(folder(files)).map((e) => [e.rule, e.severity]));
+  // A detail of the format: a warning, nothing locked.
+  const loose = lint(folder({ "a.html": page('<p class="nada">a</p>\n<p onclick="x()">b</p>') }));
+  assert.deepEqual(loose.map((e) => `${e.rule} ${e.severity}`).sort(), ["class-unknown warn", "html-handler warn"]);
+  assert.deepEqual(locks(loose), { folder: false, files: [] });
+  // What the app rewrites: the element's <style> and style="".
+  assert.deepEqual(sev({ ...onCanvas, "a.html": page('<div><style>@scope { :scope { color: red; } } p {}</style><b>x</b></div>\n<i style="color red">y</i>') }), { "scope-style": "block", "style-attr": "block" });
+  assert.deepEqual(sev({ "a.html": page('<div><style>@scope { :scope { width: if(media(width < 5px): 1px; else: 2px); } }</style><b>x</b></div>') })["width-if"], "block");
+  assert.deepEqual(sev({ "a.html": page('<div><style>@scope { :scope { color: red; } @media (max-width: 768px) { :scope { color: blue; } } }</style><b>x</b></div>') }), { "width-cascade": "block" });
+  // A page that does not parse locks itself; a sheet locks the folder.
+  const one = lint(folder({ "a.html": page("<div><style>@scope { :scope { color: red; </style><b>x</b></div>") }));
+  assert.deepEqual(locks(one), { folder: false, files: ["a.html"] });
+  assert.deepEqual(locks(lint(folder({ "styles.css": "@layer styles { .x { color: red; }" }))), { folder: true, files: ["styles.css"] });
+  assert.deepEqual(locks(lint(folder({ "components.css": (t) => t.replace(/^@layer components \{/, "@layer x {") }))).folder, true);
 });
 
 test("no JavaScript, no <style>, the three sheets in order", () => {

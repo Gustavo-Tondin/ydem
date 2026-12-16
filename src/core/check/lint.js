@@ -7,8 +7,18 @@ import { designFiles } from "../design/index.js";
 import { CASCADE, FORMS, IF, SHEETS, framesOf, parseRange, parseDevice, ranges, ruleMode } from "../format/index.js";
 import { looseText, scopeProblems, takesStyle } from "../document/index.js";
 
-// The app's format (docs/formato.md) as a check. lint(root) → [{file, line, rule, text}], by file
-// and line; empty = the folder is in the format.
+// The app's format (docs/formato.md) as a check. lint(root) → [{file, line, rule, text, severity}],
+// by file and line; empty = the folder is in the format. `severity` "block": the app would spoil the
+// file by writing it (D11: a sheet it cannot place a rule in, an element's <style> or style="" it
+// rewrites), so it does not write it; "warn": the file edits, the check says it.
+const BLOCK = new Set(["css-parse", "sheet-missing", "sheet-layer", "html-style", "scope-style", "scope-range", "width-if", "style-both", "style-attr"]);
+
+// What lint's problems lock (D11): every file with a "block" one; one in a sheet locks the folder,
+// since every page reads it. → {folder, files}
+export function locks(problems) {
+  const files = [...new Set(problems.filter((p) => p.severity === "block").map((p) => p.file))];
+  return { folder: files.some((f) => SHEETS.includes(f)), files };
+}
 
 export const layerName = (file) => file.replace(/\.css$/, "");
 // A sheet's text from its rules: one `@layer <name> { … }`, the rules indented once.
@@ -53,7 +63,7 @@ export function componentDevices(root) {
 
 export function lint(root) {
   const out = [];
-  const add = (file, line, rule, text) => out.push({ file, line, rule, text });
+  const add = (file, line, rule, text, block = BLOCK.has(rule)) => out.push({ file, line, rule, text, severity: block ? "block" : "warn" });
   const read = (file) => (exists(root, file) ? readText(root, file) : null);
   // A declaration's value: no !important, no if() (a width is a @media of the element's <style>).
   const value = (file, line, prop, text, important) => {
@@ -213,8 +223,9 @@ export function lint(root) {
             }
             if (tree) {
               for (const p of scopeProblems(tree, specs.get(file) ?? null))
+                // A component's @media in a drawing (D10): the frame is no width of it; the app writes the base alone.
                 if (design && p.rule === "scope-range") add(file, line(), "design-media", `${p.text.split(":")[0]}: a design canvas has no breakpoint; another width is another frame`);
-                else add(file, line(), p.rule, p.text);
+                else add(file, line(), p.rule, p.text, true); // the <style> the app rewrites, width-cascade too
               tree.walkDecls((d) => value(file, line(), d.prop, d.value, d.important));
             }
           }

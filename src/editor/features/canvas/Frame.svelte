@@ -123,6 +123,7 @@
 
   async function onload(el) {
     const w = el.contentWindow;
+    if (w.location.href === "about:blank") return; // a new iframe's empty document loads first: swapping in it showed a blank frame
     bare(w);
     w.performance.setResourceTimingBufferSize(10000);
     // Wheel and keys inside the page drive the canvas; a page that scrolls inside keeps

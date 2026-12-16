@@ -24,17 +24,22 @@ export function designCanvas(c, dr, insertHtml) {
   // (screen px ÷ zoom, moved on screen only), its sides and middles stuck within 4 screen px to the
   // other frames' (`snap`; Ctrl: none), the guide drawn; with Alt (at the press or the first move)
   // a copy goes and the frame stays. The release writes its place (`move`) or the copy there
-  // (`duplicate`), one undo step; Esc puts it back.
+  // (`duplicate`), one undo step; Esc puts it back. The frame goes over the others, its name and
+  // selection outline with it (not with a copy) until the canvas draws them where it was written.
   function frameDrag(e, j) {
     const [x0, y0, k, file] = [e.clientX, e.clientY, c.design.key, c.design.file];
     const all = framesBox().filter((b) => b.j != null), me = all.find((b) => b.j === j), el = frameRefs[k]?.kid(j);
     if (!me || !el) return;
     const box = (b, [dx, dy] = [0, 0]) => ({ left: b.x + dx, top: b.y + dy, right: b.x + dx + b.box[0], bottom: b.y + dy + b.box[1] });
     const others = all.filter((b) => b.j !== j).map((b) => box(b));
-    let [d, ghost, copy] = [null, null, e.altKey];
+    let [d, ghost, copy, along] = [null, null, e.altKey, []];
     const move = (m) => {
       if (!d && Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return;
-      if (!d) copy ||= m.altKey, ghost = copy ? el.parentElement.appendChild(el.cloneNode(true)) : el;
+      if (!d) {
+        copy ||= m.altKey;
+        ghost = copy ? el.parentElement.appendChild(el.cloneNode(true)) : el;
+        if (!copy) (el.style.zIndex = "1"), (along = [document.querySelector(`.design__name[data-index="${j}"]`), document.querySelector(`.frame[data-key=${JSON.stringify(k)}] .frame__hit > .sel`)].filter(Boolean));
+      }
       d = [(m.clientX - x0) / c.view.z, (m.clientY - y0) / c.view.z];
       const b = box(me, d);
       const hits = m.ctrlKey ? [] : [["left", "right", "top", "bottom"], ["top", "bottom", "left", "right"]].map(([lo, hi, a, z]) => {
@@ -46,13 +51,22 @@ export function designCanvas(c, dr, insertHtml) {
       c.guides = hits.flatMap((h, i) => (!h ? [] : i ? [{ y1: h.value, y2: h.value, x1: Math.min(n.left, h.guide.lo), x2: Math.max(n.right, h.guide.hi) }]
         : [{ x1: h.value, x2: h.value, y1: Math.min(n.top, h.guide.lo), y2: Math.max(n.bottom, h.guide.hi) }]));
       ghost.style.translate = `${d[0]}px ${d[1]}px`;
+      for (const a of along) a.style.transform = `translate(${d[0]}px, ${d[1]}px)`; // the name has its own translate
     };
-    const back = () => (ghost === el ? (el.style.translate = "") : ghost?.remove());
+    const back = () => (along.forEach((a) => (a.style.transform = "")), ghost === el ? ((el.style.translate = ""), (el.style.zIndex = "")) : ghost?.remove());
+    // The name and outline keep their offset until the canvas moves them (their style rewritten), 3 s at most.
+    const settle = () => along.forEach((a) => {
+      const done = () => (o.disconnect(), (a.style.transform = ""));
+      const o = new MutationObserver(done);
+      o.observe(a, { attributeFilter: ["style"] });
+      setTimeout(done, 3000);
+    });
     const stop = () => ((c.guides = []), [["pointermove", move], ["pointerup", up], ["keydown", esc, true]].forEach(([n, f, cap]) => removeEventListener(n, f, cap)));
     const up = async () => {
       stop();
       const [x, y] = d ? [Math.round(me.x + d[0]), Math.round(me.y + d[1])] : [me.x, me.y];
       if (!d || (!copy && x === Math.round(me.x) && y === Math.round(me.y))) return back();
+      settle(); // before the write: the canvas may draw it before the answer comes
       const r = await window.bridge.editDesign({ op: copy ? "duplicate" : "move", file, path: [1, j], x, y }); // the reload brings the page as written
       if (r.error) return back(), say(refusal(r.error));
       if (copy) await selectNew(r.path);

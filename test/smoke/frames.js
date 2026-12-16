@@ -204,6 +204,28 @@ export default async function framesGestures(t) {
   await loaded();
   await settled();
   check(items === "Duplicate, Delete" && !byName("Frame 1") && !lint(root).length, `right button on Frame 1's name → "${items}"; Delete → ${byName("Frame 1") ? "STILL THERE" : "gone"}`);
+  await wait(1100);
+
+  // 10. Ctrl+D on the <body>'s first frame (index 0, the first one drawn on a new canvas: P1a 3,
+  //     it did nothing): Home 1440 copy right after it, selected. With an element inside a frame
+  //     selected, Ctrl+D writes nothing and says how to pick the frame.
+  click(await center(name("Home 1440")));
+  await panel(selectorOf([1, 0]));
+  before = read();
+  key("D", ["control"]);
+  await changed(before);
+  await loaded();
+  const first = byName("Home 1440 copy");
+  await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector === ${JSON.stringify(selectorOf([1, 1]))}`).catch(() => {});
+  const dup = first?.path.join() === "1,1" && (await sel()) === "1 1";
+  click(await point('[data-name="Home 1440"] > :last-child'));
+  await until(`(JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector.match(/>/g) ?? []).length > 2`).catch(() => {});
+  const deep = await sel();
+  before = read();
+  key("D", ["control"]);
+  const told = await until('document.querySelector(".notice")?.textContent.includes("Esc")', 3000).then(() => true, () => false);
+  check(dup && deep.split(" ").length > 2 && told && read() === before && !lint(root).length,
+    `Ctrl+D on the first frame → Home 1440 copy ${first ? `at [${first.path}]` : "NONE"}, selected ${dup ? "1 1" : "WRONG"}; an element inside (${deep}) + Ctrl+D → ${told ? "the notice" : "NO NOTICE"}, file ${read() === before ? "as it was" : "CHANGED"}`);
 
   console.log(`frames: ${ok ? "ok" : "WRONG"}`);
   if (!ok) return 1;

@@ -331,9 +331,10 @@
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyZ") {
       e.preventDefault();
       history(e.shiftKey);
-    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyD" && editing && design && !e.repeat && framePicked()) {
-      e.preventDefault();
-      frameDuplicate(framePicked());
+    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyD" && editing && design && !e.repeat && selection) {
+      e.preventDefault(); // the first frame is index 0
+      if (framePicked() != null) frameDuplicate(framePicked());
+      else say("Ctrl+D duplicates a frame: press Esc to select the frame");
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyV" && editing && !e.repeat && mode !== "use") {
       e.preventDefault();
       paste();

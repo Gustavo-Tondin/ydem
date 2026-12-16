@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.119.1 · 2026-12-16
+
+### Fixed
+- **Arrastar numa página que rola dentro do quadro** (um celular com a página mais alta que a tela) não faz mais a página rolar sozinha a cada troca de lugar: o elemento ficava fugindo do ponteiro e o arrasto terminava recusado, sem gravar.
+- **Numa grade de uma coluna,** soltar na metade de baixo de um item põe depois dele, como numa coluna; antes decidia pela metade da largura.
+
 ## 0.119.0 · 2026-12-16
 
 ### Changed

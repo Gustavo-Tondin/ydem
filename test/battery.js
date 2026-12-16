@@ -1,8 +1,9 @@
 // Every smoke flag at once: one `vite build`, then the flags of test/smoke/flags.js over parallel
 // electron processes (X11 with no display): site-formato split into --jobs of them, longest
 // module first, each to the lightest (each process pays the app start and the steps before the
-// modules once, ~10 s); one process per other fixture and the MCP client beside them; then --fps
-// alone, since it measures speed. --quick: the steps before the modules, the critical path's
+// modules once, ~10 s); one process per other fixture and the MCP client beside them; then, alone,
+// site-formato-mobile (--source: twice it hung ~12 min at the start among the others, never alone)
+// and --fps, since it measures speed. A process past 8 min is killed and fails. --quick: the steps before the modules, the critical path's
 // flags and the MCP client. Summary in <out>/summary.txt and on stdout, a log per process; exits 1
 // if anything failed.
 // Usage: node test/battery.js --out <dir> [--jobs N, default 4, 2 with --quick] [--quick]
@@ -43,7 +44,7 @@ for (const [fx, fs] of Object.entries(Object.groupBy(flags.filter((f) => fixture
 const env = { ...process.env, XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "" };
 const exec = (name, cmd, argv) => new Promise((done) => {
   const t0 = Date.now(), log = openSync(join(out, `${name}.log`), "w");
-  spawn(cmd, argv, { cwd: root, env, stdio: ["ignore", log, log], timeout: 20 * 60e3 })
+  spawn(cmd, argv, { cwd: root, env, stdio: ["ignore", log, log], timeout: 8 * 60e3 })
     .on("close", (code, signal) => done({ name, code: code ?? signal, s: Math.round((Date.now() - t0) / 1000) }));
 });
 const smoke = (g) => exec(g.name, electron, ["test/smoke.js", `test/fixtures/${g.fx}`, "--out", join(out, g.name), ...g.flags.flatMap(argv)]);
@@ -52,7 +53,9 @@ mkdirSync(out, { recursive: true });
 if (spawnSync(join(root, "node_modules/.bin/vite"), ["build", "--logLevel", "warn"], { cwd: root, stdio: "inherit" }).status) process.exit(1);
 const t0 = Date.now();
 const live = groups.filter((g) => g.flags.length);
-const runs = await Promise.all([...live.map(smoke), exec("mcp-client", process.execPath, ["test/mcp-client.js", "test/fixtures/site-formato", "--out", join(out, "mcp")])]);
+const alone = (g) => g.fx === "site-formato-mobile";
+const runs = await Promise.all([...live.filter((g) => !alone(g)).map(smoke), exec("mcp-client", process.execPath, ["test/mcp-client.js", "test/fixtures/site-formato", "--out", join(out, "mcp")])]);
+for (const g of live.filter(alone)) runs.push(await smoke(g));
 if (!quick) live.push({ name: "fps", flags: ["--fps"] }), runs.push(await smoke({ name: "fps", fx: "site-formato", flags: ["--fps"] }));
 
 // Per process: its exit and time, each failed module, the modules it never reached (the steps

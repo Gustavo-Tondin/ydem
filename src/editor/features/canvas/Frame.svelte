@@ -37,6 +37,7 @@
   let docs = $state([0]); // iframe ids; a reload loads a new one first in order, so behind
   let next = 0;
   let savedScroll = null; // non-null while a reload is in flight
+  let stale = false; // a file it uses changed while it was on its way: it may have read the disk before
   let scrolls = $state(false);
   let version = $state(0); // bumped after each applied change (read by smoke/MCP)
   let how = $state("");
@@ -144,8 +145,10 @@
       watch(w, resized);
       return measure(el);
     }
-    // The new version painted behind the old one; swap in one task, scroll already in place.
+    // The new version painted behind the old one; swap in one task, scroll already in place. One
+    // read before a later change is dropped for another, unseen.
     await w.document.fonts.ready;
+    if (stale) return ((stale = false), (docs = [++next, ...docs.slice(1)]));
     watch(w, resized);
     measure(el);
     w.scrollTo(0, savedScroll);
@@ -280,10 +283,11 @@
   // A file changed on disk: act only if it is this page or something this page loaded. The
   // wave shows only when someone else (the AI) changed it, not on the panel's own write.
   export function changed(path, own = false) {
-    if (savedScroll !== null || !frame?.contentDocument) return; // a reload in flight reads the disk anyway
+    if (!frame?.contentDocument) return;
     const url = urlOf(path);
     const used = path === src ||
       frame.contentWindow.performance.getEntriesByType("resource").some((r) => new URL(r.name).pathname === url);
+    if (used && savedScroll !== null) return void (stale = true);
     // A main of the Components canvas reloads: its panel's preview is a <style> of its own (D16).
     const done = used && (path.endsWith(".css") && !library.groups.some((g) => g.file === src) ? swapCss(url) : reload());
     if (used && !own) wave(done);

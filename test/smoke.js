@@ -11,7 +11,7 @@
 //   --edge         drags a frame's right border: the breakpoint's value, the canvases and the page's <style>s, Esc, Ctrl+Z (C2)
 //   --panel        types into the style panel (--undo: Ctrl+Z and Ctrl+Shift+Z over it)
 //   --move         drags a layer in the Layers
-//   --insert       inserts from the dock (Text, Frame)
+//   --insert       inserts from the dock (Text, Frame); a Rectangle added while the page reloads (held) ends in every frame, selected
 //   --rename       layers by name, renamed by a double click or Enter; the panel names an unnamed layer (D5)
 //   --tag          Tag in Typography: Paragraph ↔ Heading 1-6, only the tag in the file (D27)
 //   --image        Fill's Image from the folder, Fit, Import, Ctrl+V of a picture on the canvas (D28)

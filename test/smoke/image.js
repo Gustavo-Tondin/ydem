@@ -11,7 +11,8 @@ export default async function image(t) {
   // from: Fill's Image opens the list of the folder's images (img/ref holds two), a pick writes
   // url() from the page with cover and center, the field shows its name; Fit = contain. Import
   // (the dialog answered by the smoke) copies a PNG into img/ and puts it there. A picture on the
-  // clipboard and Ctrl+V: img/pasted.png and an Image after the selection at the picture's size.
+  // clipboard and Ctrl+V: img/pasted.png and an Image right after the selection, its sibling, at the
+  // picture's size; Image in the dock adds the dialog's file.
   // The lint stays empty.
   const first = await selected();
   const file = join(root, first.page);
@@ -69,11 +70,26 @@ export default async function image(t) {
   const pasted = read().match(/<div data-name="Image \d+">\s*<style>([^<]*)<\/style>/)?.[1] ?? "";
   const sel = await selected();
   const pasteOk = existsSync(join(root, "img/pasted.png")) && /width: 48px; height: 32px; background-image: url\("img\/pasted\.png"\); background-size: cover;/.test(pasted) && sel?.label === "div" && sel.selector !== rect.selector;
-  console.log(`  Ctrl+V: img/pasted.png ${existsSync(join(root, "img/pasted.png")) ? "made" : "MISSING"} · ${pasted.slice(0, 140) || "NO IMAGE"} · selected ${sel?.label} · ${pasteOk ? "ok" : "FAIL"}`);
+  // Ctrl+V puts it right after the Rectangle, its sibling (as Figma's), not inside it.
+  const sibling = /<div data-name="Rectangle \d+">\s*<style>[^<]*<\/style>\s*<\/div>\s*<div data-name="Image \d+">/.test(read());
+  console.log(`  Ctrl+V: img/pasted.png ${existsSync(join(root, "img/pasted.png")) ? "made" : "MISSING"} · ${pasted.slice(0, 140) || "NO IMAGE"} · selected ${sel?.label} · ${sibling ? "after the Rectangle" : "NOT ITS SIBLING"} · ${pasteOk && sibling ? "ok" : "FAIL"}`);
+  // Image in the dock (the shapes' menu): the files of the dialog, each an Image at the selection.
+  const count = () => read().match(/<div data-name="Image \d+">/g)?.length ?? 0;
+  const had = count();
+  dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [source] });
+  before = read();
+  await js('document.querySelector(\'.dock__tool[data-tool="rectangle"] + .dock__caret\').click()');
+  await until('document.querySelector("#dock-tools:popover-open")');
+  await js('[...document.querySelectorAll("#dock-tools .dock__item")].find((b) => b.textContent.includes("Image")).click()');
+  await changed(before);
+  dialog.showOpenDialog = real;
+  const tool = await js('document.querySelector(".dock__tool[data-tool=image]") ? "image" : ""');
+  const docked = count() === had + 1 && /<div data-name="Image \d+">\s*<style>[^<]*url\("img\/[^"]+\.png"\)/.test(read()) && tool === "image";
+  console.log(`  Image in the dock: ${count() - had} Image added · the dock shows ${tool || "NOT IMAGE"} · ${docked ? "ok" : "FAIL"}`);
   await png("smoke-image.png");
   const problems = lint(root);
-  const imageOk = pickOk && imported && pasteOk && !problems.length;
-  console.log(`image: Rectangle from the dock, Fill Image from the folder, Fit, Import, Ctrl+V · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · ${imageOk ? "ok" : "FAIL"}`);
+  const imageOk = pickOk && imported && pasteOk && sibling && docked && !problems.length;
+  console.log(`image: Rectangle from the dock, Fill Image from the folder, Fit, Import, Ctrl+V after the selection, Image in the dock · lint ${problems.length ? JSON.stringify(problems).slice(0, 200) : "empty"} · ${imageOk ? "ok" : "FAIL"}`);
   if (!imageOk) return 1;
 
   // Image and Form field (D6 of UX/UI 2, sessão 11): an <img> and an <input> written after the lead.

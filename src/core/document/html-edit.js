@@ -186,9 +186,11 @@ export function insert(html, parent, index, snippet) {
 }
 
 // Where something inserted beside the element at `path` goes (D6): at the end of it when it takes
-// children and holds no text (before the scripts that close it); else right after it.
+// children and holds no text (before the scripts that close it); else, or `after` (Ctrl+V), right
+// after it, but never beside <body> or <head>.
 const TAIL = new Set(["script", "template", "noscript", "style", "link", "meta"]);
-export function slot(html, path) {
+export function slot(html, path, after = false) {
+  if (after && path.length > 1) return { parent: path.slice(0, -1), index: path.at(-1) + 1 };
   const el = get(tree(html), path);
   const text = TEXT.has(el.tagName) || el.childNodes.some((n) => n.nodeName === "#text" && n.value.trim());
   if (VOID.has(el.tagName) || el.tagName === "html" || text) {

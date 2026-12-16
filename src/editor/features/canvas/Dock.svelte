@@ -12,11 +12,11 @@
   let { mode = $bindable(), side = $bindable(), menuOpen = $bindable(false), space, design, editing, onadd, onevery, onclose } = $props();
   // The dock as Figma's (D22): a button per list of tools [tool, icon, name, key], each showing the
   // one picked last and a caret with its menu. Select, Use, Hand and Page are modes; Frame, the
-  // shapes and Text add theirs at the selection (`onadd`), as the Insert list did.
+  // shapes, Image (files picked in a dialog) and Text add theirs at the selection (`onadd`), as the Insert list did.
   const DOCK = [
     [["select", "cursor", "Select", "V"], ["use", "hand-pointing", "Use", "P"], ["hand", "hand", "Hand", "H"]],
     [["frame", "hash", "Frame", "A"], ["page", "file", "Page", ""]],
-    [["rectangle", "rectangle", "Rectangle", "R"], ["ellipse", "circle", "Ellipse", "O"]],
+    [["rectangle", "rectangle", "Rectangle", "R"], ["ellipse", "circle", "Ellipse", "O"], ["image", "image", "Image", ""]],
     [["text", "text-t", "Text", "T"]],
   ];
   const MODES = ["select", "use", "hand", "page"];

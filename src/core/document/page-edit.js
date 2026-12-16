@@ -31,11 +31,12 @@ const OPS = {
   title: (html, { value }) => setTitle(html, value),
   // A layer renamed (F2): its data-name.
   name: (html, { path, el, name }) => (locate(html, path, el), rename(html, path, name)),
-  // `html` inside or after the element at `path` (D6). `only` {width, display}: shown at that
-  // width only, `display: none` in the base and `display` in that width's range.
-  insert: (html, { path, el, html: snippet, only }, spec) => {
+  // `html` inside or after the element at `path` (D6); `after`: right after it, its sibling (Ctrl+V,
+  // as Figma's), but beside <body> or <head>. `only` {width, display}: shown at that width only,
+  // `display: none` in the base and `display` in that width's range.
+  insert: (html, { path, el, html: snippet, only, after }, spec) => {
     locate(html, path, el);
-    const { parent, index } = slot(html, path);
+    const { parent, index } = slot(html, path, after);
     const r = insert(html, parent, index, snippet);
     if (!only) return r;
     let text = r.text;

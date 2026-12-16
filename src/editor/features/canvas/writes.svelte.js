@@ -9,26 +9,33 @@ import { orders, ordersAll, movedPath, movesOf, shiftPath, tops, ownAt, setOwn, 
 export function writes(c) {
   const { frameRefs, say, selectPath, selectPaths, tree, pageOf, keepAlso } = c;
 
-  // Frame, a shape or Text at the selection (D22): inside it or right after it, as the Insert list
-  // did; off the source at that width only (D5), and the right button on its tool: every width.
+  // Frame, a shape, Text or Image at the selection (D22): inside it or right after it, as the Insert
+  // list did; off the source at that width only (D5), and the right button on its tool: every width.
   const offSource = () => c.selection && !c.frames.find((f) => f.key === c.selection.key)?.source;
   async function add(t, all = false) {
     if (!c.selection || !c.selected?.node) return say("Select where it goes on the canvas");
+    if (t === "image") return images(await window.bridge.importImages(), false, all);
     const only = !all && offSource();
     if (!(await insertHtml(c.selection.key, c.selection.path, c.selected.node, SHAPES[t], all, t[0].toUpperCase() + t.slice(1))) && only) say(`At ${c.frames.find((f) => f.key === c.selection.key).width} only; right-click the tool for every width`);
   }
-  // Ctrl+V (D28): image files copied in a file manager, or a picture, put into img/ and each added
-  // as an Image (a Rectangle with it as Fill) at the selection, at its size up to the frame's width.
+  // Ctrl+V (D28): image files copied in a file manager, or a picture, put into img/ and added right
+  // after the selection, its siblings (as Figma's); in a frame of a design canvas, inside it.
   async function paste() {
     if (!c.selection || !c.selected?.node) return say("Select where it goes on the canvas");
     const r = await window.bridge.pasteImages();
+    if (!r.error && !r.length) return say("No image to paste");
+    images(r, !(c.design && c.selection.path.length === 2));
+  }
+  // Images put into img/ (`r`, the main's [{file, width, height}]) each added as an Image (a Rectangle
+  // with it as Fill) beside the selection, at its size up to the frame's width, in their order:
+  // `after` each right after the selection, so the last goes in first.
+  async function images(r, after, all = false) {
     if (r.error) return say(refusal(r.error));
-    if (!r.length) return say("No image to paste");
     const [key, path, node] = [c.selection.key, c.selection.path, c.selected.node]; // each beside the selection, not inside the one before
     const f = c.frames.find((g) => g.key === key);
-    for (const { file, width, height } of r) {
+    for (const { file, width, height } of after ? r.toReversed() : r) {
       const k = Math.min(1, f.width / width);
-      if (await insertHtml(key, path, node, imageShape(urlFrom(f.src, file), Math.round(width * k), Math.round(height * k)), false, "Image")) return;
+      if (await insertHtml(key, path, node, imageShape(urlFrom(f.src, file), Math.round(width * k), Math.round(height * k)), all, "Image", after)) return;
     }
   }
 
@@ -108,14 +115,14 @@ export function writes(c) {
     if (shown) for (const s of steps) frameRefs[shown]?.moveLive([...s.from], [...s.to], s.index);
     return writeMoves(k, steps.map((s, i) => ({ ...s, fromEl: elOf(nodes[i]), toEl: elOf(to) })), lastAt(paths, lastOf(nodes)), shown);
   }
-  // A basic (`html`) inserted beside the element at `path` (D6): written by html-edit, done at
-  // once in every frame of the page, and the new element selected. Off the source only at this
+  // A basic (`html`) inserted beside the element at `path` (D6; `after`: right after it): written by
+  // html-edit, done at once in every frame of the page, and the new element selected. Off the source only at this
   // width (D5; `all`: every width): hidden in the base, shown in this width's range with the
   // display it gets there (D14). `named` (a layer type): written as "<type> <n>" (F2).
-  async function insertHtml(k, path, node, html, all = false, named = null) {
+  async function insertHtml(k, path, node, html, all = false, named = null, after = false) {
     const f = c.frames.find((g) => g.key === k);
     const only = !all && !f.source && { width: f.width, display: frameRefs[k]?.probe(path, html) || "block" };
-    const r = await edit({ page: f.src, op: "insert", path: [...path], el: elOf(node), html, only, ...(named && { named }) });
+    const r = await edit({ page: f.src, op: "insert", path: [...path], el: elOf(node), html, only, after, ...(named && { named }) });
     if (r.error) return say(refusal(r.error));
     // Inserted at this width only: hidden at once in the other frames.
     for (const g of c.frames) if (g.src === f.src) frameRefs[g.key]?.insertLive(r.path, html, only && g.width !== f.width);

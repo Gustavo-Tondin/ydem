@@ -21,3 +21,12 @@ test("a guard or an unknown edit refuses the whole batch", () => {
   const guard = { remove: () => { throw new Error("locked"); } };
   assert.throws(() => editPage(page, [{ op: "name", path: card, name: "A" }, { op: "remove", path: wide }], { guard }), /locked/);
 });
+
+test("insert: inside a box that takes children; `after` right after it, its sibling, but beside <body>", () => {
+  const p = '<p data-name="Nota">Nota</p>';
+  assert.deepEqual(editPage(page, [{ op: "insert", path: cards, html: p }]).all[0].path, [...cards, 3]);
+  const r = editPage(page, [{ op: "insert", path: cards, html: p, after: true }]);
+  assert.deepEqual(r.all[0].path, [1, 1, 1]);
+  assert.equal(locate(r.text, [1, 1, 1]).attrs.find((a) => a.name === "data-name").value, "Nota");
+  assert.deepEqual(editPage(page, [{ op: "insert", path: [1], html: p, after: true }]).all[0].path.slice(0, 1), [1]);
+});

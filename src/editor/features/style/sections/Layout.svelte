@@ -128,6 +128,13 @@
       </div>
     </div>
   {/if}
+  {#each selected?.pushes ?? [] as k (k.name + k.sides)}
+    <!-- a kid with an auto margin (P1a 8): what pushes it, not the gap -->
+    <div class="prop-row" data-pushes={k.name} title={k.sides.map((d) => `margin-${d}: auto`).join("; ")}>
+      <span class="prop-row__label">Auto margin</span>
+      <p class="style__note layout__pushes"><span class="layout__pushed">{k.name}</span> · {k.sides.join(", ")}</p>
+    </div>
+  {/each}
   <div class="prop-row prop-row--fields" data-padding={perSide ? "sides" : s.split ? "pair" : "one"}>
     <div class="prop-row__controls">
       {#if perSide}

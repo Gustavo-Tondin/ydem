@@ -6,7 +6,8 @@
 // :scope line); again with Esc in the middle → the file as it was, the selection kept; the top of
 // the Hero's a.btn (.btn's 0.75rem 1.5rem) dragged down → 28px 24px (both words in px) in a new one-line <style>
 // that takes in its style="" (the attribute goes). The 768 frame: #cards' gap → its
-// @media (540px < width <= 768px) line, 1440, 540 and 360 kept. Ctrl+Z ×3.
+// @media (540px < width <= 768px) line, 1440, 540 and 360 kept. Ctrl+Z ×3. An auto margin in a flex
+// with a gap: its own dashed mark, the gap tick in the gap, the parent's Layout naming the kid (P1a 8).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lint } from "../../src/core/check/index.js";
@@ -138,6 +139,28 @@ export default async function handles(t) {
   const back = read() === orig && read() === readFileSync(join(original, page), "utf8");
   const problems = lint(root);
   check(back && !problems.length, `Ctrl+Z ×3 → file ${back ? "as the original" : "DIFFERENT"} · lint ${problems.length ? JSON.stringify(problems).slice(0, 300) : "empty"}`);
+
+  // An auto margin (P1a 8) in a flex with a gap: the header gets gap 2rem and its a.btn margin-left:
+  // auto (written in the copy). The header selected: the gap tick sits right after the logo (in the
+  // gap, not in the middle of the space), the auto margin is a dashed line of its own from there to
+  // the a.btn, labelled "auto", and the Layout section says the a.btn pushes from its left.
+  writeFileSync(file, orig.replace('<header class="header">', '<header class="header">\n        <style>@scope { :scope { gap: 2rem; } }</style>')
+    .replace('<a class="btn" href="#contato">Contato</a>', '<a class="btn" href="#contato"><style>@scope { :scope { margin-left: auto; } }</style>Contato</a>'));
+  await until(`${F(1440)}.d.querySelector(".header > .btn")?.firstElementChild?.localName === "style"`, 6000);
+  await settled();
+  await choose(1440, ".header", 4);
+  const want = await frames(`(({ d }) => { const [h, l, b] = [".header", ".header__logo", ".header > .btn"].map((q) => d.querySelector(q).getBoundingClientRect()); return { tick: l.right - h.left + 16, auto: b.left - l.right - 32 }; })(${F(1440)})`);
+  const got = await js(`(() => { const s = document.querySelector('.sel[data-selection]'), px = (e) => e && parseFloat(e.style.left), a = s?.querySelector(".line.is-auto");
+    return { tick: px(s?.querySelector(".sel__tick--gap")), auto: a && parseFloat(a.style.width), label: s?.querySelector(".measure--auto")?.textContent, pushes: document.querySelector("[data-pushes]")?.textContent.replace(/\\s+/g, " ").trim() ?? "" }; })()`);
+  await zoomIn(".sel[data-selection] .measure--auto");
+  await wait(300);
+  await png("smoke-handles-auto.png");
+  check(Math.abs(got.tick - want.tick) < 1 && Math.abs(got.auto - want.auto) < 1 && got.label === "auto" && /a\.btn · left/.test(got.pushes),
+    `header with gap 32px and a.btn margin-left: auto → gap tick at ${got.tick} (want ${Math.round(want.tick)}), auto line ${Math.round(got.auto)} px (want ${Math.round(want.auto)}) "${got.label}", panel "${got.pushes}"`);
+  writeFileSync(file, orig);
+  await until(`!${F(1440)}.d.querySelector(".header > .btn > style")`, 6000);
+  await settled();
+
   send({ type: "keyDown", keyCode: "F" });
   console.log(`handles: ${page}\n${log.join("\n")}\nhandles: ${ok ? "ok" : "FAIL"}`);
   if (!ok) return 1;

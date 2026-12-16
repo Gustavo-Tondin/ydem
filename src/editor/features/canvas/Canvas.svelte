@@ -392,9 +392,26 @@
     const onSel = (k) => selection?.key === k && ((p) => p && selection.path.every((v, i) => v === p[i]))(frameRefs[k]?.pick(e.clientX, e.clientY)?.path);
     if (loose && e.altKey && mode === "select" && !label && !onSel(frame.dataset.key)) return void carry(e, { frame: frame.dataset.key });
     const hit = frame && (label || e.target.closest(".frame__hit")) && frameRefs[frame.dataset.key]?.pick(label ? undefined : e.clientX, e.clientY);
+    const kept = e.shiftKey && selection?.key === design?.key ? [...(selection.others ?? NONE), selection.path] : NONE;
+    // A design canvas's background, in the world (where its <body> does not reach) or off it: as the world's (P1a 8).
+    if (!hit && design && (frame || e.target.closest?.(".canvas__plane, .canvas") === e.target)) return void (kept.length || (selection = null), marquee(e, design.key, [1], kept));
     if (!hit) return (selection = null);
     const { path, levels } = hit;
     if (e.shiftKey && label && selection && pickFrame(frame.dataset.key)) return;
+    // A background (P1a 8): the empty part of the selection's parent (the current level), its page's
+    // <body>, a design canvas's world, or a frame of it not selected that holds something (as Figma's).
+    // The press selects as a click (Shift: keeps), a drag draws a marquee over its stops.
+    const [deep, k] = [levels.at(-1), frame.dataset.key];
+    const mine = selection?.key === k ? [...(selection.others ?? NONE), selection.path] : NONE;
+    // The parent's background, not over a selected one (a child with its parent's box is no stop).
+    const up = mine.length && !mine.some((p) => p.every((v, i) => v === path[i])) && selection.levels.findLast((n) => n < selection.path.length);
+    const back = !label && !(e.ctrlKey || e.metaKey) && !e.altKey && !placing.at && ((up && deep === up && selection.path.slice(0, up).every((v, i) => v === path[i])) || (design
+      ? deep === 1 || (deep === 2 && !mine.some((p) => p.length === 2 && p[1] === path[1]) && !!frameRefs[k]?.kid(path[1])?.querySelector(":scope > :not(style, script)"))
+      : deep === levels[0]));
+    if (back) {
+      if (!e.shiftKey) selection = design && deep === 1 ? null : { key: k, path: path.slice(0, deep), levels, ...keepAlso(k) };
+      return marquee(e, k, path.slice(0, deep), e.shiftKey ? mine : NONE);
+    }
     // A frame of a design canvas selected and a click out of it: as with nothing selected (Figma's).
     const cur = picks(frame.dataset.key) && !(design && selection.path.length === 2 && selection.path[1] !== path[1]) ? selection.path : null;
     const inside = cur?.every((v, i) => v === path[i]);
@@ -477,7 +494,7 @@
   const plates = platesOf(c);
   const { carry, stretch, size } = plates;
   const dr = drawing(c, plates.unshift);
-  const { draw, drawn } = dr;
+  const { draw, drawn, marquee } = dr;
   const { framePicked, frameDuplicate, frameWrap, frameDrag, drawFrame, frameRename, frameMenu } = designCanvas(c, dr, insertHtml);
 </script>
 
@@ -558,6 +575,7 @@
         {/if}
       </div>
     {/if}
+    {#if dr.band}<div class="marquee" style:left="{dr.band.x}px" style:top="{dr.band.y}px" style:width="{dr.band.w}px" style:height="{dr.band.h}px"></div>{/if}
     {#each guides as l, i (i)}
       <i class="line" class:is-v={l.x1 === l.x2} style:left="{l.x1}px" style:top="{l.y1}px" style:width="{l.x2 - l.x1}px" style:height="{l.y2 - l.y1}px"></i>
     {/each}

@@ -329,6 +329,11 @@
   border-style: dashed;
 }
 
+/* an auto margin (P1a 8): its own colour, not the gap's nor a distance's */
+.line.is-auto {
+  border-color: var(--app-margin);
+}
+
 .hov--measure {
   outline-color: var(--app-guide);
 }
@@ -343,6 +348,10 @@
   white-space: nowrap;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.measure--auto {
+  background: var(--app-margin);
 }
 
 .sel__label {

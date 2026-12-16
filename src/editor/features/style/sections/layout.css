@@ -76,3 +76,27 @@
   width: auto;
   height: 0.1875rem;
 }
+
+/* Layout: a kid with an auto margin (P1a 8), a dot in the margin's colour on the canvas before its name */
+.layout__pushes {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.layout__pushes::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-margin);
+}
+
+.layout__pushed {
+  overflow: hidden;
+  color: var(--app-on-chrome);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

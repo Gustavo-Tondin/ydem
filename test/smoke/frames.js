@@ -13,7 +13,8 @@ export default async function framesGestures(t) {
   // and Ctrl+Backspace wrap and take out, an element or a frame); the name dragged moves it (one Ctrl+Z), with Alt a
   // copy; near another frame's top it sticks to it (the guide drawn); an element dragged from one
   // frame into another, the frame it goes into outlined; Frame clicked in a frame puts a Frame
-  // (div) in it; the right button on a name deletes the frame. The lint stays empty.
+  // (div) in it; the right button on a name deletes the frame; a drag in the world off the frames draws
+  // a marquee that selects the frames it crosses (P1a 8). The lint stays empty.
   const { click, frames, js, root, send, settled, until } = t;
   const FILE = ".ydem/design/explore.html";
   const read = () => readFileSync(join(root, FILE), "utf8");
@@ -281,6 +282,18 @@ export default async function framesGestures(t) {
   await loaded();
   check(outer && /^Frame \d+$/.test(outer.name) && around === at && read() === plain && !lint(root).length,
     `the frame Home 1440 copy (${at}) + Ctrl+Alt+G → "${outer?.name}" ${around}; Ctrl+Backspace → file ${read() === plain ? "as it was" : "CHANGED"}`);
+
+  // 11. The marquee (P1a 8): a drag from the world left of every frame over Home 1440 to the middle of
+  // Home 1024 selects the frames it crosses, those two among them, as frames; nothing is written.
+  for (let i = 0; i < 4; i++) key("Escape"), await wait(50);
+  const [h1, h2] = [byName("Home 1440"), byName("Home 1024")];
+  const quiet = read();
+  const start = await screen(Math.min(...all().map((f) => f.x)) - 150, h1.y + 40);
+  const band = await drag(start, await point(`[data-name="Home 1024"]`, 0.5, 0.3), [], '!!document.querySelector(".marquee")');
+  await wait(300);
+  const swept = await js('[...document.querySelectorAll("[data-selection], [data-also]")].map((e) => JSON.parse(e.dataset.selection ?? e.dataset.also).selector.match(/\\d+/g).map((n) => n - 1).join(" "))');
+  check(band && swept.length >= 2 && swept.every((p) => /^1 \d+$/.test(p)) && [h1, h2].every((f) => swept.includes(f.path.join(" "))) && read() === quiet,
+    `marquee in the world over Home 1440 to Home 1024 → ${band ? "drawn" : "NOT DRAWN"}, selected [${swept.join(" · ")}], file ${read() === quiet ? "untouched" : "CHANGED"}`);
 
   console.log(`frames: ${ok ? "ok" : "WRONG"}`);
   if (!ok) return 1;

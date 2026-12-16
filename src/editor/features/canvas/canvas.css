@@ -77,6 +77,14 @@
     background: var(--app-draw-fill);
   }
 
+  /* the marquee (P1a 8): what it crosses is selected as it goes */
+  .marquee {
+    position: absolute;
+    box-shadow: inset 0 0 0 calc(1px / var(--z)) var(--app-accent);
+    background: var(--app-selection);
+    pointer-events: none;
+  }
+
   .draw__name {
     position: absolute;
     bottom: 100%;

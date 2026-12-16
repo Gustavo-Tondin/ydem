@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.124.0 · 2026-12-16
+
+### Added
+- **Seleção por arrasto (marquee),** como no Figma: arrastar no vazio desenha um retângulo azul e seleciona, enquanto você arrasta, o que ele cruza. O vazio é o fundo da página, o espaço vazio do pai do elemento selecionado (com um card selecionado, o vão ou o padding da seção dos cards seleciona entre os cards) e, no canvas de desenho, o mundo fora dos frames (seleciona frames) ou um frame não selecionado que tem algo dentro (seleciona entre os filhos dele; para mover um frame não selecionado, arraste pelo nome ou clique antes). Shift + arrasto soma à seleção; Esc no meio desiste; um clique sem arrasto seleciona como antes.
+- **Margem automática à vista:** um `margin-*: auto` aparece no canvas com marca própria, uma linha tracejada petróleo com a etiqueta "auto", no elemento selecionado e, num pai flex ou grid, nos filhos. No painel do pai, a seção Layout ganha uma linha **Auto margin** com o filho que empurra e de que lado.
+
+### Fixed
+- O tick de gap de um flex ou grid fica no gap de verdade (entre as margens dos filhos), não no meio do espaço que uma margem automática abriu.
+
 ## 0.123.0 · 2026-12-16
 
 ### Added

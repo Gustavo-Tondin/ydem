@@ -34,6 +34,7 @@
   --app-on-accent: var(--theme-color-white);
   --app-gap: var(--theme-color-magenta); /* gap ticks of the selection */
   --app-guide: var(--theme-color-orange); /* the magnet's guides and Alt's distances */
+  --app-margin: var(--theme-color-petrol); /* an auto margin of the selection (P1a 8) */
   --app-selection: light-dark(var(--theme-color-cobalt-15), var(--theme-color-cobalt-35)); /* the selected row, the lit position button */
   --app-palette-red: var(--theme-color-vermilion); /* a guide of the Layers */
   --app-palette-purple: var(--theme-color-purple); /* a guide of the Layers */

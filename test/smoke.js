@@ -23,13 +23,13 @@
 //   --export       the folder's menu in the title bar, Export… and its dialog: the folder as a plain site beside it
 //   --organize     the folder's menu opens Organize: Link, a token renamed and Created, ×, a component; the cards the same; Ctrl+Z
 //   --bp           writes from a frame other than the source
-//   --frames       a design canvas's frames by gesture (CL): the dock's Frame draws one (a click: 1440 × 900), handles in px and Fit content, Ctrl+D, the name dragged (magnet, Ctrl+Z), Alt + drag a copy, an element dragged between frames, Frame in a frame, Delete on the right button
+//   --frames       a design canvas's frames by gesture (CL): the dock's Frame draws one (a click: 1440 × 900), handles in px and Fit content, Ctrl+D, the name dragged (magnet, Ctrl+Z), Alt + drag a copy, an element dragged between frames, Frame in a frame, Delete on the right button; a marquee in the world selects frames
 //   --source       writes from the frames of a mobile source
 //   --breakpoints  Shift + click on bars: one write at several breakpoints, Mixed, Apply to… (C4)
 //   --hide         Delete, hide and show at one width
 //   --order        reorders at one width in the Layers
 //   --drag         drags a selected element on the canvas
-//   --multi        selects several elements and writes them together
+//   --multi        selects several elements (Shift, the Layers, the marquee) and writes them together
 //   --tokens       picks tokens and fonts from the panel's lists (needs Google Fonts)
 //   --layout       Display, Direction, Position, size and the align pad
 //   --field-menu   W as Figma's: the computed value as text, a press selects it, the dark menu, a bare number, the drag
@@ -43,7 +43,7 @@
 //   --enter        a fast series of clicks goes into a child with its parent's box; a click keeps it, Esc goes up (P7)
 //   --instances    an instance locked: refusals, Delete hides, ↺, Reset, Make component variable, a new part on 2 pages, a variation made in place (D6, D13)
 //   --variants     New variant, rename, a variation's own value, Multi-edit, an instance's Variant, a new part (D16), the Device property (D30), a state held on the canvas and an instance's State (D23)
-//   --handles      the gap and padding handles on the canvas
+//   --handles      the gap and padding handles on the canvas; an auto margin marked apart from the gap
 //   --resize       the size handles on the canvas
 //   --guides       the magnet and Alt's distances
 //   --nudge        moves an absolute element by drag and arrows

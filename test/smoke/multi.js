@@ -18,7 +18,8 @@ export default async function multi(t) {
   // of each one's <style>); into a <p> or into one of them: refused. Each one write, one Ctrl+Z. A
   // value typed in the panel goes to each one's <style> in one batch (at 768 in its @media; one
   // inside the other: the inner one's path follows the <style> its parent gains), and a field whose
-  // values differ shows "Mixed". No sheet touched, the lint empty at the end.
+  // values differ shows "Mixed". A drag from the empty part of the selection's parent draws a marquee
+  // that selects what it crosses (P1a 8). No sheet touched, the lint empty at the end.
   const page = "index.html";
   if (!readFileSync(join(root, page), "utf8").includes('id="cards" data-name="Cards"')) throw new Error("--multi needs site-formato");
   const readOf = (name) => () => readFileSync(join(root, name), "utf8");
@@ -108,6 +109,38 @@ export default async function multi(t) {
   await expect("Shift + click on card 1", { n: 2, rows: `${C1} · ${C3}`, where: "2 selected", last: C1 });
   click(await point(1440, card(2), 0.5, 0.5));
   await expect("a click on card 2", { n: 1, grips: 8, labels: 1, rows: C2, last: C2 });
+
+  // The marquee (P1a 8): card 2 selected, a drag from the Cards' padding below the gap between cards 1
+  // and 2 (the empty part of its parent, away from the handles) over cards 2 and 3 selects them as it goes; Esc on the way ends it with the press's
+  // (the Cards, as a click there); a press with no drag selects the Cards; Shift + drag adds card 1.
+  const gap = () => frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, [a, b] = [d.querySelector(${JSON.stringify(card(1))}), d.querySelector(${JSON.stringify(card(2))})].map((e) => e.getBoundingClientRect());
+    const s = d.querySelector("#cards").getBoundingClientRect();
+    return { x: Math.round(r.left + ((a.right + b.left) / 2) * z), y: Math.round(r.top + ((a.bottom + s.bottom) / 2) * z) }; })(${F(1440)})`);
+  const sweep = async (to, mods = [], esc = false, shot = null) => {
+    const [a, b] = [await gap(), await to];
+    send({ type: "mouseDown", x: a.x, y: a.y, button: "left", clickCount: 1, modifiers: mods });
+    for (let i = 1; i <= 6; i++) send({ type: "mouseMove", x: Math.round(a.x + ((b.x - a.x) * i) / 6), y: Math.round(a.y + ((b.y - a.y) * i) / 6), button: "left", modifiers: mods }), await wait(30);
+    const band = await js('!!document.querySelector(".marquee")');
+    if (shot) await png(shot);
+    if (esc) send({ type: "keyDown", keyCode: "Escape" }), await wait(50);
+    send({ type: "mouseUp", x: b.x, y: b.y, button: "left", clickCount: 1, modifiers: mods });
+    await wait(100);
+    return band;
+  };
+  check(await sweep(point(1440, card(3), 0.5, 0.8), [], false, "smoke-multi-marquee.png"), "marquee drawn while dragging");
+  await expect("a drag from the gap over cards 2 and 3", { n: 2, grips: 0, rows: `${C2} · ${C3}`, where: "2 selected", last: C3 });
+  check(!(await js('!!document.querySelector(".marquee")')), "marquee gone on release");
+  await sweep(point(1440, card(3), 0.5, 0.8), [], true);
+  await expect("the same drag with Esc on the way", { n: 1, rows: SEC, last: SEC });
+  await choose(1440, `${card(2)} > p`, "article.card"); // a click in the Cards selected keeps them
+  click(await gap());
+  await expect("a click on the gap", { n: 1, rows: SEC, last: SEC });
+  await choose(1440, `${card(2)} > p`, "article.card");
+  await sweep(point(1440, card(3), 0.5, 0.8));
+  await sweep(point(1440, card(1), 0.5, 0.8), ["shift"]);
+  await expect("Shift + drag from the gap over card 1", { n: 3, rows: `${C1} · ${C2} · ${C3}`, where: "3 selected", last: C1 });
+  click(await point(1440, card(2), 0.5, 0.5));
+  await expect("a click on card 2 once more", { n: 1, grips: 8, rows: C2, last: C2 });
   check(readCss() === origCss && readHtml() === origHtml, `files ${readCss() === origCss && readHtml() === origHtml ? "untouched" : "CHANGED"}`);
 
   // Delete and the moves take them all, each one write and one Ctrl+Z step.

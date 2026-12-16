@@ -1,5 +1,6 @@
-// Page on a canvas of breakpoints (D26): a drag draws the new page's frame, in plane px, and its
-// name field opens on it. `c`: the canvas as Canvas.svelte hands it; `unshift`: the plates' (plane → file).
+// Rectangles dragged on the canvas, in plane px: Page on a canvas of breakpoints (D26), the new page's
+// frame with its name field on it, and the marquee (P1a 8). `c`: the canvas as Canvas.svelte hands
+// it; `unshift`: the plates' (plane → file).
 import { refusal } from "../../ui/refusal.js";
 import { VIEWPORT } from "../../../core/format/index.js";
 
@@ -46,5 +47,27 @@ export function drawing(c, unshift) {
     if (r.error) return say(refusal(r.error));
     if (r.moved) say(`${r.moved.from ?? "The canvas"} moved to ${r.moved.created}`);
   }
-  return { get draft() { return draft; }, set draft(v) { draft = v; }, get stop() { return stop; }, set stop(v) { stop = v; }, plane, draw, drawn };
+  // Marquee (P1a 8, as Figma's): a drag from the background of frame `k` draws a rectangle, and the
+  // first stops inside the element at `path` that it crosses are selected as it goes, after `base`
+  // (Shift: the ones selected there); crossing none selects nothing. A press with no drag keeps the
+  // click's selection, and Esc ends the drag with it.
+  let band = $state(null); // {x, y, w, h}
+  function marquee(e, k, path, base = []) {
+    const [a, p0, was] = [[e.clientX, e.clientY], plane(e), c.selection];
+    let seen = null;
+    const move = (m) => {
+      if (!band && Math.hypot(m.clientX - a[0], m.clientY - a[1]) < 3) return;
+      const p1 = plane(m);
+      band = { x: Math.min(p0[0], p1[0]), y: Math.min(p0[1], p1[1]), w: Math.abs(p1[0] - p0[0]), h: Math.abs(p1[1] - p0[1]) };
+      const got = c.frameRefs[k]?.crossing(path, a, [m.clientX, m.clientY]) ?? [];
+      const all = [...base.filter((p) => !got.some((q) => q.join() === p.join())), ...got];
+      if (all.join("|") !== seen) (seen = all.join("|")), all.length ? c.selectPaths(k, all) : (c.selection = null);
+    };
+    const off = () => ((band = null), [["pointermove", move], ["pointerup", off], ["keydown", esc, true]].forEach(([n, f, cap]) => removeEventListener(n, f, cap)));
+    const esc = (m) => m.key === "Escape" && band && (m.stopPropagation(), off(), (c.selection = was));
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", off);
+    addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
+  }
+  return { get draft() { return draft; }, set draft(v) { draft = v; }, get stop() { return stop; }, set stop(v) { stop = v; }, get band() { return band; }, plane, draw, drawn, marquee };
 }

@@ -12,10 +12,10 @@ export const classes = (el) => [...el.classList];
 // The element `el` as {path, levels}: `path` = child indices from <html>, `levels` = the path lengths
 // worth a stop when going in. A wrapper with the same box as its parent looks the same on screen, so
 // it is no stop. null outside the page.
+const same = (a, b) => ["left", "top", "right", "bottom"].every((k) => Math.abs(a[k] - b[k]) < 0.5);
 export function stops(el) {
   const chain = [];
   for (let e = el; e?.parentElement; e = e.parentElement) chain.unshift(e);
-  const same = (a, b) => ["left", "top", "right", "bottom"].every((k) => Math.abs(a[k] - b[k]) < 0.5);
   const levels = chain.map((e, i) => i + 1).filter((n, i) => !i || !same(chain[i].getBoundingClientRect(), chain[i - 1].getBoundingClientRect()));
   return chain.length ? { path: chain.map((e) => [...e.parentElement.children].indexOf(e)), levels } : null;
 }
@@ -94,6 +94,26 @@ export function live(c) {
   const rects = () => [...(c.frame?.contentDocument?.body.children ?? [])].map((k) => k.getBoundingClientRect());
   // The element at `path` as drawn (iframe viewport px), or null (a layer framed, Canvas `focus`).
   const rectOf = (path) => resolve(path)?.getBoundingClientRect() ?? null;
+
+  // The marquee (P1a 8): the first stops inside the element at `path` (a kid with its box is gone
+  // through, as in `stops`) whose box crosses the rectangle between window points `a` and `b`,
+  // in the file's order → their paths.
+  function crossing(path, a, b) {
+    const el = resolve(path);
+    if (!el) return [];
+    const [[x0, y0], [x1, y1]] = [local(...a), local(...b)];
+    const out = [];
+    const walk = (e, box) => {
+      for (const k of e.children) {
+        if (hidden.has(k.tagName) || !k.checkVisibility()) continue;
+        const q = k.getBoundingClientRect();
+        if (same(q, box)) walk(k, box);
+        else if (q.right > Math.min(x0, x1) && q.left < Math.max(x0, x1) && q.bottom > Math.min(y0, y1) && q.top < Math.max(y0, y1)) out.push(pathOf(k));
+      }
+    };
+    walk(el, el.getBoundingClientRect());
+    return out;
+  }
 
   // The element's own style shown without writing, on the page `page` (the panel's scrub and its
   // write): `own.css` (scopeText) is the text of the <style> that is its first child, emptied
@@ -234,23 +254,43 @@ export function live(c) {
     const ticks = [];
     const tick = (kind, x, y, v, bw, bh, side) => ticks.push({ kind, x, y, v, bw, bh, side });
     const [iw, ih] = [w - border[1] - border[3], h - border[0] - border[2]];
+    const win = c.frame.contentWindow;
+    const flow = [...el.children].filter((k) => !hidden.has(k.tagName) && k.checkVisibility() && !["absolute", "fixed"].includes(win.getComputedStyle(k).position));
+    const marginBox = (k) => { const [q, m] = [k.getBoundingClientRect(), win.getComputedStyle(k)]; return { left: q.left - parseFloat(m.marginLeft), right: q.right + parseFloat(m.marginRight), top: q.top - parseFloat(m.marginTop), bottom: q.bottom + parseFloat(m.marginBottom) }; };
     if (padding[0] > 0) tick("pad", w / 2, border[0] + padding[0] / 2, false, iw, padding[0], 0);
     if (padding[2] > 0) tick("pad", w / 2, h - border[2] - padding[2] / 2, false, iw, padding[2], 2);
     if (padding[3] > 0) tick("pad", border[3] + padding[3] / 2, h / 2, true, padding[3], ih, 3);
     if (padding[1] > 0) tick("pad", w - border[1] - padding[1] / 2, h / 2, true, padding[1], ih, 1);
     if (/flex|grid/.test(cs.display) && (parseFloat(cs.rowGap) || parseFloat(cs.columnGap))) {
-      const kids = [...el.children].filter((k) => k.checkVisibility() && !["absolute", "fixed"].includes(c.frame.contentWindow.getComputedStyle(k).position))
-        .map((k) => k.getBoundingClientRect());
+      // The gap is between the kids' margin boxes: an auto margin is no gap (P1a 8).
+      const kids = flow.map((k) => ({ ...k.getBoundingClientRect().toJSON(), m: marginBox(k) }));
       const between = (a0, a1, b0, b1) => (a1 <= b0 + 0.5 ? [a1, b0] : b1 <= a0 + 0.5 ? [b1, a0] : null); // the space between two spans
       const mid = (a0, a1, b0, b1) => (Math.max(a0, b0) + Math.min(a1, b1)) / 2; // middle of their overlap
       for (let i = 1; i < kids.length; i++) {
         const [a, b] = [kids[i - 1], kids[i]];
-        const x = between(a.left, a.right, b.left, b.right);
-        const y = between(a.top, a.bottom, b.top, b.bottom);
+        const x = between(a.m.left, a.m.right, b.m.left, b.m.right);
+        const y = between(a.m.top, a.m.bottom, b.m.top, b.m.bottom);
         const span = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0); // their overlap
         if (x && span(a.top, a.bottom, b.top, b.bottom) > 0) tick("gap", (x[0] + x[1]) / 2 - r.left, mid(a.top, a.bottom, b.top, b.bottom) - r.top, true, x[1] - x[0], span(a.top, a.bottom, b.top, b.bottom));
         else if (y && span(a.left, a.right, b.left, b.right) > 0) tick("gap", mid(a.left, a.right, b.left, b.right) - r.left, (y[0] + y[1]) / 2 - r.top, false, span(a.left, a.right, b.left, b.right), y[1] - y[0]);
       }
+    }
+    // Auto margins (P1a 8), declared `auto` (the computed value; getComputedStyle gives px) and wider
+    // than 0: `autos` a line each from the side out, in px of the element box, of it and, in a flex
+    // or grid (where one pushes, not centres), of its kids in flow; `pushes` those kids, {name, sides},
+    // for the parent's panel.
+    const autoSides = (k) => ["top", "right", "bottom", "left"].filter((s) => String(k.computedStyleMap().get(`margin-${s}`)) === "auto");
+    const autos = [], pushes = [];
+    for (const k of [el, ...(/flex|grid/.test(cs.display) ? flow : [])]) {
+      const [q, m, sides] = [k.getBoundingClientRect(), marginBox(k), autoSides(k)];
+      const [cx, cy] = [(q.left + q.right) / 2 - r.left, (q.top + q.bottom) / 2 - r.top];
+      const lines = { left: [m.left, q.left, cy, true], right: [q.right, m.right, cy, true], top: [m.top, q.top, cx, false], bottom: [q.bottom, m.bottom, cx, false] };
+      const drawn = sides.filter((s) => lines[s][1] - lines[s][0] >= 0.5);
+      for (const s of drawn) {
+        const [p0, p1, at, x] = lines[s];
+        autos.push(x ? { x1: p0 - r.left, x2: p1 - r.left, y1: at, y2: at } : { x1: at, x2: at, y1: p0 - r.top, y2: p1 - r.top });
+      }
+      if (k !== el && drawn.length) pushes.push({ name: k.getAttribute("data-name") || k.localName + classes(k).map((x) => `.${x}`).join(""), sides: drawn });
     }
     const label = el.tagName.toLowerCase() + classes(el).map((x) => `.${x}`).join("");
     const data = { page: c.src, width: c.width, label, ...(el.getAttribute("data-name") && { name: el.getAttribute("data-name") }), selector: `:root${path.map((i) => ` > :nth-child(${i + 1})`).join("")}`,
@@ -263,7 +303,7 @@ export function live(c) {
     // Fill, as in Figma: as wide as the parent's content box.
     const up = el.parentElement && c.frame.contentWindow.getComputedStyle(el.parentElement);
     const fill = !!up && Math.abs(r.width - (el.parentElement.clientWidth - parseFloat(up.paddingLeft) - parseFloat(up.paddingRight))) < 1;
-    return { rect: r, ticks, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "", type: typeOf(el, cs.display), attrs: Object.fromEntries(ATTRS.map((n) => [n, el.getAttribute(n)])) }, path,
+    return { rect: r, ticks, autos, pushes, data, info: JSON.stringify(data), computed, fill, node: { tag: el.tagName.toLowerCase(), classes: classes(el), html: el.namespaceURI === HTML, name: el.getAttribute("data-name") ?? "", type: typeOf(el, cs.display), attrs: Object.fromEntries(ATTRS.map((n) => [n, el.getAttribute(n)])) }, path,
       text: `${label} · ${Math.round(r.width)} × ${Math.round(r.height)}` };
   }
 
@@ -273,7 +313,7 @@ export function live(c) {
   // `value(prop)` is the element's computed value now (a variable with its var() resolved);
   // `fill` as wide as its parent's content; `within()` the paths of it and of its kids shown
   // (Selection colors).
-  const infoOf = (s) => ({ ...s.data, computed: s.computed, fill: s.fill, node: s.node, version: c.version, key: c.key, path: s.path,
+  const infoOf = (s) => ({ ...s.data, computed: s.computed, fill: s.fill, pushes: s.pushes, node: s.node, version: c.version, key: c.key, path: s.path,
     value: (prop) => { const e = resolve(s.path); return e ? getComputedStyle(e).getPropertyValue(prop).trim() : ""; },
     modes: (only) => (only === "parent" ? modesOf(resolve(s.path)?.parentElement) : modesOf(resolve(s.path), only === "own")),
     within: () => within(s.path) });
@@ -286,5 +326,5 @@ export function live(c) {
     return e ? [of(e, path), ...[...e.children].flatMap((k, i) => (hidden.has(k.tagName) || !k.checkVisibility() ? [] : [of(k, [...path, i])]))] : [];
   }
 
-  return { resolve, local, pick, at, classesAt, nodeAt, kid, rects, rectOf, previewOwn, shiftLive, moveLive, insertLive, removeLive, copyLive, wrapLive, unwrapLive, displayAt, probe, withClass, matching, boxOf, infoOf };
+  return { resolve, local, pick, at, classesAt, nodeAt, kid, rects, rectOf, crossing, previewOwn, shiftLive, moveLive, insertLive, removeLive, copyLive, wrapLive, unwrapLive, displayAt, probe, withClass, matching, boxOf, infoOf };
 }

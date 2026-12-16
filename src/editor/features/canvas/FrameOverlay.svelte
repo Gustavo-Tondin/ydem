@@ -5,7 +5,7 @@
   // variation in place (`placed`), the layer under the pointer in the layers (`hov`), the drag on
   // screen (`lifting`: the box it goes into, the slot and the ghost), else the selection: with
   // `others`, each one's outline alone (`sel` and `rest`); else `sel` with a tick per padding side and
-  // gap (`drag` on its grip), the size handles (`resize`, `hug` on a double click; none at the sides
+  // gap (`drag` on its grip), each auto margin dashed with "auto" (P1a 8), the size handles (`resize`, `hug` on a double click; none at the sides
   // when `whole`), its label (inside when `zoom` leaves no room above, or when `top`: a design canvas's frame, whose name
   // is above it, D17 of the P1a), the magnet's `guides` and Alt's
   // `measured` distances. `grip(name, side)` as Frame's; `picked`: outlined as data-picked, no handles.
@@ -50,6 +50,10 @@
         {/if}
       {/each}
     {/if}
+    {#each sel.autos as l, i (i)}
+      {@render line(l, true, true)}
+      <span class="measure measure--auto" style:left="{(l.x1 + l.x2) / 2}px" style:top="{(l.y1 + l.y2) / 2}px">auto</span>
+    {/each}
     <span class="sel__label" class:is-inside={top || r.top * zoom < 24}>{sel.text}</span>
   </div>
   {#each Object.values(guides).filter(Boolean) as g, i (i)}{@render line(g)}{/each}
@@ -63,7 +67,7 @@
     {/each}
   {/if}
 {/if}
-{#snippet line(l, dashed = false)}
-  <i class="line" class:is-v={l.x1 === l.x2} class:is-dashed={dashed} style:left="{Math.min(l.x1, l.x2)}px" style:top="{Math.min(l.y1, l.y2)}px"
+{#snippet line(l, dashed = false, auto = false)}
+  <i class="line" class:is-v={l.x1 === l.x2} class:is-dashed={dashed} class:is-auto={auto} style:left="{Math.min(l.x1, l.x2)}px" style:top="{Math.min(l.y1, l.y2)}px"
     style:width="{Math.abs(l.x2 - l.x1)}px" style:height="{Math.abs(l.y2 - l.y1)}px"></i>
 {/snippet}

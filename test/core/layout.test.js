@@ -131,10 +131,10 @@ test("offsets: both sides of an axis go the same way, the box as wide", () => {
 
 test("offsets: the words of inset, written whole and as short as they go; a side of its own beside it", () => {
   assert.deepEqual(offsets(["", "", "", ""], "1rem auto auto 2rem", [16, 0, 0, 32])([16, 16], false, [false, false]), [["inset", "32px auto auto 48px"]]);
-  assert.deepEqual(offsets(["", "", "", ""], "1rem", [16, 16, 16, 16])([16, 0], false, [false, false]), [["inset", "1rem 0 1rem 32px"]]);
-  assert.deepEqual(offsets(["", "", "", ""], "1rem 2rem", [16, 32, 16, 32])([0, -16], false, [false, false]), [["inset", "0 2rem 32px"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "1rem", [16, 16, 16, 16])([16, 0], false, [false, false]), [["inset", "16px 0 16px 32px"]]);
+  assert.deepEqual(offsets(["", "", "", ""], "1rem 2rem", [16, 32, 16, 32])([0, -16], false, [false, false]), [["inset", "0 32px 32px"]]);
   assert.deepEqual(offsets(["", "", "", ""], "auto", [80, 0, 0, 40])([8, 8], false, [false, false]), [["inset", "88px auto auto 48px"]]);
-  assert.deepEqual(offsets(["", "", "", "10px"], "1rem auto auto 2rem", [16, 0, 0, 10])([6, 16], false, [false, false]), [["left", "16px"], ["inset", "32px auto auto 2rem"]]);
+  assert.deepEqual(offsets(["", "", "", "10px"], "1rem auto auto 2rem", [16, 0, 0, 10])([6, 16], false, [false, false]), [["left", "16px"], ["inset", "32px auto auto 32px"]]);
 });
 
 test("offsets: a side that holds a function is not moved", () => {

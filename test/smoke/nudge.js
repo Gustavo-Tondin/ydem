@@ -1,10 +1,10 @@
 // gesture · --nudge
 // --nudge (D8, D13), real input on index.html of site-formato: the Marca span (absolute, no side
 // declared, its style="" the "AI" gave it) dragged with zoom ~1 and Ctrl = `left` and `top` in
-// 0.25rem steps in its <style>@scope (the attribute moved in, one line of the page), one Ctrl+Z;
+// 1px steps, in px (D9 of the P1a), in its <style>@scope (the attribute moved in, one line of the page), one Ctrl+Z;
 // Esc in the middle = the file as it was; without Ctrl, to 2 px of the h1's left = the guide and
 // `left` exact. With `top` and `right` written by the "AI" in its <style>: the drag changes
-// `right` alone; → = 1 px less of `right`, Shift + → 1rem; three ↓ in a row = `top` 3 px further
+// `right` alone; → = 1 px less of `right`, Shift + → 10 px; three ↓ in a row = `top` 3 px further
 // and one Ctrl+Z; with `inset`, its word; at 768, `left` in the @media (540px < width <= 768px) of its
 // <style>; an arrow with the focus in a field of the panel writes nothing. A .card: ← on the first
 // = nothing; ↓ at 1440 = the two blocks swapped in the file (as --move), at 768 = `order` in the
@@ -32,7 +32,7 @@ export default async function nudge(t) {
   const shown = () => frames(`${all}.map(({ f, d }) => f.dataset.width + " " + [...d.querySelectorAll("#cards > .card")].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((e) => e.querySelector("h2").textContent[0]).join("")).join(" · ")`);
   const added = (now, orig) => now.split("\n").filter((l) => !orig.split("\n").includes(l)).map((l) => l.trim()).filter(Boolean).join(" | ") || "nothing";
   const lines = (now, orig) => now.split("\n").length - orig.split("\n").length;
-  const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
+  const px = (n) => `${+n.toFixed(2)}px`;
   // The mark's own CSS as the file has it: its form and "name: value" by name (values with no
   // width of their own: --nudge writes only on the source but at 768).
   const path = await frames(`(({ d }) => { const out = []; for (let e = d.querySelector(${JSON.stringify(MARK)}); e.parentElement; e = e.parentElement) out.unshift([...e.parentElement.children].indexOf(e)); return out; })(${F(1440)})`);
@@ -86,14 +86,14 @@ export default async function nudge(t) {
   const z = +(await view()).split(" ")[2];
   const [m0, h1] = [await box(MARK), await box(H1)];
 
-  // No side declared, Ctrl (no magnet): `left` and `top`, each to its 0.25rem step, in the span's
+  // No side declared, Ctrl (no magnet): `left` and `top`, each to its whole px, in the span's
   // <style> (its style="" moved in): the span's line, nothing else.
   let r = await drag(40, 24, ["control"]);
-  const [left1, top1] = [rem(Math.round((m0.left + r.x) / 4) * 4), rem(Math.round((m0.top + r.y) / 4) * 4)];
+  const [left1, top1] = [px(Math.round(m0.left + r.x)), px(Math.round(m0.top + r.y))];
   let [o, m] = [own(), await box(MARK)];
   await png("smoke-nudge.png");
   check(same(o, { ...base, left: left1, top: top1 }) && !span().includes("style=\"") && lines(readHtml(), origHtml) === 0 && added(readHtml(), origHtml) === span() && readCss() === origCss
-    && r.guides.length === 0 && Math.abs(r.box.left - m.left) < 0.01 && Math.abs(m.left - parseFloat(left1) * 16) < 0.01 && Math.abs(m.top - parseFloat(top1) * 16) < 0.01,
+    && r.guides.length === 0 && Math.abs(r.box.left - m.left) < 0.01 && Math.abs(m.left - parseFloat(left1)) < 0.01 && Math.abs(m.top - parseFloat(top1)) < 0.01,
     `zoom ${z.toFixed(2)} · the mark (no side declared) dragged +${r.x.toFixed(1)} +${r.y.toFixed(1)} px with Ctrl → ${span()} (want left ${left1}, top ${top1}) · held at ${r.box.left.toFixed(1)}, now ${m.left.toFixed(1)} ${m.top.toFixed(1)}`);
   await undo();
   check(readHtml() === origHtml, `Ctrl+Z → file ${readHtml() === origHtml ? "as the original" : `DIFFERENT (${added(readHtml(), origHtml)})`}`);
@@ -107,35 +107,35 @@ export default async function nudge(t) {
   // The magnet: 2 px short of the h1's left = the guide there and `left` exact.
   r = await drag(h1.left - m0.left + 2, 0);
   o = own();
-  check(r.guides.some((g) => Math.abs(g - h1.left) < 0.01) && Math.abs(parseFloat(o.left) * 16 - h1.left) < 0.01 && same(o, { ...base, left: o.left, top: o.top }) && (await guides()).length === 0,
-    `dragged ${r.x.toFixed(1)} px, 2 px short of the h1's left (${h1.left.toFixed(1)}) → guide at ${r.guides.join(", ") || "none"} while held, ${ownText(o)} (exact ${rem(h1.left)})`);
+  check(r.guides.some((g) => Math.abs(g - h1.left) < 0.01) && Math.abs(parseFloat(o.left) - h1.left) < 0.01 && same(o, { ...base, left: o.left, top: o.top }) && (await guides()).length === 0,
+    `dragged ${r.x.toFixed(1)} px, 2 px short of the h1's left (${h1.left.toFixed(1)}) → guide at ${r.guides.join(", ") || "none"} while held, ${ownText(o)} (exact ${px(h1.left)})`);
   await undo();
   check(readHtml() === origHtml, `Ctrl+Z → file ${readHtml() === origHtml ? "as the original" : `DIFFERENT (${added(readHtml(), origHtml)})`}`);
 
   // `top` and `right` declared (the "AI" writes the span's <style>): a drag to the left changes
-  // `right` alone (where it is, to the nearest rem: it stays in view).
+  // `right` alone (where it is, to the nearest rem, as the "AI" writes it: it stays in view).
   const [top0, right0] = [Math.round(m0.top / 16), Math.round((1440 - m0.right) / 16)];
   const sidedOwn = { ...base, top: `${top0}rem`, right: `${right0}rem` };
   const sided = scoped(`position: absolute; width: 1rem; height: 1rem; top: ${top0}rem; right: ${right0}rem;`);
   await ai(sided);
   r = await drag(-32, 0, ["control"]);
-  const right1 = rem(Math.round((right0 * 16 - r.x) / 4) * 4);
+  const right1 = px(Math.round(right0 * 16 - r.x));
   let html = readHtml();
   check(same(own(html), { ...sidedOwn, right: right1 }) && lines(html, sided) === 0 && added(html, sided) === span(html), `top and right declared, dragged ${r.x.toFixed(1)} px → ${ownText(own(html))} (want right ${right1})`);
 
-  // Arrows: → 1 px, Shift + → 1rem, each a step; three ↓ in a row one step.
+  // Arrows: → 1 px, Shift + → 10 px, each a step; three ↓ in a row one step.
   const arrow = async (keyCode, modifiers, n = 1) => { const v = await frames(versions); for (let i = 0; i < n; i++) tap(keyCode, modifiers), await wait(40); await settle(v); };
   await arrow("Right");
-  const right2 = rem(parseFloat(right1) * 16 - 1);
+  const right2 = px(parseFloat(right1) - 1);
   const one = readHtml();
   await arrow("Right", ["shift"]);
-  const right3 = rem(parseFloat(right2) * 16 - 16);
+  const right3 = px(parseFloat(right2) - 10);
   const two = readHtml();
   check(same(own(one), { ...sidedOwn, right: right2 }) && same(own(two), { ...sidedOwn, right: right3 }) && lines(two, sided) === 0, `→ → right ${own(one).right} (want ${right2}) · Shift + → → right ${own(two).right} (want ${right3})`);
   await arrow("Down", [], 3);
   const three = readHtml();
   m = await box(MARK);
-  check(same(own(three), { ...sidedOwn, top: `${top0 + 0.1875}rem`, right: right3 }) && lines(three, sided) === 0 && Math.abs(m.top - top0 * 16 - 3) < 0.01, `↓ ↓ ↓ → top ${own(three).top} (want ${top0 + 0.1875}rem), the box at ${m.top.toFixed(1)}`);
+  check(same(own(three), { ...sidedOwn, top: px(top0 * 16 + 3), right: right3 }) && lines(three, sided) === 0 && Math.abs(m.top - top0 * 16 - 3) < 0.01, `↓ ↓ ↓ → top ${own(three).top} (want ${px(top0 * 16 + 3)}), the box at ${m.top.toFixed(1)}`);
   await undo();
   check(readHtml() === two, `one Ctrl+Z → ${readHtml() === two ? "as before the three" : `DIFFERENT (${added(readHtml(), two)})`}`);
   // The focus in a field of the panel: the arrow is the field's.
@@ -144,15 +144,15 @@ export default async function nudge(t) {
   const fieldQuiet = await quiet();
   await js("document.activeElement.blur()");
   check(fieldQuiet && readHtml() === two, `↓ with the focus in a field → ${fieldQuiet ? "nothing written" : `WROTE (${added(readHtml(), two)})`}`);
-  // `inset` declared: its word changes, the declaration one line.
+  // `inset` declared: its word changes (the others to px too), the declaration one line.
   const inset = scoped(`position: absolute; width: 1rem; height: 1rem; inset: ${top0}rem auto auto 18rem;`);
   await ai(inset);
   await arrow("Left", ["shift"]);
-  check(same(own(), { ...base, inset: `${top0}rem auto auto 17rem` }) && lines(readHtml(), inset) === 0, `inset declared, Shift + ← → ${ownText(own())} (want inset: ${top0}rem auto auto 17rem)`);
+  check(same(own(), { ...base, inset: `${px(top0 * 16)} auto auto 278px` }) && lines(readHtml(), inset) === 0, `inset declared, Shift + ← → ${ownText(own())} (want inset: ${px(top0 * 16)} auto auto 278px)`);
   await ai(origHtml);
 
   // 768 (off the source): the arrow writes `left` into the @media (540px < width <= 768px) of the
-  // span's <style> (its style="" moved into the base), from the 0.25rem step nearest to where it
+  // span's <style> (its style="" moved into the base), from the whole px nearest to where it
   // measures (no side declared there: no fraction written), the 1440 frame as it was.
   send({ type: "keyDown", keyCode: "F" });
   await wait(400);
@@ -160,11 +160,11 @@ export default async function nudge(t) {
   const [n0, w0] = [await box(MARK, 768), await box(MARK)];
   await arrow("Right", ["shift"]);
   const [n1, w1] = [await box(MARK, 768), await box(MARK)];
-  const leftN = rem(Math.round(n0.left / 4) * 4 + 16);
+  const leftN = px(Math.round(n0.left) + 10);
   html = readHtml();
   const media = span(html) === `<span data-name="Marca"><style>@scope { :scope { position: absolute; width: 1rem; height: 1rem; } @media (540px < width <= 768px) { :scope { left: ${leftN}; } } }</style></span>`;
   const line768 = `the mark at 768: Shift + → → ${span(html)} (want left: ${leftN} in its @media) · 768 at ${n0.left.toFixed(1)} → ${n1.left.toFixed(1)}, 1440 at ${w0.left.toFixed(1)} → ${w1.left.toFixed(1)}`;
-  check(media && lines(html, origHtml) === 0 && added(html, origHtml) === span(html) && Math.abs(n1.left - parseFloat(leftN) * 16) < 0.05 && w1.left === w0.left, line768);
+  check(media && lines(html, origHtml) === 0 && added(html, origHtml) === span(html) && Math.abs(n1.left - parseFloat(leftN)) < 0.05 && w1.left === w0.left, line768);
   await undo();
   check(readHtml() === origHtml, `Ctrl+Z → file ${readHtml() === origHtml ? "as the original" : `DIFFERENT (${added(readHtml(), origHtml)})`}`);
 

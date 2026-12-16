@@ -133,7 +133,7 @@ export default async function layout(t) {
     click(await at('[...document.querySelectorAll(".style__suggest--tokens .style__option-name")].find((o) => o.textContent === "Add min height…").closest("li")'));
   });
   const s5b = step("1 1");
-  const hRem = `${+(parseFloat(await cs(HERO, "height")) / 16).toFixed(4)}rem`;
+  const hRem = `${Math.round(parseFloat(await cs(HERO, "height")))}px`; // the height it shows, whole px
   await until(`!!document.querySelector('.style [data-limit="min-height"]')`);
   check(s5b.ok && own(HERO).endsWith(`min-height: ${hRem}; } }`) && (await dimensions()).endsWith(`min-height ${hRem}`), `Add min height… from the H menu → ${s5b.lines}: "${own(HERO)}" · ${await dimensions()}`);
   await undo();

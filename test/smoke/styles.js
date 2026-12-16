@@ -137,7 +137,7 @@ export default async function styles(t) {
   const rule = read("styles.css").match(/\.body-text \{[^}]*\}/)?.[0] ?? "";
   const third = await sizes(2);
   const near = (px, want) => Math.abs(parseFloat(px) - want) < 0.05; // the clamp()'s 4 decimals: under 0.01 px off
-  check(/font-size: clamp\(1rem, [\d.]+rem \+ [\d.]+cqw, 1\.5rem\)/.test(rule) && near(third.split(" ")[0], 24) && near(third.split(" ")[2], 16), `Fluid 1.5rem at 1440, 1rem at 360 → ${rule.replace(/\s+/g, " ")} · 3rd ${third}`);
+  check(/font-size: clamp\(16px, [\d.]+px \+ [\d.]+cqw, 24px\)/.test(rule) && near(third.split(" ")[0], 24) && near(third.split(" ")[2], 16), `Fluid 1.5rem at 1440, 1rem at 360 → ${rule.replace(/\s+/g, " ")} · 3rd ${third}`);
 
   // Ctrl+Z, step by step, back to the files before the first step.
   await deselect();

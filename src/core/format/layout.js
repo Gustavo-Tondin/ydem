@@ -1,6 +1,6 @@
 // Canvas layout with no Node import, for the editor too.
 import { parseRange, ranges } from "./width-value.js";
-import { pxText } from "./units.js";
+import { asPx, pxText } from "./units.js";
 
 export const GAP = 80; // between the frames of a section
 
@@ -110,7 +110,7 @@ export function offsets(own, inset, px) {
   const axes = [[3, 1], [0, 2]].map((a) => { const set = a.filter((i) => word(i) !== "auto"); return set.length ? set : [a[0]]; });
   if (axes.flat().some((i) => word(i).includes("("))) return null;
   return (d, shift, exact) => {
-    const [s, words, out] = [shift ? 10 : 1, all && [...all], []];
+    const [s, words, out] = [shift ? 10 : 1, all?.map(asPx), []]; // the words of inset that stay, in px too
     axes.forEach((set, a) => {
       if (!d[a]) return;
       const sign = set[0] === [3, 0][a] ? 1 : -1; // `right` and `bottom` shrink as the box goes right and down
@@ -122,7 +122,7 @@ export function offsets(own, inset, px) {
         else words[i] = v;
       }
     });
-    if (words && words.join() !== all.join()) out.push(["inset", words.slice(0, words[3] !== words[1] ? 4 : words[2] !== words[0] ? 3 : words[1] !== words[0] ? 2 : 1).join(" ")]);
+    if (words && words.join() !== all.map(asPx).join()) out.push(["inset", words.slice(0, words[3] !== words[1] ? 4 : words[2] !== words[0] ? 3 : words[1] !== words[0] ? 2 : 1).join(" ")]);
     return out;
   };
 }

@@ -109,10 +109,10 @@ export default async function panel(t) {
   check(!!refused && read(index) === written, `bad value "1rem; color: red" → "${refused}", file ${read(index) === written ? "kept" : "CHANGED"}`);
   await js("document.activeElement?.blur()");
   await wait(300);
-  // Scrub the ↕ 40 px: 10 steps of 0.25rem from 1.5rem, live while held; the release writes one line.
+  // Scrub the ↕ 40 px: 40 steps of 1px from 1.5rem (24px), live while held; the release writes one line, the ↕ in px.
   from = snap(index);
   const s1 = await scrub(index, `${field("padding")}.closest(".style__field").querySelector(".style__scrub")`, 40, () => cs(index, "#cards", "padding-top"));
-  const w2 = wrote(join(root, index), { from, lines: "1 1", has: "gap: 1.5rem; padding: 4rem 1.5rem; }" });
+  const w2 = wrote(join(root, index), { from, lines: "1 1", has: "gap: 1.5rem; padding: 64px 1.5rem; }" });
   check(s1.shown === "64px 64px 64px 64px 64px" && s1.untouched && s1.changed && !s1.wave && w2.ok && (await cs(index, "#cards", "padding-top")) === s1.shown,
     `↕ scrubbed 40 px → padding-top ${s1.shown} while held, file ${s1.untouched ? "untouched" : "WRITTEN"} · release ${w2.lines}, wave ${s1.wave ? "SHOWN" : "none"}`);
   await png("smoke-painel.png");
@@ -187,7 +187,7 @@ export default async function panel(t) {
   await until(`!!${vars("--card-pad")}`);
   from = snap(index);
   const s2 = await scrub(index, `${vars("--card-pad")}.closest(".style__group").querySelector(".style__tag")`, 16, () => frames(`getComputedStyle(${F(index, 1440)}.d.querySelector("#cards > .card")).paddingTop`));
-  const w4 = wrote(join(root, index), { from, lines: "3 0", has: /<article class="card">\n {16}<style>@scope \{\n {20}:scope \{ --card-pad: 2\.5rem; \}\n {16}\}<\/style>\n {16}<h2 class="h4">Tokens/ });
+  const w4 = wrote(join(root, index), { from, lines: "3 0", has: /<article class="card">\n {16}<style>@scope \{\n {20}:scope \{ --card-pad: 40px; \}\n {16}\}<\/style>\n {16}<h2 class="h4">Tokens/ });
   check(s2.shown === "40px" && s2.untouched && s2.changed && w4.ok, `--card-pad dragged 16 px → padding ${s2.shown} while held, file ${s2.untouched ? "untouched" : "WRITTEN"} · release ${w4.lines} (a <style> of its own lines, as the fixture's)`);
   for (let i = 0; i < 4; i++) await undo(index);
   check(read(index) === orig[index], `Ctrl+Z × 4 → index.html ${read(index) === orig[index] ? "the original" : "DIFFERENT"}`);

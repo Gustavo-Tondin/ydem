@@ -1,10 +1,10 @@
 // gesture · --handles
 // Handles on the canvas (sessão 8), real input on index.html (site-formato): the canvas zoomed in
-// to ~1 at the handle, a drag of 16 page px (screen px ÷ zoom) is +1rem, shown while held, one
+// to ~1 at the handle, a drag of 16 page px (screen px ÷ zoom) is +16px (D9 of the P1a), shown while held, one
 // line of the element's <style>@scope on release. The source frame (1440): the Hero's padding is
-// var(--pad-section) (its Estilo .section) → ticks, no handle; #cards' gap 1.5rem → 2.5rem (its
+// var(--pad-section) (its Estilo .section) → ticks, no handle; #cards' gap 1.5rem → 40px (its
 // :scope line); again with Esc in the middle → the file as it was, the selection kept; the top of
-// the Hero's a.btn (.btn's 0.75rem 1.5rem) dragged down → 1.75rem 1.5rem in a new one-line <style>
+// the Hero's a.btn (.btn's 0.75rem 1.5rem) dragged down → 28px 24px (both words in px) in a new one-line <style>
 // that takes in its style="" (the attribute goes). The 768 frame: #cards' gap → its
 // @media (540px < width <= 768px) line, 1440, 540 and 360 kept. Ctrl+Z ×3.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -105,7 +105,7 @@ export default async function handles(t) {
   const gap = () => cs(1440, CARDS, "column-gap");
   let from = snap();
   const g1 = await drag(".sel__grip--gap", "x", gap);
-  const own1 = `@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } ${M[0]} ${M[1]} ${M[2]} }`;
+  const own1 = `@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; } ${M[0]} ${M[1]} ${M[2]} }`;
   const w1 = wrote(file, { from, lines: "1 1" });
   check(gaps === 2 && g1.held.join() === "40px,untouched" && w1.ok && ownOf(cardsTag) === own1 && (await every(CARDS, "row-gap")) === widths.map((w) => `${w} 40px`).join(" · "),
     `#cards: ${gaps} gap handles · dragged ${g1.d} px at zoom ${g1.z.toFixed(2)} → ${g1.held.join(", ")} while held · released ${w1.lines}: "${ownOf(cardsTag)}" · row-gap ${await every(CARDS, "row-gap")}`);
@@ -119,8 +119,8 @@ export default async function handles(t) {
   const pad = () => cs(1440, BTN, "padding");
   from = snap();
   const p1 = await drag('.sel__grip--pad[data-side="0"]', "y", pad);
-  const own2 = "@scope { :scope { --btn-bg: var(--color-accent); padding: 1.75rem 1.5rem; } }";
-  const w2 = wrote(file, { from, lines: "1 1", has: `${btnTag}><style>@scope { :scope { --btn-bg: var(--color-accent); padding: 1.75rem 1.5rem; } }</style>Ver os cards</a>` });
+  const own2 = "@scope { :scope { --btn-bg: var(--color-accent); padding: 28px 24px; } }";
+  const w2 = wrote(file, { from, lines: "1 1", has: `${btnTag}><style>@scope { :scope { --btn-bg: var(--color-accent); padding: 28px 24px; } }</style>Ver os cards</a>` });
   check(p1.held.join() === "28px 24px,untouched" && w2.ok && ownOf(btnTag) === own2 && !tagOf(btnTag).includes("style=") && (await cs(1440, BTN, "background-color")) === "rgb(247, 75, 42)",
     `Hero a.btn top dragged ${p1.d} px down → ${p1.held.join(", ")} while held · released ${w2.lines}: "${ownOf(btnTag)}", tag ${tagOf(btnTag)} · background ${await cs(1440, BTN, "background-color")}`);
   await png("smoke-handles.png");
@@ -128,8 +128,8 @@ export default async function handles(t) {
   await choose(768, CARDS, 6);
   from = snap();
   const g3 = await drag(".sel__grip--gap", "y", () => cs(768, CARDS, "row-gap"));
-  const m768 = "@media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; gap: 3.5rem; } }";
-  const own3 = `@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } ${m768} ${M[1]} ${M[2]} }`;
+  const m768 = "@media (540px < width <= 768px) { :scope { grid-template-columns: 1fr; gap: 56px; } }";
+  const own3 = `@scope { :scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; } ${m768} ${M[1]} ${M[2]} }`;
   const w3 = wrote(file, { from, lines: "1 1", has: m768 });
   const rows = await every(CARDS, "row-gap");
   check(g3.held.join() === "56px,untouched" && w3.ok && ownOf(cardsTag) === own3 && rows === widths.map((w) => `${w} ${w === 768 ? 56 : 40}px`).join(" · "),

@@ -346,7 +346,7 @@ export class Style {
     if ((name === "gap" && words.length !== 1) || from == null) return null;
     return this.#handle(name, (d, shift) => {
       const s = shift ? 10 : 1;
-      const out = words.with(k, pxText(Math.max(0, Math.round((from + d) / s) * s)));
+      const out = words.map(asPx).with(k, pxText(Math.max(0, Math.round((from + d) / s) * s))); // the other words in px too
       return out.length === 2 && out[0] === out[1] ? out[0] : out.join(" ");
     });
   }
@@ -391,8 +391,8 @@ export class Style {
   writePad = (side, text, input) => this.write("padding", this.padding(side, text), input, this.sideOf(side));
 
   // Drag on a field's label or icon, as in Figma: the number follows the pointer and the frames
-  // show it live (no write); the release writes once. Steps: 1px (a rem is written as its px, D9 of the
-  // P1a; an em stays, 0.25 for space and 0.0625 for the rest), 100 for weight, 0.05 for a unitless line height
+  // show it live (no write); the release writes once. Steps: 1px, each px of the pointer for space, each 2 for the
+  // rest (a rem is written as its px, D9 of the P1a; an em stays, 0.25 for space and 0.0625 for the rest), 100 for weight, 0.05 for a unitless line height
   // and the opacity (0-1); Shift × 10. An empty field (or one showing the computed size, `data-computed`)
   // starts from the computed px (weight and opacity: the number). Only a single number (with unit) scrubs.
   // A variable: 1 per step (1px, 1%, 1), 0.0625 in em.
@@ -407,7 +407,7 @@ export class Style {
       if (!m) return;
       const [n0, unit] = m[2] === "rem" ? [m[1] * 16, "px"] : [+m[1], m[2]];
       const space = /^(gap|padding|margin)$/.test(name);
-      const [step, per] = isVar(name) ? [unit === "em" ? 0.0625 : 1, 2] : name === "font-weight" ? [100, 10] : !unit ? [0.05, 2] : unit === "px" ? [1, 2] : space ? [0.25, 4] : [0.0625, 2];
+      const [step, per] = isVar(name) ? [unit === "em" ? 0.0625 : 1, 2] : name === "font-weight" ? [100, 10] : !unit ? [0.05, 2] : unit === "px" ? [1, space ? 1 : 2] : space ? [0.25, 4] : [0.0625, 2];
       const value = (text) => (side ? this.padding(side, text) : this.css(text));
       const [x0, before] = [e.clientX, input.value];
       // A field showing the computed size follows the frames live, in px, as Figma's; the others show the number.

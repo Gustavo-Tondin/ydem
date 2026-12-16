@@ -1,8 +1,8 @@
 // gesture · --guides
 // --guides (D8, D12, D14): the 1st .card of index.html (site-formato), zoomed in to ~1: its right
 // handle taken to 2 page px short of the 2nd card's left side → the magnet's guide on that side
-// while held and the width exact in rem (that side − the card's left), a new <style>@scope as the
-// card's 1st child (3 lines); again with Ctrl → 0.25rem steps, no guide; each with its Ctrl+Z. Then,
+// while held and the width exact in px, to 0.01 (that side − the card's left; D9 of the P1a), a new <style>@scope as the
+// card's 1st child (3 lines); again with Ctrl → whole px, no guide; each with its Ctrl+Z. Then,
 // fitted, Alt held with the pointer over the Hero's h1 → the gaps between the two boxes; over the
 // card itself → its four sides to its parent's (#cards) box; Alt let go → none.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -80,16 +80,16 @@ export default async function guides(t) {
   };
   const z = +(await view()).split(" ")[2];
   const r1 = await drag(b.left - a.right - 2);
-  const exact = `${+((b.left - a.left) / 16).toFixed(4)}rem`;
+  const exact = `${+(b.left - a.left).toFixed(2)}px`;
   const w1 = wrote(file, { from: start, lines: "3 0" });
   const own1 = own();
   check(r1.held.length === 1 && Math.abs(r1.held[0] - b.left) < 0.01 && w1.ok && own1 === `@scope { :scope { width: ${exact}; } }` && (await guides()).length === 0,
     `zoom ${z.toFixed(2)} · right side +${r1.moved.toFixed(1)} px, 2 px short of the 2nd card (${b.left.toFixed(1)}) → guide at ${r1.held.join(", ") || "none"} while held, released ${w1.lines}: "${own1}", exact ${exact}`);
   await undo();
   const r2 = await drag(b.left - a.right - 2, ["control"]);
-  const stepped = `${+(Math.round((a.right - a.left + r2.moved) / 4) / 4).toFixed(4)}rem`;
+  const stepped = `${Math.round(a.right - a.left + r2.moved)}px`;
   const w2 = wrote(file, { from: start, lines: "3 0" });
-  check(r2.held.length === 0 && w2.ok && own() === `@scope { :scope { width: ${stepped}; } }`, `with Ctrl → ${r2.held.length} guides while held, ${w2.lines}: "${own()}" (0.25rem steps: ${stepped})`);
+  check(r2.held.length === 0 && w2.ok && own() === `@scope { :scope { width: ${stepped}; } }`, `with Ctrl → ${r2.held.length} guides while held, ${w2.lines}: "${own()}" (whole px: ${stepped})`);
   await undo();
   const back = read() === orig && read() === readFileSync(join(original, page), "utf8");
   const problems = lint(root);

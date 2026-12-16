@@ -9,7 +9,7 @@ export default async function organize(t) {
   // Organize (design/ydem-ui/formato-exportar.html › 4), real input, on index.html (site-formato)
   // with three cards written by hand on disk first: the folder's menu opens Organize in the Styles
   // tab; the places of the link of #f74b2a (--color-accent) listed and one selected on the canvas;
-  // Link 3; the token of 1.25rem renamed space-card and Created; a token skipped (×, one fewer);
+  // Link 3; the token of 1.25rem (shown 20px) renamed space-card and Created; a token skipped (×, one fewer);
   // the cards Created as a component. The cards look the same in every frame; Ctrl+Z × 3 = the
   // files as before the first step, the component's files gone.
   const card = (title) => `            <article data-name="Card">
@@ -74,14 +74,14 @@ export default async function organize(t) {
   await step(async () => click(await at(`${item("link", "#f74b2a")}.querySelector("[data-accept]")`)));
   check((read("index.html").match(/color: var\(--color-accent\)/g) ?? []).length === 3, "Link 3: var(--color-accent) in the three titles");
 
-  await until(item("token", "1.25rem"));
-  click(await at(`${item("token", "1.25rem")}.querySelector("[data-name-of]")`));
-  await until(`${item("token", "1.25rem")}.querySelector("input")`);
+  await until(item("token", "20px"));
+  click(await at(`${item("token", "20px")}.querySelector("[data-name-of]")`));
+  await until(`${item("token", "20px")}.querySelector("input")`);
   await js("document.activeElement.select()");
   await win.webContents.insertText("space-card");
   send({ type: "keyDown", keyCode: "Return" });
-  await until(`${item("token", "1.25rem")}.querySelector("[data-name-of]")?.textContent === "space-card"`);
-  await step(async () => click(await at(`${item("token", "1.25rem")}.querySelector("[data-accept]")`)));
+  await until(`${item("token", "20px")}.querySelector("[data-name-of]")?.textContent === "space-card"`);
+  await step(async () => click(await at(`${item("token", "20px")}.querySelector("[data-accept]")`)));
   check(/--space-card: 1.25rem;/.test(read("tokens.css")) && (read("index.html").match(/padding: var\(--space-card\)/g) ?? []).length === 6, "1.25rem renamed space-card and Created: tokens.css and the six paddings");
 
   const n = await count();

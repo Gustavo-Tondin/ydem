@@ -3,8 +3,8 @@
 // (site-formato), the Hero's h1 (Fill, nothing declared) at 1440: W shows the computed width as grey
 // text (`data-computed`), a first press selects all of it, a second places the caret; the caret
 // opens the dark menu: Fixed width (N), Hug contents, Fill container (checked), a line, Add min
-// width…, Add max width…; Fixed width = width in rem; "900" typed over the selection = 56.25rem; a
-// drag on W, 40 px right, from the computed width = + 1.25rem. Ctrl+Z each, to the original file.
+// width…, Add max width…; Fixed width = the width in whole px (D9 of the P1a); "900" typed over the selection
+// = 900px; a drag on W, 40 px right, from the computed width = + 20px. Ctrl+Z each, to the original file.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lint } from "../../src/core/check/index.js";
@@ -84,28 +84,28 @@ export default async function fieldMenu(t) {
   const want = `Fixed width (${px}), Hug contents, ✓Fill container, Add min width…|split, Add max width…`;
   check(menu.rows === want && menu.bg === "rgb(30, 30, 30)" && menu.active === "Fill container", `menu: ${menu.rows} · background ${menu.bg} · active ${menu.active}`);
   await act(async () => click(await at('[...document.querySelectorAll(".style__suggest--menu .style__option")][0]')));
-  const rem = `${+(px / 16).toFixed(4)}rem`;
-  check(own() === `@scope { :scope { width: ${rem}; } }` && (await js(`${W}.value`)) === rem, `Fixed width → "${own()}" · field ${await js(`${W}.value`)}`);
+  const fixed = `${Math.round(px)}px`;
+  check(own() === `@scope { :scope { width: ${fixed}; } }` && (await js(`${W}.value`)) === fixed, `Fixed width → "${own()}" · field ${await js(`${W}.value`)}`);
   await undo();
 
-  // A bare number over the selection is px, written in rem.
+  // A bare number over the selection is px, written so.
   await act(async () => {
     click(await at(W));
     await wait(80);
     await win.webContents.insertText("900");
     send({ type: "keyDown", keyCode: "Return" });
   });
-  check(own() === "@scope { :scope { width: 56.25rem; } }", `"900" typed → "${own()}"`);
+  check(own() === "@scope { :scope { width: 900px; } }", `"900" typed → "${own()}"`);
   await undo();
 
-  // A drag on W from the computed width (shown as text): 40 px = 20 steps of 0.0625rem.
+  // A drag on W from the computed width (shown as text): 40 px = 20 steps of 1px.
   const w = await at(`${W}.closest(".style__field").querySelector(".style__prefix")`);
   await act(async () => {
     send({ type: "mouseDown", ...w, button: "left", clickCount: 1 });
     for (let dx = 10; dx <= 40; dx += 10) send({ type: "mouseMove", x: w.x + dx, y: w.y, button: "left" }), await wait(20);
     send({ type: "mouseUp", x: w.x + 40, y: w.y, button: "left", clickCount: 1 });
   });
-  const dragged = `${+(px / 16 + 1.25).toFixed(4)}rem`;
+  const dragged = `${Math.round(px + 20)}px`;
   check(own() === `@scope { :scope { width: ${dragged}; } }`, `W dragged 40 px → "${own()}" (want ${dragged})`);
   await undo();
   check(read() === orig && !lint(root).length, `Ctrl+Z → file ${read() === orig ? "as the original" : "DIFFERENT"}`);

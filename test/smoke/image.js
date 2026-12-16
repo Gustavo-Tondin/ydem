@@ -68,7 +68,7 @@ export default async function image(t) {
   await changed(before);
   const pasted = read().match(/<div data-name="Image \d+">\s*<style>([^<]*)<\/style>/)?.[1] ?? "";
   const sel = await selected();
-  const pasteOk = existsSync(join(root, "img/pasted.png")) && /width: 3rem; height: 2rem; background-image: url\("img\/pasted\.png"\); background-size: cover;/.test(pasted) && sel?.label === "div" && sel.selector !== rect.selector;
+  const pasteOk = existsSync(join(root, "img/pasted.png")) && /width: 48px; height: 32px; background-image: url\("img\/pasted\.png"\); background-size: cover;/.test(pasted) && sel?.label === "div" && sel.selector !== rect.selector;
   console.log(`  Ctrl+V: img/pasted.png ${existsSync(join(root, "img/pasted.png")) ? "made" : "MISSING"} · ${pasted.slice(0, 140) || "NO IMAGE"} · selected ${sel?.label} · ${pasteOk ? "ok" : "FAIL"}`);
   await png("smoke-image.png");
   const problems = lint(root);

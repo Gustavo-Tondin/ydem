@@ -6,7 +6,7 @@
 // starts on the tag's line: 1 line), the field focused; --color-surface typed = the same line; Border's
 // color "currentColor" typed = border: 1px solid currentColor; Radius (in Appearance) --radius-s;
 // Effects' "+" opens its list under it (sessão 11): Drop shadow = box-shadow: the default shadow (no
-// shadow token here), Inner shadow = a second, inset item, Layer blur = filter: blur(0.25rem), a row
+// shadow token here), Inner shadow = a second, inset item, Layer blur = filter: blur(4px), a row
 // each; their rows' − take them away one by one (closed again); Opacity's drop (Appearance) dragged 6 px
 // left = 0.85 shown while held, the file untouched until the release; the 1st .card opens Border
 // with its component's 1px / solid / card-border and shows radius-l in Appearance; Ctrl+Z ×11 = the
@@ -136,14 +136,14 @@ export default async function fill(t) {
   const rows = () => js(`[...document.querySelectorAll('.style [data-section="Effects"] [data-effect]')].map((e) => e.dataset.effect).join(" ")`);
   const effects = await effect("drop");
   s = step("1 1");
-  check(s.ok && effects === "Drop shadow, Inner shadow, Layer blur, Background blur" && own(LEAD).endsWith("box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%); } }") && (await rows()) === "drop",
+  check(s.ok && effects === "Drop shadow, Inner shadow, Layer blur, Background blur" && own(LEAD).endsWith("box-shadow: 0 4px 16px rgb(0 0 0 / 15%); } }") && (await rows()) === "drop",
     `Effects + → list "${effects}" · Drop shadow → ${s.lines}: "${own(LEAD)}" · rows ${await rows()}`);
   await effect("inner");
   s = step("1 1");
-  check(s.ok && own(LEAD).endsWith("box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%), inset 0 0.125rem 0.25rem rgb(0 0 0 / 15%); } }") && (await rows()) === "drop inner", `Inner shadow → ${s.lines}: rows ${await rows()}`);
+  check(s.ok && own(LEAD).endsWith("box-shadow: 0 4px 16px rgb(0 0 0 / 15%), inset 0 2px 4px rgb(0 0 0 / 15%); } }") && (await rows()) === "drop inner", `Inner shadow → ${s.lines}: rows ${await rows()}`);
   await effect("filter");
   s = step("1 1");
-  check(s.ok && own(LEAD).endsWith("filter: blur(0.25rem); } }") && (await rows()) === "drop inner filter" && !(await js("!!document.querySelector('.style [data-other=filter]')")), `Layer blur → ${s.lines}: "${own(LEAD).slice(-40)}" · rows ${await rows()}, not in Other`);
+  check(s.ok && own(LEAD).endsWith("filter: blur(4px); } }") && (await rows()) === "drop inner filter" && !(await js("!!document.querySelector('.style [data-other=filter]')")), `Layer blur → ${s.lines}: "${own(LEAD).slice(-40)}" · rows ${await rows()}, not in Other`);
   for (const left of ["inner filter", "filter", ""]) {
     await act(async () => click(await at(panel('[data-section="Effects"] [data-remove="Remove effect"]'))));
     s = step("1 1");

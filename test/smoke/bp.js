@@ -155,7 +155,7 @@ export default async function bp(t) {
   const w5 = wrote(join(root, sobre), { from, lines: "1 1", has: '<h1 class="title" data-name="Text 1"><style>@scope { @media (540px < width <= 768px) { :scope { letter-spacing: 0.125rem; } } }</style>Sobre.</h1>' }); // named on its first touch (D5)
   const m1 = await cs(sobre, ".section > h1", "letter-spacing");
   check(w5.ok && m1 === "1440 normal · 1024 normal · 768 2px · 540 normal · 360 normal" && (await chip()) === "≤ 768 · 1", `h1 at 768 letter-spacing "0.125rem" → sobre.html ${w5.lines} · letter-spacing ${m1} · chip ${await chip()}`);
-  // Its font-size scrubbed by the prefix 8 px: 4 steps of 0.0625rem from the computed px, live at 768
+  // Its font-size scrubbed by the prefix 8 px: 4 steps of 1px from the computed px, live at 768
   // only (540 and 360 keep the source's), the file untouched until the release.
   const size0 = await cs(sobre, ".section > h1", "font-size");
   const h = await at(`${field("font-size")}.closest(".style__field").querySelector(".style__prefix")`);
@@ -168,11 +168,11 @@ export default async function bp(t) {
   send({ type: "mouseUp", x: h.x + 8, y: h.y, button: "left", clickCount: 1 });
   await saved(sobre, B1, v);
   const px = (s, w) => parseFloat(s.split(" · ").find((x) => x.startsWith(`${w} `)).split(" ")[1]);
-  const rem = Math.round((px(size0, 768) / 16 + 0.25) / 0.0625) * 0.0625; // the scrub's steps land on 0.0625rem
-  const w6 = wrote(join(root, sobre), { from: fromB1, lines: "1 1", has: `@media (540px < width <= 768px) { :scope { letter-spacing: 0.125rem; font-size: ${rem}rem; } }` });
+  const size = Math.round(px(size0, 768) + 4); // the scrub's steps land on whole px (D9 of the P1a)
+  const w6 = wrote(join(root, sobre), { from: fromB1, lines: "1 1", has: `@media (540px < width <= 768px) { :scope { letter-spacing: 0.125rem; font-size: ${size}px; } }` });
   const after = await cs(sobre, ".section > h1", "font-size");
-  check(untouched && px(held, 768) === rem * 16 && px(held, 540) === px(size0, 540) && px(held, 1440) === px(size0, 1440) && w6.ok && after === held && (await chip()) === "≤ 768 · 2",
-    `h1 font-size ${size0} scrubbed 8 px → while held ${held}, file ${untouched ? "untouched" : "WRITTEN"} · release ${w6.lines} (${rem}rem in the 768 branch) · after ${after}`);
+  check(untouched && px(held, 768) === size && px(held, 540) === px(size0, 540) && px(held, 1440) === px(size0, 1440) && w6.ok && after === held && (await chip()) === "≤ 768 · 2",
+    `h1 font-size ${size0} scrubbed 8 px → while held ${held}, file ${untouched ? "untouched" : "WRITTEN"} · release ${w6.lines} (${size}px in the 768 branch) · after ${after}`);
   const z5 = (await undo(sobre)) && read(sobre) === B1;
   const z6 = (await undo(sobre)) && read(sobre) === orig[sobre];
   check(z5 && z6, `Ctrl+Z → the scrub gone ${z5 ? "yes" : "NO"} · Ctrl+Z → sobre.html ${z6 ? "the original" : "DIFFERENT"}`);

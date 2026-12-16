@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.121.0 · 2026-12-16
+
+### Changed
+- **O painel grava px no lugar de rem:** W, H e Gap com número digitado, Fixed width/height, Add min/max, as alças de tamanho, de padding e de gap, o arrasto no rótulo de um campo, as setas num elemento absoluto, o Fluid de um Estilo, as formas da dock (Frame 160 × 160 px, Rectangle e Ellipse 100 × 100 px), a imagem colada, o principal novo e a variação. Os números saem inteiros (o tamanho que o painel mostra); fração só quando você digita ou quando o ímã encosta numa borda que já é fracionária.
+- **Alças, setas e arrasto no rótulo andam 1 px; com Shift, 10 px** (antes 4 px, e Shift 16 px).
+- **Uma pasta em rem abre e edita como antes,** sem migração: o valor que você não toca fica como está, e o que o app escreve sai em px (numa alça de padding, as duas palavras saem em px).
+- **Organize e Mixed contam `1rem` e `16px` como o mesmo valor:** um padding de 16px é ligado a um token de `1rem`, e dois elementos com `1rem` e `16px` não mostram Mixed. O Organize mostra o valor em px.
+- **Effects:** sombra nova `0 4px 16px`, sombra interna `inset 0 2px 4px`, Layer blur `4px`, Background blur `8px`.
+
 ## 0.120.1 · 2026-12-16
 
 ### Fixed

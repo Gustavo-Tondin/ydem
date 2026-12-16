@@ -189,8 +189,8 @@ export default async function framesGestures(t) {
   key("Escape");
   await wait(100);
   const esc = await js('document.querySelector(".canvas").dataset.mode');
-  check(/<div data-name="Frame[^"]*">\s*<style>@scope \{ :scope \{ width: 10rem; height: 10rem; \} \}<\/style>/.test(inner.split(/\n {4}<\/div>/)[0]) && all().length === n0 + 4 && esc === "select" && !lint(root).length,
-    `Frame clicked in Frame 2 copy → ${/width: 10rem; height: 10rem/.test(inner.split(/\n {4}<\/div>/)[0]) ? "a Frame 160 × 160 in it" : "NO FRAME IN IT"}, ${all().length - n0} new frames on the canvas; A, Esc → ${esc}`);
+  check(/<div data-name="Frame[^"]*">\s*<style>@scope \{ :scope \{ width: 160px; height: 160px; \} \}<\/style>/.test(inner.split(/\n {4}<\/div>/)[0]) && all().length === n0 + 4 && esc === "select" && !lint(root).length,
+    `Frame clicked in Frame 2 copy → ${/width: 160px; height: 160px/.test(inner.split(/\n {4}<\/div>/)[0]) ? "a Frame 160 × 160 in it" : "NO FRAME IN IT"}, ${all().length - n0} new frames on the canvas; A, Esc → ${esc}`);
   await wait(1100);
 
   // 9. The right button on Frame 1's name: Delete.

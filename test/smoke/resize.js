@@ -1,9 +1,9 @@
 // gesture · --resize
 // Size handles (sessão 8, D7), real input on index.html (site-formato), the 1st .card (in a grid
 // cell, no <style> of its own), zoomed in to ~1 at the handle: the right side 32 page px in → a
-// width in rem at 0.25rem, shown while held, on release a new <style>@scope as its 1st child (3
+// width in whole px (D9 of the P1a), shown while held, on release a new <style>@scope as its 1st child (3
 // lines: it goes on its own line); the corner +16 +16 → width and height on that :scope line, one
-// Ctrl+Z; the right side 200 px out, past its cell → a bigger rem, never Fill; a double click on
+// Ctrl+Z; the right side 200 px out, past its cell → a bigger width, never Fill; a double click on
 // the side → no width (Hug), the <style> gone with it; Esc in the middle → the file as it was; the
 // 768 frame → the width in its @media (540px < width <= 768px), the other widths kept.
 // Ctrl+Z back to the original.
@@ -82,7 +82,7 @@ export default async function resize(t) {
     await until(`${versions} !== ${JSON.stringify(v)}`);
     await wait(400);
   };
-  const rem = (px) => `${+(Math.round(px / 4) / 4).toFixed(4)}rem`; // page px at 0.25rem
+  const whole = (px) => `${Math.round(px)}px`; // page px, whole
   const log = [];
   let ok = true;
   const check = (good, line) => (log.push(`  ${line} ${good ? "ok" : "WRONG"}`), (ok &&= good));
@@ -109,14 +109,14 @@ export default async function resize(t) {
   const [w0, exact] = [await width(1440), await box(1440, "width")];
   let from = snap();
   const r1 = await drag(side, -32, 0);
-  const w1 = rem(exact + r1.moved[0]);
+  const w1 = whole(exact + r1.moved[0]);
   const s1 = wrote(file, { from, lines: "3 0", has: `${cardTag}\n                <style>@scope {\n                    :scope { width: ${w1}; }\n                }</style>\n` });
-  check(handles === 8 && corners === 4 && r1.held.join() === `${Math.round(w0 / 4) * 4 - 32},untouched` && s1.ok && own() === `@scope { :scope { width: ${w1}; } }`,
+  check(handles === 8 && corners === 4 && r1.held.join() === `${parseFloat(w1)},untouched` && s1.ok && own() === `@scope { :scope { width: ${w1}; } }`,
     `article.card: ${handles} size handles (${corners} corners) · ${w0} px wide at zoom ${z.toFixed(2)} · right side −32 px → ${r1.held.join(", ")} while held · released ${s1.lines}: "${own()}"`);
   const [one, h1] = [read(), await box(1440, "height")];
   from = snap();
   const r2 = await drag('.sel__size[data-size="1 1"]', 16, 16);
-  const [w2, h2] = [rem(parseFloat(w1) * 16 + r2.moved[0]), rem(h1 + r2.moved[1])];
+  const [w2, h2] = [whole(parseFloat(w1) + r2.moved[0]), whole(h1 + r2.moved[1])];
   const s2 = wrote(file, { from, lines: "1 1" });
   const both = s2.ok && own() === `@scope { :scope { width: ${w2}; height: ${h2}; } }`;
   const own2 = own();
@@ -124,7 +124,7 @@ export default async function resize(t) {
   check(both && read() === one, `corner +16 +16 (${Math.round(h1)} px high) → ${s2.lines}: "${own2}" · one Ctrl+Z → ${read() === one ? "the width of before" : `DIFFERENT ("${own()}")`}`);
   from = snap();
   const r3 = await drag(side, 200, 0);
-  const w3 = rem(parseFloat(w1) * 16 + r3.moved[0]);
+  const w3 = whole(parseFloat(w1) + r3.moved[0]);
   const s3 = wrote(file, { from, lines: "1 1", lacks: "100%" });
   check(s3.ok && own() === `@scope { :scope { width: ${w3}; } }` && r3.held[0] > w0, `right side +200 px, past its ${w0} px cell → ${r3.held[0]} px while held, ${s3.lines}: "${own()}" (no Fill)`);
   await png("smoke-resize.png");
@@ -142,10 +142,10 @@ export default async function resize(t) {
   const [w768, e768, base] = [await width(768), await box(768, "width"), (await widthsOf()).split(" · ")];
   from = snap();
   const r6 = await drag(side, -32, 0, 768);
-  const w6 = rem(e768 + r6.moved[0]);
+  const w6 = whole(e768 + r6.moved[0]);
   const s6 = wrote(file, { from, lines: "3 0" });
   const shown = await widthsOf();
-  const want6 = widths.map((w, i) => (w === 768 ? `${w} ${Math.round(parseFloat(w6) * 16)}` : base[i])).join(" · ");
+  const want6 = widths.map((w, i) => (w === 768 ? `${w} ${parseFloat(w6)}` : base[i])).join(" · ");
   check(s6.ok && own() === `@scope { @media (540px < width <= 768px) { :scope { width: ${w6}; } } }` && shown === want6,
     `768 (${w768} px) right side −32 px → ${s6.lines}: "${own()}" · widths ${shown} (want ${want6})`);
   for (let i = 0; i < 4; i++) await undo();

@@ -2,7 +2,7 @@
 // duplicated, drawn with Frame, renamed and its right-button menu. `c`: the canvas as Canvas.svelte
 // hands it; `dr`: its drawing (the draft); `insertHtml`: the writes' (a Frame inside a frame).
 import { refusal } from "../../ui/refusal.js";
-import { snap, SHAPES, frameShape } from "../../../core/format/index.js";
+import { MAGNET, snap, SHAPES, frameShape } from "../../../core/format/index.js";
 
 export function designCanvas(c, dr, insertHtml) {
   const { frameRefs, say, selectPath, framesBox, actionMenu } = c;
@@ -44,7 +44,7 @@ export function designCanvas(c, dr, insertHtml) {
       const b = box(me, d);
       const hits = m.ctrlKey ? [] : [["left", "right", "top", "bottom"], ["top", "bottom", "left", "right"]].map(([lo, hi, a, z]) => {
         const lines = others.flatMap((o) => [o[lo], o[hi], (o[lo] + o[hi]) / 2].map((at) => ({ at, lo: o[a], hi: o[z] })));
-        return [b[lo], b[hi], (b[lo] + b[hi]) / 2].map((v) => ({ v, ...snap(v, lines, 4 / c.view.z) })).filter((h) => h.guide).sort((p, q) => Math.abs(p.value - p.v) - Math.abs(q.value - q.v))[0];
+        return [b[lo], b[hi], (b[lo] + b[hi]) / 2].map((v) => ({ v, ...snap(v, lines, MAGNET / c.view.z) })).filter((h) => h.guide).sort((p, q) => Math.abs(p.value - p.v) - Math.abs(q.value - q.v))[0];
       });
       hits.forEach((h, i) => h && (d[i] += h.value - h.v));
       const n = box(me, d);

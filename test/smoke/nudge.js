@@ -104,11 +104,11 @@ export default async function nudge(t) {
   check(Math.abs(r.box.left - m0.left) > 30 && Math.abs(m.left - m0.left) < 0.01 && Math.abs(m.top - m0.top) < 0.01 && readHtml() === origHtml && (await selected())?.label.startsWith("span"),
     `drag + Esc → held at ${r.box.left.toFixed(1)}, after ${m.left.toFixed(1)} ${m.top.toFixed(1)} (was ${m0.left.toFixed(1)} ${m0.top.toFixed(1)}) · file ${readHtml() === origHtml ? "kept" : "CHANGED"} · selection ${(await selected())?.label}`);
 
-  // The magnet: 2 px short of the h1's left = the guide there and `left` exact.
-  r = await drag(h1.left - m0.left + 2, 0);
+  // The magnet: 1 px short of the h1's left = the guide there and `left` exact.
+  r = await drag(h1.left - m0.left + 1, 0);
   o = own();
   check(r.guides.some((g) => Math.abs(g - h1.left) < 0.01) && Math.abs(parseFloat(o.left) - h1.left) < 0.01 && same(o, { ...base, left: o.left, top: o.top }) && (await guides()).length === 0,
-    `dragged ${r.x.toFixed(1)} px, 2 px short of the h1's left (${h1.left.toFixed(1)}) → guide at ${r.guides.join(", ") || "none"} while held, ${ownText(o)} (exact ${px(h1.left)})`);
+    `dragged ${r.x.toFixed(1)} px, 1 px short of the h1's left (${h1.left.toFixed(1)}) → guide at ${r.guides.join(", ") || "none"} while held, ${ownText(o)} (exact ${px(h1.left)})`);
   await undo();
   check(readHtml() === origHtml, `Ctrl+Z → file ${readHtml() === origHtml ? "as the original" : `DIFFERENT (${added(readHtml(), origHtml)})`}`);
 

@@ -123,12 +123,12 @@ export default async function framesGestures(t) {
   check(c1 && c1.y === fit.y && c1.x > fit.x + fit.w && c1.w === fit.w && c1.fit && (await sel()) === c1.path.join(" "), `Ctrl+D → Frame 1 copy ${geo("Frame 1 copy")}, selected ${await sel()}`);
   await wait(1100);
 
-  // 5. Frame 1 copy dragged by its name 300 px right and 2 screen px down: its top sticks to another frame's
+  // 5. Frame 1 copy dragged by its name 300 px right and 1 screen px down: its top sticks to another frame's
   //    (the guide drawn while held); one Ctrl+Z puts it back. With Ctrl, no magnet: it goes 200 px down.
   const c0 = byName("Frame 1 copy");
   let from = await center(name("Frame 1 copy"));
   before = read();
-  const guides = await drag(from, { x: Math.round(from.x + 300 * z), y: from.y + 2 }, [], 'document.querySelectorAll(".canvas__plane > .line").length');
+  const guides = await drag(from, { x: Math.round(from.x + 300 * z), y: from.y + 1 }, [], 'document.querySelectorAll(".canvas__plane > .line").length');
   await changed(before);
   const moved = byName("Frame 1 copy");
   await wait(1100);
@@ -144,7 +144,7 @@ export default async function framesGestures(t) {
   const free = byName("Frame 1 copy");
   const tops = all().filter((o) => o.name !== "Frame 1 copy").map((o) => o.y);
   check(Math.abs(moved.x - (c0.x + 300)) <= tol && tops.includes(moved.y) && guides > 0 && undone && Math.abs(free.y - (c0.y + 200)) <= tol && free.x === c0.x && !lint(root).length,
-    `name dragged +300, +2 screen px → ${moved.x},${moved.y} (top ${tops.includes(moved.y) ? "stuck to another frame's" : "STUCK TO NONE"}, ${guides} guide${guides === 1 ? "" : "s"} while held); Ctrl+Z → ${undone ? "as it was" : "DIFFERENT"}; with Ctrl +200 → ${free.x},${free.y}`);
+    `name dragged +300, +1 screen px → ${moved.x},${moved.y} (top ${tops.includes(moved.y) ? "stuck to another frame's" : "STUCK TO NONE"}, ${guides} guide${guides === 1 ? "" : "s"} while held); Ctrl+Z → ${undone ? "as it was" : "DIFFERENT"}; with Ctrl +200 → ${free.x},${free.y}`);
   await loaded();
   await wait(1100);
 

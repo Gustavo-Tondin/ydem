@@ -1,7 +1,7 @@
 // The plates of a canvas of breakpoints and the gestures on them (a plate, frame or reference
 // carried, a background stretched, a width's border dragged). `c`: the canvas as Canvas.svelte hands it.
 import { refusal } from "../../ui/refusal.js";
-import { VIEWPORT, GAP, runs, snap, spans } from "../../../core/format/index.js";
+import { VIEWPORT, GAP, MAGNET, runs, snap, spans } from "../../../core/format/index.js";
 
 // Plates: each <section> of `.canvas.html` one plate holding its widths. Side by side shows
 // them all (a collapsed plate only its source); Single, one per plate: the width picked last
@@ -107,7 +107,7 @@ export function platesOf(c) {
       const [all, me] = [boxes(id.frame), boxes(id.frame).find(own)];
       const hits = e.ctrlKey ? [] : [["left", "right", "top", "bottom"], ["top", "bottom", "left", "right"]].map(([lo, hi, a, b]) => {
         const lines = all.filter((o) => !own(o)).flatMap((o) => [o[lo], o[hi], (o[lo] + o[hi]) / 2].map((at) => ({ at, lo: o[a], hi: o[b] })));
-        return [me[lo], me[hi], (me[lo] + me[hi]) / 2].map((v) => ({ v, ...snap(v, lines, 4 / c.view.z) })).filter((m) => m.guide).sort((p, q) => Math.abs(p.value - p.v) - Math.abs(q.value - q.v))[0];
+        return [me[lo], me[hi], (me[lo] + me[hi]) / 2].map((v) => ({ v, ...snap(v, lines, MAGNET / c.view.z) })).filter((m) => m.guide).sort((p, q) => Math.abs(p.value - p.v) - Math.abs(q.value - q.v))[0];
       });
       hits.forEach((m, i) => m && (held[i ? "dy" : "dx"] += m.value - m.v));
       const b = boxes(id.frame).find(own);

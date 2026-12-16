@@ -87,6 +87,8 @@ export function runs(spans) {
   return at;
 }
 
+// The magnet's reach, screen px: a drag snaps to a line this close (4 pulled too hard, P3 of the P1a).
+export const MAGNET = 2;
 // The magnet (D12): the target nearest `value` within `tol`, `targets` = [{at, …}] (a line and
 // whatever the caller draws it with). → {value: its `at`, guide: the target}, or {value, guide: null}.
 export function snap(value, targets, tol) {

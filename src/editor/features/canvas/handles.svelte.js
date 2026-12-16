@@ -1,4 +1,4 @@
-import { TEXT, VOID, dropAt, snap } from "../../../core/format/index.js";
+import { TEXT, VOID, dropAt, MAGNET, snap } from "../../../core/format/index.js";
 import { pathOf, classes, holdsText } from "./live.js";
 
 // The gestures on a frame's page, live in the frame until the write: the selection's handles (`drag`
@@ -40,7 +40,7 @@ export function handles(fr) {
       const [zoom, [lo, hi, c]] = [fr.zoom, axis === "x" ? [r.left, r.right, "clientX"] : [r.top, r.bottom, "clientY"]];
       const d = (a * (e[c] - p0)) / zoom;
       const [side, mid] = [a > 0 ? hi + d : lo - d, (lo + hi + a * d) / 2];
-      const s = e.ctrlKey ? [] : [[snap(side, lines[axis], 4 / zoom), (v) => a * (v - (a > 0 ? hi : lo))], [snap(mid, lines[axis], 4 / zoom), (v) => 2 * a * (v - (lo + hi) / 2)]]
+      const s = e.ctrlKey ? [] : [[snap(side, lines[axis], MAGNET / zoom), (v) => a * (v - (a > 0 ? hi : lo))], [snap(mid, lines[axis], MAGNET / zoom), (v) => 2 * a * (v - (lo + hi) / 2)]]
         .filter(([m]) => m.guide).map(([m, f]) => ({ ...m, d: f(m.value) })).sort((p, q) => Math.abs(p.d - d) - Math.abs(q.d - d));
       const g = s[0]?.guide;
       guides = { ...guides, [axis]: g && (axis === "x" ? { x1: g.at, x2: g.at, y1: Math.min(r.top, g.lo), y2: Math.max(r.bottom, g.hi) } : { y1: g.at, y2: g.at, x1: Math.min(r.left, g.lo), x2: Math.max(r.right, g.hi) }) };
@@ -200,7 +200,7 @@ export function handles(fr) {
         const d = [(x - cx) / zoom, (y - cy) / zoom];
         const [gx, gy] = ["x", "y"].map((axis, i) => {
           const [lo, hi] = axis === "x" ? [r.left, r.right] : [r.top, r.bottom];
-          const m = e.ctrlKey ? null : [lo, hi, (lo + hi) / 2].map((v) => ({ ...snap(v + d[i], lines[axis], 4 / zoom), from: v })).filter((m) => m.guide)
+          const m = e.ctrlKey ? null : [lo, hi, (lo + hi) / 2].map((v) => ({ ...snap(v + d[i], lines[axis], MAGNET / zoom), from: v })).filter((m) => m.guide)
             .sort((p, q) => Math.abs(p.value - p.from - d[i]) - Math.abs(q.value - q.from - d[i]))[0];
           if (m) d[i] = m.value - m.from;
           return m?.guide;

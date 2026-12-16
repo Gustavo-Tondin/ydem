@@ -67,9 +67,9 @@ export default async function arrange(t) {
   const c2 = await corner('.plate[data-section="1"]');
   check(read() === t1 && h2[1] === "untouched" && h2[0][0] === c1[0] + 60 && Math.abs(h2[0][1] - c1[1] - 30) <= 4 && c2.join() === c1.join(), `dragged 60,30 and Esc → held at ${h2[0]}, back at ${c2} · the file ${read() === t1 ? "as it was" : "CHANGED"}`);
 
-  const h3 = await drag(head, -18, 0, lines);
+  const h3 = await drag(head, -19, 0, lines); // 20 screen px from index.html's left: 1 short (the magnet's reach is 2)
   const t3 = read();
-  check(diff(t1, t3).join().includes(`data-x="0" data-y="${1100 + px(10)}"`) && diff(t1, t3).length === 1 && h3[0] >= 1, `released 2 px from index.html's left → ${h3[0]} guide while held · ${diff(t1, t3)[0]}`);
+  check(diff(t1, t3).join().includes(`data-x="0" data-y="${1100 + px(10)}"`) && diff(t1, t3).length === 1 && h3[0] >= 1, `released 1 px from index.html's left → ${h3[0]} guide while held · ${diff(t1, t3)[0]}`);
 
   const h4 = await drag(head, 3, 0, lines, { ctrl: true });
   const t4 = read();

@@ -18,12 +18,17 @@ export function remember(folder, entry) {
 // rem, `split`, the % of the left panel above the tab below (null: its content), and `vars`, the
 // variables window ({x, y, w, h} in rem from the canvas's corner, `max`; D14). A missing or broken
 // file is the default ({}): the editor fits each value into its limits.
-export function readUi() {
+function read(name) {
   try {
-    return readData(dir(), "ui.json") ?? {};
+    return readData(dir(), name) ?? {};
   } catch (e) {
-    console.warn(`ui.json: ${e.message}`);
+    console.warn(`${name}: ${e.message}`);
     return {};
   }
 }
+export const readUi = () => read("ui.json");
 export const writeUi = (ui) => writeData(dir(), "ui.json", ui);
+
+// What the user turns on and off, in settings.json beside them: {updates: false} stops the check
+// for a new version (D8). A missing or broken file is the default (all on).
+export const readSettings = () => read("settings.json");

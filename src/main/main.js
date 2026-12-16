@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { exists, listFiles, projectDir, resolveInside } from "../core/kit/index.js";
 import { openProject, serveProject } from "./app.js";
 import { startControl } from "./control.js";
+import { readSettings } from "./store.js";
 
 // `--mcp [folder] [--hidden]`: this executable becomes the MCP server, plain Node on stdio, in
 // the same process (how the packaged app serves it: the server's file is inside the app).
@@ -106,12 +107,16 @@ app.whenReady().then(async () => {
   if (!primary) return;
   // npm runs scripts from the repo root; INIT_CWD is where the command was typed.
   // The MCP starts the app with no folder and no window (--background): it only serves the socket.
-  const folder = folderArg(args);
-  if (folder || !background) {
-    await ask(folder && resolve(process.env.INIT_CWD ?? ".", folder), !background);
+  // Every folder named opens (the restart after an update names all that were open).
+  const folders = args.filter((a) => !a.startsWith("--"));
+  if (folders.length || !background) {
+    for (const folder of folders.length ? folders : [undefined]) await ask(folder && resolve(process.env.INIT_CWD ?? ".", folder), !background);
     if (!projects.size) return app.exit(1);
   } else linger();
   await startControl(projectFor, windows);
+  // The AppImage looks for a newer version once per launch, unless the user turned it off (D8).
+  if (app.isPackaged && process.env.APPIMAGE && !background && readSettings().updates !== false)
+    import("./updater.js").then((u) => u.checkForUpdate(windows)).catch((e) => console.warn(`update: ${e.message}`));
 });
 
 // No page of a project opens a window (window.open, target="_blank"): it would be a window of the

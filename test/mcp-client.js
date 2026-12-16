@@ -11,7 +11,16 @@ import { basename, join, relative, resolve } from "node:path";
 import { instructions } from "../src/mcp/instructions.js";
 
 const args = process.argv.slice(2);
-const folder = resolve(args[0] ?? "test/fixtures/site-formato");
+const given = resolve(args[0] ?? "test/fixtures/site-formato");
+// Off Wayland (the battery's X11) text renders with other metrics and index.html is 30 px shorter at
+// 360: the fixtures run from a copy where site-formato's references are this session's captures
+// (test/fixtures/x11-refs, at the same paths); the compares still ask for 0 px.
+const x11 = basename(given) === "site-formato" && !(process.env.XDG_SESSION_TYPE === "wayland" && process.env.WAYLAND_DISPLAY);
+const copies = x11 && mkdtempSync(join(tmpdir(), "mcp-client-x11-"));
+if (copies) cpSync(resolve(given, ".."), copies, { recursive: true }), cpSync(join(copies, "x11-refs"), join(copies, "site-formato"), { recursive: true });
+const folder = copies ? join(copies, "site-formato") : given;
+// index.html's height at 360 in this session: its reference's.
+const tall = readFileSync(join(folder, "img/ref/index-360.png")).readUInt32BE(20);
 const out = args.includes("--out") ? resolve(args[args.indexOf("--out") + 1]) : null;
 const appimage = args.includes("--appimage") ? resolve(args[args.indexOf("--appimage") + 1]) : null;
 const sock = mkdtempSync(join(tmpdir(), "mcp-client-"));
@@ -161,14 +170,14 @@ try { fixture: {
   await step("compare index.html 360 × its own capture: 0 px", async () => {
     const r = await call("compare", { page: "index.html", width: 360, image: "img/ref/index-360.png" });
     assert.ok(!r.isError, r.text);
-    assert.match(r.text, /: 360×2456 compared\ndiffer at 0 %: 0 px \(0\.00 %\)\ndiffer at 10 %: 0 px \(0\.00 %\)\nregions at 10 %: none$/);
+    assert.match(r.text, new RegExp(`: 360×${tall} compared\ndiffer at 0 %: 0 px \\(0\\.00 %\\)\ndiffer at 10 %: 0 px \\(0\\.00 %\\)\nregions at 10 %: none$`));
     return ` · ${r.ms} ms`;
   });
 
   await step("compare × a cropped copy with a 20×10 rectangle: 200 px and a size note", async () => {
     const r = await call("compare", { page: "index.html", width: 360, image: "img/ref/index-360-alterada.png" });
     assert.match(r.text, /: 360×900 compared\ndiffer at 0 %: 200 px \(0\.06 %\)\ndiffer at 10 %: 200 px /, r.text);
-    assert.match(r.text, /sizes differ: page 360×2456, image 360×900/);
+    assert.match(r.text, new RegExp(`sizes differ: page 360×${tall}, image 360×900`));
     assert.match(r.text, /^regions at 10 % \(1\):\n  \[\d+,\d+,20,10\] 200 px · 100 % of the box$/m, r.text);
     const map = r.content.find((c) => c.type === "image");
     assert.deepEqual([pngWidth(map.data), pngHeight(map.data)], [360, 900]);
@@ -179,14 +188,14 @@ try { fixture: {
   await step("compare with no page: every reference against the frame beside it", async () => {
     const r = await call("compare", {});
     assert.ok(!r.isError, r.text);
-    assert.match(r.text, /^1 references on the canvas:\n\nindex\.html at 360 × img\/ref\/index-360\.png: 360×2456 compared\ndiffer at 0 %: 0 px/, r.text);
+    assert.match(r.text, new RegExp(`^1 references on the canvas:\n\nindex\\.html at 360 × img/ref/index-360\\.png: 360×${tall} compared\ndiffer at 0 %: 0 px`), r.text);
     assert.ok(!r.content.some((c) => c.type === "image"), "no maps");
     return ` · ${r.ms} ms`;
   });
 
   await step("tree index.html 360", async () => {
     const r = await call("tree", { page: "index.html", width: 360, depth: 3 });
-    assert.match(r.text, /^body\.page \[0,0,360,2456\]/);
+    assert.match(r.text, new RegExp(`^body\\.page \\[0,0,360,${tall}\\]`));
     assert.match(r.text, /h1\.title \[\d+,\d+,\d+,\d+\] "Uma página para o canvas\."/);
     return ` · ${r.text.split("\n").length} lines\n${r.text.split("\n").slice(0, 6).join("\n").replace(/^/gm, "     ")}`;
   });
@@ -617,6 +626,7 @@ try { fixture: {
   }
   if (failed) console.log(`app log: ${join(sock, "app.log")}`);
   else rmSync(sock, { recursive: true, force: true });
+  if (copies) rmSync(copies, { recursive: true, force: true });
 }
 console.log(failed ? `${failed} failed` : "all ok");
 process.exit(failed ? 1 : 0);

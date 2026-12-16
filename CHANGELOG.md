@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.120.1 · 2026-12-16
+
+### Fixed
+- **Convert this folder e Convert to a copy numa pasta com canvas de desenho:** o canvas de desenho agora é convertido junto com as páginas, com cada elemento levando o próprio estilo, e cada frame dele entra na comparação em pixels da cópia. Antes ele era copiado como estava, enquanto o Convert esvaziava as folhas: na cópia, os frames perdiam o estilo das classes (o lint acusava cada classe como desconhecida).
+- **Um elemento que já tem nome de camada não ganha um segundo `data-name` no Convert** (o nome da classe era posto ao lado do nome que ele já tinha, como o de um frame).
+
 ## 0.120.0 · 2026-12-16
 
 ### Changed

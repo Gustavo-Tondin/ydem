@@ -5,9 +5,9 @@ import { lint } from "../../src/core/check/index.js";
 import { wait } from "./helpers.js";
 
 export default async function insert(t) {
-  const { aim, click, frames, js, png, root, selected, send, tap, until } = t;
-  // Real input: Ctrl + click the text of the first frame, then the dock's Text, then its Frame (D22).
-  // Text takes no children, so each goes right after the selection, one block at its indentation,
+  const { aim, click, frames, js, png, root, selected, send, tap, until, win } = t;
+  // Real input: Ctrl + click the text of the first frame, then the dock's Text (a click on that text,
+  // "Texto" typed and Enter, P1a 9), then its Frame (D22). Text takes no children, so each goes right after the selection, one block at its indentation,
   // selected, each named by its type ("Text 3", "Frame 2", F2). The Frame is a <div data-name="Frame <n>"> with its <style>@scope (160px × 160px) and no
   // text, its layer selected, every frame of the page drawing it; Delete takes it out, Ctrl+Z puts
   // it back, two more Ctrl+Z give the page as it was. The lint stays empty.
@@ -27,6 +27,13 @@ export default async function insert(t) {
     const v = await frames(shown);
     const t0 = performance.now();
     click(await at(`.dock__tool[data-tool="${tool}"]`));
+    if (tool === "text") {
+      await until('document.querySelector(".canvas").dataset.mode === "text"');
+      click(await aim());
+      await until('fs.some(({ d }) => d.activeElement?.getAttribute("contenteditable"))', 3000);
+      await win.webContents.insertText("Texto");
+      send({ type: "keyDown", keyCode: "Return" });
+    }
     // The new element selected: its path, and its label once its frame shows it.
     await until(`document.querySelector("[data-selection]") && ((s) => s.selector !== ${JSON.stringify(sel.selector)} && s.label === ${JSON.stringify(row)})(JSON.parse(document.querySelector("[data-selection]").dataset.selection))`, 2000).catch(() => {});
     const ms = Math.round(performance.now() - t0);

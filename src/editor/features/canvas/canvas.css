@@ -70,6 +70,10 @@
     cursor: crosshair;
   }
 
+  .canvas[data-mode="text"] {
+    cursor: text;
+  }
+
   /* Page drawn (D26): its frame as the pointer goes, then its name field on its top edge */
   .draw {
     position: absolute;

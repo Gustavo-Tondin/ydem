@@ -12,8 +12,10 @@ export const SHAPES = {
   fill: div("Frame", "width: 100%; height: 160px;"), // the + of the Layers (D16 of the P1a): as wide as its parent, no Fill
   rectangle: div("Rectangle", GREY),
   ellipse: div("Ellipse", `${GREY} border-radius: 50%;`),
-  text: "<p>Texto</p>",
 };
+// A Text (the Text tool, P1a 9): a <p> with text `t`; `width` px, a drag's: fixed in its <style>.
+const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+export const textShape = (t, width = null) => (width ? `<p>\n\t<style>@scope { :scope { width: ${pxText(width)}; } }</style>\n\t${esc(t)}\n</p>` : `<p>${esc(t)}</p>`);
 
 // A Rectangle filled with image `url` (D28: an image pasted on the canvas), at its size in px.
 export const imageShape = (url, width, height) =>

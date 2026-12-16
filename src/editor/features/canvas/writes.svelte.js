@@ -9,14 +9,14 @@ import { orders, ordersAll, movedPath, movesOf, shiftPath, tops, ownAt, setOwn, 
 export function writes(c) {
   const { frameRefs, say, selectPath, selectPaths, tree, pageOf, keepAlso } = c;
 
-  // Frame, a shape, Text or Image at the selection (D22), named by its type (`fill`, the Layers' +: a
+  // Frame, a shape or Image at the selection (D22), named by its type (`fill`, the Layers' +: a
   // Frame): inside it or right after it, as the Insert list did; off the source at that width only (D5), and the right button on its tool: every width.
   const offSource = () => c.selection && !c.frames.find((f) => f.key === c.selection.key)?.source;
   async function add(t, all = false) {
     if (!c.selection || !c.selected?.node) return say("Select where it goes on the canvas");
     if (t === "image") return images(await window.bridge.importImages(), false, all);
     const only = !all && offSource();
-    if (!(await insertHtml(c.selection.key, c.selection.path, c.selected.node, SHAPES[t], all, SHAPES[t].match(/^<div data-name="(\w+)"/)?.[1] ?? "Text")) && only) say(`At ${c.frames.find((f) => f.key === c.selection.key).width} only; right-click the tool for every width`);
+    if (!(await insertHtml(c.selection.key, c.selection.path, c.selected.node, SHAPES[t], all, SHAPES[t].match(/^<div data-name="(\w+)"/)[1])) && only) say(`At ${c.frames.find((f) => f.key === c.selection.key).width} only; right-click the tool for every width`);
   }
   // Ctrl+V (D28): image files copied in a file manager, or a picture, put into img/ and added right
   // after the selection, its siblings (as Figma's); in a frame of a design canvas, inside it.
@@ -209,6 +209,12 @@ export function writes(c) {
     const r = await edit({ page: pageOf(k), op: "name", path: [...node.path], el: elOf(node), name });
     if (r.error) say(refusal(r.error));
   }
+  // The Text tool (P1a 9): the element's text written (op `text`); the live page shows it already, and
+  // a refused write reads the page again.
+  async function textLayer(k, path, node, value) {
+    const r = await edit({ page: pageOf(k), op: "text", path: [...path], el: elOf(node), value });
+    if (r.error) frameRefs[k]?.changed(pageOf(k), true), say(refusal(r.error));
+  }
   // The eye of a layer's row: hidden at this width (as Delete off the source), or shown again.
   async function eyeLayer(k, node) {
     if (node.hidden) return showLayer(k, node.path, node);
@@ -345,5 +351,5 @@ export function writes(c) {
     addEventListener("pointerup", up);
     addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
   }
-  return { get refused() { return refused; }, add, paste, duplicate, wrapLayers, offSource, moveLayer, insertHtml, deleteLayer, deleteLayers, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll, group, lastAt, nudge, lift };
+  return { get refused() { return refused; }, add, paste, duplicate, wrapLayers, offSource, moveLayer, insertHtml, deleteLayer, deleteLayers, showLayer, renameLayer, textLayer, eyeLayer, orderLayers, shiftAll, group, lastAt, nudge, lift };
 }

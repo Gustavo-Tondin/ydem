@@ -2,7 +2,7 @@
   "name": "ydem",
   "productName": "ydem",
   "desktopName": "ydem.desktop",
-  "version": "0.124.0",
+  "version": "0.125.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "author": "Gustavo Tondin",

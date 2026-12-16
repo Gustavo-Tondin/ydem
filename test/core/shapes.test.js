@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SHAPES, imageShape, urlFrom } from "../../src/core/format/shapes.js";
+import { SHAPES, imageShape, textShape, urlFrom } from "../../src/core/format/shapes.js";
 import { createPage, duplicatePage } from "../../src/core/canvas/page.js";
 import { insert, slot } from "../../src/core/document/html-edit.js";
 import { lint } from "../../src/core/check/lint.js";
@@ -19,13 +19,14 @@ const copy = () => {
   return dir;
 };
 
-test("SHAPES: Frame (and the Layers’ + as wide as its parent), Rectangle and Ellipse named, sized in their <style>, no loose text; Text a <p>", () => {
+test("SHAPES: Frame (and the Layers’ + as wide as its parent), Rectangle and Ellipse named, sized in their <style>, no loose text; Text a <p>, fixed width in its <style>", () => {
   assert.match(SHAPES.frame, /^<div data-name="Frame">\n\t<style>@scope \{ :scope \{ width: 160px; height: 160px; \} \}<\/style>\n<\/div>$/);
   assert.match(SHAPES.rectangle, /width: 100px; height: 100px; background-color: #d9d9d9; \}/);
   assert.match(SHAPES.ellipse, /data-name="Ellipse".*border-radius: 50%; \}/s);
   for (const k of ["frame", "fill", "rectangle", "ellipse"]) assert.doesNotMatch(SHAPES[k].replace(/<style>.*<\/style>/, ""), />[^<\s]/);
   assert.match(SHAPES.fill, /^<div data-name="Frame">\n\t<style>@scope \{ :scope \{ width: 100%; height: 160px; \} \}<\/style>\n<\/div>$/);
-  assert.equal(SHAPES.text, "<p>Texto</p>");
+  assert.equal(textShape("Olá & <tchau>"), "<p>Olá &amp; &lt;tchau></p>");
+  assert.equal(textShape("A", 200), "<p>\n\t<style>@scope { :scope { width: 200px; } }</style>\n\tA\n</p>");
   assert.match(imageShape('img/a"b.png', 320, 180), /width: 320px; height: 180px; background-image: url\("img\/ab\.png"\); background-size: cover;/);
 });
 
@@ -37,6 +38,7 @@ test("SHAPES inserted after the selection keep the page in the format", () => {
     const { parent, index } = slot(html, [1, 1]); // the <header>: takes children
     html = insert(html, parent, index, SHAPES[k]).text;
   }
+  for (const s of [textShape("Texto"), textShape("Largo", 240)]) html = insert(html, ...Object.values(slot(html, [1, 1])), s).text;
   html = insert(html, [1, 1], 0, imageShape("img/foto.png", 64, 32)).text;
   writeFileSync(file, html);
   assert.deepEqual(lint(dir), []);

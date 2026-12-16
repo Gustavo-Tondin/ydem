@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.125.0 · 2026-12-16
+
+### Added
+- **Ferramenta Text como no Figma:** com o Text da dock (ou a tecla T), um clique na página abre uma caixa de texto já com o cursor piscando, que cresce com o que você digita; arrastar abre uma caixa da largura do arrasto, que fica fixa. Enter, Esc ou um clique fora gravam o texto (um passo de Ctrl+Z) e a ferramenta volta ao Select; uma caixa que ficou vazia some sem gravar nada. A caixa entra onde um Frame entraria: dentro do que está sob o ponteiro, se ele aceita filhos, ou logo depois dele. No canvas de desenho, só dentro de um frame (fora deles, o aviso "Text goes in a frame").
+- **Duplo clique num texto edita o texto:** o cursor vai para onde você clicou; Enter, Esc ou um clique fora gravam só o texto, o resto do arquivo fica igual. Apagar o texto inteiro apaga a camada, como o Delete (fora da fonte, esconde naquela largura). Texto com negrito ou link no meio não abre para edição.
+
+### Changed
+- O Text da dock deixou de inserir um "Texto" pronto na seleção; virou uma ferramenta, como Select e Hand.
+
 ## 0.124.0 · 2026-12-16
 
 ### Added

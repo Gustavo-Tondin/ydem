@@ -49,8 +49,8 @@
   const applied = (kind) => ((how = kind), version++);
   // The live page: found, measured and changed in place (live.js); the canvas calls these by the frame's key.
   const page = live({ get frame() { return frame; }, get src() { return src; }, get width() { return width; }, get key() { return key; }, get version() { return version; }, applied, moved: () => layout++ });
-  export const { pick, at, classesAt, nodeAt, kid, rects, rectOf, crossing, previewOwn, shiftLive, moveLive, insertLive, removeLive, copyLive, wrapLive, unwrapLive, displayAt, probe, withClass, matching } = page;
-  const { resolve, local, boxOf, infoOf } = page;
+  export const { pick, at, classesAt, nodeAt, kid, rects, rectOf, crossing, previewOwn, shiftLive, moveLive, insertLive, removeLive, copyLive, wrapLive, unwrapLive, displayAt, probe, withClass, matching, resolve, local } = page;
+  const { boxOf, infoOf } = page;
   // The gestures on the page (handles.svelte.js): the selection's handles and the drag of an element, live until the write.
   const h = handles({ page, get frame() { return frame; }, get zoom() { return zoom; }, get selected() { return selected; }, get grip() { return grip; }, get tree() { return tree; }, applied, moved: () => layout++ });
   export const { lift, beside } = h;

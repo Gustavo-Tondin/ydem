@@ -11,15 +11,15 @@
   // name)`: the right button on one; `onclose(done, name)`: Cancel or Done of a variation made in place.
   let { mode = $bindable(), side = $bindable(), menuOpen = $bindable(false), space, design, editing, onadd, onevery, onclose } = $props();
   // The dock as Figma's (D22): a button per list of tools [tool, icon, name, key], each showing the
-  // one picked last and a caret with its menu. Select, Use, Hand and Page are modes; Frame, the
-  // shapes, Image (files picked in a dialog) and Text add theirs at the selection (`onadd`), as the Insert list did.
+  // one picked last and a caret with its menu. Select, Use, Hand, Page and Text (P1a 9) are modes; Frame,
+  // the shapes and Image (files picked in a dialog) add theirs at the selection (`onadd`), as the Insert list did.
   const DOCK = [
     [["select", "cursor", "Select", "V"], ["use", "hand-pointing", "Use", "P"], ["hand", "hand", "Hand", "H"]],
     [["frame", "hash", "Frame", "A"], ["page", "file", "Page", ""]],
     [["rectangle", "rectangle", "Rectangle", "R"], ["ellipse", "circle", "Ellipse", "O"], ["image", "image", "Image", ""]],
     [["text", "text-t", "Text", "T"]],
   ];
-  const MODES = ["select", "use", "hand", "page"];
+  const MODES = ["select", "use", "hand", "page", "text"];
   const chosen = $state(DOCK.map(() => 0)); // per button, the tool picked last
   const now = $derived(space ? "hand" : mode);
   // A design canvas (D9 of the CL): no Page; Frame draws a frame (a mode) instead of adding one at the selection.

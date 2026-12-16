@@ -15,7 +15,7 @@ export default async function drawing(t) {
   // its name; the + of Canvases makes a design canvas, a double click on its row names it (its
   // <title>; Ctrl+Z × 2 deletes it); the MCP's show reaches
   // a frame from another canvas; the canvas of breakpoints as it was; pan and zoom in paints/s, not
-  // slower than on the canvas of breakpoints.
+  // slower than on the canvas of breakpoints. The Text tool goes in a frame, never in the world (P1a 9).
   const { click, frames, js, out, painted, png, root, selected, send, settled, show, tool, until, win } = t;
   const FILE = ".ydem/design/explore.html", MAIN = ".ydem/canvas/main.html";
   const read = (f = FILE) => readFileSync(join(root, f), "utf8");
@@ -180,6 +180,29 @@ export default async function drawing(t) {
   // Against the breakpoint canvas of the same run: the app's own canvas does not reach the 224-240
   // of the page alone measured in CL session 1, so that is no floor here.
   check(show || (pan >= 0.9 * panMain && zoom >= 0.9 * zoomMain), `pan ${show ? "(counted offscreen only)" : `${pan} paints/s`} · zoom ${show ? "" : `${zoom} paints/s`} (the breakpoint canvas: pan ${panMain}, zoom ${zoomMain})`);
+
+  // 8. The Text tool (P1a 9) on the design canvas: in the world, off the frames, it says where text
+  // goes and writes nothing; in a frame, a click and "Nota" + Enter write one <p> in it, one line.
+  const was = read();
+  send({ type: "keyDown", keyCode: "F" }); // the pan and zoom of 7 left the world elsewhere
+  await wait(300);
+  const [l, r] = [await point('[data-name="Home 1440"]', 1, 0.5), await point('[data-name="Home 1024"]', 0, 0.5)];
+  const corner = { x: Math.round((l.x + r.x) / 2), y: l.y }; // between two frames
+  send({ type: "keyDown", keyCode: "T" });
+  click(corner);
+  await wait(300);
+  const said = await js('document.querySelector(".notice")?.textContent.trim() ?? ""');
+  send({ type: "keyDown", keyCode: "Escape" });
+  send({ type: "keyDown", keyCode: "T" });
+  click(await point('[data-name="Hero"]', 0.5, 0.95));
+  await until('fs.some(({ d }) => d.activeElement?.getAttribute("contenteditable"))', 3000).catch(() => {});
+  await win.webContents.insertText("Nota");
+  send({ type: "keyDown", keyCode: "Return" });
+  for (const t0 = Date.now(); read() === was && Date.now() - t0 < 5000; ) await wait(10);
+  const [x, y] = [was.split("\n"), read().split("\n")];
+  const plus = y.filter((l) => !x.includes(l)).map((l) => l.trim());
+  check(said === "Text goes in a frame" && y.length === x.length + 1 && plus.length === 1 && /^<p data-name="Text \d+">Nota<\/p>$/.test(plus[0]) && !framesOf(read()).problems.length && !lint(root).length,
+    `Text: off the frames "${said}"; in Hero ${JSON.stringify(plus)}, the frames as they were`);
 
   console.log(`drawing: ${ok ? "ok" : "WRONG"}`);
   if (!ok) return 1;

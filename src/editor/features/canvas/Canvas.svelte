@@ -7,6 +7,7 @@
   import { platesOf, CAP, TOP, SIDE, BOTTOM } from "./plates.svelte.js";
   import { writes } from "./writes.svelte.js";
   import { drawing } from "./draw.svelte.js";
+  import { typing } from "./text.js";
   import { designCanvas } from "./design.svelte.js";
   import { heldStates, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
@@ -37,7 +38,7 @@
   let fitted = $state(false);
   let dockBar = $state(); // the tool dock (Dock)
   let menuOpen = $state(false); // the dock's tools menu on screen: its Esc, Delete and arrows are its own
-  let mode = $state("select"); // "select": a click selects; "hand": a drag pans; "use": the pages get the pointer; "page": a drag draws a page (D26); "frame": a drag draws a frame (a design canvas's, D9 of the CL)
+  let mode = $state("select"); // "select": a click selects; "hand": a drag pans; "use": the pages get the pointer; "page": a drag draws a page (D26); "frame": a drag draws a frame (a design canvas's, D9 of the CL); "text": a click or a drag opens a text box (P1a 9)
   const panning = $derived(space || mode === "hand"); // space held = the hand for as long as it is held
   // {key, path} of the selected element, only in memory; `others`: the paths of the other ones
   // selected in that frame (Shift + click, Ctrl or Shift in the Layers), this one clicked last;
@@ -355,7 +356,7 @@
       else if (e.code === "KeyH") mode = "hand";
       else if (e.code === "KeyP") mode = "use";
       else if (ADDS[e.code] && !e.repeat && mode !== "use") dockBar.use(...ADDS[e.code]); // in Use the keys are the page's
-      else if (e.code === "Escape" && (mode === "page" || mode === "frame")) (mode = "select"), dr.stop?.();
+      else if (e.code === "Escape" && (mode === "page" || mode === "frame" || mode === "text")) (mode = "select"), dr.stop?.();
       else if ((e.code === "Delete" || e.code === "Backspace") && selection && selected?.node && !menuOpen && !ctxOpen) (e.preventDefault(), selectedAll.length > 1 ? deleteLayers(selection.key, group()) : deleteLayer(selection.key, selection.path, selected.node));
       else if (e.code === "Escape" && selection && !menuOpen && !ctxOpen) { // an open menu takes its own Esc
         const up = selection.levels.findLast((n) => n < selection.path.length && (!design || n >= 2)); // the stop above (a design canvas's: up to its frame)
@@ -376,7 +377,7 @@
   // Shift + click on the bar of another frame of the plate's page adds that breakpoint (C4): the same
   // selection there too; again, it goes (the one clicked last, the next one picked takes its place).
   function select(e) {
-    if (panning || e.button !== 0 || mode === "use" || mode === "page" || mode === "frame" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge, .design__field")) return;
+    if (panning || e.button !== 0 || mode === "use" || mode === "page" || mode === "frame" || mode === "text" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge, .design__field")) return;
     // A design canvas (CL, D9): a frame's name selects it; in the world a click starts inside a
     // frame (as Figma's), and off every frame selects nothing.
     const named = design && e.target.closest?.(".design__name");
@@ -462,6 +463,7 @@
   function down(e) {
     if (editing && mode === "page" && e.button === 0 && !panning) draw(e);
     else if (editing && mode === "frame" && design && e.button === 0 && !panning) drawFrame(e);
+    else if (editing && mode === "text" && e.button === 0 && !panning) tx.start(e);
     else if (panning) {
       e.currentTarget.setPointerCapture(e.pointerId);
       drag = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
@@ -490,6 +492,7 @@
   };
   const w = writes(c);
   export const { add, moveLayer, insertHtml, deleteLayer, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll } = w;
+  const tx = typing(c, w);
   const { paste, duplicate, wrapLayers, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
   const plates = platesOf(c);
   const { carry, stretch, size } = plates;
@@ -512,6 +515,7 @@
   data-view="{view.x} {view.y} {view.z}"
   {@attach (node) => ((el = node), node.addEventListener("wheel", vp.wheel, { passive: false }), node.addEventListener("mousedown", select))}
   onpointerdown={down}
+  ondblclick={(e) => editing && mode === "select" && tx.dbl(e)}
   onpointermove={move}
   onpointerup={() => (drag = null)}
   oncontextmenu={context}

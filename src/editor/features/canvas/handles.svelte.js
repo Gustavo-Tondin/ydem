@@ -111,7 +111,8 @@ export function handles(fr) {
     if (free(el)) return others.length ? null : carry(el, cx, cy);
     const [home, next, start] = [el.parentElement, el.nextElementSibling, el.getBoundingClientRect()];
     const [gx, gy] = local(cx, cy).map((v, i) => v - [start.left, start.top][i]);
-    const axis = (c) => (/flex/.test(cs(c).display) ? (cs(c).flexDirection.startsWith("column") ? "y" : "x") : /grid/.test(cs(c).display) ? "x" : "y");
+    // A grid of one column stacks its kids as a column does.
+    const axis = (c) => (/flex/.test(cs(c).display) ? (cs(c).flexDirection.startsWith("column") ? "y" : "x") : /grid/.test(cs(c).display) && cs(c).gridTemplateColumns.includes(" ") ? "x" : "y");
     const reverse = (c) => /flex/.test(cs(c).display) && cs(c).flexDirection.endsWith("reverse"); // the file's order runs against the screen's
     const kidsOf = (c) => [...c.children].filter((k) => k !== el && k.checkVisibility() && !free(k));
     const within = (r, x, y, f = 0) => x >= r.left + r.width * f && x <= r.right - r.width * f && y >= r.top + r.height * f && y <= r.bottom - r.height * f;
@@ -123,7 +124,11 @@ export function handles(fr) {
     const show = (into) => (lifting = { ...lifting, slot: el.getBoundingClientRect(), into: into && into.getBoundingClientRect() });
     const put = (index) => [...seq.slice(0, index), el, ...seq.slice(index)].forEach((k, i) => (k.style.order = i));
     let dropped = false; // the layers read the page again when a drop is put back
-    const back = () => (own ? own.forEach(([k, v]) => (k.style.order = v)) : home.insertBefore(el, next), (lifting = null), dropped ? fr.applied("move") : fr.moved());
+    // A page that scrolls inside its frame holds its scroll while held: the browser's scroll
+    // anchoring would move it at each change of place, and the parent out from under the pointer.
+    const [html, anchor] = [d.documentElement, d.documentElement.style.overflowAnchor];
+    html.style.overflowAnchor = "none";
+    const back = () => (own ? own.forEach(([k, v]) => (k.style.order = v)) : home.insertBefore(el, next), (html.style.overflowAnchor = anchor), (lifting = null), dropped ? fr.applied("move") : fr.moved());
     lifting = { ghost: [start.width, start.height], slot: start };
     return {
       to(cx, cy) {

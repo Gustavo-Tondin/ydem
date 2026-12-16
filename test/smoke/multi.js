@@ -255,11 +255,16 @@ export default async function multi(t) {
   await undo();
   check(same() === "as the original" && (await shown()) === shown0, `Ctrl+Z → ${same()} · shown ${await shown()}`);
   await pair(768);
+  // At 768 the cards stack and the page scrolls inside its frame, card 3 past its edge: scrolled so
+  // cards 1 and 3 both show, as one would before the drag (the drag holds that scroll), and back after.
+  const scroll = (y) => frames(`(({ d }) => { const s = d.scrollingElement; s.scrollTop = ${y} ?? d.querySelector(${JSON.stringify(card(1))}).getBoundingClientRect().top + s.scrollTop - 40; })(${F(768)})`);
+  await scroll(null), await painted();
   seen = await drag(await point(768, card(1), 0.5, 0.7), await point(768, card(3), 0.5, 0.9));
   changed = await written(origHtml, origCss);
   check(changed && tc(readHtml()) && readCss() === origCss && order() === "TCB" && !lint(root).length && (await shown()) === at768,
     `cards 1 and 2, card 1 dragged → below card 3 at 768 → ${page} ${numstat(page)} · order in the @media of ${orders768(readHtml())} · shown ${await shown()}`);
   await undo();
+  await scroll(0);
   check(same() === "as the original" && (await shown()) === shown0, `Ctrl+Z → ${same()} · shown ${await shown()}`);
 
   // The panel: a value typed goes to each one's <style>, one batch, one Ctrl+Z step.

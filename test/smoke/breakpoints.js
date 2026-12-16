@@ -26,8 +26,15 @@ export default async function breakpoints(t) {
   const cs = (q, prop) => frames(`${of}.map(({ f, d }) => f.dataset.width + " " + getComputedStyle(d.querySelector(${JSON.stringify(q)})).getPropertyValue(${JSON.stringify(prop)})).join(" · ")`);
   const at = (q) => js(`(() => { const e = ${q}; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
   const frameOf = (w) => `[...document.querySelectorAll(".frame")].find((f) => f.querySelector('iframe[data-src="${index}"][data-width="${w}"]'))`;
-  // The bar's left end (its kind icon), not its Breakpoint + button.
-  const bar = (w) => js(`(() => { const r = ${frameOf(w)}.querySelector(".frame__bar").getBoundingClientRect(); return { x: Math.round(r.left + 8), y: Math.round(r.top + r.height / 2) }; })()`);
+  // The bar's left end (its kind icon), not its Breakpoint + button; a bar under a floating panel
+  // (the 360 under the right one) is panned into view first, as one would.
+  const bar = (w) => js(`new Promise((done) => {
+    const b = ${frameOf(w)}.querySelector(".frame__bar"), at = () => { const r = b.getBoundingClientRect(); return { x: Math.round(r.left + 8), y: Math.round(r.top + r.height / 2) }; };
+    const step = (n) => { const p = at(), over = document.elementFromPoint(p.x, p.y)?.closest(".panel");
+      if (!over || !n) return done(p);
+      document.querySelector(".canvas").dispatchEvent(new WheelEvent("wheel", { deltaX: p.x - over.getBoundingClientRect().left + 120, clientX: innerWidth / 2, clientY: innerHeight / 2, cancelable: true }));
+      requestAnimationFrame(() => requestAnimationFrame(() => step(n - 1))); };
+    step(5); })`);
   const inside = (w, q) => frames(`(({ f, d }) => { const e = d.querySelector(${JSON.stringify(q)}); e.scrollIntoView({ block: "nearest" });
     const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = e.getBoundingClientRect();
     return { x: Math.round(r.left + (b.left + 8) * z), y: Math.round(r.top + (b.top + Math.min(b.height / 2, 40)) * z) }; })(${F(w)})`);
@@ -123,7 +130,11 @@ export default async function breakpoints(t) {
   // selects it in both; a click off the pages ends them.
   await choose(360, cards, "article");
   await expect("Ctrl + click on a card at 360", { bars: "768 · 360", picked: "768", title: "article.card" });
-  const off = await js(`(() => { const r = ${frameOf(1440)}.getBoundingClientRect(); return { x: Math.round(r.left - 40), y: Math.round(r.top + 40) }; })()`);
+  // Bare canvas: left of the 1440 frame, or, panned so it is under the left panel, the first bare
+  // point along that row.
+  const off = await js(`(() => { const r = ${frameOf(1440)}.getBoundingClientRect(), y = Math.round(r.top + 40);
+    const bare = (x) => { const e = document.elementFromPoint(x, y); return e?.closest(".app__canvas") && !e.closest(".frame, button, p, h1, h2, h3, span"); };
+    for (let x = Math.round(r.left - 40); x < innerWidth; x += 10) if (bare(x)) return { x, y }; })()`);
   click(off);
   await wait(300);
   await expect("a click off the pages", { picked: "", title: "" });

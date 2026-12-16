@@ -2,7 +2,7 @@
 // (`el` {tag, classes}); paths are child indices from <html>, the <style> counted. One or several
 // on one page: the paths of each are as before the batch, and the ones done move the next.
 import { ATTRS, movedPath, shiftPath } from "../format/index.js";
-import { copy, insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, setTitle, slot, unwrap, wrap } from "./html-edit.js";
+import { copy, insert, locate, move, nameLayer, ownStyle, remove, rename, setAttr, setOwnStyle, setTag, setText, setTitle, slot, unwrap, wrap } from "./html-edit.js";
 
 // `p` after child `from` of `parent` and the ones after it moved by `by` (an element taken out, -1,
 // or put in, +1, there): only a path strictly below `parent` at that index or later changes.
@@ -29,6 +29,8 @@ const OPS = {
     locate(html, path, el);
     return setAttr(html, path, name, value === false || (value === "" && name !== "alt") ? null : value);
   },
+  // The Text tool (P1a 9): the element's text made `value`, the rest byte for byte (`setText`).
+  text: (html, { path, el, value }) => (locate(html, path, el), setText(html, path, value)),
   // The page's <title> (Page in the panel, D6).
   title: (html, { value }) => setTitle(html, value),
   // A layer renamed (F2): its data-name.

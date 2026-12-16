@@ -62,3 +62,17 @@ test("unwrap: the children in its place, `lost` its classes; the paths after it 
   assert.throws(() => editPage(page, [{ op: "unwrap", path: [...cards, 0] }]), /is text/);
   assert.throws(() => editPage(page, [{ op: "unwrap", path: [1] }]), /cannot be taken out/);
 });
+
+test("text: the element's text made the value, its blanks and <style> as they were; a box with layers or no text is refused", () => {
+  const p = [1, 1, 0, 0]; // h2.title "Cards"
+  const r = editPage(page, [{ op: "text", path: p, el: { tag: "h2", classes: ["title"] }, value: "  Os   cards & <mais> " }]);
+  assert.equal(r.text, page.replace('<h2 class="title">Cards</h2>', '<h2 class="title">Os cards &amp; &lt;mais></h2>'));
+  assert.equal(editPage(page, [{ op: "text", path: p, value: "Cards" }]).text, page); // the same text: nothing changes
+  assert.throws(() => editPage(page, [{ op: "text", path: [1, 1, 0, 1, 1], value: "x" }]), /holds layers/); // <p>Texto <strong>
+  assert.throws(() => editPage(page, [{ op: "text", path: [1, 1, 2], value: "x" }]), /holds no text/); // div.box
+  const own = '<body>\n\t<div>\n\t\t<p data-name="Text 1">\n\t\t\t<style>@scope { :scope { width: 200px; } }</style>\n\t\t</p>\n\t</div>\n</body>';
+  assert.equal(editPage(own, [{ op: "text", path: [1, 0, 0], value: "Olá" }]).text, own.replace("</style>\n", "</style>\n\t\t\tOlá\n"));
+  const two = editPage(own, [{ op: "text", path: [1, 0, 0], value: "Olá" }]).text;
+  assert.equal(editPage(two, [{ op: "text", path: [1, 0, 0], value: "Oi" }]).text, two.replace("Olá", "Oi"));
+  assert.equal(editPage("<body><p></p></body>", [{ op: "text", path: [1, 0], value: "A" }]).text, "<body><p>A</p></body>");
+});

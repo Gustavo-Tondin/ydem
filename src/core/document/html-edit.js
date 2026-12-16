@@ -301,6 +301,27 @@ export function setTitle(html, value) {
   return { text: splice(html, [[close - pad.length, close - pad.length, `${pad}${unit(html)}<title>${v}</title>\n`]]), path: [] };
 }
 
+// The text of the element at `path` (the Text tool, P1a 9) made `value`, its whitespace collapsed as
+// the page shows it: only what follows its own <style> changes, the blanks around the old text stay;
+// an element that holds other elements is refused (rich text is not edited here). The same text: unchanged.
+export function setText(html, path, value) {
+  const el = get(tree(html), path);
+  if (FIXED.has(el.tagName) || VOID.has(el.tagName)) throw new Error(`<${el.tagName}> takes no text`);
+  const own = ownTag(el);
+  if (kids(el).some((k) => k !== own)) throw new Error(`<${el.tagName}> holds layers: only a text alone is edited`);
+  const texts = el.childNodes.filter((n) => n.nodeName === "#text").map((n) => n.value).join("");
+  if (!TEXT.has(el.tagName) && !texts.trim()) throw new Error(`<${el.tagName}> holds no text`);
+  end(el);
+  const v = String(value ?? "").replace(/\s+/g, " ").trim();
+  const [s, e] = [own ? end(own) : loc(el).startTag.endOffset, loc(el).endTag.startOffset];
+  if (texts.replace(/\s+/g, " ").trim() === v) return { text: html, path };
+  const [old, t] = [html.slice(s, e), v.replace(/&/g, "&amp;").replace(/</g, "&lt;")];
+  const [, lead, , tail] = old.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  // Empty, its <style> on a line of its own: the text on the next line, at the <style>'s indentation.
+  const put = own && !old.trim() && old.includes("\n") ? `\n${indentAt(html, loc(own).startOffset) ?? ""}${t}${old}` : `${lead}${t}${tail}`;
+  return { text: splice(html, [[s, e, put]]), path };
+}
+
 // The tag of a text element (D27, Tag in Typography): Paragraph or Heading 1 to 6 to another; only
 // the name in its start and end tags changes, its attributes, its <style> and its content stay.
 // Another tag of the element's group (`tagsFor`, D27).

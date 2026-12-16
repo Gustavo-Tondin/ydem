@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.118.0 · 2026-12-16
+
+### Added
+- **AppImage** (`npm run dist`, electron-builder 26): `ydem-linux.AppImage`, ~123 MiB, abre nativo no Wayland; nas distros que restringem user namespaces o próprio AppImage abre com `--no-sandbox`.
+- **O MCP pelo app empacotado:** `ydem-linux.AppImage --mcp [pasta]` é o servidor stdio (o mesmo do repo), e com o app fechado ele sobe o próprio AppImage em segundo plano. O registro do MCP pode apontar para o AppImage em vez do repo.
+- **Atualização no lugar:** o AppImage procura versão nova no GitHub Releases ao abrir; pergunta antes de baixar e antes de reiniciar, troca o próprio arquivo e reabre com as pastas que estavam abertas. Desliga com `{"updates": false}` no `settings.json` da pasta de dados do app (a tela de configurações vem depois).
+- **Várias pastas na linha de comando** abrem uma janela cada.
+
+### Fixed
+- **Nenhuma conexão ao abrir:** o corretor ortográfico do Chromium baixava o dicionário do Google na primeira janela; agora fica desligado.
+
 ## 0.117.0 · 2026-12-16
 
 ### Changed

@@ -9,7 +9,8 @@ export default async function framesGestures(t) {
   // A frame's gestures on the design canvas (CL session 6, site-desenho): no Page in the dock; A
   // arms Frame: a click off the frames makes a 1440 × 900 "Frame 1", a drag one of its size, each
   // selected; a size handle writes px, a double click on the bottom one Fit content (container-type
-  // inline-size); Ctrl+D a copy to its right; the name dragged moves it (one Ctrl+Z), with Alt a
+  // inline-size); Ctrl+D a copy to its right (on an element, the element's copy after it; Ctrl+Alt+G
+  // and Ctrl+Backspace wrap and take out, an element or a frame); the name dragged moves it (one Ctrl+Z), with Alt a
   // copy; near another frame's top it sticks to it (the guide drawn); an element dragged from one
   // frame into another, the frame it goes into outlined; Frame clicked in a frame puts a Frame
   // (div) in it; the right button on a name deletes the frame. The lint stays empty.
@@ -208,7 +209,7 @@ export default async function framesGestures(t) {
 
   // 10. Ctrl+D on the <body>'s first frame (index 0, the first one drawn on a new canvas: P1a 3,
   //     it did nothing): Home 1440 copy right after it, selected. With an element inside a frame
-  //     selected, Ctrl+D writes nothing and says how to pick the frame.
+  //     selected, Ctrl+D copies it right after it, selected (P1a 7).
   click(await center(name("Home 1440")));
   await panel(selectorOf([1, 0]));
   before = read();
@@ -218,14 +219,68 @@ export default async function framesGestures(t) {
   const first = byName("Home 1440 copy");
   await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector === ${JSON.stringify(selectorOf([1, 1]))}`).catch(() => {});
   const dup = first?.path.join() === "1,1" && (await sel()) === "1 1";
+  await wait(1100);
   click(await point('[data-name="Home 1440"] > :last-child'));
   await until(`(JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector.match(/>/g) ?? []).length > 2`).catch(() => {});
-  const deep = await sel();
+  const deep = (await sel()).split(" ").map(Number);
+  const kids = () => frames('fs[0].d.querySelector(\'[data-name="Home 1440"]\').children.length');
+  const k0 = await kids();
+  const copied = deep.with(-1, deep.at(-1) + 1);
   before = read();
   key("D", ["control"]);
-  const told = await until('document.querySelector(".notice")?.textContent.includes("Esc")', 3000).then(() => true, () => false);
-  check(dup && deep.split(" ").length > 2 && told && read() === before && !lint(root).length,
-    `Ctrl+D on the first frame → Home 1440 copy ${first ? `at [${first.path}]` : "NONE"}, selected ${dup ? "1 1" : "WRONG"}; an element inside (${deep}) + Ctrl+D → ${told ? "the notice" : "NO NOTICE"}, file ${read() === before ? "as it was" : "CHANGED"}`);
+  await changed(before);
+  await loaded();
+  await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector === ${JSON.stringify(selectorOf(copied))}`).catch(() => {});
+  check(dup && deep.length > 2 && (await kids()) === k0 + 1 && (await sel()) === copied.join(" ") && !lint(root).length,
+    `Ctrl+D on the first frame → Home 1440 copy ${first ? `at [${first.path}]` : "NONE"}, selected ${dup ? "1 1" : "WRONG"}; an element inside (${deep.join(" ")}) + Ctrl+D → ${(await kids()) - k0} copy, selected ${await sel()}`);
+  await wait(1100);
+
+  // 11. Ctrl+Alt+G on that copy: a Frame at its place with it inside, selected; Ctrl+Backspace gives
+  //     the file back as it was, the copy selected; Ctrl+Z puts the Frame back. On a frame of the
+  //     canvas (Home 1440 copy, its name clicked): a new frame around it, at its place on the canvas;
+  //     Ctrl+Backspace, the file as it was.
+  const plain = read();
+  key("G", ["control", "alt"]);
+  await changed(plain);
+  await loaded();
+  await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector === ${JSON.stringify(selectorOf(copied))}`).catch(() => {});
+  const wrapped = read();
+  await until(`/^Frame \\d+$/.test(fs[0].d.querySelector(${JSON.stringify(selectorOf(copied).replace(":root", "html"))})?.dataset.name ?? "")`, 5000).catch(() => {}); // the name comes with the reload
+  const box = await frames(`fs[0].d.querySelector(${JSON.stringify(selectorOf(copied).replace(":root", "html"))})?.dataset.name ?? ""`);
+  const held = await frames(`fs[0].d.querySelector(${JSON.stringify(selectorOf(copied).replace(":root", "html"))})?.children.length ?? 0`);
+  await wait(1100);
+  key("Backspace", ["control"]);
+  await changed(wrapped);
+  await loaded();
+  const back = read() === plain;
+  await until(`JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector === ${JSON.stringify(selectorOf(copied))}`).catch(() => {});
+  const selBack = await sel();
+  await wait(1100);
+  ctrlZ();
+  await changed(plain);
+  const rewrapped = read() === wrapped;
+  await wait(1100);
+  ctrlZ();
+  await changed(wrapped);
+  check(/^Frame \d+$/.test(box) && held === 1 && back && selBack === copied.join(" ") && rewrapped && read() === plain && !lint(root).length,
+    `Ctrl+Alt+G → "${box}" holding ${held}; Ctrl+Backspace → file ${back ? "as it was" : "CHANGED"}, selected ${selBack}; Ctrl+Z → ${rewrapped ? "the Frame back" : "WRONG"}, again → ${read() === plain ? "as it was" : "WRONG"}`);
+  await loaded();
+  await wait(1100);
+  const at = geo("Home 1440 copy");
+  click(await center(name("Home 1440 copy")));
+  await panel(selectorOf([1, 1]));
+  key("G", ["control", "alt"]);
+  await changed(plain);
+  await loaded();
+  const outer = all().find((f) => f.path.join() === "1,1");
+  const around = outer && `${outer.x},${outer.y} ${outer.w}×${outer.h ?? "fit"}`;
+  await wait(1100);
+  key("Backspace", ["control"]);
+  const twice = read();
+  await changed(twice);
+  await loaded();
+  check(outer && /^Frame \d+$/.test(outer.name) && around === at && read() === plain && !lint(root).length,
+    `the frame Home 1440 copy (${at}) + Ctrl+Alt+G → "${outer?.name}" ${around}; Ctrl+Backspace → file ${read() === plain ? "as it was" : "CHANGED"}`);
 
   console.log(`frames: ${ok ? "ok" : "WRONG"}`);
   if (!ok) return 1;

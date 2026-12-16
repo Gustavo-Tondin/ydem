@@ -15,6 +15,17 @@ export function designCanvas(c, dr, insertHtml) {
     if (r.error) return say(refusal(r.error));
     await selectNew(r.path);
   }
+  // Ctrl+Alt+G on frames of the design canvas (`paths`): a new frame around them, at their heights as
+  // drawn, selected; Ctrl+Backspace on one (`[1, j]`): the frames in it on the canvas where they show,
+  // selected. One undo step each.
+  async function frameWrap(paths, out = false) {
+    const boxes = framesBox();
+    const r = await window.bridge.editDesign(out ? { op: "unwrap", file: c.design.file, path: paths[0] }
+      : { op: "wrap", file: c.design.file, paths, heights: paths.map((p) => boxes.find((b) => b.j === p[1])?.box[1]) });
+    if (r.error) return say(refusal(r.error));
+    await selectNew(r.path);
+    if (out && r.paths.length > 1) c.selectPaths(c.design.key, r.paths);
+  }
   // The frame at `path`, just written, selected once the world has it.
   async function selectNew(path) {
     for (let t = 0; t < 200 && !frameRefs[c.design?.key]?.kid(path[1]); t++) await new Promise((r) => setTimeout(r, 25));
@@ -128,5 +139,5 @@ export function designCanvas(c, dr, insertHtml) {
     actionMenu(e.clientX, e.clientY, f.name ?? "Frame", [{ icon: "copy", name: "Duplicate", run: () => frameDuplicate(j) },
       { icon: "x", name: "Delete", run: async () => { const r = await window.bridge.editDesign({ op: "remove", file: c.design.file, path: [1, j] }); if (r.error) say(refusal(r.error)); else c.selection = null; } }]);
   }
-  return { framePicked, frameDuplicate, selectNew, frameDrag, drawFrame, frameRename, frameMenu };
+  return { framePicked, frameDuplicate, frameWrap, selectNew, frameDrag, drawFrame, frameRename, frameMenu };
 }

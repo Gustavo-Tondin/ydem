@@ -59,6 +59,6 @@ test("unwrap: the children in its place, `lost` its classes; the paths after it 
   assert.deepEqual(r.all[0], { path: card, paths: [card, [...cards, 2]], lost: true });
   assert.equal(nameAt(r.text, [...cards, 3]), "Wide");
   assert.equal(nameAt(r.text, [...cards, 2]), "P");
-  assert.throws(() => editPage(page, [{ op: "unwrap", path: [...cards, 0] }]), /holds text/);
+  assert.throws(() => editPage(page, [{ op: "unwrap", path: [...cards, 0] }]), /is text/);
   assert.throws(() => editPage(page, [{ op: "unwrap", path: [1] }]), /cannot be taken out/);
 });

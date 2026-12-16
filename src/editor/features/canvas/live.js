@@ -162,6 +162,36 @@ export function live(c) {
     c.applied("remove");
   }
 
+  // The copy html-edit just wrote right after the element at `path` (Ctrl+D), at once in the live
+  // page; `hidden` as insertLive's.
+  function copyLive(path, hidden = false) {
+    const el = resolve(path);
+    if (!el) return;
+    const k = el.cloneNode(true);
+    if (hidden) k.style.display = "none";
+    el.after(k);
+    c.applied("insert");
+  }
+  // The wrap html-edit just wrote (Ctrl+Alt+G): the siblings at `paths` into a new <div> at the
+  // first's place, in the page's order.
+  function wrapLive(paths) {
+    const els = paths.map(resolve).filter(Boolean).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    if (!els.length) return;
+    const box = els[0].ownerDocument.createElement("div");
+    els[0].before(box);
+    box.append(...els);
+    c.applied("move");
+  }
+  // The unwrap html-edit just wrote (Ctrl+Backspace): the element's children, but its <style>, in its place.
+  function unwrapLive(path) {
+    const el = resolve(path);
+    if (!el) return;
+    el.replaceWith(...[...el.childNodes].filter((n) => n.localName !== "style"));
+    c.applied("remove");
+  }
+  // The display the element at `path` shows ("" if gone).
+  const displayAt = (path) => { const el = resolve(path); return el ? getComputedStyle(el).display : ""; };
+
   // The display `html` would get beside the element at `path` (D14: the natural display of
   // something not in the page yet, put in and out again, unseen); "" if gone.
   function probe(path, html) {
@@ -256,5 +286,5 @@ export function live(c) {
     return e ? [of(e, path), ...[...e.children].flatMap((k, i) => (hidden.has(k.tagName) || !k.checkVisibility() ? [] : [of(k, [...path, i])]))] : [];
   }
 
-  return { resolve, local, pick, at, classesAt, nodeAt, kid, rects, rectOf, previewOwn, shiftLive, moveLive, insertLive, removeLive, probe, withClass, matching, boxOf, infoOf };
+  return { resolve, local, pick, at, classesAt, nodeAt, kid, rects, rectOf, previewOwn, shiftLive, moveLive, insertLive, removeLive, copyLive, wrapLive, unwrapLive, displayAt, probe, withClass, matching, boxOf, infoOf };
 }

@@ -102,7 +102,8 @@ export function handles(fr) {
   // the file has it, and leaves the page as dropped (no frame painted between: the write's own
   // change comes later); null (put back) where nothing goes. `back()` puts it back (Esc, a refused write).
   // `others`: the paths of what goes with it (several selected); nothing goes into one of them,
-  // and an absolute or fixed one does not lead them (its sides are its own).
+  // and an absolute or fixed one does not lead them (its sides are its own). `drop(true)` (Alt): a
+  // copy of it stays where it was.
   function lift(path, variation, cx, cy, others = []) {
     const el = resolve(path);
     if (!el || path.length < 2) return null;
@@ -153,7 +154,7 @@ export function handles(fr) {
         if (el.parentElement !== c || el.nextElementSibling !== place.before) c.insertBefore(el, place.before);
         return show(c !== home && c), true;
       },
-      drop() {
+      drop(dup = false) {
         const p = place;
         back();
         if (!p) return null;
@@ -161,6 +162,7 @@ export function handles(fr) {
         dropped = true;
         if (!variation) {
           const op = { from: node(el), to: node(p.parent), index: p.before ? [...p.parent.children].indexOf(p.before) : p.parent.children.length };
+          if (dup) el.before(el.cloneNode(true));
           p.parent.insertBefore(el, p.before);
           fr.applied("move");
           return { ...op, path: pathOf(el) };
@@ -212,6 +214,7 @@ export function handles(fr) {
         return true;
       },
       drop: () => ((guides = {}), values && g.done(values), null),
+      free: true,
       back: () => ((guides = {}), values && g.live(g.back)),
     };
   }

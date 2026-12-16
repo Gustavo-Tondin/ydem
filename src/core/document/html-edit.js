@@ -191,7 +191,7 @@ export function wrap(html, paths, snippet) {
 export function unwrap(html, path) {
   const el = get(tree(html), path);
   if (FIXED.has(el.tagName)) throw new Error(`<${el.tagName}> cannot be taken out`);
-  if (el.childNodes.some((n) => n.nodeName === "#text" && n.value.trim())) throw new Error(`<${el.tagName}> holds text: it has no layers to keep`);
+  if (el.childNodes.some((n) => n.nodeName === "#text" && n.value.trim())) throw new Error(`<${el.tagName}> is text: it has no layers to keep`);
   const [parent, i, s] = [path.slice(0, -1), path.at(-1), ownTag(el) ? 1 : 0];
   const n = kids(el).length - s;
   if (!n) throw new Error(`<${el.tagName}> holds no layer: Delete takes it out`);

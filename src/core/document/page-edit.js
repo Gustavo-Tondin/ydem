@@ -83,7 +83,7 @@ export function editPage(html, edits, { spec = {}, guard = {} } = {}) {
     const r = OPS[op](text, x, spec);
     text = e.named ? nameLayer(r.text, r.path, e.named, op === "insert" || op === "wrap").text : r.text;
     const f = after(op, x, r);
-    if (f) fixes.push(f), all.forEach((a) => (a.path = f(a.path)));
+    if (f) fixes.push(f), all.forEach((a) => ((a.path = f(a.path)), a.paths && (a.paths = a.paths.map((p) => f(p)))));
     all.push({ path: r.path, ...(r.shift && { shift: r.shift }), ...(r.paths && { paths: r.paths }), ...(r.lost && { lost: true }) });
   }
   return { text, all };

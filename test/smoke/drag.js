@@ -14,7 +14,8 @@ export default async function drag(t) {
   // middle = the file as it was; at 768 the same drag = `order` in the @media (540px < width <= 768px)
   // of the <style>@scope of each card whose place changes (as --order); the Hero's h1 at 768 (a
   // block parent) = refused, cursor not-allowed, nothing written; a reversed flex the "AI" writes
-  // in the Cards' <style>. Ctrl+Z after each; no sheet touched, the lint empty.
+  // in the Cards' <style>. Alt + drag leaves a copy where it was; Ctrl+D copies the card (at 768 shown
+  // there only). Ctrl+Z after each; no sheet touched, the lint empty.
   const page = "index.html";
   if (!readFileSync(join(root, page), "utf8").includes('id="cards" data-name="Cards"')) throw new Error("--drag needs site-formato");
   const readOf = (name) => () => readFileSync(join(root, name), "utf8");
@@ -50,16 +51,16 @@ export default async function drag(t) {
   })()`);
   // Press inside `from` (the selection stays), move in 10 steps to `to`, `look` while held, then
   // release (or Esc first); waits for the write and its reload. `trail`: the orders shown from the release on in frame `w`.
-  const drag = async (from, to, look, esc = false, w = 1440) => {
+  const drag = async (from, to, look, esc = false, w = 1440, modifiers = []) => {
     const [v, html, css] = [await frames(versions), readHtml(), readCss()];
-    send({ type: "mouseDown", ...from, button: "left", clickCount: 1 });
-    for (let k = 1; k <= 10; k++) send({ type: "mouseMove", x: Math.round(from.x + ((to.x - from.x) * k) / 10), y: Math.round(from.y + ((to.y - from.y) * k) / 10), button: "left" }), await wait(15);
+    send({ type: "mouseDown", ...from, button: "left", clickCount: 1, modifiers });
+    for (let k = 1; k <= 10; k++) send({ type: "mouseMove", x: Math.round(from.x + ((to.x - from.x) * k) / 10), y: Math.round(from.y + ((to.y - from.y) * k) / 10), button: "left", modifiers }), await wait(15);
     await painted();
     const seen = await look();
     if (esc) send({ type: "keyDown", keyCode: "Escape" }), await painted();
     const after = esc && (await look());
     await trail(w);
-    send({ type: "mouseUp", ...to, button: "left", clickCount: 1 });
+    send({ type: "mouseUp", ...to, button: "left", clickCount: 1, modifiers });
     for (let t = 0; readHtml() === html && readCss() === css && t < (esc ? 30 : 150); t++) await wait(20);
     if (readHtml() !== html || readCss() !== css) await until(`${versions} !== ${JSON.stringify(v)}`), await wait(1100);
     return { seen, after, trail: await js("(() => { const t = window.__trail.join('>'); window.__trail = null; return t; })()") };
@@ -118,6 +119,35 @@ export default async function drag(t) {
   r = await drag(await point(1440, c1, 0.5, 0.7), await point(1440, c2, 0.9, 0.5), async () => [await held(), await where(1440)].join(" / "), true);
   check(r.seen.includes("Cards:C Cards:T") && r.after.startsWith("false,false,false,") && r.after.includes("Cards:T Cards:C") && readHtml() === origHtml && (await selected())?.label === "article.card",
     `drag + Esc → held ${r.seen} · after Esc ${r.after} · file ${readHtml() === origHtml ? "kept" : "CHANGED"} · selection ${(await selected())?.label}`);
+
+  // Alt + drag (P1a 7): card 1 onto card 2's right quarter at 1440 leaves a copy where it was; it
+  // goes after card 2, selected; one Ctrl+Z. The cards each frame shows (hidden ones left out): `seen`.
+  const seen = () => frames(`${all}.map(({ f, d }) => f.dataset.width + " " + [...d.querySelectorAll("#cards > .card")].filter((e) => e.checkVisibility()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((e) => e.querySelector("h2").textContent[0]).join("")).join(" · ")`);
+  await choose(1440, `${c1} > p`, "article.card");
+  r = await drag(await point(1440, c1, 0.5, 0.7), await point(1440, c2, 0.9, 0.5), async () => [await held(), await where(1440)].join(" / "), false, 1440, ["alt"]);
+  const htmlA = readHtml(), selA = await selected();
+  const copiedA = (htmlA.match(/<h2 class="h4">Tokens/g) ?? []).length === 2 && (htmlA.match(/<article /g) ?? []).length === (origHtml.match(/<article /g) ?? []).length + 1;
+  check(r.seen.includes("Cards:C Cards:T Cards:B") && copiedA && selA?.label === "article.card" && selA.selector.endsWith(":nth-child(4)") && (await seen()).split(" · ").every((x) => x.endsWith(" TCTB")) && !lint(root).length,
+    `Alt + card 1 → right of card 2 at 1440 → held ${r.seen} · HTML ${copiedA ? "a copy stays, card 1 after card 2" : `NOT as expected (+${added(htmlA, origHtml)})`} · selected ${selA?.label} ${selA?.selector.split(" > ").at(-1)} · shown ${await seen()}`);
+  await undo();
+  check(readHtml() === origHtml && (await shown()) === shown0, `Ctrl+Z → HTML ${readHtml() === origHtml ? "as the original" : "DIFFERENT"} · shown ${await shown()}`);
+
+  // Ctrl+D on card 1 at 1440: its copy right after it in every frame, selected; at 768 (off the
+  // source, D5) the copy shows only there. One Ctrl+Z each.
+  for (const w of [1440, 768]) {
+    await choose(w, `${c1} > p`, "article.card");
+    const v = await frames(versions);
+    send({ type: "keyDown", keyCode: "D", modifiers: ["control"] });
+    await until(`${versions} !== ${JSON.stringify(v)}`).catch(() => {});
+    for (let t = 0; readHtml() === origHtml && t < 150; t++) await wait(20);
+    await wait(1100);
+    const [htmlD, selD, now] = [readHtml(), await selected(), await seen()];
+    const want = (x) => x.endsWith(w === 1440 || x.startsWith(`${w} `) ? " TTCB" : " TCB");
+    check((htmlD.match(/<h2 class="h4">Tokens/g) ?? []).length === 2 && selD?.label === "article.card" && selD.width === w && selD.selector.endsWith(":nth-child(3)") && now.split(" · ").every(want) && !lint(root).length,
+      `Ctrl+D on card 1 at ${w} → ${added(htmlD, origHtml) || "nothing added"} · selected ${selD?.label} ${selD?.selector.split(" > ").at(-1)} at ${selD?.width} · shown ${now}`);
+    await undo();
+    check(readHtml() === origHtml, `Ctrl+Z → HTML ${readHtml() === origHtml ? "as the original" : "DIFFERENT"}`);
+  }
 
   // 768 (off the source): the same drag = `order` in the @media (540px < width <= 768px) of the
   // <style>@scope of the 1st and the 3rd card (each gains one as 1st child, on lines of its own),

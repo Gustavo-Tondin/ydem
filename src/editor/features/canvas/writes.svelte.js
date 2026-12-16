@@ -128,6 +128,32 @@ export function writes(c) {
     for (const g of c.frames) if (g.src === f.src) frameRefs[g.key]?.insertLive(r.path, html, only && g.width !== f.width);
     selectPath(k, r.path);
   }
+  // Ctrl+D (as Figma's): each selected element copied right after it, the copies selected, one Ctrl+Z
+  // step; off the source shown at that width only (D5, as the dock's tools).
+  async function duplicate() {
+    const [k, nodes] = [c.selection.key, group()], f = c.frames.find((g) => g.key === k);
+    if (nodes.some((n) => n.path.length < 2)) return say("Select a layer to duplicate");
+    const only = (n) => !f.source && { width: f.width, display: frameRefs[k]?.displayAt(n.path) || "block" };
+    const r = await edit({ page: f.src, op: "batch", edits: nodes.map((n) => ({ op: "copy", path: n.path, el: elOf(n), only: only(n) })) });
+    if (r.error) return say(refusal(r.error));
+    for (const g of c.frames) if (g.src === f.src) for (const n of nodes.toReversed()) frameRefs[g.key]?.copyLive(n.path, !f.source && g.width !== f.width);
+    selectPaths(k, lastAt(r.all.map((a) => a.path), lastOf(nodes)));
+  }
+  // Ctrl+Alt+G and Ctrl+Backspace (as Figma's) on the source: the selected siblings into a new Frame
+  // at the first's place, selected; or each selected taken out, its children in its place, selected
+  // (its own style and classes go, said). Off the source a width changes only its own values.
+  async function wrapLayers(out) {
+    const [k, nodes] = [c.selection.key, group()], f = c.frames.find((g) => g.key === k);
+    if (!f.source) return say(`${out ? "Ctrl+Backspace" : "Ctrl+Alt+G"} on the ${f.spec.source} frame: the others change only their own values`);
+    if (nodes.some((n) => n.path.length < 2)) return say("Select a layer");
+    const r = await edit(out ? { page: f.src, op: "batch", edits: nodes.map((n) => ({ op: "unwrap", path: n.path, el: elOf(n) })) }
+      : { page: f.src, op: "wrap", paths: nodes.map((n) => n.path), els: nodes.map(elOf), named: "Frame" });
+    if (r.error) return say(refusal(r.error));
+    for (const g of c.frames) if (g.src === f.src) out ? nodes.toReversed().forEach((n) => frameRefs[g.key]?.unwrapLive(n.path)) : frameRefs[g.key]?.wrapLive(nodes.map((n) => n.path));
+    if (!out) return selectPath(k, r.path);
+    selectPaths(k, r.all.flatMap((a) => a.paths));
+    if (r.all.some((a) => a.lost)) say("Its own style went with it");
+  }
   // {tag, classes} for html-edit's check; the width a write in `f` goes to, with its page's
   // breakpoints (D15; the main writes with the page's own).
   const elOf = (node) => ({ tag: node.tag, classes: [...node.classes] });
@@ -273,14 +299,17 @@ export function writes(c) {
   // the pointer}) the pressed one follows the pointer and the drop takes them all there, side by
   // side in the file's order (`moveAll`), or, on a variation, as one block among their siblings
   // (`orderAll`; of different parents: refused); nothing goes into one of them.
+  // With Alt (at the press or on the way) one element on the source leaves a copy where it was: the
+  // copy written right after it and it moved, one Ctrl+Z step; it stays selected where dropped.
   let refused = $state(false);
   function lift(e, many = null) {
     const [k, x0, y0, nodes] = [c.selection.key, e.clientX, e.clientY, many && group()];
     const path = nodes ? nodes.find((n) => n.path.every((v, i) => v === many.under[i])).path : c.selection.path;
     const variation = !c.frames.find((f) => f.key === k)?.source;
     const apart = nodes && variation && new Set(nodes.map((n) => n.path.slice(0, -1).join())).size > 1;
-    let held = null;
+    let [held, alt] = [null, e.altKey];
     const move = (e) => {
+      alt ||= e.altKey;
       if (!held && Math.hypot(e.clientX - x0, e.clientY - y0) < 3) return;
       held ??= frameRefs[k]?.lift([...path], variation, x0, y0, nodes?.map((n) => n.path)) ?? (stop(), null);
       if (held) refused = !held.to(e.clientX, e.clientY, e) || apart;
@@ -290,8 +319,19 @@ export function writes(c) {
       stop();
       if (nodes && !held) return void (c.selection = many.one);
       if (apart) return void held.back();
-      const op = held?.drop(); // the page stays as dropped; a refused write puts it back
+      const dup = alt && !nodes && !variation;
+      if (dup && held?.free) {
+        const r = await edit({ page: pageOf(k), op: "copy", path: [...path] }); // before the drop writes its sides: the copy keeps the old ones
+        if (r.error) return held.back(), say(refusal(r.error));
+      }
+      const op = held?.drop(dup); // the page stays as dropped; a refused write puts it back
       if (!op) return;
+      if (dup) {
+        const [from, to] = [[...op.from.path], [...op.to.path]];
+        const r = await edit({ page: pageOf(k), op: "batch", edits: [{ op: "copy", path: from, el: elOf(op.from) }, { op: "move", from, to, index: op.index, fromEl: elOf(op.from), toEl: elOf(op.to) }] });
+        if (r.error) return frameRefs[k]?.changed(pageOf(k), true), say(refusal(r.error)); // the frame reads the file again
+        return selectPath(k, r.all[1].path);
+      }
       if (nodes && variation) return void ((await orderAll(k, op.parent, op.kids.filter((n) => !among(nodes, n)), op.parent.kids.filter((n) => among(nodes, n)), op.kids.slice(0, op.moved).filter((n) => !among(nodes, n)).length)) !== undefined && held.back());
       if (nodes) return held.back(), void moveAll(k, nodes, op.to, op.index, k); // the pressed one back, then all of them, no frame painted between
       const hit = !variation && frameRefs[k]?.at(op.path);
@@ -305,5 +345,5 @@ export function writes(c) {
     addEventListener("pointerup", up);
     addEventListener("keydown", esc, true); // before the canvas's Esc, which selects the parent
   }
-  return { get refused() { return refused; }, add, paste, offSource, moveLayer, insertHtml, deleteLayer, deleteLayers, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll, group, lastAt, nudge, lift };
+  return { get refused() { return refused; }, add, paste, duplicate, wrapLayers, offSource, moveLayer, insertHtml, deleteLayer, deleteLayers, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll, group, lastAt, nudge, lift };
 }

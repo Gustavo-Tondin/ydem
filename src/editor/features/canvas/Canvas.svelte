@@ -336,10 +336,15 @@
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyZ") {
       e.preventDefault();
       history(e.shiftKey);
-    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyD" && editing && design && !e.repeat && selection) {
+    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyD" && editing && !e.repeat && selection && mode !== "use") {
       e.preventDefault(); // the first frame is index 0
-      if (framePicked() != null) frameDuplicate(framePicked());
-      else say("Ctrl+D duplicates a frame: press Esc to select the frame");
+      if (design && framePicked() != null) frameDuplicate(framePicked());
+      else duplicate();
+    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.altKey ? e.code === "KeyG" : e.code === "Backspace") && editing && !e.repeat && selection && mode !== "use" && !menuOpen && !ctxOpen) {
+      e.preventDefault(); // Ctrl+Alt+G wraps, Ctrl+Backspace takes out; a design canvas's frames by its own writes
+      const out = !e.altKey;
+      if (design && selectedAll.length && selectedAll.every((s) => s.path.length === 2)) frameWrap(out ? [[...selection.path]] : selectedAll.map((s) => [...s.path]), out);
+      else wrapLayers(out);
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyV" && editing && !e.repeat && mode !== "use") {
       e.preventDefault();
       paste();
@@ -382,9 +387,10 @@
     }
     const frame = e.target.closest?.(".frame");
     const label = e.target.closest?.(".frame__bar");
-    // The page with Alt (B1): its frame goes, nothing selected.
+    // The page with Alt (B1): its frame goes, nothing selected; pressed on the selection, Alt copies it instead (P1a 7, `lift`).
     const loose = editing && !design && frame && !e.shiftKey && plates.list.find((p) => p.shown.some((f) => f.key === frame.dataset.key))?.whole;
-    if (loose && e.altKey && mode === "select" && !label) return void carry(e, { frame: frame.dataset.key });
+    const onSel = (k) => selection?.key === k && ((p) => p && selection.path.every((v, i) => v === p[i]))(frameRefs[k]?.pick(e.clientX, e.clientY)?.path);
+    if (loose && e.altKey && mode === "select" && !label && !onSel(frame.dataset.key)) return void carry(e, { frame: frame.dataset.key });
     const hit = frame && (label || e.target.closest(".frame__hit")) && frameRefs[frame.dataset.key]?.pick(label ? undefined : e.clientX, e.clientY);
     if (!hit) return (selection = null);
     const { path, levels } = hit;
@@ -467,12 +473,12 @@
   };
   const w = writes(c);
   export const { add, moveLayer, insertHtml, deleteLayer, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll } = w;
-  const { paste, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
+  const { paste, duplicate, wrapLayers, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
   const plates = platesOf(c);
   const { carry, stretch, size } = plates;
   const dr = drawing(c, plates.unshift);
   const { draw, drawn } = dr;
-  const { framePicked, frameDuplicate, frameDrag, drawFrame, frameRename, frameMenu } = designCanvas(c, dr, insertHtml);
+  const { framePicked, frameDuplicate, frameWrap, frameDrag, drawFrame, frameRename, frameMenu } = designCanvas(c, dr, insertHtml);
 </script>
 
 <svelte:window onkeydown={key} onkeyup={key} onblur={() => ((space = false), (alt = false))} />

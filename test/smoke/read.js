@@ -6,8 +6,9 @@
 // its script puts, nor in the off-screen render; converted (TEST_COPY_TO), the dialog says "2 of 2
 // frames match the site" (the original measured with its script run) and lists main.js. Convert to
 // a copy of site-exemplo: "10 of 10 frames match the site", .btn:hover in the list; Open the copy:
-// the window on the copy, editable (the dock back, no bar), its lint empty; the original as it was. In the copy: Delete (an app write), then the "AI" adds a page out of the format:
-// View only, and Ctrl+Z still undoes the Delete; the page taken away, editable again. Each
+// the window on the copy, editable (the dock back, no bar), its lint empty; the original as it was. In the copy: Delete (an app write), then the "AI" adds a page with details out of the format
+// (D11: "2 warnings" beside the folder's name, still editable) and takes it away, then takes styles.css away:
+// View only, and Ctrl+Z still undoes the Delete; the sheet back, editable again. Each
 // conversion's button counts its steps (D10: "Converting 1 of 1", "Comparing 1 of 2"…) before the
 // result. Convert this folder (D11) on another copy of site-exemplo: the folder converted in place,
 // its files as they were in .<app>/original (a nested .git too; the folder's own .git stays), the
@@ -130,18 +131,26 @@ export default async function read(t) {
   for (const t0 = Date.now(); disk(copy) === before2 && Date.now() - t0 < 5000; ) await wait(50);
   const deleted = disk(copy) !== before2;
   await wait(1100);
+  // D11: a page with details out of the format only warns (the bar's count, the folder edits);
+  // a sheet gone locks the folder (a file deleted is no undo step of its own).
   writeFileSync(join(copy, "extra.html"), '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n    <title>extra</title>\n</head>\n<body>\n    <p style="color: red !important">extra</p>\n</body>\n</html>\n');
+  await until('!!document.querySelector("[data-format]")', 8000).catch(() => {});
+  const warned = await js('({ chip: document.querySelector("[data-format]")?.textContent.trim() ?? null, bar: !!document.querySelector("[data-view-only]") })');
+  rmSync(join(copy, "extra.html"));
+  await until('!document.querySelector("[data-format]")', 8000).catch(() => {});
+  const sheet = readFileSync(join(copy, "styles.css"), "utf8");
+  rmSync(join(copy, "styles.css"));
   await until('!!document.querySelector("[data-view-only]")', 8000).catch(() => {});
   const s3 = await shell();
   send({ type: "keyDown", keyCode: "Z", modifiers: ["control"] });
   await until('document.querySelector(".notice")?.textContent.startsWith("Undone")', 5000).catch(() => {});
   const notice3 = await js('document.querySelector(".notice")?.textContent ?? ""');
   const still = (await shell()).bar?.startsWith("View only");
-  rmSync(join(copy, "extra.html"));
+  writeFileSync(join(copy, "styles.css"), sheet);
   await until('!document.querySelector("[data-view-only]")', 8000).catch(() => {});
   const s4 = await shell();
-  const readUndoOk = deleted && s3.bar?.startsWith("View only") && still && notice3.startsWith("Undone") && disk(copy) === before2 && !s4.bar;
-  console.log(`read: the copy, Delete on ${q.tag} (${deleted ? "written" : "NOT WRITTEN"}), the "AI" adds extra.html out of the format → "${s3.bar}" · Ctrl+Z → "${notice3}", still ${still ? "View only" : "EDITABLE"} · extra.html taken away → ${s4.bar ? "STILL VIEW ONLY" : "editable"}, the copy ${disk(copy) === before2 ? "as before the Delete" : "DIFFERENT"} · ${readUndoOk ? "ok" : "WRONG"}`);
+  const readUndoOk = deleted && warned.chip === "2 warnings" && !warned.bar && s3.bar?.startsWith("View only") && still && notice3.startsWith("Undone") && disk(copy) === before2 && !s4.bar;
+  console.log(`read: the copy, Delete on ${q.tag} (${deleted ? "written" : "NOT WRITTEN"}), the "AI" adds extra.html with details out of the format → "${warned.chip}", ${warned.bar ? "VIEW ONLY" : "editable"} · takes styles.css away → "${s3.bar}" · Ctrl+Z → "${notice3}", still ${still ? "View only" : "EDITABLE"} · styles.css back → ${s4.bar ? "STILL VIEW ONLY" : "editable"}, the copy ${disk(copy) === before2 ? "as before the Delete" : "DIFFERENT"} · ${readUndoOk ? "ok" : "WRONG"}`);
 
   // Convert this folder: a folder that cannot be written is refused, untouched; then a copy of
   // site-exemplo converted in place, its original in .<app>/original, reopened editable.

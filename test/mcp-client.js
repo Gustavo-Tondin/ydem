@@ -364,8 +364,8 @@ try { fixture: {
     assert.ok(!(await call("open", { folder: sock })).isError);
     try {
       const r = await call("check", { page: "pagina.html", widths: [360] });
-      assert.match(r.text, /^format: \d+ problems \(view only in the app until fixed\)\n/, r.text);
-      assert.match(r.text, /^  - components\.css:0 sheet-missing: components\.css is missing$/m, r.text);
+      // D11: the missing sheet blocks (the folder), the page's links only warn; the blocking first.
+      assert.match(r.text, /^format: \d+ blocking \(the app only views the folder until fixed\), \d+ warnings? \(the app still edits\)\n  - components\.css:0 sheet-missing \(blocks\): /, r.text);
       assert.match(r.text, /^  - pagina\.html:1 html-sheets: links no stylesheet; the format links tokens\.css, components\.css, styles\.css, in this order$/m, r.text);
       assert.ok(!r.text.includes("sub/b.html"), r.text);
       return `\n${r.text.replace(/^/gm, "     ")}`;

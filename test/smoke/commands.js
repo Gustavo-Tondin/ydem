@@ -11,7 +11,7 @@ export default async function commands(t) {
   // byte, and one Ctrl+Z gives the files back as they were. Breakpoint add 600, remove 540 and make
   // 768 the source of sobre.html (canvas main); remove 360, on both canvases, one step; Create
   // component "aviso" from the <p> of "Bloco alto" by selector; Page "Contato" 800 wide. With no
-  // window (D6), the same bytes straight to disk; a folder out of the format refuses.
+  // window (D6), the same bytes straight to disk; D11: a file with a blocking problem refuses (a sheet: every write), a warning does not.
   const MAIN = ".ydem/canvas/main.html";
   const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(dir, join(d.parentPath, d.name)));
   const snap = (dir = root) => new Map(files(dir).toSorted().map((f) => [f, readFileSync(join(dir, f), "utf8")]));
@@ -76,9 +76,19 @@ export default async function commands(t) {
   const want = byCommand.get("breakpoint add 600");
   await served.edit("breakpoint", { page: "sobre.html", width: 600, op: "add" });
   const off = differ(want, snap(dir));
-  writeFileSync(join(dir, "sobre.html"), readFileSync(join(dir, "sobre.html"), "utf8").replace("</body>", "<script></script></body>"));
-  const refused = await served.edit("page", { name: "Outra" }).then(() => null, (e) => e.message);
-  check(!off.length && /^view only/.test(refused ?? ""), `no window: breakpoint add 600 → ${off.length ? `DIFFERS in ${off.join(" ")}` : "the same bytes as with the window"} · out of the format → ${refused ?? "WRITTEN"}`);
+  // D11: a detail out of the format (a <script>) only warns; a page whose <style> is out of the
+  // form refuses a write to it, not one to another page; a sheet that does not parse, every write.
+  const add = (f, more) => writeFileSync(join(dir, f), readFileSync(join(dir, f), "utf8").replace(/(<\/body>|\}\n$)/, `${more}$1`));
+  const tried = (command, e) => served.edit(command, e).then(() => null, (err) => err.message);
+  add("sobre.html", "<script></script>");
+  const warned = await tried("page", { name: "Outra" });
+  add("sobre.html", '<div data-name="X"><style>b { color: red; }</style><b>x</b></div>');
+  const page = await tried("breakpoint", { page: "sobre.html", width: 500, op: "add" });
+  const other = await tried("page", { name: "Outra 2" });
+  add("styles.css", ".x {");
+  const sheet = await tried("page", { name: "Outra 3" });
+  check(!off.length && !warned && /^view only: sobre\.html/.test(page ?? "") && !other && /^view only: styles\.css/.test(sheet ?? ""),
+    `no window: breakpoint add 600 → ${off.length ? `DIFFERS in ${off.join(" ")}` : "the same bytes as with the window"} · a <script> → ${warned ?? "written"} · sobre.html out of the form → ${page ?? "WRITTEN"}, another page ${other ?? "written"} · styles.css → ${sheet ?? "WRITTEN"}`);
 
   console.log(log.join("\n"));
   console.log(`commands: ${ok ? "ok" : "FAIL"}`);

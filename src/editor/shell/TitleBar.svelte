@@ -6,12 +6,13 @@
   window.bridge.getInfo().then((i) => (info = i));
   // The folder's menu (design/ydem-ui/formato-exportar.html): Export… and Organize… only in the format;
   // Organize… opens the Organize of the Styles tab (`onorganize`).
-  let { onorganize } = $props();
+  // `access` (App's): the format's problems beside the folder's name, when the folder still edits (D11).
+  let { onorganize, access = null } = $props();
   let menu, exporter;
   let editable = $state(false);
-  const access = async () => (editable = (await window.bridge.getAccess()).access === "edit");
-  access();
-  const toggle = (e) => e.newState === "open" && access();
+  const readEditable = async () => (editable = (await window.bridge.getAccess()).access === "edit");
+  readEditable();
+  const toggle = (e) => e.newState === "open" && readEditable();
 
   // The window's buttons as in jott: where and in what order the desktop says (info.buttons), a
   // glyph at rest, a disc under the pointer, red only on close.
@@ -37,6 +38,12 @@
     <!-- the open projects will sit behind this icon (a list, in the roadmap); only the current one is named -->
     <span class="titlebar__projects" role="img" aria-label="Open projects" title="Open projects"><Icon name="tabs" /></span>
     <button class="titlebar__folder" popovertarget="folder-menu" aria-haspopup="menu" data-folder-menu><Icon name="folder-simple" />{info.project}<Icon name="caret-down" /></button>
+    {#if access?.access === "edit" && access.count}
+      {@const shut = access.locked.join(", ")}
+      <span class="titlebar__format" class:is-locked={shut} title="{access.count} problem{access.count === 1 ? "" : "s"} of the format{shut ? `; ${shut}: view only until fixed` : ""}" data-format>
+        <Icon name={shut ? "eye" : "warning"} />{shut ? `${shut} · view only` : `${access.count} warning${access.count === 1 ? "" : "s"}`}
+      </span>
+    {/if}
   </p>
   {@render buttons(info.buttons.right)}
 </header>

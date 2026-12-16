@@ -95,7 +95,7 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
   // {op: "width", width, to}: a width's value changed on every section of the page (C2);
   // {op: "height", width, height}: its Height, a number Fixed, null Auto (H3, `pageHeight`).
   const canvas = ({ file, op, line, src, width, x, y, ref, path, state, sense, to, places, box, height }) => {
-    writable();
+    writable(src ? [src] : []);
     ({ file } = loadCanvas(root, file));
     const html = read(file);
     if (html === undefined) throw new Error(`the project has no ${file}`);
@@ -119,7 +119,7 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
   // Width `width` of page `src` becomes `to` on every section that has it, in every canvas, the
   // page's <style>s with it (`rebreak` move), one undo step. It stays between its neighbours.
   const moveWidth = (src, width, to) => {
-    writable();
+    writable([src]);
     if (!Number.isInteger(to)) throw new Error(`bad width "${to}" (200-3840)`);
     if (isGroup(src)) throw new Error(`${src} keeps its Device's breakpoints`);
     const { widths = [] } = specOf(src), list = widths.toSorted((a, b) => a - b), i = list.indexOf(width);
@@ -304,7 +304,7 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
       if (selector !== undefined)
         ({ path, ...el } = await render(`http://127.0.0.1:${port}/project/${encodeURI(page)}`, specOf(page).source ?? 1440, (r) => r.run("path", { selector })));
       if (!Array.isArray(path) || !path.every((i) => Number.isInteger(i) && i >= 0)) throw new Error(`bad path ${JSON.stringify(path)} (child indices from <html>)`);
-      writable();
+      writable([page]);
       const html = read(page);
       if (el) locate(html, path, el);
       write([[page, rename(html, path, name).text]]);

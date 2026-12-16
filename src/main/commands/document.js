@@ -41,7 +41,7 @@ export function register(ipc, c) {
   // page (the selection of several elements) → {all: [{path, shift?}]}; the page written once, one
   // undo step, one that fails leaves it as it was (`pageEdit`, src/core/components/page-edit.js).
   ipc.handle("edit-html", attempt((_event, edit) => {
-    c.writable();
+    c.writable([edit.page]);
     const { writes, reply } = pageEdit(c.root, edit, { spec: (source) => c.s.specOf(edit.page, source), variation: c.variation });
     c.put(writes);
     return reply;

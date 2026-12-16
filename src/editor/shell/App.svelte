@@ -20,9 +20,10 @@
   // anything but a number (an older main under a hot-reloaded editor) keeps the design's.
   window.bridge.getInfo().then(({ radius }) => Number.isFinite(radius) && document.documentElement.style.setProperty("--app-radius-window", `max(0px, calc(${radius}px - var(--app-gutter)))`));
 
-  // A folder in the format is edited; any other is only viewed (decision 5): pages, layers,
-  // selection, zoom and Code, nothing written, no script run. Asked again at each change on disk
-  // (the AI may put the folder in the format or take it out). {access, count} | null until known.
+  // A folder edits unless a sheet is out of the format (D11; decision 5: then only viewed: pages,
+  // layers, selection, zoom and Code, nothing written, no script run); a page with a blocking problem
+  // is not written (`locked`), the rest of the problems only warn. Asked again at each change on disk
+  // (the AI may fix the folder or break it). {access, count, locked} | null until known.
   let access = $state(null);
   const editing = $derived(access?.access === "edit");
   const readAccess = () => window.bridge.getAccess().then((a) => (access = a), (e) => console.warn(e.message));
@@ -196,7 +197,8 @@
 
 {#snippet designView(shown)}
   <!-- The style panel stays mounted under the Code tab: it reads the rules both show and keeps its choice of rule. -->
-  <div class="panel__pane" class:is-inert={!editing} inert={!editing} hidden={!shown}>
+  {@const off = !editing || access.locked.includes(selected?.page)}
+  <div class="panel__pane" class:is-inert={off} inert={off} hidden={!shown}>
     <StylePanel bind:this={design} {selected} others={[...selection.filter((o) => o.path.join() !== selected?.path.join()), ...twins]} onrules={(r) => (rules = r)}
       previewOwn={(...a) => canvas.previewOwn(...a)} onpaths={(paths, shifts) => (canvas.shiftAll(shifts), paths && canvas.selectPaths(selected.key, paths))}
       onmatch={() => canvas.selectMatching(selected.key, selected.path)} onpick={pickInGroup} onhold={(st) => canvas.holdState(selected.page, selected.path, st)}
@@ -215,7 +217,7 @@
 <svelte:window onkeydowncapture={canvases.carryKey} onkeyupcapture={canvases.carryKey} />
 
 <div class="app" style:--left-w="{panels.ui.left}rem" style:--right-w="{panels.ui.right}rem" style:--cover-left="{cover[0]}rem" style:--cover-right="{cover[1]}rem" style:--split={panels.ui.split == null ? null : `${panels.ui.split}%`}>
-  <TitleBar onorganize={organize} />
+  <TitleBar onorganize={organize} {access} />
 
   <!-- the drag of a page onto a canvas, from any of its rows (carryDown) -->
   <nav class="panel" aria-label="Pages and layers" hidden={!panels.open.left} onpointermove={canvases.carryMove} onpointerup={canvases.carryUp} onpointercancel={() => (canvases.carry = null)}>

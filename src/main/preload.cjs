@@ -15,9 +15,9 @@ contextBridge.exposeInMainWorld("bridge", {
   // getUi() → {left?, right?, split?, vars?} kept in the app's ui.json; setUi({left, right, split, vars}) → undefined.
   getUi: () => ipcRenderer.invoke("get-ui"),
   setUi: (ui) => ipcRenderer.invoke("set-ui", ui),
-  // getAccess() → {access: "edit" | "read", count}: "edit" when the folder is in the format (`count`,
-  // the lint's problems, 0), else "read" (every write below answers "view only: the folder is not
-  // in the format"). Read again at every call.
+  // getAccess() → {access: "edit" | "read", count, locked}: "read" when a sheet has a blocking problem
+  // (D11), else "edit"; `count` the lint's problems, `locked` the files with a blocking one (a write
+  // to one answers "view only: <file> is not in the format"). Read again at every call.
   getAccess: () => ipcRenderer.invoke("get-access"),
   // convert() → {copy: folder, name, frames: page × width pairs compared, same: how many without a
   // pixel of difference, worst: {page, width, share: % of its pixels} | null, lint: the copy's

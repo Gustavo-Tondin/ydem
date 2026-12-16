@@ -50,6 +50,19 @@
   background: var(--app-veil);
 }
 
+/* the format's problems when the folder still edits (D11): warnings, or a file view only */
+.titlebar__format {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--app-warn);
+  --icon-size: 0.875rem;
+}
+
+.titlebar__format.is-locked {
+  color: var(--app-on-island-weak);
+}
+
 .titlebar__menu {
   position-anchor: --folder;
   inset: auto;

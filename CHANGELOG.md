@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.119.0 · 2026-12-16
+
+### Changed
+- **Um detalhe de formato não tranca mais a pasta.** Só trava o que o app estragaria ao gravar: uma folha que não abre, falta ou está fora do `@layer` tranca a pasta inteira (como antes, com a barra View only); um `<style>` de elemento fora da forma, um `style=""` ilegível ou os dois juntos trancam só aquela página. O resto (classe que nenhuma folha define, `<script>`, texto solto, `!important`, a cascata antiga `max-width`…) vira aviso: a pasta edita.
+- **Aviso ao lado do nome da pasta,** na barra do topo: "14 warnings" em ocre quando só há avisos, ou "index.html · view only" quando uma página ficou trancada; o painel de estilo fica inerte com um elemento dessa página selecionado, e o que gravaria nela responde "view only: index.html is not in the format".
+- **Componente com breakpoint no canvas de desenho:** a top-bar (ou qualquer parte com `@media` no `<style>`) entra num desenho e o `check` só avisa (`design-media`); gravar nesse elemento recusa com uma mensagem que diz o que fazer, sem mexer no arquivo, e o resto do frame edita.
+- **MCP:** `project_info` e `check` dizem `format: clean`, `N blocking (…)` e `N warnings (the app still edits)`, com os que trancam primeiro e marcados `(blocks)`.
+- **Convert:** a cópia convertida e o Convert this folder contam só os problemas que trancam.
+
 ## 0.118.0 · 2026-12-16
 
 ### Added

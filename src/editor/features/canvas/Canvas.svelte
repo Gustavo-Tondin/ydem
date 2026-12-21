@@ -376,7 +376,9 @@
   // takes it out (in another frame it selects alone). On press, not on release.
   // Shift + click on the bar of another frame of the plate's page adds that breakpoint (C4): the same
   // selection there too; again, it goes (the one clicked last, the next one picked takes its place).
+  let entered = false; // the last press of a fast series went one element in: that double click does not type
   function select(e) {
+    entered = false;
     if (panning || e.button !== 0 || mode === "use" || mode === "page" || mode === "frame" || mode === "text" || e.target.closest?.(".plate__head, .plate__edge, .sel__grip, .sel__size, .draw, .frame__edge, .design__field")) return;
     // A design canvas (CL, D9): a frame's name selects it; in the world a click starts inside a
     // frame (as Figma's), and off every frame selects nothing.
@@ -418,6 +420,7 @@
     const inside = cur?.every((v, i) => v === path[i]);
     const at = cur ? levels.findLastIndex((n) => n <= cur.length) : design ? 2 : 1;
     const depth = e.ctrlKey || e.metaKey ? path.length : label ? levels[0] : inside ? Math.min(cur.length + (e.detail > 1), path.length) : levels[Math.min(at, levels.length - 1)];
+    entered = !!inside && e.detail > 1 && depth > cur.length;
     if (design && depth < 2) return (selection = null);
     // A variation made in place (D13): only the instance and what is in it take a click.
     if (placing.at && !(pageOf(frame.dataset.key) === placing.at.page && depth >= placing.at.path.length && placing.at.path.every((v, i) => v === path[i]))) return;
@@ -515,7 +518,7 @@
   data-view="{view.x} {view.y} {view.z}"
   {@attach (node) => ((el = node), node.addEventListener("wheel", vp.wheel, { passive: false }), node.addEventListener("mousedown", select))}
   onpointerdown={down}
-  ondblclick={(e) => editing && mode === "select" && tx.dbl(e)}
+  ondblclick={(e) => editing && mode === "select" && !entered && tx.dbl(e)}
   onpointermove={move}
   onpointerup={() => (drag = null)}
   oncontextmenu={context}

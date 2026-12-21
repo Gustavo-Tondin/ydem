@@ -122,7 +122,4 @@ app.whenReady().then(async () => {
 // No page of a project opens a window (window.open, target="_blank"): it would be a window of the
 // app, outside the canvas.
 app.on("web-contents-created", (_event, contents) => contents.setWindowOpenHandler(() => ({ action: "deny" })));
-// No spellchecker: on Linux it downloads its dictionary from Google at the first window, a
-// connection the app must not open (only fonts and, if on, the update check).
-app.on("session-created", (session) => (session.setSpellCheckerEnabled(false), session.setSpellCheckerLanguages([])));
 app.on("window-all-closed", () => (idle ? linger() : app.quit()));

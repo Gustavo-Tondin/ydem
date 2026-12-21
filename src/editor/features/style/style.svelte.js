@@ -48,7 +48,7 @@ export class Style {
       const call = ++this.#asked;
       const [{ page, width, selector, path, node }, of] = untrack(() => [this.selected, this.el]); // the key already holds them
       window.bridge.inspect({ page, width, selector, path: [...path], el: { tag: node.tag, classes: [...node.classes] }, state: untrack(() => stateOf(this.selected)) })
-        .then((r) => call === this.#asked && (this.rules = { ...r, for: of }), (e) => call === this.#asked && ((this.rules = null), console.warn(e.message)));
+        .then((r) => call === this.#asked && (this.rules = r && { ...r, for: of }), (e) => call === this.#asked && ((this.rules = null), console.warn(e.message)));
     });
     $effect(() => props().onrules(this.ready ? this.rules : null));
   }

@@ -3,7 +3,7 @@ import { clipboard, dialog, nativeImage } from "electron";
 import { fileURLToPath } from "node:url";
 import { componentOwn, isGroup, pageEdit } from "../../core/components/index.js";
 import { IMAGE, images, ownStyle, putImage } from "../../core/document/index.js";
-import { readAt, resolveInside } from "../../core/kit/index.js";
+import { exists, readAt, resolveInside } from "../../core/kit/index.js";
 import { render } from "../render.js";
 import { matchedRules } from "../rules.js";
 import { attempt } from "./index.js";
@@ -13,7 +13,12 @@ export function register(ipc, c) {
   // element's own <style> is the group with origin "own"). With `path` (child indices from <html>),
   // its own CSS from the file (`own`: `ownStyle`'s {form, decls}, or {error}).
   ipc.handle("inspect", async (_event, { page, width, selector, path, el, state }) => {
-    const r = await render(`http://127.0.0.1:${c.port}/project/${encodeURI(page)}`, width, (r) => matchedRules(r.dbg, selector));
+    const r = await render(`http://127.0.0.1:${c.port}/project/${encodeURI(page)}`, width, (r) => matchedRules(r.dbg, selector)).catch((e) => {
+      // The page deleted (a canvas undone) or the window closed while it rendered: nobody to answer.
+      if (c.win.isDestroyed() || !exists(c.root, page)) return null;
+      throw e;
+    });
+    if (!r) return null;
     const html = path && resolveInside(c.root, page) && c.read(page);
     if (html) {
       try {

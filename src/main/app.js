@@ -1,4 +1,4 @@
-import { BrowserWindow, session } from "electron";
+import { app, BrowserWindow, session } from "electron";
 import { basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_DIR, CANVAS_DIR, COMPONENTS, loadCanvas, loadCanvases } from "../core/canvas/index.js";
@@ -12,6 +12,10 @@ import { structure, writeFiles } from "./structure.js";
 import { watchProject } from "./watch.js";
 
 const repo = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
+
+// No spellchecker: on Linux it downloads its dictionary from Google at the first window, a
+// connection the app must not open (only fonts and, if on, the update check).
+app.on("session-created", (session) => (session.setSpellCheckerEnabled(false), session.setSpellCheckerLanguages([])));
 
 // Starts the Vite dev server with /project proxied to the project server.
 async function startVite(port) {
@@ -122,8 +126,8 @@ export async function openProject(root, { dev = false, show = true, focus = true
     const files = ["html", "css", "js", "svg"].flatMap((ext) => listFiles(c.root, `.${ext}`));
     // listFiles skips dot folders: the app's canvases join by hand, so their writes undo too (a
     // design canvas unknown here would be undone into nothing: deleted).
-    const app = [...loadCanvases(c.root).map((x) => x.file).filter((f) => f.startsWith(CANVAS_DIR)), COMPONENTS, ...groupFiles(), ...designFiles(c.root)];
-    known = new Map([...files, ...app].map((p) => [p, c.read(p)]).filter(([, t]) => t !== undefined));
+    const appFiles = [...loadCanvases(c.root).map((x) => x.file).filter((f) => f.startsWith(CANVAS_DIR)), COMPONENTS, ...groupFiles(), ...designFiles(c.root)];
+    known = new Map([...files, ...appFiles].map((p) => [p, c.read(p)]).filter(([, t]) => t !== undefined));
     c.history = createHistory();
     c.made.clear();
     c.variation = null;

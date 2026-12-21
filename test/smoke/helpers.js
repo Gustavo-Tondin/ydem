@@ -84,7 +84,7 @@ export function helpers(t) {
   const selectorOf = (p) => `:root${p.split(" ").map((i) => ` > :nth-child(${+i + 1})`).join("")}`;
   const tap = async (q) => {
     click(await js(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`));
-    await wait(150);
+    await Promise.all([wait(150), painted()]);
   };
   // What a module starts from, whatever ran before it: every frame loaded, no reload on its way in
   // behind one (a write the module before left) and no wave still crossing.

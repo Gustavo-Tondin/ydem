@@ -5,7 +5,7 @@ import { loadCanvas } from "../../src/core/canvas/index.js";
 import { wait } from "./helpers.js";
 
 export default async function variant(t) {
-  const { click, js, pick, png, root, send, until, win } = t;
+  const { click, js, pick, png, root, send, settled, until, win } = t;
   // Right button on sobre.html (site-formato, a copy): remove its 540 from a frame's menu (one
   // line of the canvas), add it back from the plate head's menu (the file as it was), type 600 in
   // the width field always there (one line), make 360 the source (data-source="360", Primary there, Remove
@@ -88,6 +88,9 @@ export default async function variant(t) {
   const page = join(root, "sobre.html"), other = join(root, ".ydem/canvas/fluxo.html");
   const [p4, o4] = [readFileSync(page, "utf8"), readFileSync(other, "utf8")];
   const boxes = () => js(`JSON.stringify([...document.querySelectorAll('iframe[data-src="sobre.html"]')].map((f) => ({ f, d: f.contentDocument })).map(({ f, d }) => [f.dataset.width, f.dataset.version, [...d.body.querySelectorAll("*")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" ")]))`).then(JSON.parse);
+  // The frames drawn above may still be loading: what the switch is measured against waits for them.
+  await settled();
+  await until('fs.every(({ d }) => d.fonts.status === "loaded")');
   const b4 = await boxes();
   await right(frameOf(1024));
   const onBp = await menu();
@@ -104,6 +107,8 @@ export default async function variant(t) {
   const at4 = (b) => JSON.stringify(b.map(([w, , x]) => [w, x]));
   let b5 = await boxes();
   for (const t0 = Date.now(); at4(b5) !== at4(b4) && Date.now() - t0 < 3000; ) await wait(100), (b5 = await boxes());
+  // Which boxes moved, for the log: width, how many boxes before → after, the first one that differs.
+  const movedAt = () => b4.flatMap(([w, , x], i) => { const [a, b] = [x.split(" "), (b5[i]?.[2] ?? "").split(" ")], n = a.findIndex((v, k) => v !== b[k]); return n < 0 ? [] : [`${w}: ${a.length} → ${b.length}, #${n} ${a[n]} → ${b[n]}`]; }).join(" | ");
   const marks = await js(`JSON.stringify([...document.querySelectorAll(".frame")].filter((f) => f.querySelector('iframe[data-src="sobre.html"]')).map((f) => f.querySelector(".frame__bar b").textContent))`).then(JSON.parse);
   const p5 = readFileSync(page, "utf8"), o5 = readFileSync(other, "utf8");
   const sense5 = await pressed(), openAfter = await js('!!document.querySelector(".ctx:popover-open .ctx__sense")');
@@ -145,7 +150,7 @@ export default async function variant(t) {
   console.log(`  remove 540 → ${d1.length} line: ${d1[0]?.[1].trim()}`);
   console.log(`  add 540 from the head → ${t2 === t0 ? "the file as it was" : "NOT THE ORIGINAL"} · other 600 → ${d3.length} line: ${d3[0]?.[1].trim()}`);
   console.log(`  make 360 source → ${d4.length} line: ${d4[0]?.[1].trim()} · its menu ${onSource.join(" / ")} · Breakpoint + → ${plus[0]} panel, widths ${plus[1]}`);
-  console.log(`  toggle ${sense0} → ${sense5}, menu ${openAfter ? "kept open" : "CLOSED"} · Switch to ≥ → ${diff(t4, t5).length} canvas line, fluxo ${/ data-range="min"/.test(o5) ? "min" : "WRONG"}, sobre.html ${p5 === p4 ? "UNCHANGED" : "rewritten"}, boxes ${same(b5.map(([w, , x]) => [w, x]), b4.map(([w, , x]) => [w, x])) ? "the same" : "MOVED"}, bars ${marks.join(" ")} · Ctrl+Z → ${unswitched ? "the three files back" : "WRONG"}`);
+  console.log(`  toggle ${sense0} → ${sense5}, menu ${openAfter ? "kept open" : "CLOSED"} · Switch to ≥ → ${diff(t4, t5).length} canvas line, fluxo ${/ data-range="min"/.test(o5) ? "min" : "WRONG"}, sobre.html ${p5 === p4 ? "UNCHANGED" : "rewritten"}, boxes ${same(b5.map(([w, , x]) => [w, x]), b4.map(([w, , x]) => [w, x])) ? "the same" : `MOVED ${movedAt()}`}, bars ${marks.join(" ")} · Ctrl+Z → ${unswitched ? "the three files back" : "WRONG"}`);
   console.log(`  Ctrl+Z × 4 → ${undone.map((u) => (u ? "ok" : "WRONG")).join(" ")} · canvas ${(await sobre()).join(" ")} · ${ok ? "ok" : "FAIL"}`);
   if (!ok) return 1;
   await pick(); // the selection the next steps start from

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.126.1 · 2026-12-22
+
+### Fixed
+- Um duplo clique que entra num elemento e cai num texto só seleciona o texto, como no Figma; antes já abria a edição. O duplo clique num texto que já estava selecionado segue abrindo.
+- O painel não registra mais erro quando a página que ele lia é apagada ou a janela fecha.
+
 ## 0.126.0 · 2026-12-22
 
 ### Added

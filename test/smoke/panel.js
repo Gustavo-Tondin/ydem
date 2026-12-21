@@ -222,6 +222,7 @@ export default async function panel(t) {
   const [before5, v5] = [read(sobre), await frames(versions(sobre))];
   click(await at(`document.querySelector('.style [data-other-remove="mix-blend-mode"]')`));
   const o3 = await saved(sobre, before5, v5);
+  await until(`!document.querySelector('.style [data-other="mix-blend-mode"]')`).catch(() => {}); // the panel reads again; the check below says it
   const r3 = await rows();
   const o3ok = o3.changed && !has("mix-blend-mode") && r3 === "aspect-ratio=4 / 3 · filter=grayscale(1)";
   for (let i = 0; i < 3; i++) await undo(sobre);

@@ -58,14 +58,14 @@
 // Every flag at once, split over parallel processes: test/battery.js.
 // Usage:
 //   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
-import { app, nativeTheme } from "electron";
+import { app, nativeTheme, webContents } from "electron";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { openProject } from "../src/main/app.js";
 import { startControl } from "../src/main/control.js";
 import { render } from "../src/main/render.js";
 import { early, late, looking } from "./smoke/flags.js";
-import { helpers, wait } from "./smoke/helpers.js";
+import { helpers, wait as pause } from "./smoke/helpers.js";
 
 const args = process.argv.slice(2);
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
@@ -90,6 +90,21 @@ const run = async (t, flags) => {
   }
 };
 
+// A start that hangs (seen only inside the battery, inside openProject) says where and what the
+// page still waits for, and fails in 60 s.
+let stage = "ready";
+const stuck = async () => {
+  const wc = webContents.getAllWebContents()[0];
+  const code = `JSON.stringify({ state: document.readyState, frames: [...document.querySelectorAll("iframe")].map((f) => [f.src, f.contentDocument?.readyState]), loaded: performance.getEntriesByType("resource").map((r) => r.name) })`;
+  const page = await Promise.race([pause(4000).then(() => "the renderer does not answer"), (async () => {
+    if (!wc) return "no window";
+    wc.debugger.attach();
+    return (await wc.debugger.sendCommand("Runtime.evaluate", { expression: code })).result.value;
+  })().catch((e) => e.message)]);
+  console.log(`start STUCK at "${stage}" for 60 s · ${wc?.getURL()} loading ${wc?.isLoading()} · ${page}`);
+  process.exit(1);
+};
+
 async function main() {
   if (!args[0] || args[0].startsWith("--")) throw new Error("usage: smoke <folder> --out <dir> [--edit <file>] [--fps] [--show]");
   mkdirSync(out, { recursive: true });
@@ -105,18 +120,25 @@ async function main() {
   const userData = mkdtempSync(join(out, "user-data-")); // never the real one
   app.setPath("userData", userData);
   process.env.CONTROL_SOCKET = join(mkdtempSync(join(out, "control-")), "control.sock"); // its own socket (mode 700): an open app keeps its own
+  const starting = !show && setTimeout(stuck, 60e3); // --show waits for the focus
+  stage = "openProject";
   const project = await openProject(root, { show });
+  stage = "startControl";
   const { win } = project;
   await startControl(async (_folder, { page } = {}) => ({ project, page }), () => [project.root]); // one window: every call is its
   // A window nobody sees gets no frames from the compositor (niri opens it off view).
-  if (show) for (console.log("waiting for the window to get focus…"); !win.isFocused(); ) await wait(100);
+  if (show) for (console.log("waiting for the window to get focus…"); !win.isFocused(); ) await pause(100);
   const t = helpers({ win, out, args, edit, undo: args.includes("--undo"), project, root, original, userData, show });
   const { js, frames, painted, until, png, view, send, aim, click, selected, depthOf, tool, rowAt, selectorOf, tap } = t;
+  // A pause also waits for two frames painted: with the CPU taken the input arrives later.
+  const wait = (ms) => Promise.all([pause(ms), painted()]);
+  stage = "frames";
 
   await until('document.querySelector(".canvas")?.dataset.fitted === "true" && fs.every(({ d }) => d?.readyState === "complete")');
   const list = await frames(`fs.map(({ f, w }) => ({ src: f.dataset.src, width: f.dataset.width, h: f.offsetHeight,
     scrolls: f.dataset.scrolls, status: w.performance.getEntriesByType("navigation")[0]?.responseStatus }))`);
   for (const f of list) console.log(`frame: ${f.src} · ${f.width} · ${f.h} px${f.scrolls === "true" ? " · scrolls" : ""} · HTTP ${f.status}`);
+  clearTimeout(starting);
   if (!list.length || list.some((f) => f.status !== 200)) throw new Error("no frames, or a frame loaded with HTTP ≠ 200");
   await png("smoke-canvas.png");
 

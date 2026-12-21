@@ -21,8 +21,9 @@
 
 <script>
   import { tick } from "svelte";
+  import ColorPicker from "../../ui/ColorPicker.svelte";
   import Icon from "../../ui/Icon.svelte";
-  import { modeName, round, shown, variable } from "../../ui/values.js";
+  import { round, shown, tokenName, variable } from "../../ui/values.js";
   import { pxText } from "../../../core/format/index.js";
 
   // A style panel field: `label` a draggable prefix (`side` of the padding), swatch, input, `extra`
@@ -46,6 +47,9 @@
   // `icon`: the prefix as a glyph (opacity's drop, padding's sides); `more`: rows of the list before the variables,
   // each {label, hint, run} doing its own (W's Add min width…); `items`: the menu's rows in place of the
   // property's choices (the Page's Height, which is no CSS property).
+  // The swatch opens the colour picker (P1a 11), one at a time (`s.picker`), which writes as the field
+  // does; `onlive(css)` shows a drag of a field that is not the property itself (null: as it was);
+  // `onswatch()`: the section opens its own (Fill, with its tabs).
   let { s, name, label = "", icon = "", side = "", extra = "", tokens = "", pick = false, menu = false, ...o } = $props();
   const can = $derived(o.can ?? s.can);
   // Off the source, a value of its own at this width has ↺ on hover: the width follows the source
@@ -96,7 +100,7 @@
     return all.filter((i) => i.label.toLowerCase().includes(q)).sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || rank(a) - rank(b));
   });
   // Not while the list offers what is typed: Enter picks from it.
-  const changes = $derived(bound && text && !(open && items.length) && !variable(s.css(text.trim())) && [shown(`var(${bound.name})`), !bound.base && modeName(bound.mode)].filter(Boolean).join(" · "));
+  const changes = $derived(bound && text && !(open && items.length) && !variable(s.css(text.trim())) && tokenName(bound));
   // Group names and the note are rows too; `i` is the item's index in `items`.
   const rows = $derived.by(() => {
     const r = [];
@@ -145,6 +149,10 @@
     }
   }
 
+  const picker = $derived(s.picker === id);
+  const live = (css) => (o.onlive ? o.onlive(css) : o.onchange || s.live(name, css ?? (s.p[name].tag === "here" ? raw : "")));
+  const recolor = (css) => ((input.value = css), change({ currentTarget: input }));
+
   // Enter applies (through change), Escape gives the value back; with the list open they choose
   // and close it.
   function keys(e) {
@@ -169,7 +177,7 @@
 
 <label class="style__field" class:is-menu={menu} class:is-token={changes} data-origin={o.origin ?? s.p[name].tag} style:anchor-name={tokens ? `--list-${id}` : null} class:is-failed={s.failed?.prop === name} title={s.failed?.prop === name ? s.failed.message : (o.title ?? s.p[name].note)}>
   {#if label || icon}<span class="style__prefix style__scrub" {@attach s.scrub(name, side)}>{#if icon}<Icon name={icon} />{:else}{label}{/if}</span>{/if}
-  {#if swatch}<i class="style__swatch" style:background={swatch}></i>{/if}
+  {#if swatch}<button type="button" class="style__swatch" style:background={swatch} aria-label="Pick a color" aria-expanded={picker} data-swatch={name} disabled={!can} onclick={() => (o.onswatch ? o.onswatch() : (s.picker = picker ? "" : id))}></button>{/if}
   <input
     class="style__input"
     bind:this={input}
@@ -201,6 +209,9 @@
   {:else if variable(raw)}<span class="style__var is-on" title="variable {value}"><Icon name="diamond" /></span>{/if}
 </label>
 {#if changes}<p class="style__token-line" data-changes={bound.name}><Icon name="diamond" />Changes <b>{changes}</b></p>{/if}
+{#if picker}
+  <ColorPicker anchor="--list-{id}" value={raw} color={swatch || ""} note={bound ? tokenName(bound) : ""} tokens={() => s.choices("color").then((r) => r.items)} page={s.selected.colors} onlive={live} onchange={recolor} onclose={() => (s.picker = "")} />
+{/if}
 {#if open && (items.length || note)}
   <ul class="style__suggest style__suggest--tokens" class:style__suggest--menu={menu} {id} role="listbox" popover="manual" style:position-anchor="--list-{id}" bind:this={list} onscroll={(e) => (top = e.currentTarget.scrollTop)} {@attach (ul) => ul.showPopover()}>
     <li class="style__suggest-space" role="presentation" style:height="{first * ROW}rem"></li>

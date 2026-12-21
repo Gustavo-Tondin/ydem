@@ -55,6 +55,11 @@
   --app-modal-shadow: var(--theme-color-black-14);
   --app-backdrop: var(--theme-color-black-20);
 
+  --app-picker-hues: var(--theme-hues); /* the colour picker: colours of what it shows, the same in both themes */
+  --app-picker-white: var(--theme-color-white);
+  --app-picker-black: var(--theme-color-black);
+  --app-picker-edge: var(--theme-color-black-30);
+
   --app-font-ui: var(--theme-font-ui);
   --app-font-mono: var(--theme-font-mono);
 

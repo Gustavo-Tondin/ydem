@@ -10,6 +10,12 @@ export function register(ipc, c) {
   ipc.handle("get-ui", readUi);
   ipc.handle("set-ui", (_event, { left, right, split, vars }) => writeUi({ left, right, split, vars }));
   ipc.handle("get-info", async () => ({ name: productName, project: c.base(), radius: windowRadius(), buttons: await windowButtons() }));
+  // The window as it is on screen, for the picker's dropper: {width, height, data: BGRA}, in device px.
+  ipc.handle("capture", async () => {
+    const image = await win.webContents.capturePage();
+    const scaleFactor = Math.max(...image.getScaleFactors());
+    return { ...image.getSize(scaleFactor), data: image.toBitmap({ scaleFactor }) };
+  });
   ipc.on("window", (_event, action) => {
     if (action === "close") win.close();
     else if (action === "minimize") win.minimize();

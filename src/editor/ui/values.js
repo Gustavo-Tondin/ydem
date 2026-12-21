@@ -14,6 +14,8 @@ export const parts = (v) => v.match(/(?:[^\s(]+|\((?:[^()]|\([^()]*\))*\))+/g) ?
 export const isVar = (name) => name.startsWith("--");
 // A mode's name as the UI shows it (D20): "escuro" → "Escuro"; the unnamed default, "Default".
 export const modeName = (m) => (m ? m[0].toUpperCase() + m.slice(1).replace(/-/g, " ") : "Default");
+// A token as a change to it is announced: "color-accent", "color-surface · Escuro".
+export const tokenName = (t) => [shown(`var(${t.name})`), !t.base && modeName(t.mode)].filter(Boolean).join(" · ");
 // A Style in one line, as its list rows show it: "Georgia · 600 · 1.25rem · 1.2".
 export const summary = (st) => st.decls.map((d) => shown(d.value)).join(" · ");
 export const clean = (m) => m.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");

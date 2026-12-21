@@ -1,0 +1,250 @@
+/* ColorPicker.svelte */
+/* the colour picker over the canvas (design/ydem-ui/painel-picker.html): its top on the field that
+   opens it, higher when it would pass the window's end; the list scrolls, the rest never does.
+   vars, set by the component: --hue (the hue alone), --color (the colour, opaque) */
+.color-picker {
+  --height: min(33rem, 100vh - 1rem);
+  top: max(0.5rem, min(anchor(top), 100vh - var(--height) - 0.5rem));
+  width: 17.5rem;
+  max-height: var(--height);
+  overflow: clip; /* never scrolled, by a focus either */
+  padding: 0;
+  border-radius: var(--app-radius-window);
+  background: var(--app-chrome);
+  position-try-fallbacks: none;
+}
+
+.color-picker__box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-height: var(--height);
+  padding: 0.625rem 0.75rem 0.75rem;
+}
+
+.color-picker__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.color-picker__title {
+  flex: 1;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* its edges on the area's and its pill on the Tokens · Page one's */
+.color-picker__tabs {
+  display: flex;
+  flex: 1;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 1.125rem;
+  background: var(--app-control);
+}
+
+.color-picker__tab {
+  flex: 1;
+  height: 1.75rem;
+  border-radius: 1rem;
+  color: var(--app-on-chrome-weak);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.color-picker__tab[aria-selected="true"] {
+  background: var(--app-control-strong);
+  box-shadow: var(--app-float);
+  color: var(--app-on-chrome);
+}
+
+.color-picker__area {
+  position: relative;
+  flex: none;
+  height: 9.5rem;
+  border-radius: 1.125rem;
+  background: linear-gradient(to bottom, transparent, var(--app-picker-black)), linear-gradient(to right, var(--app-picker-white), var(--hue));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* the colour under the pointer: over the area, on a bar; the hue's shows the hue alone */
+.color-picker__knob {
+  position: absolute;
+  top: 50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 0 2px var(--app-picker-white), 0 0 0 3px var(--app-picker-edge);
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.color-picker__knob--hue {
+  background: var(--hue);
+}
+
+.color-picker__bars {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.color-picker__drop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--app-radius-field);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+}
+
+.color-picker__drop:hover {
+  background: var(--app-control);
+}
+
+.color-picker__sliders {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.color-picker__bar {
+  position: relative;
+  height: 0.625rem;
+  border-radius: var(--app-radius-pill);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.color-picker__bar--hue {
+  background: var(--app-picker-hues);
+}
+
+.color-picker__bar--alpha {
+  background: linear-gradient(90deg, transparent, var(--color)), repeating-conic-gradient(var(--app-line) 0 25%, var(--app-picker-white) 0 50%) 0 0 / 0.5rem 0.5rem;
+}
+
+.color-picker__fields {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.color-picker__mode {
+  flex: 0 0 4.25rem;
+}
+
+.color-picker__text {
+  flex: 1;
+}
+
+.color-picker__opacity {
+  flex: 0 0 3.75rem;
+}
+
+.color-picker__value {
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+}
+
+.color-picker__note {
+  --icon-size: 0.625rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--app-variable);
+  font-size: 0.6875rem;
+}
+
+.color-picker__list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 1.75rem;
+  overflow-y: auto;
+}
+
+.color-picker__list--grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1.25rem);
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem;
+}
+
+.color-picker__token {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: var(--app-radius-field);
+  font-size: 0.6875rem;
+}
+
+.color-picker__token:is(:hover, .is-active) {
+  background: var(--app-control);
+}
+
+.color-picker__name {
+  flex: none;
+}
+
+.color-picker__hint {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--app-on-chrome-weak);
+  font-family: var(--app-font-mono);
+  font-size: 0.625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* vars: --swatch */
+.color-picker__swatch {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--app-radius-field);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+}
+
+.color-picker__swatch.is-active {
+  box-shadow: 0 0 0 2px var(--app-chrome), 0 0 0 4px var(--app-accent);
+}
+
+/* the dropper: over the whole window, the colour under the pointer in a disc beside it */
+.color-picker__shot {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: crosshair;
+}
+
+.color-picker__shot:focus-visible {
+  outline: none; /* the pointer's cross and the disc say it is on */
+}
+
+.color-picker__loupe {
+  position: absolute;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 0 3px var(--app-picker-white), 0 0 0 4px var(--app-picker-edge);
+  pointer-events: none;
+  translate: 1rem -3.5rem;
+}

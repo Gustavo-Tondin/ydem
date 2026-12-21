@@ -45,6 +45,8 @@
   --theme-color-ochre: #ed9e0c; /* sinal/atenção */
   --theme-color-orange: #f24822; /* Figma's guides */
 
+  --theme-hues: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); /* the picker's hue bar */
+
   --theme-font-ui: "Geist", system-ui, sans-serif;
   --theme-font-mono: "Geist Mono", ui-monospace, monospace;
 

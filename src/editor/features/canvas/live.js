@@ -312,11 +312,26 @@ export function live(c) {
   // which changes after each applied change (the panel reads the rules again).
   // `value(prop)` is the element's computed value now (a variable with its var() resolved);
   // `fill` as wide as its parent's content; `within()` the paths of it and of its kids shown
-  // (Selection colors).
+  // (Selection colors); `colors()` the page's, as computed, the most used first (the colour picker).
   const infoOf = (s) => ({ ...s.data, computed: s.computed, fill: s.fill, pushes: s.pushes, node: s.node, version: c.version, key: c.key, path: s.path,
     value: (prop) => { const e = resolve(s.path); return e ? getComputedStyle(e).getPropertyValue(prop).trim() : ""; },
     modes: (only) => (only === "parent" ? modesOf(resolve(s.path)?.parentElement) : modesOf(resolve(s.path), only === "own")),
-    within: () => within(s.path) });
+    within: () => within(s.path), colors });
+
+  // Each colour the page paints with: its texts', fills', borders' and gradients'.
+  function colors() {
+    const n = new Map();
+    const body = c.frame.contentDocument.body;
+    for (const e of [body, ...body.querySelectorAll("*")]) {
+      if (hidden.has(e.tagName) || !e.checkVisibility()) continue;
+      const cs = c.frame.contentWindow.getComputedStyle(e);
+      const text = [...e.childNodes].some((k) => k.nodeType === 3 && k.data.trim());
+      const sides = ["top", "right", "bottom", "left"].filter((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)));
+      for (const x of new Set([...(text ? [cs.color] : []), cs.backgroundColor, ...sides.map((s) => cs.getPropertyValue(`border-${s}-color`)), ...(cs.backgroundImage.match(/\b(?:rgba?|color|oklch|oklab|lab|lch)\([^()]*\)/g) ?? [])]))
+        if (!/^rgba\(.*, 0\)$/.test(x)) n.set(x, (n.get(x) ?? 0) + 1);
+    }
+    return [...n].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+  }
 
   // The element at `path` and its kids that draw (no <style>, <script>… as in the layers, none
   // hidden), as [{path, el: {tag, classes}}] (the main checks each against the file).

@@ -59,7 +59,7 @@
   const p = new Panel({ get selected() { return selected; }, get many() { return many; } });
 
   // The lists over the panel close with another element (Panel).
-  $effect(() => void (s.el, p.close()));
+  $effect(() => void (s.el, p.close(), (s.picker = "")));
   // Modes (D20; formato-modos.html, 3): Appearance's rows and the list its + or a row opens
   // (`p.modeList` {collection: name | null, anchor}); − is Auto.
   const modal = $derived((props.vars?.collections ?? []).filter((c) => c.name && c.modes.length > 1));

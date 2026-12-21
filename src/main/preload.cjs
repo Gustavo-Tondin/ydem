@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld("bridge", {
   // "pdf" | "html" | "svg", scale}]}) → {files, dir} | {canceled} | {error}: one file per row, in a
   // folder the user picks (Export of the selection).
   exportShots: (call) => ipcRenderer.invoke("export-shots", call),
+  // capture() → {width, height, data: BGRA bytes}: this window as it is on screen (the picker's dropper).
+  capture: () => ipcRenderer.invoke("capture"),
   // windowAction("close" | "minimize" | "maximize").
   windowAction: (action) => ipcRenderer.send("window", action),
   // onShow(cb): cb({src, width?, file}) when the MCP's `show` asks for a page (of canvas `file`).

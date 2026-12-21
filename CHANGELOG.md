@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.126.0 · 2026-12-22
+
+### Added
+- **Color picker:** um clique na bolinha de cor de qualquer campo do painel (Fill, Border, texto, Background da página, variável de componente, Selection colors) abre o seletor ao lado do painel: área de saturação e brilho, barras de matiz e opacidade, valor em Hex, RGB ou HSL e opacidade em %. O arrasto aparece na página na hora e grava uma vez, ao soltar (um Ctrl+Z); Esc no meio do arrasto desfaz, Esc ou o × fecha. As setas movem 1, com Shift 10. Em Selection colors a página só muda ao soltar.
+- **Tokens e Page:** embaixo do seletor, a lista das variáveis de cor do projeto (um clique grava a variável) ou das cores que a página já usa (um clique grava o valor).
+- **Gradient no Fill:** a aba Gradient traz a barra, o ângulo e a posição da parada, e o seletor edita a parada escolhida. A bolinha de uma parada abre direto nela.
+- **Conta-gotas:** pega a cor de qualquer ponto da janela do app, com a cor sob o ponteiro num disco ao lado.
+
+### Changed
+- Num campo que mostra uma variável, o seletor muda a variável, como já fazia o valor digitado, e avisa "Changes color-bg".
+
+### Fixed
+- O painel do degradê volta a mostrar o que está no arquivo depois de um Ctrl+Z.
+
 ## 0.125.0 · 2026-12-16
 
 ### Added

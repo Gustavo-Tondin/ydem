@@ -24,19 +24,21 @@
     }
     return b;
   });
-  // One part changed, `border` written whole; a width or color with no style gets solid.
-  function setBorder(part, text, input) {
+  // One part changed, `border` whole; a width or color with no style gets solid.
+  function withPart(part, text) {
     const b = { ...border, [part]: s.css(text.trim()) };
     if (part !== "width" && b[part] && !b.width) b.width = "1px";
-    s.write("border", [b.width, b.style || (b.width || b.color ? "solid" : ""), b.color].filter(Boolean).join(" "), input, shown(border[part]));
+    return [b.width, b.style || (b.width || b.color ? "solid" : ""), b.color].filter(Boolean).join(" ");
   }
+  const setBorder = (part, text, input) => s.write("border", withPart(part, text), input, shown(border[part]));
+  const liveColor = (css) => s.live("border", css ? withPart("color", css) : s.p.border.tag === "here" ? s.p.border.value : "");
 </script>
 
 {#snippet stroke()}
   {#if border}
     {@const none = selected.computed["border-top-style"] === "none"}
     <div class="prop-row prop-row--fields"><div class="prop-row__controls"><div class="prop-row__cell">
-      <StyleField {s} name="border" side="color" tokens="color" value={border.color} swatch={none ? "" : selected.computed["border-top-color"]} placeholder={none ? "None" : selected.computed["border-top-color"]} onchange={(e) => setBorder("color", e.currentTarget.value, e.currentTarget)} />
+      <StyleField {s} name="border" side="color" tokens="color" value={border.color} swatch={none ? "" : selected.computed["border-top-color"]} placeholder={none ? "None" : selected.computed["border-top-color"]} onlive={liveColor} onchange={(e) => setBorder("color", e.currentTarget.value, e.currentTarget)} />
     </div></div></div>
     <div class="prop-row prop-row--fields">
       <div class="prop-row__controls">

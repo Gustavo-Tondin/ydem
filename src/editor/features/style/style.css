@@ -118,6 +118,12 @@
     box-shadow: 0 0 0 1px var(--app-line);
   }
 
+  /* in a field it opens the colour picker */
+  button.style__swatch:focus-visible {
+    outline: var(--app-ring) solid var(--app-accent);
+    outline-offset: 1px;
+  }
+
   /* drag sideways to change the number (scrub): a field's prefix or a group's tag */
   .style__scrub {
     cursor: ew-resize;

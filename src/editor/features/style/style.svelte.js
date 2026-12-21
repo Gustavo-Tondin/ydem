@@ -31,6 +31,7 @@ export class Style {
   rules = $state(null); // inspect of the selection ({count, groups, html, own}) + `for` (its `el`)
   failed = $state(null); // {prop, message} of the last write that did not go through
   busy = $state(""); // the property whose font is being copied into the project
+  picker = $state(""); // the colour picker open: its field's id, or Fill's "solid" | "gradient"
   #asked = 0;
   #props;
   #rest;
@@ -230,6 +231,7 @@ export class Style {
       showAll(todo.map((o) => [o, [[name, none(o) ? NONE : value]]]));
       await this.#edit(todo.map((o) => ({ o, prop: name, value: none(o) ? NONE : value }))).catch((e) => (todo.forEach((o) => o.unshow()), Promise.reject(e)));
     });
+    if (t) this.live(name, this.p[name].value); // what a drag showed on the element goes: it reads the token
     if ((t || this.failed) && input) input.value = back;
   }
   // Several properties at once (`pairs` [[name, text]]) on each selected element: one batch, one step.

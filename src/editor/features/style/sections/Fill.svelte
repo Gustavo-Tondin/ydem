@@ -1,10 +1,11 @@
 <script>
+  import ColorPicker from "../../../ui/ColorPicker.svelte";
   import Icon from "../../../ui/Icon.svelte";
   import StyleField from "../StyleField.svelte";
   import ListSection from "../ListSection.svelte";
   import RemoveTool from "../RemoveTool.svelte";
   import { gradient, layersOf, parseGradient, positions, SECTIONS } from "../../../../core/format/index.js";
-  import { shown } from "../../../ui/values.js";
+  import { shown, tokenName } from "../../../ui/values.js";
   import { color, hex } from "../panel.svelte.js";
 
   // Fill (D2, D28, sessão 9): the background's layers, top first, the picked one's controls under
@@ -48,11 +49,13 @@
   }
   // What the controls show: a drag's or a write's gradient until the file brings the new text.
   let draft = $state(null); // {el, from, g}
+  $effect(() => void (draft && image?.text !== draft.from && (draft = null))); // the file's from here on (Ctrl+Z may bring `from` back)
   const lin = $derived(draft?.el === s.el && draft.from === image?.text ? draft.g : parseGradient(layer));
   const spots = $derived(lin ? positions(lin.stops) : []);
   const picked = $derived(p.chosen?.el === s.el ? p.chosen.i : -1);
   const bar = $derived(lin && `linear-gradient(90deg, ${lin.stops.map((st, i) => `${p.paint(st.color)} ${spots[i]}%`).join(", ")})`);
   const live = (g) => ((draft = { el: s.el, from: image.text, g }), s.live(image.name, withLayer(gradient(g))));
+  const unlive = () => ((draft = null), s.live(image.name, s.p[image.name].tag === "here" ? image.text : "")); // the file's again
   // One write, the declaration that holds the gradient, the other layers as they are.
   async function put(g) {
     draft = { el: s.el, from: image.text, g };
@@ -118,7 +121,7 @@
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", stop);
       removeEventListener("keydown", esc, true);
-      if (e.type === "keydown") return void ((draft = null), s.live(image.name, s.p[image.name].tag === "here" ? image.text : "")); // the file's again
+      if (e.type === "keydown") return void unlive();
       if (g !== g0) put(g);
     };
     const esc = (e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), stop(e));
@@ -151,6 +154,23 @@
     if (t && isNaN(n)) return void (input.value = lin.stops[i].at === null ? "" : `${lin.stops[i].at}%`);
     put({ ...lin, stops: stopAt(lin.stops, i, t ? Math.min(100, Math.max(0, n)) : null) });
   }
+  // The colour picker (P1a 11), in two tabs: Solid is the color, Gradient the picked stop of the
+  // picked layer, made linear when it is not (as the Linear button does).
+  const bg = $derived(s.p["background-color"]);
+  const solid = { live: (css) => s.live("background-color", css ?? (bg.tag === "here" ? bg.value : "")), change: (css) => s.write("background-color", css) };
+  const stop = $derived(lin ? Math.min(Math.max(picked, 0), lin.stops.length - 1) : 0);
+  const recolored = (css) => ({ ...lin, stops: lin.stops.with(stop, { ...lin.stops[stop], color: css }) });
+  const stopped = { live: (css) => (css ? live(recolored(css)) : unlive()), change: (css) => put(recolored(css)) };
+  const bound = $derived(s.token("background-color"));
+  async function openPicker(tab, i = stop) {
+    if (tab === "gradient") {
+      await linear();
+      for (let n = 0; !lin && !s.failed && n < 100; n++) await new Promise((r) => setTimeout(r, 30)); // the panel reads the new one
+      if (!lin) return;
+      p.chosen = { el: s.el, i };
+    }
+    s.picker = tab;
+  }
   function recolorStop(i, input) {
     const v = s.css(input.value.trim());
     if (!v) return void (input.value = shown(lin.stops[i].color));
@@ -158,10 +178,39 @@
   }
 </script>
 
+<!-- the gradient's bar, its angle and a stop's place: in the panel and in the picker -->
+{#snippet stops()}
+  <!-- svelte-ignore a11y_no_static_element_interactions (a click adds a stop; the stops are the buttons) -->
+  <div class="style__grad" data-grad style:--grad={bar} title="click to add a stop" onpointerdown={addStop}>
+    {#each lin.stops as st, i (i)}
+      <button class="style__stop" class:is-active={i === picked} style:left="{spots[i]}%" style:--stop={p.paint(st.color)} aria-label="Stop {i + 1}, {shown(st.color)} {spots[i]}%" data-stop={i} disabled={!s.can}
+        onpointerdown={(e) => grab(e, i)} onfocus={() => (p.chosen = { el: s.el, i })} onkeydown={(e) => stopKey(e, i)}></button>
+    {/each}
+  </div>
+{/snippet}
+{#snippet angle()}
+  <label class="style__field" data-origin={s.p[image.name].tag} title="0° up, 90° right, as CSS measures">
+    <span class="style__dial style__scrub" style:--angle="{lin.angle}deg" {@attach turnScrub}></span>
+    <input class="style__input" data-prop="angle" value="{lin.angle}°" disabled={!s.can} spellcheck="false" onchange={(e) => angleTo(e.currentTarget)}
+      onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = `${lin.angle}°`), e.currentTarget.blur()))} />
+  </label>
+{/snippet}
+{#snippet place(i)}
+  <label class="style__field style__field--pos" data-origin={s.p[image.name].tag}>
+    <input class="style__input" data-prop="stop-at" value={lin.stops[i].at === null ? "" : `${lin.stops[i].at}%`} placeholder="{spots[i]}%" disabled={!s.can} spellcheck="false" onfocus={() => (p.chosen = { el: s.el, i })}
+      onchange={(e) => placeTo(i, e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+  </label>
+{/snippet}
+{#snippet gradientControls()}
+  {#if lin}
+    {@render stops()}
+    <div class="style__row style__row--panel">{@render angle()}{@render place(stop)}</div>
+  {/if}
+{/snippet}
 <!-- the color under the Fill's image or gradient, with the row's − that takes the whole Fill away -->
 {#snippet fillColor()}
   <div class="prop-row prop-row--fields">
-    <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
+    <div class="prop-row__controls"><div class="prop-row__cell"><StyleField {s} name="background-color" tokens="color" onswatch={() => (s.picker === "solid" ? (s.picker = "") : openPicker("solid"))} swatch={color(selected.computed["background-color"])} placeholder={color(selected.computed["background-color"])} /></div></div>
     <RemoveTool {s} {p} label="Remove fill" names={FILL} />
   </div>
 {/snippet}
@@ -178,7 +227,7 @@
     </div>
   {/each}
   <!-- the picked layer: Linear (D2) · Image (D28); none lit for one the controls do not read, shown as its text -->
-  <div class="style__segments" data-fill={lin ? "linear" : pic ? "image" : image ? "text" : "solid"}>
+  <div class="style__segments" style:anchor-name="--fill-picker" data-fill={lin ? "linear" : pic ? "image" : image ? "text" : "solid"}>
     <button class="style__segment" aria-pressed={!!lin} title="background-image: linear-gradient(…)" disabled={!s.can} onclick={linear}>Linear</button>
     <button class="style__segment" aria-pressed={!!pic} style:anchor-name="--fill-image" title="background-image: url(…), one of the project's images" data-fill-image disabled={!s.can} onclick={() => p.openImages(fillImage)}>Image</button>
   </div>
@@ -186,21 +235,11 @@
   {#if lin}
     {@const tag = s.p[image.name].tag}
     {@const can = s.can}
-    <!-- svelte-ignore a11y_no_static_element_interactions (a click adds a stop; the stops are the buttons) -->
-    <div class="style__grad" data-grad style:--grad={bar} title="click to add a stop" onpointerdown={addStop}>
-      {#each lin.stops as st, i (i)}
-        <button class="style__stop" class:is-active={i === picked} style:left="{spots[i]}%" style:--stop={p.paint(st.color)} aria-label="Stop {i + 1}, {shown(st.color)} {spots[i]}%" data-stop={i} disabled={!can}
-          onpointerdown={(e) => grab(e, i)} onfocus={() => (p.chosen = { el: s.el, i })} onkeydown={(e) => stopKey(e, i)}></button>
-      {/each}
-    </div>
+    {@render stops()}
     <div class="style__group">
       <span class="style__tag style__scrub" title="{image.name} · {s.p[image.name].note}" {@attach turnScrub}>Angle</span>
       <div class="style__row style__row--panel">
-        <label class="style__field" data-origin={tag} title="0° up, 90° right, as CSS measures">
-          <span class="style__dial style__scrub" style:--angle="{lin.angle}deg" {@attach turnScrub}></span>
-          <input class="style__input" data-prop="angle" value="{lin.angle}°" disabled={!can} spellcheck="false" onchange={(e) => angleTo(e.currentTarget)}
-            onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && ((e.currentTarget.value = `${lin.angle}°`), e.currentTarget.blur()))} />
-        </label>
+        {@render angle()}
         <div class="style__segments style__segments--fit">
           <button class="style__segment" aria-label="Rotate 90°" title="+90°" data-prop="rotate" disabled={!can} onclick={() => put(angled(lin.angle + 90))}><Icon name="arrow-clockwise" /></button>
         </div>
@@ -210,11 +249,8 @@
       <span class="style__tag">Stops</span>
       {#each lin.stops as st, i (i)}
         <div class="style__row style__row--panel style__stop-row" class:is-active={i === picked} data-stop={i}>
-          <label class="style__field style__field--pos" data-origin={tag}>
-            <input class="style__input" data-prop="stop-at" value={st.at === null ? "" : `${st.at}%`} placeholder="{spots[i]}%" disabled={!can} spellcheck="false" onfocus={() => (p.chosen = { el: s.el, i })}
-              onchange={(e) => placeTo(i, e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-          </label>
-          <StyleField {s} name={image.name} tokens="color" value={st.color} swatch={p.paint(st.color)} placeholder="" origin={tag} {can} title="stop {i + 1}: {st.color}" onchange={(e) => recolorStop(i, e.currentTarget)} />
+          {@render place(i)}
+          <StyleField {s} name={image.name} tokens="color" value={st.color} swatch={p.paint(st.color)} placeholder="" origin={tag} {can} title="stop {i + 1}: {st.color}" onswatch={() => openPicker("gradient", i)} onchange={(e) => recolorStop(i, e.currentTarget)} />
           <button class="style__add style__remove" aria-label="Remove stop {i + 1}" title="remove the stop" disabled={!can || lin.stops.length <= 2} onclick={() => dropStop(i)}><Icon name="minus" /></button>
         </div>
       {/each}
@@ -236,6 +272,12 @@
   {:else}
     {#if image}<p class="style__note style__note--mono" data-image title="background image or gradient: edit it in the code">{layer}</p>{/if}
     {@render fillColor()}
+  {/if}
+  {#if s.picker === "solid" || (s.picker === "gradient" && lin)}
+    {@const grad = s.picker === "gradient"}
+    {@const to = grad ? stopped : solid}
+    <ColorPicker anchor="--fill-picker" value={grad ? lin.stops[stop].color : bg.value} color={grad ? p.paint(lin.stops[stop].color) : selected.computed["background-color"]} note={!grad && bound ? tokenName(bound) : ""}
+      tokens={() => s.choices("color").then((r) => r.items)} page={selected.colors} onlive={to.live} onchange={to.change} onclose={() => (s.picker = "")} tab={s.picker} ontab={openPicker} gradient={gradientControls} />
   {/if}
 {/snippet}
 

@@ -88,7 +88,7 @@
 {#if colors.length}
   <div class="style__section" data-colors>
     <h2 class="style__title">Selection colors</h2>
-    {#each colors as c (c.value)}
+    {#each colors as c, i (i)}
       {@const resolved = p.paint(c.value)}
       <div data-color={c.value}>
         <StyleField {s} name="color" tokens="color" pick value={c.value} swatch={resolved} placeholder="" extra={variable(c.value) ? hex(resolved) : ""} origin="here" can={!recoloring && s.can}

@@ -79,6 +79,14 @@
       <!-- P11: a variant is never a width -->
       <p class="style__note style__note--icon" data-variant-note><Icon name="info" />Applies at every breakpoint</p>
     {/if}
+    {#if here?.instance && here.c.device}
+      <!-- Breakpoints (P9): the main's Device values, to see; they are edited on the Components canvas -->
+      <div class="style__group">
+        <span class="style__tag">Breakpoints</span>
+        <span class="variants__prop" data-instance-device title="The component changes by itself at these widths; edit them on the Components canvas">
+          {#each here.c.device.values as v (v.name)}<span>{v.name}{v.width ? ` ≤ ${v.width}` : ""}</span>{/each}</span>
+      </div>
+    {/if}
     {#if here?.instance && here.c.states?.length}
       <!-- State (D23): the instance held in one on this canvas only, to see it or the page around it -->
       <div class="style__group">

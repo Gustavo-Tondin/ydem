@@ -621,3 +621,24 @@ test("componentProblems: two mains of one variation (a state drawn as a main) ar
   assert.deepEqual(found.map((p) => [p.file, p.line]), [[group, read(group).split("\n").findLastIndex((l) => /<section[^>]*\balto\b/.test(l)) + 1]]);
   assert.match(found[0].text, /^\.alto: 2 mains are the variation "\(no name\)"/);
 });
+
+test("componentProblems: a variation named after a device, or with only Layout values, is a warning", () => {
+  const { root, read, apply } = alto();
+  const variation = (name, decls) => {
+    writeFileSync(join(root, "components.css"), read("components.css").replace(new RegExp(`(\\.alto--${name} \\{)[^}]*\\}`), `$1\n        ${decls}\n    }`));
+  };
+  const rules = () => componentProblems(root).filter((p) => p.rule.startsWith("variant-")).map((p) => [p.rule, p.text.match(/--([\w-]+)/)[1], read("components.css").split("\n")[p.line - 1].trim()]);
+  apply(variantEdit(root, "new", { block: "alto" }));
+  apply(variantEdit(root, "rename", { block: "alto", from: "variant-2", to: "larga" }));
+  assert.deepEqual(rules(), [], "nothing of its own yet");
+  const base = read("components.css");
+  variation("larga", "padding: 80px; gap: 8px;");
+  assert.deepEqual(rules(), [["variant-layout", "larga", ".alto--larga {"]]);
+  variation("larga", "color: red;");
+  assert.deepEqual(rules(), [], "a color too: another look");
+  writeFileSync(join(root, "components.css"), base);
+  apply(variantEdit(root, "rename", { block: "alto", from: "larga", to: "mobile-menu" }));
+  variation("mobile-menu", "color: red;");
+  assert.deepEqual(rules(), [["variant-device", "mobile-menu", ".alto--mobile-menu {"]]);
+  assert.deepEqual(lint(root), [], "neither takes the folder out of the format");
+});

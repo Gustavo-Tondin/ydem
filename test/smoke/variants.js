@@ -166,7 +166,8 @@ export default async function variants(t) {
   await until(`!!document.querySelector('[data-variants="alto"]')`, 10000);
   const FG = `fs.find(({ f }) => f.dataset.src === "${GROUP}")`;
   await choose(".alto--alerta h2", "h2", 0, FG);
-  await step(async () => click(await at(`document.querySelector(".dock__tool[data-tool=text]")`)));
+  // Text takes no children: the box goes right after the h2 clicked.
+  await step(async () => t.typeText(await frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector(".alto--alerta h2").getBoundingClientRect(); return { x: Math.round(r.left + (b.left + 8) * z), y: Math.round(r.top + (b.top + b.height / 2) * z) }; })(${FG})`)));
   const g = read(GROUP);
   // the Text comes named by its type (F2): the part's class without the number
   const TEXT = '<p (?:data-name="Text \\d+" )?class="alto__text-2"(?: data-name="Text \\d+")?>Texto</p>';
@@ -255,6 +256,11 @@ export default async function variants(t) {
   const F768 = `fs.find(({ f }) => f.dataset.src === "${page}" && f.dataset.width === "768")`;
   const sizes = await frames(`[${F1440}, ${F768}].map(({ d }) => getComputedStyle(d.querySelector(".alto--alerta")).fontSize).join(" ")`);
   check(media && sizes === "24px 16px" && !lint(root).length, `Size 1rem at the 768 frame → its @media in components.css; the instance at 1440 and 768: ${sizes}`);
+  // P9: the instance's panel says the component's breakpoints.
+  await choose(".alto--alerta", "section", -1, F1440);
+  await until('!!document.querySelector("[data-instance-device]")').catch(() => {});
+  const bps = await js('[...document.querySelectorAll("[data-instance-device] span")].map((e) => e.textContent).join(" · ")');
+  check(bps === "Desktop · Mobile ≤ 768", `the instance's panel: Breakpoints ${bps || "NOT SHOWN"}`);
   await png("smoke-variants-device.png");
 
   // Ctrl+Z, step by step, to the files as before.

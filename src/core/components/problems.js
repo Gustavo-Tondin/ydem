@@ -3,7 +3,11 @@ import postcss from "postcss";
 import { pagesOf } from "../canvas/index.js";
 import { designFiles } from "../design/index.js";
 import { instanceEdits } from "./instances.js";
+import { SECTIONS } from "../format/index.js";
 import { SHEET, blocksOf, classesOf, groupFiles, isGroup, kids, mainBlocks, mainsOf, read, variantsOf } from "./group.js";
+
+// A variation's name that says a device.
+const DEVICE = /(^|-)(mobile|tablet|desktop|laptop|phone|smartphone|iphone|ipad|celular)(-|$)/;
 
 // What the lint leaves to the components, written by hand or by the AI (the app keeps editing;
 // the MCP's `check` lists them) → [{file, line, rule, text}] by file and line:
@@ -12,7 +16,10 @@ import { SHEET, blocksOf, classesOf, groupFiles, isGroup, kids, mainBlocks, main
 //   part-outside: a part's class (.c__p) on an element inside no .c;
 //   component-var: a component's variable (declared on a .c rule) set outside every .c;
 //   duplicate-variant: two mains of a component on its group page with the same variation (the
-//     second one, as `.c--x.is-on`, is a state: held on the canvas, not drawn as a main).
+//     second one, as `.c--x.is-on`, is a state: held on the canvas, not drawn as a main);
+//   variant-device: a variation named after a device (a width is the Device property's, D30);
+//   variant-layout: a variation with the parts of the 1st one and only Layout values of its own
+//     (a layout per width is a breakpoint, never a variation).
 export function componentProblems(root) {
   const css = read(root, SHEET) ?? "";
   const blocks = blocksOf(css);
@@ -26,6 +33,14 @@ export function componentProblems(root) {
       if (blocks.includes(base) && !vars.has(d.prop)) vars.set(d.prop, base);
     });
   } catch {} // a components.css PostCSS cannot read is the lint's
+  // What the rules of class `cls` declare, on it or on a part inside it → {line: the first rule's, props}.
+  const ownOf = (cls) => {
+    const own = { line: 0, props: [] };
+    try {
+      postcss.parse(css).walkRules(new RegExp(`\\.${cls}(?![\\w-])`), (r) => ((own.line ||= r.source.start.line), r.walkDecls((d) => void own.props.push(d.prop))));
+    } catch {}
+    return own;
+  };
   // The pages and the design canvases (an instance in a frame follows its main too).
   const pages = [...pagesOf(root).filter((f) => !isGroup(f)), ...designFiles(root)].map((file) => ({ file, html: read(root, file) }));
   for (const { file, html } of pages) {
@@ -46,6 +61,12 @@ export function componentProblems(root) {
   }
   for (const block of mainBlocks(root)) {
     const { file, html, variants } = variantsOf(root, block), names = variants.map((v) => v.name);
+    for (const v of variants.filter((v, i) => v.name && names.indexOf(v.name) === i)) {
+      const { line, props } = ownOf(`${block}--${v.name}`);
+      if (DEVICE.test(v.name)) add(SHEET, line, "variant-device", `.${block}--${v.name} is named after a device: a look per width is the component's Device property (@media in ${SHEET}), not a variation`);
+      else if (v !== variants[0] && props.length && props.every((p) => SECTIONS.Layout.includes(p)) && v.parts.join() === variants[0].parts.join())
+        add(SHEET, line, "variant-layout", `.${block}--${v.name} changes only layout (${[...new Set(props)].join(", ")}): if it is for a width, make it a Device breakpoint; a size of its own stays`);
+    }
     const twice = variants.find((v, j) => names.indexOf(v.name) !== j);
     if (!twice) continue;
     const el = twice.path.reduce((n, i) => kids(n)[i], kids(parse(html, { sourceCodeLocationInfo: true }))[0]);

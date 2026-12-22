@@ -1,8 +1,8 @@
 import { exists, readText } from "../kit/index.js";
 import { parse } from "parse5";
-import { APP_DIR, encode, pagesOf } from "./canvas.js";
-import { addPage, canvasName, copyPage } from "./canvas-edit.js";
-import { setTitle } from "../document/index.js";
+import { APP_DIR, decode, encode, pagesOf } from "./canvas.js";
+import { addPage, canvasName, copyPage, retargetPage } from "./canvas-edit.js";
+import { setAttrAll, setTitle } from "../document/index.js";
 import { SHEETS } from "../format/index.js";
 
 // A page drawn with the dock's Page (D22, D26): `<name>.html` at the project's root, in the format
@@ -50,4 +50,28 @@ export function duplicatePage(root, canvas, src, refWidth) {
   const title = parse(text).childNodes.find((n) => n.tagName === "html")?.childNodes.find((n) => n.tagName === "head")?.childNodes.find((n) => n.tagName === "title");
   const name = title?.childNodes.map((n) => n.value ?? "").join("").trim();
   return [{ file, text: name ? setTitle(text, `${name} copy`).text : text }, { file: canvas.file, text: copyPage(canvas.text, src, file, refWidth) }];
+}
+
+// Page `src` renamed: `<name>.html` in the same folder, its text as it was but the links to itself;
+// the data-src of its frames on `canvases` and every href to it on `pages` (both [{file, html}];
+// `pages` the site's, the design canvases and the groups' pages) follow, a ?query or #hash kept.
+// An index.html stays: "./" and "/" reach it without its name. → {file, writes: [[file, text | undefined]]}, what changed.
+export function renamePage(root, { pages, canvases }, src, name) {
+  if (src.split("/").pop() === "index.html") throw new Error(`${src} keeps its name: links to its folder open it`);
+  const file = src.slice(0, src.lastIndexOf("/") + 1) + `${canvasName(name)}.html`;
+  if (exists(root, file)) throw new Error(`${file} exists already`);
+  const linked = ({ file: page, html }) => {
+    const base = `http://x/${page.startsWith(`${APP_DIR}/`) ? "" : encodeURI(page)}`; // the app's pages reach from the root (<base>)
+    const target = new URL(encodeURI(src), "http://x/").pathname;
+    for (const href of new Set([...html.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map((m) => decode(m[1] ?? m[2] ?? m[3])))) {
+      const url = URL.parse(href, base);
+      if (url?.origin !== "http://x" || url.pathname !== target || /^[?#]|^$/.test(href)) continue;
+      const [, path, rest] = href.match(/^([^?#]*)(.*)$/s);
+      html = setAttrAll(html, "href", href, path.slice(0, path.lastIndexOf("/") + 1) + encodeURIComponent(file.split("/").pop()) + rest).text;
+    }
+    return html;
+  };
+  const moved = (list, edit) => list.map((p) => [p.file, edit(p), p.html]).filter(([f, text, was]) => f === src || text !== was);
+  const writes = [...moved(pages, linked).map(([f, text]) => [f === src ? file : f, text]), ...moved(canvases, (c) => retargetPage(c.html, src, file)).map(([f, text]) => [f, text])];
+  return { file, writes: [...writes, [src, undefined]] };
 }

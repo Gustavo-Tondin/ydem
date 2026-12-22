@@ -284,11 +284,11 @@ tool("component", `Create component, as the app's button does: the element becom
     group: z.string().optional().describe("its group, a page of the Components canvas (default Components)") },
   (r) => text(`.${r.name}: main in ${r.main.file} (path ${r.main.path.join(" ")}) · the element is its instance at path ${r.path.join(" ")}`));
 
-tool("rename", `Rename a layer, as a double click on its row in Layers does: its data-name, the rest of the file as it was. Name the element by \`selector\` (one match) or \`path\`. ${undo}`,
-  { page, selector: z.string().optional().describe("CSS selector of the one element"),
+tool("rename", `Rename a layer, a page or a canvas. A layer (\`page\` with \`selector\`, one match, or \`path\`), as a double click on its row in Layers does: its data-name, the rest of the file as it was. A page (\`page\` alone): its file, in the same folder; its frames on every canvas and the links to it in every page follow; not an index.html. A canvas of breakpoints (\`canvas\` alone), as a double click on its row: its file. ${undo}`,
+  { page: page.optional(), canvas: z.string().optional().describe("a canvas's name or file, to rename it instead"), selector: z.string().optional().describe("CSS selector of the one element"),
     path: z.array(z.number().int()).optional().describe("child indices from <html>, the <style> counted (e.g. [1, 0, 2])"),
-    name: z.string().describe("the layer's name, as the user reads it (\"Hero\", \"Card grid\")") },
-  (r) => text(`${r.page}: path ${r.path.join(" ")} is "${r.name}"`));
+    name: z.string().describe("the new name: a layer's as the user reads it (\"Hero\", \"Card grid\"); a page's or canvas's gives its file, in lowercase with hyphens") },
+  (r) => text(r.canvas ? `canvas ${r.from} is ${r.canvas}` : r.path ? `${r.page}: path ${r.path.join(" ")} is "${r.name}"` : `${r.from} is ${r.page}${r.files ? ` · ${plural(r.files, "more file")} followed` : ""}`));
 
 tool("page", `A new page, as the dock's Page does: <name>.html at the project's root, in the format (the sheets linked, an empty body), with one frame on a canvas, to the right of what is there. With \`duplicate\`, Duplicate page instead: that page copied as <page>-copy.html beside it (its title with " copy"), its frames like the original's. ${undo}`,
   { name: z.string().optional().describe("the page's name; its file is the name in lowercase with hyphens (not with duplicate)"),

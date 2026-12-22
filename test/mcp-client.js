@@ -498,6 +498,15 @@ try { fixture: {
       assert.ok(empty.error && /cannot be empty/.test(empty.text), empty.text);
       const named = await run("check", { page: "sobre.html", widths: [1440] });
       assert.equal(named.text.split("\n").slice(0, 2).join("\n"), "format: clean\nno problems in sobre.html at 1440", named.text);
+      // rename: a page's file with its frames and links; a canvas; both named or neither is an error
+      const pg = await run("rename", { page: "contato.html", name: "Fale conosco" });
+      assert.match(pg.text, /^contato\.html is fale-conosco\.html · 1 more file followed/, pg.text);
+      assert.match(readFileSync(join(copy, ".ydem/canvas/main.html"), "utf8"), /data-src="fale-conosco\.html" data-widths="800 390"/);
+      await run("rename", { page: "fale-conosco.html", name: "Contato" });
+      const cv = await run("rename", { canvas: "fluxo", name: "Jornada" });
+      assert.match(cv.text, /^canvas \.ydem\/canvas\/fluxo\.html is \.ydem\/canvas\/jornada\.html/, cv.text);
+      const both = await run("rename", { page: "contato.html", canvas: "main", name: "x" });
+      assert.ok(both.error && /pass page or canvas/.test(both.text), both.text);
       // Duplicate page (B3): <page>-copy.html, its title with " copy", its section like the original's
       const dup = await run("page", { duplicate: "contato.html" });
       assert.match(dup.text, /^contato-copy\.html on \.ydem\/canvas\/main\.html at \d+,0/, dup.text);

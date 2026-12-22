@@ -3,12 +3,13 @@
 // (`canvases`), the components (`components`), and the commands that name what they change
 // (`command`: breakpoint, component, page, rename) and the design canvases' frames (`design`).
 // `write([[file, text | undefined]])` writes (the window's
-// own: one undo step); `migrated(moved)` hears of a legacy canvas moved in; `made` keeps the pages made.
+// own: one undo step); `migrated(moved)` hears of a legacy canvas moved in; `made` keeps the pages made
+// or renamed; `keep(file)` the canvas the window opens next.
 import { nativeImage } from "electron";
 import { dirname } from "node:path";
-import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile } from "../core/canvas/index.js";
-import { createComponent, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
-import { DESIGN_DIR, addFrame, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame, unwrapFrame, wrapFrames } from "../core/design/index.js";
+import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile, renamePage } from "../core/canvas/index.js";
+import { createComponent, groupFiles, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
+import { DESIGN_DIR, addFrame, designFiles, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame, unwrapFrame, wrapFrames } from "../core/design/index.js";
 import { lint, locks } from "../core/check/index.js";
 import { SHEETS, rebreak, senseIn } from "../core/format/index.js";
 import { locate, rebreakPage, rename } from "../core/document/index.js";
@@ -24,7 +25,7 @@ export function writeFiles(root, writes, each = () => {}) {
   }
 }
 
-export function structure(root, { read, write: put, migrated = () => {}, made = new Set(), port, shown = () => null }) {
+export function structure(root, { read, write: put, migrated = () => {}, made = new Set(), port, shown = () => null, keep = () => {} }) {
   // D11: a file with a "block" problem is not written, and one in a sheet locks the folder.
   // `files`: the ones a write changes; none checks the folder alone.
   const writable = (files = []) => {
@@ -298,10 +299,28 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
       return { name, ...components({ op: "create", page, path, el, name, group, source }) };
     },
     // A layer renamed, as a double click on its row (F2): the data-name of the element at `path` or
-    // the one `selector` matches (rendered at the page's source width).
-    rename: async ({ page, selector, path, name }) => {
+    // the one `selector` matches (rendered at the page's source width). With `page` and neither, the
+    // page's file (`renamePage`: its frames and the links to it follow); with `canvas` (its name or
+    // file), a canvas of breakpoints, as a double click on its row.
+    rename: async ({ page, selector, path, canvas: c, name }) => {
+      if ((page === undefined) === (c === undefined)) throw new Error("pass page or canvas, one of them");
+      if (c !== undefined) {
+        const list = loadCanvases(root), hit = list.find((x) => x.name === c || x.file === c);
+        if (!hit) throw new Error(`no canvas ${c}; canvases: ${list.map((x) => x.name).join(", ")}`);
+        const { file } = canvases({ op: "rename", file: hit.file, name });
+        if (hit.file === shown()) keep(file);
+        return { canvas: file, from: hit.file };
+      }
+      if (selector === undefined && path === undefined) {
+        named(page);
+        const pages = [...pagesOf(root), ...groupFiles(root), ...designFiles(root)].map((file) => ({ file, html: read(file) }));
+        const { file, writes } = renamePage(root, { pages, canvases: canvasTexts() }, page, name);
+        made.add(page).add(file); // so Ctrl+Z may give the old file back and take the new one
+        write(writes);
+        return { page: file, from: page, files: writes.length - 2 };
+      }
       if (!(isGroup(page) && typeof read(page) === "string")) named(page); // a group page of the Components canvas too
-      if ((selector === undefined) === (path === undefined)) throw new Error("pass selector or path, one of them");
+      if (selector !== undefined && path !== undefined) throw new Error("pass selector or path, one of them");
       let el;
       if (selector !== undefined)
         ({ path, ...el } = await render(`http://127.0.0.1:${port}/project/${encodeURI(page)}`, specOf(page).source ?? 1440, (r) => r.run("path", { selector })));

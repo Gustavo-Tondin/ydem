@@ -34,6 +34,7 @@ export default async function commands(t) {
     ["breakpoint source 768", "breakpoint", { page: "sobre.html", width: 768, op: "source" }, () => ["editCanvas", { file: MAIN, op: "source", line: lineOf("sobre.html"), src: "sobre.html", width: 768 }]],
     ["component aviso", "component", { page: "index.html", selector: SEL, name: "aviso", group: "Avisos" },
       async () => ["editComponents", { op: "create", page: "index.html", path: await pathIn("index.html", SEL), el: { tag: "p", classes: [] }, name: "aviso", group: "Avisos", source: 1440 }]],
+    ["rename canvas fluxo", "rename", { canvas: "fluxo", name: "Jornada" }, () => ["editCanvases", { op: "rename", file: ".ydem/canvas/fluxo.html", name: "Jornada" }]],
     ["page Contato", "page", { name: "Contato", width: 800 }, (r) => ["editCanvases", { op: "page", file: MAIN, name: "Contato", width: 800, x: r.x, y: r.y }]],
   ];
   const log = [];
@@ -66,7 +67,25 @@ export default async function commands(t) {
   await undo();
   const back = differ(snap(), base);
   check(!r.error && gone && !back.length, `breakpoint remove 360: ${r.error ?? JSON.stringify(r.result)} · off both canvases ${gone ? "yes" : "NO"} · one Ctrl+Z → ${back.length ? `LEFT ${back.join(" ")}` : "as before"}`);
-  const bad = await Promise.all([tool("breakpoint", { page: "nada.html", width: 600, op: "add" }), tool("breakpoint", { page: "sobre.html", width: 1440, op: "add" }), tool("component", { page: "index.html", selector: "p", name: "x" })]);
+
+  // A page renamed (no button yet): the file, its frames on both canvases and the links to it; the
+  // window shows it in the same frames; the canvas on screen renamed stays on screen; one Ctrl+Z each.
+  const inWindow = (src) => frames(`fs.filter(({ f }) => f.dataset.src === ${JSON.stringify(src)}).map(({ f }) => f.dataset.width).join(" ")`);
+  for (const [label, input, old, now] of [["page sobre", { page: "sobre.html", name: "Quem somos" }, "sobre.html", "quem-somos.html"], ["canvas main (on screen)", { canvas: "main", name: "Site" }, MAIN, ".ydem/canvas/site.html"]]) {
+    await t.fresh();
+    const base = snap(), src = old === MAIN ? "sobre.html" : old, shown = await inWindow(src);
+    const r = await tool("rename", input);
+    const after = snap(), want = new Map([...base].map(([f, x]) => [f === old ? now : f, old === MAIN ? x : x.replaceAll('"sobre.html"', '"quem-somos.html"')]));
+    const seen = `fs.filter(({ f }) => f.dataset.src === "${old === MAIN ? src : now}").map(({ f }) => f.dataset.width).join(" ") === ${JSON.stringify(shown)}`;
+    const drawn = await t.until(seen, 5000).then(() => true, () => false);
+    await wait(300);
+    await undo();
+    const back = differ(snap(), base), redrawn = await t.until(`fs.filter(({ f }) => f.dataset.src === "${src}").map(({ f }) => f.dataset.width).join(" ") === ${JSON.stringify(shown)}`, 5000).then(() => true, () => false);
+    const off = differ(after, want);
+    check(!r.error && !off.length && shown && drawn && !back.length && redrawn, `rename ${label}: ${r.error ?? JSON.stringify(r.result)} · ${off.length ? `WRONG in ${off.join(" ")}` : "only its names"} · frames ${shown} ${drawn ? "still there" : "GONE"} · Ctrl+Z → ${back.length ? `LEFT ${back.join(" ")}` : "as before"}${redrawn ? "" : ", NOT REDRAWN"}`);
+  }
+  await t.fresh();
+  const bad = await Promise.all([tool("rename", { page: "index.html", name: "Casa" }), tool("rename", { canvas: "nada", name: "x" }), tool("breakpoint", { page: "nada.html", width: 600, op: "add" }), tool("breakpoint", { page: "sobre.html", width: 1440, op: "add" }), tool("component", { page: "index.html", selector: "p", name: "x" })]);
   check(bad.every((x) => x.error), `refused: ${bad.map((x) => x.error).join(" · ")}`);
 
   // No window (D6): a copy of the fixture served alone; the same bytes, straight to disk.

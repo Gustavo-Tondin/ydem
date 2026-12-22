@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.127.0 · 2026-12-22
+
+### Added
+- **Breakpoints do componente na instância:** com uma instância selecionada, o painel mostra em que larguras o componente muda sozinho ("Desktop, Mobile ≤ 768"). Só para ver: a edição segue no canvas Components.
+- **Aviso de variação que devia ser breakpoint:** o `check` aponta a variação com nome de aparelho (`mobile`, `tablet`, `desktop`…) e a que só muda layout. São avisos, não travam nada.
+- **Renomear página e canvas pelo MCP:** o comando `rename` também troca o nome do arquivo de uma página (os quadros dela em todos os canvases e os links das outras páginas acompanham) e o de um canvas de breakpoints. Um Ctrl+Z desfaz tudo. Uma `index.html` mantém o nome, porque links como `./` dependem dele.
+
+### Fixed
+- Um Text criado num quadro fora da fonte volta a avisar que só aparece naquela largura ("At 768 only").
+
 ## 0.126.1 · 2026-12-22
 
 ### Fixed

@@ -22,7 +22,7 @@ When to call each tool:
 - \`styles\`: before giving a class; Styles, components; \`organize\`: what repeats.
 - \`selection\`: "this", the user's.
 - \`open\`: another folder.
-- Commands (the app's own edit, one Ctrl+Z): \`breakpoint\`, \`component\`, \`page\`, \`rename\`.
+- Commands (the app's own edit, one Ctrl+Z): \`breakpoint\`, \`component\`, \`page\`, \`rename\` (layer, page, canvas).
 
 Work as the app does: structure by command, content by file. Draw screens on a design canvas, a frame each, any size, no \`@media\` (tools take \`frame\` by name). Breakpoints only when asked, on a breakpoint canvas: one board per page, a frame per breakpoint, a breakpoint only where the layout changes; a layout per width is never a variation (\`.c--x\`). Space: gap and padding, centre by the parent; never margin.
 

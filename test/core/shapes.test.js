@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SHAPES, imageShape, textShape, urlFrom } from "../../src/core/format/shapes.js";
-import { createPage, duplicatePage } from "../../src/core/canvas/page.js";
+import { createPage, duplicatePage, renamePage } from "../../src/core/canvas/page.js";
 import { insert, slot } from "../../src/core/document/html-edit.js";
 import { lint } from "../../src/core/check/lint.js";
 import { parseCanvas } from "../../src/core/canvas/canvas.js";
@@ -82,4 +82,29 @@ test("duplicatePage: <name>-copy.html byte for byte but its title, its section b
   assert.deepEqual(lint(dir), []);
   assert.equal(duplicatePage(dir, frame, "sobre.html")[0].file, "sobre-copy-2.html");
   assert.throws(() => duplicatePage(dir, canvas, ".ydem/components/x.html"), /is not a page/);
+});
+
+test("renamePage: the file, its frames' data-src and every href to it; the rest byte for byte", () => {
+  const dir = copy();
+  const read = (f) => readFileSync(join(dir, f), "utf8");
+  const page = (file, html) => ({ file, html });
+  const pages = [
+    page("index.html", '<a href="sobre.html">a</a><a href=\'./sobre.html#time\'>b</a><a href="/sobre.html?x=1&amp;y=2">c</a><a href="https://x.com/sobre.html">d</a><a href="blog/sobre.html">e</a><!-- href="sobre.html" --><p>sobre.html</p>'),
+    page("blog/post.html", '<a href="../sobre.html">a</a><a href="sobre.html">b</a>'),
+    page(".ydem/design/tela.html", '<base href="../../"><a href="sobre.html">a</a>'),
+    page("outra.html", '<a href="index.html">a</a>'),
+    page("sobre.html", read("sobre.html")),
+  ];
+  const canvases = [".ydem/canvas/main.html", ".ydem/canvas/fluxo.html"].map((f) => page(f, read(f)));
+  const r = renamePage(dir, { pages, canvases }, "sobre.html", "Quem Somos");
+  const w = new Map(r.writes);
+  assert.equal(r.file, "quem-somos.html");
+  assert.equal(w.get("index.html"), '<a href="quem-somos.html">a</a><a href="./quem-somos.html#time">b</a><a href="/quem-somos.html?x=1&amp;y=2">c</a><a href="https://x.com/sobre.html">d</a><a href="blog/sobre.html">e</a><!-- href="sobre.html" --><p>sobre.html</p>');
+  assert.equal(w.get("blog/post.html"), '<a href="../quem-somos.html">a</a><a href="sobre.html">b</a>');
+  assert.equal(w.get(".ydem/design/tela.html"), '<base href="../../"><a href="quem-somos.html">a</a>');
+  assert.ok(!w.has("outra.html") && w.has("sobre.html") && w.get("sobre.html") === undefined);
+  assert.equal(w.get("quem-somos.html"), read("sobre.html").replaceAll('href="sobre.html"', 'href="quem-somos.html"'));
+  for (const c of canvases) assert.equal(w.get(c.file), c.html.replaceAll('data-src="sobre.html"', 'data-src="quem-somos.html"'));
+  assert.throws(() => renamePage(dir, { pages, canvases }, "index.html", "x"), /keeps its name/);
+  assert.throws(() => renamePage(dir, { pages, canvases }, "sobre.html", "Sobre"), /exists already/);
 });

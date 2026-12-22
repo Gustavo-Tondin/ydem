@@ -278,6 +278,13 @@ export function copyPage(html, src, to, refWidth = () => 1440) {
   return html.slice(0, at) + (s.alone ? `${html.slice(0, at).endsWith("\n") ? "" : "\n"}${s.indent}${tag}\n` : `\n${s.indent}${tag}`) + html.slice(at);
 }
 
+// Every section of page `src` made one of page `to` (the page's file renamed): its data-src alone.
+export function retargetPage(html, src, to) {
+  for (const s of frameSections(html).filter((x) => x.src === src).reverse())
+    html = html.slice(0, s.start) + html.slice(s.start).replace(/(\sdata-src\s*=\s*)("[^"]*"|'[^']*'|[^\s"'>]+)/i, (_m, name) => `${name}"${encode(to)}"`);
+  return html;
+}
+
 // Page `src` taken off the canvas: each of its sections, with its line when it is alone on it and
 // the comment lines right above it (they talk about it); the rest stays as written.
 export function removePage(html, src) {

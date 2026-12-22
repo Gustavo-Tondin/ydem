@@ -133,7 +133,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
     c.variation = null;
     // A legacy canvas moved in: the before of its step, so its undo keeps it.
     const migrated = (moved) => (known.set(moved.created, c.read(moved.created)), moved.from && known.delete(moved.from));
-    c.s = structure(c.root, { read: c.read, write: writeAll, migrated, made: c.made, port, shown: () => c.shown });
+    c.s = structure(c.root, { read: c.read, write: writeAll, migrated, made: c.made, port, shown: () => c.shown, keep: c.keep });
   };
   reset();
   const changed = (path) => {

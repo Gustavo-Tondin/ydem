@@ -51,6 +51,7 @@ export default async function instances(t) {
   };
   const frame = (src, w) => `fs.find(({ f }) => f.dataset.src === "${src}" && f.dataset.width === "${w}")`;
   const F = frame(page, 1440);
+  const inside = (q, f = F) => frames(`(({ f, d }) => { const r = f.getBoundingClientRect(), z = r.width / f.dataset.width, b = d.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return { x: Math.round(r.left + (b.left + 8) * z), y: Math.round(r.top + (b.top + b.height / 2) * z) }; })(${f})`);
   // An element of a frame by a selector of its document: Ctrl + click on its left part.
   const choose = async (q, label, { f = F, keep = false } = {}) => {
     if (!keep) await deselect();
@@ -104,7 +105,7 @@ export default async function instances(t) {
 
   // Locked: nothing comes in beside a part.
   await choose(H2, "h2");
-  click(await at(`document.querySelector(".dock__tool[data-tool=text]")`));
+  await t.typeText(await inside(H2));
   await wait(1200);
   const said = await failed();
   check(read() === html0 && /Inside an instance of alto/.test(said), `the dock's Text beside the instance's h2 → the file as it was, "${said}"`);
@@ -146,7 +147,7 @@ export default async function instances(t) {
   const [i1, s1, c1, g1] = files();
   await canvas(".ydem/canvas/components.html");
   await choose(`.alto h2`, "h2", { f: frame(GROUP, 320) });
-  await step(async () => click(await at(`document.querySelector(".dock__tool[data-tool=text]")`)));
+  await step(async () => t.typeText(await inside(".alto h2", frame(GROUP, 320))));
   const parts = (t) => new Set(t.match(/alto__[\w-]+/g));
   const part = [...parts(read(GROUP))].find((c) => !parts(g1).has(c));
   const reached = part && block(read()).includes(part) && block(read("sobre.html")).includes(part)

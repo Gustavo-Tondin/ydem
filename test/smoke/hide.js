@@ -14,7 +14,7 @@ export default async function hide(t) {
   // at 768 = only 540 stays hidden; the same in Single with the source not drawn on #cards (a
   // grid); Delete at 768 on a <p style=""> = the attribute moved into the <style> with the
   // branch, one Ctrl+Z; Delete on the source = the line out; the dock's Text at 768 shown there
-  // only; right button: every width.
+  // only; right button on Frame: every width.
   await settled();
   const [page, src, V, next] = ["index.html", 1440, 768, 540];
   const widths = [1440, 1024, 768, 540, 360];
@@ -147,9 +147,9 @@ export default async function hide(t) {
 
   // The dock's Text at 768 (D22): shown at 768 only (none in the base, its display in 768's range:
   // the other widths inherit the base), and a notice says so; right button on
-  // the tool: at every width.
+  // the Frame tool: at every width.
   await pick(V, "p.lead", "p.lead");
-  const TEXT = 'document.querySelector(".dock__tool[data-tool=text]")';
+  const FRAME = 'document.querySelector(".dock__tool[data-tool=frame]")';
   const NEW = "p.lead + p";
   // Every width that shows the new element on some painted frame from the click on, the reload
   // included: only 768, no flash in the others while the write is on its way.
@@ -161,22 +161,22 @@ export default async function hide(t) {
     };
     tick();
   })()`);
-  await act(async () => click(await at(TEXT)));
+  await act(async () => t.typeText(await point(V, "p.lead")));
   const note = await js('document.querySelector(".notice")?.textContent.trim() ?? ""');
   const flashed = await js("(() => { const s = [...window.__flash]; window.__flash = null; return s.join(' '); })()");
   const newLine = added();
   const n3 = await none(NEW);
   const hiddenAt = sorted(widths.filter((w) => w !== V));
   const sel = await selected();
-  check(note === `At ${V} only; right-click the tool for every width` && numstat() === "1 0" && /^<p data-name="Text \d+"><style>@scope \{ :scope \{ display: none; \} @media \(540px < width <= 768px\) \{ :scope \{ display: block; \} \} \}<\/style>[^<]+<\/p>$/.test(newLine)
+  check(note === `At ${V} only` && numstat() === "1 0" && /^<p data-name="Text \d+"><style>@scope \{ :scope \{ display: none; \} @media \(540px < width <= 768px\) \{ :scope \{ display: block; \} \} \}<\/style>[^<]+<\/p>$/.test(newLine)
     && sorted(n3.split(" ")) === hiddenAt && flashed === `${V}` && sel?.label.startsWith("p") && sel.width === V && lint(root).length === 0,
     `Text at ${V} ("${note}") → ${page} ${numstat()} (${newLine}) · display none at ${n3} (want ${hiddenAt}) · shown on the way at ${flashed || "none"} (want ${V}) · selected ${sel?.label} at ${sel?.width}`);
   await undo();
   back("one Ctrl+Z");
   await pick(V, "p.lead", "p.lead");
-  await act(async () => (await right(TEXT), await item("Insert at every width")));
+  await act(async () => (await right(FRAME), await item("Insert at every width")));
   const every = added();
-  check(numstat() === "1 0" && /^<p data-name="Text \d+">[^<]+<\/p>$/.test(every) && !(await none(NEW)) && sheetsSame(), `right button, Insert at every width → ${page} ${numstat()} (${every}), display none at "${await none(NEW)}", sheets ${sheetsSame() ? "same" : "CHANGED"}`);
+  check(numstat() === "3 0" && /^<div data-name="Frame \d+">[^]*<\/div>$/.test(every) && !every.includes("display: none") && !(await none("p.lead + div")) && sheetsSame(), `right button, Insert at every width → ${page} ${numstat()} (${every}), display none at "${await none("p.lead + div")}", sheets ${sheetsSame() ? "same" : "CHANGED"}`);
   await undo();
   back("Ctrl+Z");
   const files = [page, ...sheets].every((f) => readFileSync(join(root, f), "utf8") === readFileSync(join(original, f), "utf8"));

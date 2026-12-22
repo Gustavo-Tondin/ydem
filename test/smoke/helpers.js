@@ -86,6 +86,15 @@ export function helpers(t) {
     click(await js(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`));
     await Promise.all([wait(150), painted()]);
   };
+  // The dock's Text (P1a 9): the tool, a click at `p` on a page, `text` typed in the box, Enter.
+  const typeText = async (p, text = "Texto") => {
+    await tap(".dock__tool[data-tool=text]");
+    await until('document.querySelector(".canvas").dataset.mode === "text"');
+    click(p);
+    await until('fs.some(({ d }) => d.activeElement?.getAttribute("contenteditable"))');
+    await win.webContents.insertText(text);
+    send({ type: "keyDown", keyCode: "Return" });
+  };
   // What a module starts from, whatever ran before it: every frame loaded, no reload on its way in
   // behind one (a write the module before left) and no wave still crossing.
   const settled = () => until('fs.length && fs.every(({ f, d }) => d?.readyState === "complete" && d.body && !("busy" in f.dataset) && !f.nextElementSibling?.matches("iframe"))', 10000);
@@ -121,5 +130,5 @@ export function helpers(t) {
     await wait(300);
     if (!prepare) await pick();
   };
-  return Object.assign(t, { js, frames, painted, until, png, view, send, aim, click, selected, depthOf, tool, rowAt, selectorOf, tap, settled, pick, fresh });
+  return Object.assign(t, { js, frames, painted, until, png, view, send, aim, click, selected, depthOf, tool, rowAt, selectorOf, tap, typeText, settled, pick, fresh });
 }

@@ -54,7 +54,12 @@ export function typing(c, w) {
     o.el.removeAttribute("contenteditable");
     o.attr === null ? o.el.removeAttribute("style") : o.el.setAttribute("style", o.attr);
     o.el.ownerDocument.getSelection().removeAllRanges();
-    if (o.fresh) return void (o.el.remove(), v && (await w.insertHtml(o.k, o.fresh.path, o.fresh.node, textShape(v, o.fresh.width), false, "Text")));
+    if (o.fresh) {
+      o.el.remove();
+      const f = c.frames.find((g) => g.key === o.k);
+      if (v && !(await w.insertHtml(o.k, o.fresh.path, o.fresh.node, textShape(v, o.fresh.width), false, "Text")) && !f.source) c.say(`At ${f.width} only`);
+      return;
+    }
     if (v === o.was) return;
     if (!v) return w.deleteLayer(o.k, o.path, o.node);
     w.textLayer(o.k, o.path, o.node, v);

@@ -16,10 +16,6 @@
   import { spans } from "../../core/format/index.js";
   import { LEFT, RIGHT } from "../registry.js";
 
-  // The tile's corners concentric to the window's, when the compositor says its radius (niri);
-  // anything but a number (an older main under a hot-reloaded editor) keeps the design's.
-  window.bridge.getInfo().then(({ radius }) => Number.isFinite(radius) && document.documentElement.style.setProperty("--app-radius-window", `max(0px, calc(${radius}px - var(--app-gutter)))`));
-
   // A folder edits unless a sheet is out of the format (D11; decision 5: then only viewed: pages,
   // layers, selection, zoom and Code, nothing written, no script run); a page with a blocking problem
   // is not written (`locked`), the rest of the problems only warn. Asked again at each change on disk

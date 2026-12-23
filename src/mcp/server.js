@@ -3,7 +3,7 @@
 // socket, and three commands that change its structure as the app's buttons do (breakpoint,
 // component, page). Every call names the session's folder (this server's, until `open`
 // changes it), so sessions on other folders never see each other's. It never opens a window by
-// itself: a folder no window shows is rendered off screen, and only `open` and `show` open one.
+// itself: a folder in no tab is rendered off screen, and only `open` and `show` open one.
 // Starts the app, with no window, when it is closed.
 // Usage: node src/mcp/server.js [folder, default the working directory] [--hidden]
 //    or, packaged: <AppImage> --mcp [folder] [--hidden]
@@ -74,11 +74,11 @@ async function call(tool, input, timeout = 30000) {
 
 const text = (t) => ({ content: [{ type: "text", text: t }] });
 const server = new McpServer({ name: productName, version: "1" }, { instructions });
-// Each answer ends saying where it came from when that is not the session folder's window:
-// another window (a page under the folder) or none.
+// Each answer ends saying where it came from when that is not the session folder's tab:
+// another tab (a page under the folder) or none.
 const where = ({ window, root, page }) =>
   !window ? `${folder} is not open in ${productName}: worked on the files, rendered off screen, no window. To see it on the canvas, offer the user to open it (show or open).`
-  : root ? `answered by the window of ${root} (page ${page})` : null;
+  : root ? `answered by the tab of ${root} (page ${page})` : null;
 function tool(name, description, inputSchema, format, timeout, prepare = (input) => input) {
   server.registerTool(name, { description, inputSchema }, async (input) => {
     try {
@@ -115,11 +115,11 @@ const formatLines = (f, max = 10, components = []) => {
     ...(components.length ? [`components: ${plural(components.length, "problem")} (the app still edits)`, ...problems(components, max)] : [])];
 };
 
-tool("project_info", "This session's project (the folder it works on; the app's windows, if any, are listed): folder, windows open in the app, whether the folder is in the format (a blocking problem locks its file in the app, one in a sheet the folder; a warning does not), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the design canvases (file and frames, name W×H, fit: as tall as its content), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
+tool("project_info", "This session's project (the folder it works on; the app's tabs, if any, are listed): folder, tabs open in the app, whether the folder is in the format (a blocking problem locks its file in the app, one in a sheet the folder; a warning does not), pages (and those on no canvas), stylesheets, scripts, every canvas (file and pages), the design canvases (file and frames, name W×H, fit: as tall as its content), the Components canvas (each group's page, widths and components), and the frames, reference images and warnings of the default one.", {}, (r) => {
   const list = (name, items) => `${name} (${items.length}): ${items.join(", ") || "none"}`;
   const byPage = Object.entries(Object.groupBy(r.frames, (f) => f.src)).map(([src, fs]) => `${src} ${fs.map((f) => f.width).join(" ")}`);
   return text([
-    `folder: ${r.folder}`, ...formatLines(r.format), `app pid: ${r.pid}`, `windows (${r.windows.length}): ${r.windows.join(", ") || "none"}`,
+    `folder: ${r.folder}`, ...formatLines(r.format), `app pid: ${r.pid}`, `tabs (${r.tabs.length}): ${r.tabs.map((t) => (t === r.front ? `${t} (in front)` : t)).join(", ") || "none"}`,
     list("pages", r.pages), ...(r.outside.length ? [list("not on a canvas", r.outside)] : []), list("stylesheets", r.css), list("scripts", r.js),
     `canvases (${r.canvases.length}): ${r.canvases.map((c) => `${c.name}${c.name === r.name ? " (default)" : ""} ${c.file}: ${c.pages.join(", ") || "no pages"}`).join(" · ")}`,
     `design canvases (${r.designs.length}): ${r.designs.map((d) => `${d.name} ${d.file}: ${d.frames.map((f) => `"${f.name}" ${f.w}×${f.h ?? "fit"}`).join(", ") || "no frames"}${d.problems ? ` (${plural(d.problems, "problem")}: check)` : ""}`).join(" · ") || "none"}`,
@@ -257,11 +257,11 @@ tool("styles", "Before giving an element a class: the Styles of styles.css (a pr
       ...r.warnings.map((w) => `warning: ${w}`), ...(input.organize ? organizeLines(r.organize) : [])].join("\n"));
   });
 
-tool("show", "Make the canvas frame a page (all its widths, or only `width`) so the user sees what you are talking about. Opens a window of the folder, without focus, if none shows the page. A page only on another canvas switches the window to that canvas. A design canvas: its frames, or the one `frame` names.",
+tool("show", "Make the canvas frame a page (all its widths, or only `width`) so the user sees what you are talking about. Brings the folder's tab to the front, opened if there is none (the window takes no focus). A page only on another canvas switches the tab to that canvas. A design canvas: its frames, or the one `frame` names.",
   { page, width: width.optional(), frame },
   (r, input) => text(`canvas ${r.canvas} shows ${input.frame ?? input.page}${input.width ? ` at ${input.width}` : ""} (${r.frames} frames) · view ${r.view}`));
 
-tool("open", "Work on another folder: the app shows it in a window of its own (opened if none does), and every other tool of this session then works on it. Other sessions keep their folders and windows. The folder needs an .html page; home and / are refused.",
+tool("open", "Work on another folder: the app opens it in a tab (behind the one the user is in), and every other tool of this session then works on it. Other sessions keep their folders and tabs. The folder needs an .html page; home and / are refused.",
   { folder: z.string().describe("project folder, absolute or relative to where this server runs") },
   (r) => ((folder = r.folder), text(`app shows ${r.folder} · pages (${r.pages.length}): ${r.pages.join(", ") || "none"}`)),
   undefined, (input) => ({ folder: resolve(input.folder) }));

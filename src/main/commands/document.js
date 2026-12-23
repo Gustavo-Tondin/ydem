@@ -15,7 +15,7 @@ export function register(ipc, c) {
   ipc.handle("inspect", async (_event, { page, width, selector, path, el, state }) => {
     const r = await render(`http://127.0.0.1:${c.port}/project/${encodeURI(page)}`, width, (r) => matchedRules(r.dbg, selector)).catch((e) => {
       // The page deleted (a canvas undone) or the window closed while it rendered: nobody to answer.
-      if (c.win.isDestroyed() || !exists(c.root, page)) return null;
+      if (c.web.isDestroyed() || !exists(c.root, page)) return null;
       throw e;
     });
     if (!r) return null;

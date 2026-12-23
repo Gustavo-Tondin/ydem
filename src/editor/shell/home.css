@@ -1,0 +1,74 @@
+/* Home.svelte: the floor with the title bar, then one tile, as wide as the editor's */
+.home {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  padding: 0 var(--app-gutter) var(--app-gutter);
+}
+
+.home__page {
+  overflow-y: auto;
+  border-radius: var(--app-radius-window);
+  background: var(--app-chrome);
+}
+
+.home__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+.home__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.75rem 1rem;
+}
+
+.home__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.home__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border-radius: var(--app-radius-field);
+  text-align: left;
+  --icon-size: 1rem;
+  transition: background-color var(--app-transition);
+}
+
+.home__item:hover,
+.home__item:focus-visible {
+  background: var(--app-control);
+}
+
+.home__name,
+.home__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home__name {
+  font-weight: 500;
+}
+
+.home__path,
+.home__date,
+.home__empty {
+  color: var(--app-on-chrome-weak);
+  font-size: 0.75rem;
+}
+
+.home__empty {
+  padding: 0 0.75rem;
+}

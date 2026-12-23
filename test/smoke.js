@@ -49,6 +49,7 @@
 //   --guides       the magnet and Alt's distances
 //   --nudge        moves an absolute element by drag and arrows
 //   --panels       drags the panels' edges
+//   --tabs         the window's tabs and Home: open, switch, close, recents (P1b 3)
 //   --fps          pan, zoom and drag in paints a second
 //   --edit <file>  how a change on disk reaches the frames
 // The app's projects.json goes to a userData of its own under --out. Each flag is a module,
@@ -57,13 +58,13 @@
 // wrote goes through its `wrote`. A failure in the steps above stops the smoke; a module's does not.
 // Every flag at once, split over parallel processes: test/battery.js.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--tabs] [--fps] [--show]
 import { app, nativeTheme, webContents } from "electron";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { openProject } from "../src/main/app.js";
 import { startControl } from "../src/main/control.js";
 import { render } from "../src/main/render.js";
+import { createTabs } from "../src/main/tabs.js";
 import { early, late, looking } from "./smoke/flags.js";
 import { helpers, wait as pause } from "./smoke/helpers.js";
 
@@ -122,13 +123,14 @@ async function main() {
   process.env.CONTROL_SOCKET = join(mkdtempSync(join(out, "control-")), "control.sock"); // its own socket (mode 700): an open app keeps its own
   const starting = !show && setTimeout(stuck, 60e3); // --show waits for the focus
   stage = "openProject";
-  const project = await openProject(root, { show });
+  const tabs = createTabs({ show });
+  const project = await tabs.open(root);
   stage = "startControl";
-  const { win } = project;
+  const win = { webContents: project.web, isFocused: () => project.win.isFocused() }; // the view of its tab
   await startControl(async (_folder, { page } = {}) => ({ project, page }), () => [project.root]); // one window: every call is its
   // A window nobody sees gets no frames from the compositor (niri opens it off view).
   if (show) for (console.log("waiting for the window to get focus…"); !win.isFocused(); ) await pause(100);
-  const t = helpers({ win, out, args, edit, undo: args.includes("--undo"), project, root, original, userData, show });
+  const t = helpers({ win, tabs, out, args, edit, undo: args.includes("--undo"), project, root, original, userData, show });
   const { js, frames, painted, until, png, view, send, aim, click, selected, depthOf, tool, rowAt, selectorOf, tap } = t;
   // A pause also waits for two frames painted: with the CPU taken the input arrives later.
   const wait = (ms) => Promise.all([pause(ms), painted()]);

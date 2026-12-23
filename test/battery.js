@@ -28,7 +28,7 @@ const cost = { "--multi": 69, "--panel": 48, "--fill": 45, "--variants": 43, "--
   "--instances": 21, "--source": 20, "--image": 18, "--library": 18, "--modes": 18, "--drawing": 18, "--frames": 18, "--token-field": 15,
   "--resize": 14, "--edge": 13, "--handles": 12, "--commands": 11, "--colors": 10, "--picker": 25, "--components": 10, "--insert": 8, "--tag": 8, "--export": 8,
   "--organize": 8, "--variant": 8, "--field-menu": 7, "--move": 6, "--guides": 6, "--panels": 6, "--rename": 5, "--order": 4, "--edit": 4,
-  "--screens": 2, "--code": 2, "--enter": 2 };
+  "--tabs": 12, "--screens": 2, "--code": 2, "--enter": 2 };
 const critical = ["--panel", "--insert", "--commands", "--components", "--export", "--edit", "--drawing"];
 const flags = quick ? critical : [...early, ...late, "--edit"].filter((f) => f !== "--fps");
 // --panel runs as --undo (the same module, and Ctrl+Z over it); --edit needs its file.

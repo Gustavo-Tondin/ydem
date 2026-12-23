@@ -36,3 +36,4 @@
 @import "../features/canvas/design.css" layer(base);
 @import "../features/organize/organize.css" layer(features);
 @import "../shell/shell.css" layer(shell);
+@import "../shell/home.css" layer(shell);

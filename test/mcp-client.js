@@ -73,7 +73,7 @@ try { fixture: {
     const r = await call("project_info");
     assert.ok(!r.isError, r.text);
     pid = Number(r.text.match(/app pid: (\d+)/)[1]);
-    assert.match(r.text, /^windows \(0\): none$/m, r.text);
+    assert.match(r.text, /^tabs \(0\): none$/m, r.text);
     assert.match(r.text, /^format: clean$/m, r.text);
     assert.ok(r.text.endsWith(`\n${closed}`), r.text);
     assert.match(r.text, /^pages \(2\): index\.html, sobre\.html$/m, r.text);
@@ -95,14 +95,14 @@ try { fixture: {
     assert.equal((await call("selection")).text, `nothing selected on the canvas\n${closed}`);
     const info = await call("project_info");
     assert.equal(Number(info.text.match(/app pid: (\d+)/)[1]), pid, "the app quit with its last render window");
-    assert.match(info.text, /^windows \(0\): none$/m);
+    assert.match(info.text, /^tabs \(0\): none$/m);
   });
 
   await step("open the session's folder: its window, then no note", async () => {
     const r = await call("open", { folder });
     assert.ok(!r.isError, r.text);
     const info = await call("project_info");
-    assert.match(info.text, new RegExp(`^windows \\(1\\): ${folder}$`, "m"), info.text);
+    assert.match(info.text, new RegExp(`^tabs \\(1\\): ${folder} \\(in front\\)$`, "m"), info.text);
     assert.ok(!info.text.includes("is not open"), info.text);
   });
 
@@ -391,7 +391,7 @@ try { fixture: {
     await second.connect(new StdioClientTransport(serve(other)));
     const info = async (c) => (await c.callTool({ name: "project_info", arguments: {} })).content.map((c) => c.text).join("\n");
     try {
-      const windows = (await info(client)).match(/^windows .*$/m)[0];
+      const windows = (await info(client)).match(/^tabs .*$/m)[0];
       let a = await info(client), b = await info(second);
       assert.match(b, new RegExp(`^folder: ${other}$`, "m"), b);
       assert.match(a, new RegExp(`^folder: ${folder}$`, "m"), a);
@@ -403,7 +403,7 @@ try { fixture: {
       assert.ok(!shot.content.some((c) => c.text?.startsWith("wave")), "no wave with no window");
       const tree = (await second.callTool({ name: "tree", arguments: { page: "index.html", width: 360, depth: 3 } })).content[0].text;
       assert.match(tree, /^ {6}h1 \(hero__title\) \[[\d,]+\] "Primeiro o celular\."$/m, tree); // site-formato-mobile's page, not site-formato's
-      assert.equal((await info(client)).match(/^windows .*$/m)[0], windows, "a window opened for the second session");
+      assert.equal((await info(client)).match(/^tabs .*$/m)[0], windows, "a window opened for the second session");
       const r = await call("open", { folder: sock }); // the first session moves; the second stays
       assert.ok(!r.isError, r.text);
       b = await info(second);
@@ -425,10 +425,10 @@ try { fixture: {
     await third.connect(new StdioClientTransport(serve(parent)));
     const texts = (r) => r.content.filter((c) => c.type === "text").map((c) => c.text);
     try {
-      const windows = (await call("project_info")).text.match(/^windows .*$/m)[0];
+      const windows = (await call("project_info")).text.match(/^tabs .*$/m)[0];
       let r = await third.callTool({ name: "screenshot", arguments: { page: `${basename(folder)}/index.html`, width: 360 } });
       assert.ok(!r.isError && r.content[0].type === "image", texts(r).join("\n"));
-      assert.deepEqual(texts(r).slice(-2), ["wave on the canvas: index.html 360", `answered by the window of ${folder} (page index.html)`], texts(r).join("\n"));
+      assert.deepEqual(texts(r).slice(-2), ["wave on the canvas: index.html 360", `answered by the tab of ${folder} (page index.html)`], texts(r).join("\n"));
       r = await third.callTool({ name: "show", arguments: { page: `${basename(folder)}/sobre.html`, width: 360 } });
       assert.match(texts(r)[0], /^canvas main shows sobre\.html at 360 \(1 frames\)/, texts(r).join("\n"));
       r = await third.callTool({ name: "tree", arguments: { page: "site-formato-mobile/index.html", width: 360, depth: 3 } });
@@ -436,7 +436,7 @@ try { fixture: {
       assert.equal(texts(r)[1], `${parent} is not open in ydem: worked on the files, rendered off screen, no window. To see it on the canvas, offer the user to open it (show or open).`);
       r = await third.callTool({ name: "show", arguments: { page: "site-formato-mobile/index.html" } });
       assert.ok(r.isError && /is on no canvas/.test(texts(r)[0]), texts(r).join("\n"));
-      assert.equal((await call("project_info")).text.match(/^windows .*$/m)[0], windows);
+      assert.equal((await call("project_info")).text.match(/^tabs .*$/m)[0], windows);
     } finally {
       await third.close();
     }

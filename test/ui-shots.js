@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { diffBitmaps } from "../src/core/kit/pixel-diff.js";
-import { openProject } from "../src/main/app.js";
+import { createTabs } from "../src/main/tabs.js";
 import { helpers, wait } from "./smoke/helpers.js";
 
 const args = process.argv.slice(2);
@@ -160,8 +160,8 @@ async function main() {
   app.setPath("userData", userData);
   process.env.CONTROL_SOCKET = join(userData, "control.sock");
   nativeTheme.themeSource = "light";
-  const project = await openProject(root, { show: false });
-  const { win } = project;
+  const project = await createTabs({ show: false }).open(root);
+  const win = { webContents: project.web, getContentSize: () => project.win.getContentSize() };
   const t = helpers({ win, out, args, project, root, original: join(fixtures, "site-formato"), userData });
   // A point inside the element, scrolled into view first: `at(q)` clicks it.
   t.at = async (q) => (t.click(await t.js(`(() => { const e = ${q}; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`)), await wait(150));

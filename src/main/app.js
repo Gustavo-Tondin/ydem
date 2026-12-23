@@ -1,4 +1,4 @@
-import { app, BrowserWindow, session } from "electron";
+import { app, session } from "electron";
 import { basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_DIR, CANVAS_DIR, COMPONENTS, loadCanvas, loadCanvases } from "../core/canvas/index.js";
@@ -6,6 +6,7 @@ import { readComponents } from "../core/components/index.js";
 import { designFiles } from "../core/design/index.js";
 import { createHistory, exists, listFiles, makeDir, productName, readText, remove, resolveInside, write } from "../core/kit/index.js";
 import { register } from "./commands/index.js";
+import { register as registerWindow } from "./commands/window.js";
 import { startServer } from "./server.js";
 import { projects, remember } from "./store.js";
 import { structure, writeFiles } from "./structure.js";
@@ -29,10 +30,7 @@ async function startVite(port) {
   return { url: vite.resolvedUrls.local[0], close: () => vite.close() };
 }
 
-// The folder in the title tells the windows apart (Alt+Tab, the dock).
-const title = (root) => `${process.env.TEST_WINDOW ? "[teste] " : ""}${productName} · ${basename(root)}`;
-
-// Every window of the app (editors, frames, off-screen renders) shares the default session, which
+// Every page of the app (editors, frames, off-screen renders) shares the default session, which
 // keeps one onBeforeSendHeaders: each project's token goes on its requests to its server and to its
 // Vite editor (whose proxy passes it on), and on nothing else (a cookie would reach any port of
 // 127.0.0.1 a page asks).
@@ -43,45 +41,51 @@ const sendTokens = () => tokens.size ? session.defaultSession.webRequest.onBefor
     done({ requestHeaders: t ? { ...requestHeaders, [t.name]: t.value } : requestHeaders });
   }) : session.defaultSession.webRequest.onBeforeSendHeaders(null);
 
-// Opens `root` in a window: project server, editor (Vite in dev, dist/ otherwise), watcher.
-// Returns {root, win, port, open(dir)}; `port` serves the project under /project/, and
-// `open` shows another folder in the same window. `focus` false (a window the MCP asks for):
-// it appears without taking the keyboard from whoever has it.
-export async function openProject(root, { dev = false, show = true, focus = true } = {}) {
-  const server = await startServer(() => c.root, dev ? null : repo("dist"));
+export const preload = repo("src/main/preload.cjs");
+
+// The server of one view: the editor (Vite in dev, dist/ otherwise) and, under /project/, the
+// folder `root()` (null: Home, none). → {url, port, close}.
+async function serveEditor(root, dev) {
+  const server = await startServer(root, dev ? null : repo("dist"));
   const { port } = server.address();
   const vite = dev ? await startVite(port) : null;
   const own = [port, vite && new URL(vite.url).port].filter(Boolean).map(String);
   for (const p of own) tokens.set(p, server.token);
   sendTokens();
+  return { url: vite?.url ?? `http://127.0.0.1:${port}/`, port, close: () => {
+    for (const p of own) tokens.delete(p);
+    sendTokens();
+    server.close();
+    vite?.close();
+  } };
+}
 
-  const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    show: show && focus,
-    titleBarStyle: "hidden", // frameless look; the editor draws the bar and its buttons
-    title: title(root),
-    webPreferences: {
-      preload: repo("src/main/preload.cjs"),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      backgroundThrottling: false,
-      // Hidden windows stop painting after the first capture; offscreen ones keep painting.
-      offscreen: !show,
-    },
-  });
-  if (show && !focus) win.showInactive();
-  win.on("page-title-updated", (e) => e.preventDefault());
+// Home in the view `web` of the window `win` (tabs.js) → its web contents.
+export async function openHome({ web, win }, { dev = false } = {}) {
+  const server = await serveEditor(() => null, dev);
+  web.once("destroyed", server.close);
+  registerWindow(web.ipc, { web, win, base: () => "" });
+  await web.loadURL(`${server.url}#home`);
+  return web;
+}
+
+// Opens `root` in the view `web` (web contents) of the window `win`, both of tabs.js: project
+// server, editor, watcher. → {root, web, win, port, open(dir)}; `port` serves the project under
+// /project/, `open` shows another folder in the same view and calls `moved`.
+export async function openProject(root, { web, win, dev = false, moved }) {
+  const server = await serveEditor(() => c.root, dev);
+  const { port, url } = server;
 
   // The window's project, as the handlers of src/main/commands/ see it (their index.js says each
   // field); `reopen` and `reset` change its fields.
-  const c = { root, win, port, s: null, history: null, shown: undefined, variation: null, made: new Set() };
+  const c = { root, web, win, port, s: null, history: null, shown: undefined, variation: null, made: new Set() };
   c.base = () => basename(c.root);
   // The canvas kept for this folder; a projects.json that cannot be read keeps nothing and hides no canvas.
   c.kept = () => { try { return projects()[c.root]?.canvas; } catch {} };
   c.keep = (canvas) => { try { remember(c.root, { canvas }); } catch (e) { console.warn(e.message); } };
-  c.progress = (p) => win.isDestroyed() || win.webContents.send("progress", p);
+  c.progress = (p) => web.isDestroyed() || web.send("progress", p);
+  // One more folder of Home's recents.
+  const opened = () => { try { remember(c.root, { opened: Date.now() }); } catch (e) { console.warn(e.message); } };
   // The edits of the structure, the buttons' and the MCP's commands (src/main/structure.js), made again by `reset`.
   // Throws for a folder locked or, with `files`, for one of them locked (D11, structure.js).
   c.writable = (files) => c.s.writable(files);
@@ -145,7 +149,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
       if (before !== undefined && now !== undefined && before !== now) c.history.record(path, before, now, Date.now());
       now === undefined ? known.delete(path) : known.set(path, now);
     }
-    win.webContents.send("file-changed", path, own);
+    web.send("file-changed", path, own);
   };
   // An undo or redo's writes → {done: [files], conflicts: [files]}, or null when there is nothing.
   c.step = (r) => {
@@ -167,21 +171,15 @@ export async function openProject(root, { dev = false, show = true, focus = true
   c.pause = () => watcher.close();
   c.resume = () => (reset(), (watcher = watchProject(c.root, changed)));
   c.reopen = (dir) => project.open(dir);
-  register(win.webContents.ipc, c);
+  register(web.ipc, c);
   let watcher = watchProject(c.root, changed);
-  win.on("closed", () => {
-    for (const p of own) tokens.delete(p);
-    sendTokens();
-    watcher.close();
-    server.close();
-    vite?.close();
-  });
+  web.once("destroyed", () => (watcher.close(), server.close()));
 
-  const url = vite?.url ?? `http://127.0.0.1:${port}/`;
-  await win.loadURL(url);
+  await web.loadURL(url);
+  opened();
   let commands = Promise.resolve();
   const project = {
-    root, win, port,
+    root, web, win, port,
     canvas: () => c.shown, // the file of the canvas the window shows
     // An MCP command (breakpoint, component, page), one undo step however long it takes; one at a time.
     edit: (name, input) => (commands = commands.catch(() => {}).then(async () => {
@@ -196,9 +194,10 @@ export async function openProject(root, { dev = false, show = true, focus = true
     open: async (dir) => {
       watcher.close();
       project.root = c.root = dir;
-      win.setTitle(title(dir));
+      moved?.();
       c.resume();
-      await win.loadURL(url);
+      await web.loadURL(url);
+      opened();
     },
   };
   return project;
@@ -207,7 +206,7 @@ export async function openProject(root, { dev = false, show = true, focus = true
 // A folder no window shows, for the MCP (it never opens a window by itself, 0.84.0): only its
 // project server, for the off-screen renders, and the commands, written straight to disk with no
 // undo (D6), as the AI writing a file.
-// Returns {root, port, win: null, edit}; it lives as long as the app.
+// Returns {root, port, web: null, edit}; it lives as long as the app.
 export async function serveProject(root) {
   const server = await startServer(() => root, null);
   const { port } = server.address();
@@ -216,5 +215,5 @@ export async function serveProject(root) {
   const read = (path) => { try { return readText(root, path); } catch {} };
   // The canvas a window would open on, for what goes "on the canvas on screen".
   const s = structure(root, { read, write: (writes) => writeFiles(root, writes), port, shown: () => loadCanvas(root).file });
-  return { root, port, win: null, edit: async (name, input) => s.command(name, input) };
+  return { root, port, web: null, edit: async (name, input) => s.command(name, input) };
 }

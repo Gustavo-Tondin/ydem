@@ -5,7 +5,7 @@ import { readData, writeData } from "../core/kit/index.js";
 const dir = () => app.getPath("userData");
 
 // What the app keeps of each folder, by its absolute path, in projects.json (D7), never in the
-// project: {canvas: the file of the canvas on screen}. A missing file is no folder yet; a broken
+// project: {canvas: the file of the canvas on screen, opened: when it was last opened, in ms (Home's recents)}. A missing file is no folder yet; a broken
 // one throws.
 export const projects = () => readData(dir(), "projects.json") ?? {};
 export function remember(folder, entry) {

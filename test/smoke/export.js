@@ -36,7 +36,7 @@ export default async function exportSite(t) {
   const clean = page && !/<style|\sstyle=|data-name/.test(page) && page.includes('href="local.css"') && existsSync(join(site, "local.css")) && !existsSync(join(site, ".ydem"));
   click(await at("[data-export-dialog] [data-done]"));
   await until('!document.querySelector("[data-export-dialog]").open');
-  const ok = JSON.stringify(items) === JSON.stringify(["Export…", "Organize…", "Show in folder"]) && asked.title === `Export ${basename(root)}` && asked.to === site &&
+  const ok = JSON.stringify(items) === JSON.stringify(["Open folder…", "Export…", "Organize…", "Show in folder"]) && asked.title === `Export ${basename(root)}` && asked.to === site &&
     /^(\d+) of \1 frames match the design$/.test(status) && counted && clean && readFileSync(join(root, "index.html"), "utf8") === before;
   console.log(`export: menu ${JSON.stringify(items)} · "${asked.title}" → ${asked.to} · ${texts.length} labels (${texts[0]} … ${texts.at(-1)}) · "${status}" · site ${clean ? "plain (no <style>, style=\"\", data-name; local.css)" : "WRONG"} · the folder ${readFileSync(join(root, "index.html"), "utf8") === before ? "as it was" : "CHANGED"} · ${ok ? "ok" : "WRONG"}`);
   rmSync(site, { recursive: true, force: true });

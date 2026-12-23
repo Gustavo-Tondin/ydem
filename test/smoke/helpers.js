@@ -114,7 +114,7 @@ export function helpers(t) {
   const fresh = async (prepare) => {
     const { root, original, userData, project } = t;
     // The old page goes first: told of the files put back, it would keep its canvas in projects.json again.
-    await win.loadURL("about:blank");
+    await win.webContents.loadURL("about:blank");
     if (root !== original) {
       const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(dir, join(d.parentPath, d.name)));
       const fixture = new Set(files(original));

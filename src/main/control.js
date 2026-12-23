@@ -1,7 +1,7 @@
 import { nativeImage } from "electron";
 import { createServer } from "node:http";
 import { COMPONENTS, canvasList, loadCanvas, loadCanvases, pageSpecs, pagesOf, refFrames } from "../core/canvas/index.js";
-import { clearSocket, diffBitmaps, diffRegions, exists, isFolder, listening, listFiles, outlineRegions, readText, resolveInside, socketDir, socketPath } from "../core/kit/index.js";
+import { clearSocket, diffBitmaps, diffRegions, exists, existsAt, isFolder, listening, listFiles, outlineRegions, readText, resolveInside, socketDir, socketPath } from "../core/kit/index.js";
 import { readTokens, readModes } from "../core/tokens/index.js";
 import { readClasses, readStyles } from "../core/sheets/index.js";
 import { lint } from "../core/check/index.js";
@@ -34,12 +34,12 @@ function showTarget(root, p, w, current) {
 }
 
 // The tools the MCP server calls over the control socket. Each takes the JSON args and returns
-// JSON; a thrown Error goes back as {error}. `win` null: a folder no window shows (renders only;
+// JSON; a thrown Error goes back as {error}. `web` null: a folder no tab shows (renders only;
 // `selection` has nothing, `show` and `open` never get one). They only read, but the commands
 // (breakpoint, component, page): the buttons' edits by name (`project.edit`, src/main/structure.js),
 // one undo step with a window, written straight without one (D6).
-function tools(project, windows) {
-  const { win, port } = project;
+function tools(project, tabs, front) {
+  const { web, port } = project;
   const pages = () => pagesOf(project.root);
   const page = (p) => {
     if (typeof p !== "string" || !p.endsWith(".html") || !exists(project.root, p)) throw new Error(`unknown page "${p}"; pages: ${pages().join(", ") || "none"}`);
@@ -123,7 +123,7 @@ function tools(project, windows) {
 
   return {
     project_info: () => ({
-      folder: project.root, pid: process.pid, windows: windows(), pages: pages(), css: listFiles(project.root, ".css"), js: listFiles(project.root, ".js"), ...loadCanvas(project.root),
+      folder: project.root, pid: process.pid, tabs: tabs(), front: front(), pages: pages(), css: listFiles(project.root, ".css"), js: listFiles(project.root, ".js"), ...loadCanvas(project.root),
       ...canvasList(project.root), format: lint(project.root),
       designs: designFiles(project.root).map((file) => {
         const d = loadDesign(project.root, file);
@@ -205,8 +205,8 @@ function tools(project, windows) {
     // The canvas selection (frames publish it in `data-selection`), with its rules at that width;
     // with several selected, that is the one clicked last and `also` the others (`data-also`), in the file's order.
     selection: async () => {
-      if (!win) return null;
-      const [s, ...also] = JSON.parse(await win.webContents.executeJavaScript('JSON.stringify([...document.querySelectorAll("[data-selection], [data-also]")].map((e) => JSON.parse(e.dataset.selection ?? e.dataset.also)))'));
+      if (!web) return null;
+      const [s, ...also] = JSON.parse(await web.executeJavaScript('JSON.stringify([...document.querySelectorAll("[data-selection], [data-also]")].map((e) => JSON.parse(e.dataset.selection ?? e.dataset.also)))'));
       return s ? at(s.page, s.width, async (r) => ({ ...s, rules: await matchedRules(r.dbg, s.selector), ...(also.length && { also }) })) : null;
     },
 
@@ -269,9 +269,9 @@ function tools(project, windows) {
       if (drawn && w !== undefined) throw new Error(`${p} is a design canvas, with no width: pass a frame by name, or none`);
       if (!drawn && frame !== undefined) bad(p);
       const { c, frames } = drawn ? { c: { name: drawn.name, file: p }, frames: frame === undefined ? drawn.frames : [frameIn(p, frame)] } : showTarget(project.root, p, w, project.canvas());
-      const view = () => win.webContents.executeJavaScript('document.querySelector(".canvas")?.dataset.view');
+      const view = () => web.executeJavaScript('document.querySelector(".canvas")?.dataset.view');
       const before = await view();
-      win.webContents.send("show", { src: p, width: w, file: c.file, ...(frame !== undefined && { frame }) });
+      web.send("show", { src: p, width: w, file: c.file, ...(frame !== undefined && { frame }) });
       for (let t = 0; t < 20 && (await view()) === before; t++) await wait(50);
       return { canvas: c.name, view: await view(), frames: frames.filter((f) => !w || f.width === w).length };
     },
@@ -285,25 +285,25 @@ function tools(project, windows) {
 
 const marked = new Map(); // call id → resolve(frames the window marked)
 const handlers = new WeakMap(); // project → its tools
-const toolsOf = (project, windows) => {
+const toolsOf = (project, tabs, front) => {
   if (!handlers.has(project)) {
-    project.win?.webContents.ipc.on("busy-marked", (_event, id, frames) => marked.get(id)?.(frames));
-    handlers.set(project, tools(project, windows));
+    project.web?.ipc.on("busy-marked", (_event, id, frames) => marked.get(id)?.(frames));
+    handlers.set(project, tools(project, tabs, front));
   }
   return handlers.get(project);
 };
 
 // Listens on the control socket while the app runs. Each call names its folder (`folder`: the
-// MCP session's, or the one `open` asks for) and `projectFor` finds what answers it: the window
-// of that folder or of the one under it with the page, else the folder with no window; only
-// `open` and `show` open a window. Sessions on different folders never see each other's. The
-// answer says which: `window` (false: nothing open), `root` and `page` when another window's.
-// `windows()`: the folders open in windows. Another live app on the socket wins: this one runs
-// without control and says so.
-export async function startControl(projectFor, windows) {
+// MCP session's, or the one `open` asks for) and `projectFor` finds what answers it: the tab of
+// that folder or of the one under it with the page, else the folder with no tab; only `open` and
+// `show` open one, and only `show` brings it to the front. Sessions on different folders never see
+// each other's. The answer says which: `window` (false: nothing open), `root` and `page` when
+// another tab's. `tabs()`: the folders open in tabs, `front()` the one on screen, if any. Another
+// live app on the socket wins: this one runs without control and says so.
+export async function startControl(projectFor, tabs, front = () => tabs()[0]) {
   const path = socketPath();
   socketDir();
-  if (await listening(path)) return console.warn(`control socket ${path} is taken by another app; MCP disabled here`);
+  if (existsAt(path) && (await listening(path))) return console.warn(`control socket ${path} is taken by another app; MCP disabled here`);
   clearSocket(path); // stale, from an app that crashed
   let calls = 0;
   const server = createServer(async (req, res) => {
@@ -311,28 +311,28 @@ export async function startControl(projectFor, windows) {
     for await (const chunk of req) body += chunk;
     const name = req.url.slice(1);
     const id = ++calls;
-    let wave, webContents;
+    let wave, web;
     try {
       const { folder, ...input } = JSON.parse(body || "{}");
       // `show` refuses a page on no canvas before a window opens for it.
       const open = name === "open" ? () => {} : name === "show" ? (root) => showTarget(root, input.page, input.width) : null;
-      const { project, page } = await projectFor(folder, { page: input.page, open });
-      const handler = toolsOf(project, windows)[name];
+      const { project, page } = await projectFor(folder, { page: input.page, open, front: name === "show" });
+      const handler = toolsOf(project, tabs, front)[name];
       if (!handler) throw new Error(`unknown tool ${name}`);
       const moved = page !== input.page;
       input.page = page;
       // A call on a page waves its frames on the canvas, when a window shows it; objects say which (`marked`).
-      webContents = project.win?.webContents;
-      wave = webContents && typeof page === "string" &&
+      web = project.web;
+      wave = web && typeof page === "string" &&
         Promise.race([new Promise((r) => marked.set(id, r)), wait(1000).then(() => [])]);
-      if (wave) webContents.send("busy", { id, src: page, width: input.width });
+      if (wave) web.send("busy", { id, src: page, width: input.width });
       const result = await handler(input);
       if (wave && result && typeof result === "object" && !Array.isArray(result)) result.marked = await wave;
-      res.writeHead(200).end(JSON.stringify({ result, window: !!webContents, ...(moved && { root: project.root, page }) }));
+      res.writeHead(200).end(JSON.stringify({ result, window: !!web, ...(moved && { root: project.root, page }) }));
     } catch (err) {
       res.writeHead(400).end(JSON.stringify({ error: err.message }));
     } finally {
-      if (wave) marked.delete(id), webContents.isDestroyed() || webContents.send("idle", id);
+      if (wave) marked.delete(id), web.isDestroyed() || web.send("idle", id);
     }
   });
   await new Promise((ok) => server.listen(path, ok));

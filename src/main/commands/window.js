@@ -6,13 +6,13 @@ import { windowRadius } from "../system/window-radius.js";
 import { readUi, writeUi } from "../store.js";
 
 export function register(ipc, c) {
-  const { win } = c;
+  const { web, win } = c;
   ipc.handle("get-ui", readUi);
   ipc.handle("set-ui", (_event, { left, right, split, vars }) => writeUi({ left, right, split, vars }));
   ipc.handle("get-info", async () => ({ name: productName, project: c.base(), radius: windowRadius(), buttons: await windowButtons() }));
   // The window as it is on screen, for the picker's dropper: {width, height, data: BGRA}, in device px.
   ipc.handle("capture", async () => {
-    const image = await win.webContents.capturePage();
+    const image = await web.capturePage();
     const scaleFactor = Math.max(...image.getScaleFactors());
     return { ...image.getSize(scaleFactor), data: image.toBitmap({ scaleFactor }) };
   });
@@ -24,7 +24,7 @@ export function register(ipc, c) {
   // A component's state seen on the canvas (D23): a pseudo-class (":hover") forced on the elements
   // at `path` of the frames of page `src` (all its widths) through the editor window's DevTools
   // Protocol, null takes it off; only on screen. Forcings queue: one at a time.
-  const dbg = win.webContents.debugger;
+  const dbg = web.debugger;
   let forcing = Promise.resolve(), asked = false;
   dbg.on("message", (_event, method) => method === "DOM.documentUpdated" && (asked = false));
   const force = async ({ src, path, state }) => {

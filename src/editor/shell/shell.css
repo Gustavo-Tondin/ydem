@@ -9,44 +9,98 @@
   -webkit-app-region: drag;
 }
 
-.titlebar__project {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.titlebar__projects {
+/* the app's initial until it has an icon: opens the menu, below it */
+.titlebar__app {
   display: grid;
+  flex: none;
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
-  margin-left: 0.5rem;
-  color: var(--app-on-island-weak);
-  --icon-size: 1rem;
-}
-
-.titlebar__project b {
-  font-weight: 600;
-}
-
-/* the folder's name opens its menu, below it */
-.titlebar__folder {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 1.75rem;
-  padding: 0 0.375rem;
   border-radius: 0.5rem;
-  color: var(--app-on-island-weak);
+  background: var(--app-on-island);
+  color: var(--app-island);
+  font-size: 0.875rem;
+  font-weight: 700;
   anchor-name: --folder;
   -webkit-app-region: no-drag;
-  --icon-size: 0.875rem;
+}
+
+/* each tab as wide as its name, at most 12rem, less when they do not fit; the rest of the bar still drags the window */
+.titlebar__tabs {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0 0.75rem;
+}
+
+.titlebar__home,
+.titlebar__tab {
+  display: flex;
+  align-items: center;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  color: var(--app-on-island-weak);
+  -webkit-app-region: no-drag;
   transition: background-color var(--app-transition);
 }
 
-.titlebar__folder:hover,
-.titlebar__folder:focus-visible {
+.titlebar__home {
+  flex: none;
+  justify-content: center;
+  width: 1.75rem;
+  --icon-size: 1rem;
+}
+
+.titlebar__tab {
+  flex: 0 1 auto;
+  max-width: 12rem;
+  min-width: 2.5rem;
+}
+
+.titlebar__home:hover,
+.titlebar__tab:hover,
+.titlebar__home.is-here,
+.titlebar__tab.is-here {
+  background: var(--app-veil);
+}
+
+.titlebar__home.is-here,
+.titlebar__tab.is-here {
+  color: var(--app-on-island);
+}
+
+.titlebar__name {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 0.625rem;
+  border-radius: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* its room is kept, so the name does not move */
+.titlebar__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 0.25rem;
+  border-radius: 0.25rem;
+  opacity: 0%;
+  --icon-size: 0.75rem;
+}
+
+.titlebar__tab:hover .titlebar__close,
+.titlebar__close:focus-visible {
+  opacity: 100%;
+}
+
+.titlebar__close:hover {
   background: var(--app-veil);
 }
 
@@ -54,7 +108,9 @@
 .titlebar__format {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 0.375rem;
+  margin-right: 0.75rem;
   color: var(--app-warn);
   --icon-size: 0.875rem;
 }

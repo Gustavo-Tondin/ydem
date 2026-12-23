@@ -32,7 +32,7 @@ async function send(res, root, rel, urlPath, headers = {}) {
   createReadStream(file).pipe(res);
 }
 
-// Serves the project (`root()`, read per request) under /project/ and, when `editorDir` is
+// Serves the project (`root()`, read per request; null: none) under /project/ and, when `editorDir` is
 // given, the built editor everywhere else. Same origin for both, so the editor can read
 // the frame's document. Only for requests that carry the header `server.token` (a random value
 // the app adds to its own requests to this port): another user of the machine, or a page in a
@@ -53,7 +53,7 @@ export function startServer(root, editorDir, { csp = CSP } = {}) {
     } catch {
       return res.writeHead(400).end();
     }
-    if (path.startsWith("/project/")) return send(res, root(), path.slice(9), path, csp ? { "Content-Security-Policy": csp } : {});
+    if (path.startsWith("/project/") && root()) return send(res, root(), path.slice(9), path, csp ? { "Content-Security-Policy": csp } : {});
     if (editorDir) return send(res, editorDir, path.slice(1), path);
     res.writeHead(404).end();
   });

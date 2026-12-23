@@ -2,13 +2,13 @@
 // how to work as the app does, the format of the files (docs/formato.md) and the canvas file.
 // Clients cut it near 4,000 characters and some near 2,000: the cycle and the tools come first and
 // stand alone in the first 1,800; the whole stays under 3,900 (test/core/mcp-instructions.test.js).
-export const instructions = `The design file is the site: a folder of plain HTML and CSS shown on canvases of frames. You edit the files; the app reloads them. The tools see and check (read-only), but four commands; only \`show\` and \`open\` open a window.
+export const instructions = `The design file is the site: a folder of plain HTML and CSS shown on canvases of frames. You edit the files; the app reloads them. The tools see and check (read-only), but four commands; only \`show\` and \`open\` open a tab.
 
 Work cycle:
 1. Write or edit the files.
 2. \`screenshot\` and \`check\` the page at every width of its frames, or the design frame (\`project_info\` lists them).
 3. Fix what they show, then repeat 2.
-4. \`show\` the page so the user sees it; if no window has it, offer to.
+4. \`show\` the page so the user sees it; if no tab has it, offer to.
 Never say the work is done without a clean \`check\` at every width. A problem you leave: name it and why.
 
 When to call each tool:

@@ -1,5 +1,5 @@
 // The window's IPC, one file per core module it serves. Each `register(ipc, c)` adds its handlers;
-// `c` is the window's project as openProject keeps it (src/main/app.js): `root`, `win`, `port`,
+// `c` is the window's project as openProject keeps it (src/main/app.js): `root`, `web`, `win`, `port`,
 // `s` (structure.js), `history`, `shown`, `variation`, `made`, and `read`, `writable`, `wrote`,
 // `put`, `step`, `keep`, `progress`, `pause`/`resume` (the watcher), `reopen(dir)`. Fields change
 // with `reopen` and `reset`: a handler reads them at each call.

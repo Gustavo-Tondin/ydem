@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.128.0 · 2026-12-23
+
+### Added
+- **Projetos em abas:** cada pasta aberta é uma aba na barra de título, numa janela só. Abrir uma pasta (pela Home, pelo menu, por outro início do app ou pelo MCP) cria a aba ou volta à que já existe. Fecha no ×, no botão do meio ou com Ctrl+W; Ctrl+Tab e Ctrl+Shift+Tab passam por elas.
+- **Home:** a aba da casa, à esquerda, lista as pastas abertas antes, a última primeiro, com Open folder…. O app aberto sem pasta começa nela, no lugar do diálogo, e fechar o último projeto volta a ela. A lista começa vazia: conta a partir desta versão.
+
+### Changed
+- O menu da pasta (Export…, Organize…, Show in folder) abre no quadrado do app, no canto esquerdo da barra, e ganhou Open folder….
+- MCP: `show` traz a aba da pasta para a frente; `open` a abre atrás do projeto em uso; o `project_info` lista as abas e diz qual está na frente.
+
 ## 0.127.0 · 2026-12-22
 
 ### Added

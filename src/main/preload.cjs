@@ -41,6 +41,15 @@ contextBridge.exposeInMainWorld("bridge", {
   // "pdf" | "html" | "svg", scale}]}) → {files, dir} | {canceled} | {error}: one file per row, in a
   // folder the user picks (Export of the selection).
   exportShots: (call) => ipcRenderer.invoke("export-shots", call),
+  // The tabs of the window: getTabs() → [{id, name, path, here: this view's}], the open projects; onTabs(cb): cb(them)
+  // when one opens, closes or moves, and when a tab comes to the front. tab("activate" | "close", id),
+  // tab("home"). openFolder(path?): that folder in a tab, without a path the one a dialog asks for.
+  // getRecents() → [{name, path, opened: ms}], the last opened first.
+  getTabs: () => ipcRenderer.invoke("get-tabs"),
+  onTabs: (cb) => ipcRenderer.on("tabs", (_event, tabs) => cb(tabs)),
+  tab: (action, id) => ipcRenderer.send("tab", action, id),
+  openFolder: (path) => ipcRenderer.invoke("open-folder", path),
+  getRecents: () => ipcRenderer.invoke("get-recents"),
   // capture() → {width, height, data: BGRA bytes}: this window as it is on screen (the picker's dropper).
   capture: () => ipcRenderer.invoke("capture"),
   // windowAction("close" | "minimize" | "maximize").

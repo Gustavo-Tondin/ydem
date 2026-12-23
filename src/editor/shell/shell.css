@@ -119,6 +119,54 @@
   color: var(--app-on-island-weak);
 }
 
+/* a newer version: what it is at, then Update or Restart (one width, so nothing moves) and Not now */
+.titlebar__update {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.25rem;
+  margin-right: 0.75rem;
+  font-size: 0.75rem;
+  -webkit-app-region: no-drag;
+}
+
+.titlebar__update-text {
+  margin-right: 0.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.titlebar__update-button {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: var(--app-on-island-weak);
+  transition: background-color var(--app-transition), color var(--app-transition);
+}
+
+.titlebar__update-button:hover {
+  background: var(--app-veil);
+  color: var(--app-on-island);
+}
+
+.titlebar__update-button--main {
+  width: 5rem;
+  text-align: center;
+  background: var(--app-veil);
+  color: var(--app-on-island);
+}
+
+.titlebar__update-button--main:hover {
+  background: color-mix(in srgb, var(--app-on-island) 20%, transparent);
+}
+
+/* the last line of the menu, in line with the names above it */
+.titlebar__version {
+  display: block;
+  padding: 0.375rem 0.5rem 0.375rem 3.25rem;
+  color: var(--app-on-island-weak);
+  font-size: 0.75rem;
+}
+
 .titlebar__menu {
   position-anchor: --folder;
   inset: auto;

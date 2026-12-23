@@ -9,12 +9,13 @@ import { newProject } from "../core/sheets/index.js";
 import { openHome, openProject, preload } from "./app.js";
 import { dropThumb, forget, projects as kept, readThumb, remember } from "./store.js";
 import { takeThumb } from "./thumbs.js";
+import { createUpdates } from "./updater.js";
 
 // The folder in the title tells what is in front (Alt+Tab, the dock).
 const title = (root) => `${process.env.TEST_WINDOW ? "[teste] " : ""}${productName}${root ? ` · ${basename(root)}` : ""}`;
 
-// `show` false: off-screen views, for the tests. `dev`: the editor from Vite.
-export function createTabs({ dev = false, show = true } = {}) {
+// `show` false: off-screen views, for the tests. `dev`: the editor from Vite. `updates`: updater.js's.
+export function createTabs({ dev = false, show = true, updates = createUpdates() } = {}) {
   let win = null, front = null, home = null; // front: the web contents in front; home: Promise of Home's
   const projects = []; // the open ones, in the order of the tabs
   const opening = new Map(); // real folder → Promise of its project, while its view loads
@@ -42,6 +43,8 @@ export function createTabs({ dev = false, show = true } = {}) {
     for (const web of views.keys()) web.send("tabs", list(web));
   };
 
+  updates.onchange = () => { for (const web of views.keys()) web.send("updates", updates.state()); };
+
   // A new view, under the others until `activate`: the tab in front stays on screen while it loads.
   function addView() {
     const view = new WebContentsView({ webPreferences: {
@@ -67,6 +70,11 @@ export function createTabs({ dev = false, show = true } = {}) {
       const p = projects.find((p) => p.web.id === id);
       if (action === "home") showHome();
       else if (p) action === "close" ? close(p) : activate(p.web);
+    });
+    web.ipc.handle("get-updates", updates.state);
+    web.ipc.on("update", (_event, action, on) => {
+      if (action === "restart") updates.restart(projects.map((p) => p.root));
+      else if (["daily", "download", "later"].includes(action)) updates[action](on);
     });
     web.on("before-input-event", (e, key) => shortcut(key) && e.preventDefault());
     if (!front) activate(web);

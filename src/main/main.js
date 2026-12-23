@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { exists, listFiles, projectDir, resolveInside } from "../core/kit/index.js";
 import { serveProject } from "./app.js";
 import { startControl } from "./control.js";
-import { readSettings } from "./store.js";
 import { createTabs } from "./tabs.js";
+import { createUpdates } from "./updater.js";
 
 // `--mcp [folder] [--hidden]`: this executable becomes the MCP server, plain Node on stdio, in
 // the same process (how the packaged app serves it: the server's file is inside the app).
@@ -27,7 +27,8 @@ if (process.env.CONTROL_SOCKET) app.setPath("userData", join(dirname(process.env
 const primary = dev || app.requestSingleInstanceLock({ folder: folderArg(args) && resolve(process.env.INIT_CWD ?? ".", folderArg(args)), background });
 if (!primary) app.quit();
 
-const tabs = createTabs({ dev, show });
+const updates = createUpdates();
+const tabs = createTabs({ dev, show, updates });
 const served = new Map(); // real folder → Promise of its project with no tab (`serveProject`)
 
 // What answers an MCP call on `folder` → {project, page}. The MCP never opens a tab by itself: the
@@ -85,9 +86,15 @@ app.whenReady().then(async () => {
   if (!background && !tabs.window()) await tabs.showHome(); // no folder, or none that opens
   if (background) linger();
   await startControl(projectFor, tabs.roots, () => tabs.front()?.root);
-  // The AppImage looks for a newer version once per launch, unless the user turned it off (D8).
-  if (app.isPackaged && process.env.APPIMAGE && !background && readSettings().updates !== false)
-    import("./updater.js").then((u) => u.checkForUpdate(tabs.roots)).catch((e) => console.warn(`update: ${e.message}`));
+  // With a window to tell it on, the AppImage looks for a newer version once a day (D8), however
+  // long it stays open. TEST_UPDATE_YES=1 answers yes to all, for the test with no one to click.
+  const look = async () => {
+    if (!tabs.window()) return;
+    await updates.check();
+    if (process.env.TEST_UPDATE_YES === "1") await updates.download(), updates.restart(tabs.roots());
+  };
+  look();
+  setInterval(look, 60 * 60 * 1000);
 });
 
 // No page of a project opens a window (window.open, target="_blank"): it would be a window of the

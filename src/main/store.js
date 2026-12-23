@@ -40,6 +40,8 @@ function read(name) {
 export const readUi = () => read("ui.json");
 export const writeUi = (ui) => writeData(dir(), "ui.json", ui);
 
-// What the user turns on and off, in settings.json beside them: {updates: false} stops the check
-// for a new version (D8). A missing or broken file is the default (all on).
+// What the user turns on and off, in settings.json beside them: {updates: false} stops the daily
+// check for a new version (D8); `checked`: when it last got an answer (ms). A missing or broken
+// file is the default (all on).
 export const readSettings = () => read("settings.json");
+export const writeSettings = (entry) => writeData(dir(), "settings.json", { ...readSettings(), ...entry });

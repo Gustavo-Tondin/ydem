@@ -50,6 +50,7 @@
 //   --nudge        moves an absolute element by drag and arrows
 //   --panels       drags the panels' edges
 //   --tabs         the window's tabs and Home: open, switch, close, recents (P1b 3)
+//   --updates      a newer version on the title bar, the daily check and its setting, with a fake engine (P1b 5)
 //   --fps          pan, zoom and drag in paints a second
 //   --edit <file>  how a change on disk reaches the frames
 // The app's projects.json goes to a userData of its own under --out. Each flag is a module,
@@ -58,13 +59,15 @@
 // wrote goes through its `wrote`. A failure in the steps above stops the smoke; a module's does not.
 // Every flag at once, split over parallel processes: test/battery.js.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--tabs] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--tabs] [--updates] [--fps] [--show]
 import { app, nativeTheme, webContents } from "electron";
+import { EventEmitter } from "node:events";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { startControl } from "../src/main/control.js";
 import { render } from "../src/main/render.js";
 import { createTabs } from "../src/main/tabs.js";
+import { createUpdates } from "../src/main/updater.js";
 import { early, late, looking } from "./smoke/flags.js";
 import { helpers, wait as pause } from "./smoke/helpers.js";
 
@@ -123,14 +126,29 @@ async function main() {
   process.env.CONTROL_SOCKET = join(mkdtempSync(join(out, "control-")), "control.sock"); // its own socket (mode 700): an open app keeps its own
   const starting = !show && setTimeout(stuck, 60e3); // --show waits for the focus
   stage = "openProject";
-  const tabs = createTabs({ show });
+  // What electron-updater would do (--updates drives it); nothing here asks for a version by itself.
+  const engine = Object.assign(new EventEmitter(), {
+    asked: 0, swapped: 0, fails: false, answer: null, finish: null,
+    async checkForUpdates() {
+      this.asked++;
+      if (this.fails) throw new Error("no network");
+      return { isUpdateAvailable: !!this.answer, updateInfo: { version: this.answer } };
+    },
+    downloadUpdate() {
+      if (this.fails) return Promise.reject(new Error("no network"));
+      return new Promise((done) => (this.finish = done, this.emit("download-progress", { percent: 42.7 })));
+    },
+    quitAndInstall() { this.swapped++, this.emit("error", new Error("the folder is read-only")); },
+  });
+  const updates = createUpdates({ can: true, engine: async () => engine });
+  const tabs = createTabs({ show, updates });
   const project = await tabs.open(root);
   stage = "startControl";
   const win = { webContents: project.web, isFocused: () => project.win.isFocused() }; // the view of its tab
   await startControl(async (_folder, { page } = {}) => ({ project, page }), () => [project.root]); // one window: every call is its
   // A window nobody sees gets no frames from the compositor (niri opens it off view).
   if (show) for (console.log("waiting for the window to get focus…"); !win.isFocused(); ) await pause(100);
-  const t = helpers({ win, tabs, out, args, edit, undo: args.includes("--undo"), project, root, original, userData, show });
+  const t = helpers({ win, tabs, updates, engine, out, args, edit, undo: args.includes("--undo"), project, root, original, userData, show });
   const { js, frames, painted, until, png, view, send, aim, click, selected, depthOf, tool, rowAt, selectorOf, tap } = t;
   // A pause also waits for two frames painted: with the CPU taken the input arrives later.
   const wait = (ms) => Promise.all([pause(ms), painted()]);

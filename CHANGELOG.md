@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.130.0 · 2026-12-23
+
+### Added
+- **Aviso de versão nova:** no AppImage, a barra de título diz quando há uma versão mais nova. Update baixa, Restart troca o arquivo e reabre as mesmas abas, Not now deixa para o dia seguinte. Substitui os dois diálogos.
+- **Check for updates daily:** no menu do app, ligado por padrão. A busca passa de "a cada abertura" para uma vez por dia; desligado, o app não procura versão nenhuma.
+- **A versão do app** aparece no fim do menu.
+- **Página de release:** cada tag `v*` monta o AppImage no GitHub, num rascunho com as instruções de instalação.
+
 ## 0.129.0 · 2026-12-23
 
 ### Added

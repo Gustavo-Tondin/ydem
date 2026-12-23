@@ -17,6 +17,17 @@
   window.bridge.getTabs().then((t) => (tabs = t));
   window.bridge.onTabs((t) => (tabs = t));
 
+  // A newer version (D8): asked for here, downloaded and swapped only by these two buttons.
+  let updates = $state({ version: "", can: false, daily: true, found: null });
+  window.bridge.getUpdates().then((u) => (updates = u));
+  window.bridge.onUpdates((u) => (updates = u));
+  const UPDATE = {
+    available: { text: (f) => `${f.version} available`, run: "download", button: "Update" },
+    downloading: { text: (f) => `Downloading ${f.percent}%` },
+    ready: { text: (f) => `${f.version} ready`, run: "restart", button: "Restart", title: "Your tabs open again" },
+    failed: { text: () => "Update failed", run: "download", button: "Try again" },
+  };
+
   // The app's menu (design/ydem-ui/formato-exportar.html): Export… and Organize… only in the format.
   let menu, exporter = $state();
   let editable = $state(false);
@@ -63,6 +74,16 @@
       <Icon name={shut ? "eye" : "warning"} />{shut ? `${shut} · view only` : `${access.count} warning${access.count === 1 ? "" : "s"}`}
     </span>
   {/if}
+  {#if updates.found}
+    {@const { text, run, button, title } = UPDATE[updates.found.step]}
+    <div class="titlebar__update" role="status" data-update={updates.found.step}>
+      <span class="titlebar__update-text">{text(updates.found)}</span>
+      {#if run}
+        <button class="titlebar__update-button titlebar__update-button--main" {title} data-update-run onclick={() => window.bridge.update(run)}>{button}</button>
+        <button class="titlebar__update-button" data-update-later onclick={() => window.bridge.update("later")}>Not now</button>
+      {/if}
+    </div>
+  {/if}
   {@render buttons(info.buttons.right)}
 </header>
 <!-- outside the bar: its drag region would take their clicks -->
@@ -75,5 +96,12 @@
     {@render item("broom", "Organize…", onorganize, { disabled: !editable, "data-organize-menu": "" })}
     {@render item("folder-open", "Show in folder", () => window.bridge.showFolder("project"))}
   {/if}
+  <span class="ctx__divider"></span>
+  {#if updates.can}
+    <button class="dock__item" role="menuitemcheckbox" aria-checked={updates.daily} data-daily onclick={() => window.bridge.update("daily", !updates.daily)}>
+      <span class="dock__check">{#if updates.daily}<Icon name="check" />{/if}</span><Icon name="arrow-clockwise" /><span class="dock__name">Check for updates daily</span>
+    </button>
+  {/if}
+  <span class="titlebar__version" data-version>{info.name} {updates.version}</span>
 </div>
 {#if onorganize}<ExportDialog name={info.project} bind:this={exporter} />{/if}

@@ -56,6 +56,13 @@ contextBridge.exposeInMainWorld("bridge", {
   onThumb: (cb) => ipcRenderer.on("thumb", (_event, path) => cb(path)),
   newProject: () => ipcRenderer.invoke("new-project"),
   recent: (action, path) => ipcRenderer.invoke("recent", action, path),
+  // getUpdates() → {version: the app's, can: this copy can swap itself, daily: it looks for a new
+  // version once a day, found: {version, step: "available" | "downloading" | "ready" | "failed",
+  // percent} | null}; onUpdates(cb): cb(them) at each change. update("download" | "restart" |
+  // "later"), update("daily", on).
+  getUpdates: () => ipcRenderer.invoke("get-updates"),
+  onUpdates: (cb) => ipcRenderer.on("updates", (_event, updates) => cb(updates)),
+  update: (action, on) => ipcRenderer.send("update", action, on),
   // capture() → {width, height, data: BGRA bytes}: this window as it is on screen (the picker's dropper).
   capture: () => ipcRenderer.invoke("capture"),
   // windowAction("close" | "minimize" | "maximize").

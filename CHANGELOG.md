@@ -14,3 +14,4 @@ Primeira versão pública.
 - **Projetos em abas e Home** com a miniatura de cada um, New project e Open folder.
 - **Convert e Export:** traz um site estático para o formato e devolve um site comum.
 - **AppImage para Linux** que procura versão nova uma vez por dia, desligável no menu do app, e só troca o arquivo quando você aceita.
+- **Ícone próprio:** o y com a aspa de *idem*, na janela e no AppImage.

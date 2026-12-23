@@ -4,12 +4,16 @@
 // first tab and may come back after it closes (the app lives on serving the MCP).
 import { app, BaseWindow, WebContentsView, dialog, shell } from "electron";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { existsAt, isFolder, listDir, listFiles, makeDir, makeFolder, productName, projectDir, write } from "../core/kit/index.js";
 import { newProject } from "../core/sheets/index.js";
 import { openHome, openProject, preload } from "./app.js";
 import { dropThumb, forget, projects as kept, readThumb, remember } from "./store.js";
 import { takeThumb } from "./thumbs.js";
 import { createUpdates } from "./updater.js";
+
+// PNGs rendered from packaging/icon.svg; the AppImage carries every size.
+const icon = fileURLToPath(new URL("../../packaging/icons/256x256.png", import.meta.url));
 
 // The folder in the title tells what is in front (Alt+Tab, the dock).
 const title = (root) => `${process.env.TEST_WINDOW ? "[teste] " : ""}${productName}${root ? ` · ${basename(root)}` : ""}`;
@@ -23,7 +27,7 @@ export function createTabs({ dev = false, show = true, updates = createUpdates()
   const fit = (view) => view.setBounds({ x: 0, y: 0, ...(({ width, height }) => ({ width, height }))(win.getContentBounds()) });
 
   function makeWindow(focus) {
-    win = new BaseWindow({ width: 1440, height: 900, show: show && focus, titleBarStyle: "hidden", title: title() }); // frameless look; the editor draws the bar and its buttons
+    win = new BaseWindow({ width: 1440, height: 900, show: show && focus, titleBarStyle: "hidden", title: title(), icon }); // frameless look; the editor draws the bar and its buttons
     if (show && !focus) win.showInactive(); // the MCP's: it appears without taking the keyboard
     win.contentView.on("bounds-changed", () => views.forEach(fit));
     win.on("focus", () => front?.focus());

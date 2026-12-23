@@ -40,11 +40,13 @@
       "dist/**",
       "src/**",
       "!src/editor/**",
+      "packaging/icons/256x256.png",
       "package.json"
     ],
     "linux": {
       "target": "AppImage",
       "category": "Graphics",
+      "icon": "packaging/icons",
       "artifactName": "${productName}-linux.${ext}",
       "syncDesktopName": true
     },

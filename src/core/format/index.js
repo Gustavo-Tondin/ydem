@@ -4,7 +4,7 @@ export { gradient, layersOf, parseGradient, positions } from "./gradient.js";
 export { autoBase, layerType, nextName, typeIcon } from "./layers.js";
 export { GAP, MAGNET, SHEETS, TEXT, VOID, distances, dropAt, holdsStyle, offsets, orders, ordersAll, runs, snap, spans } from "./layout.js";
 export { RESERVED, byPath, movedPath, movesOf, pickRows, ruleMode, shiftPath, tops } from "./selectors.js";
-export { SHAPES, frameShape, imageShape, textShape, urlFrom } from "./shapes.js";
+export { SHAPES, frameShape, imageShape, inFrame, textShape, urlFrom } from "./shapes.js";
 export { ATTRS, BLURS, KINDS, SECTIONS, blurOf, fluid, fluidAt, kindOf, sectionOf, tagsFor } from "./style-kinds.js";
 export { asPx, pxOf, pxText } from "./units.js";
 export { VIEWPORT, fitHeight } from "./viewport.js";

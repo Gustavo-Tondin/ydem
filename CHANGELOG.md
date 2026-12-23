@@ -9,6 +9,7 @@ Primeira versão pública.
 - **O arquivo de design é o site:** uma pasta de HTML e CSS puros, mostrada num canvas e editada por você e pela IA ao mesmo tempo.
 - **Dois tipos de canvas:** o de desenho, com telas de qualquer tamanho, e o de breakpoints, com cada página em várias larguras.
 - **Edição visual:** painel de estilo, camadas, alças e ímã no canvas, variáveis com modos, Estilos, componentes com variações, color picker.
+- **Copiar e colar entre canvases:** Ctrl+C numa camada, num frame ou numa página e Ctrl+V em outro canvas; sem nada selecionado cai no meio da tela, com um frame selecionado entra nele.
 - **MCP:** a IA vê as telas, confere os problemas do formato e usa os mesmos comandos dos botões, com um Ctrl+Z.
 - **Projetos em abas e Home** com a miniatura de cada um, New project e Open folder.
 - **Convert e Export:** traz um site estático para o formato e devolve um site comum.

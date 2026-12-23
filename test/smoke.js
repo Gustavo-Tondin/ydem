@@ -59,7 +59,7 @@
 // wrote goes through its `wrote`. A failure in the steps above stops the smoke; a module's does not.
 // Every flag at once, split over parallel processes: test/battery.js.
 // Usage:
-//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--tabs] [--updates] [--fps] [--show]
+//   electron test/smoke.js <folder> --out <dir> [--edit <file relative to folder>] [--read] [--canvases] [--screens] [--variant] [--arrange] [--edge] [--panel] [--undo] [--enter] [--move] [--insert] [--rename] [--page] [--commands] [--design] [--drawing] [--frames] [--clip] [--tag] [--image] [--code] [--bp] [--source] [--breakpoints] [--hide] [--order] [--drag] [--multi] [--tokens] [--layout] [--field-menu] [--fill] [--library] [--token-field] [--colors] [--styles] [--modes] [--components] [--variants] [--instances] [--export] [--organize] [--handles] [--resize] [--guides] [--nudge] [--panels] [--tabs] [--updates] [--fps] [--show]
 import { app, nativeTheme, webContents } from "electron";
 import { EventEmitter } from "node:events";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";

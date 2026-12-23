@@ -137,6 +137,10 @@ contextBridge.exposeInMainWorld("bridge", {
   //   {page, op: "batch", edits: [{op, …}]}: several of those, every path as before the batch;
   //     one write, one undo step → {all: [{path, shift?}]}, each where it ends.
   editHtml: (edit) => ipcRenderer.invoke("edit-html", edit),
+  // copyLayers({page, width, items: [{path, el, name?}]}) → [{raw, flat, loose}] | {error} (Ctrl+C);
+  // copied() → whether the clipboard still holds what it put there.
+  copyLayers: (what) => ipcRenderer.invoke("copy-layers", what),
+  copied: () => ipcRenderer.invoke("copied"),
   // tokens() → [{name, value, kind: "color" | "length" | "font" | "other", selector, media, file, line, used}].
   // fonts() → {project: [family], local: [family], google: [{family, generic}], error?}.
   // installFont({family, source: "local" | "google"}) → {value} for font-family: its woff2 into
@@ -160,7 +164,8 @@ contextBridge.exposeInMainWorld("bridge", {
   editCanvases: (edit) => ipcRenderer.invoke("edit-canvases", edit),
   // editDesign({op: "create", name, lang?} → {file} | {op: "add", file, name, x, y, w, h?} |
   // {op: "move" | "size" | "rename" | "duplicate" | "remove", file, path, …} → {file, path}) | {error}:
-  // a design canvas and its frames (h null: Fit content), one undo step each.
+  // a design canvas and its frames (h null: Fit content), one undo step each; {op: "paste", file,
+  // items: [{html, frame, x, y, w, h, shown, name}], at: [x, y]} → {file, path, paths} (Ctrl+V).
   editDesign: (edit) => ipcRenderer.invoke("edit-design", edit),
   // images() → the project's image files (D28); importImages() → the ones picked in a dialog, copied
   // into img/; pasteImages() → the clipboard's image files or picture, put into img/. Both →

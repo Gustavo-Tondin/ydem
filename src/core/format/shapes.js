@@ -1,4 +1,5 @@
 import { pxText } from "./units.js";
+import { VIEWPORT } from "./viewport.js";
 
 // What the dock adds (D22), as Figma's tools: no class; Frame, Rectangle and Ellipse named as
 // layers (D10) and sized in their local style, the shapes Figma's 100 × 100 grey. A tab is one
@@ -20,6 +21,10 @@ export const textShape = (t, width = null) => (width ? `<p>\n\t<style>@scope { :
 // A Rectangle filled with image `url` (D28: an image pasted on the canvas), at its size in px.
 export const imageShape = (url, width, height) =>
   div("Image", `width: ${pxText(width)}; height: ${pxText(height)}; background-image: url("${url.replace(/["\\\n<]/g, "")}"); background-size: cover; background-position: center;`);
+
+// The own CSS (each <style> and style="") of a page's element pasted on a design canvas, where the viewport is the world's: vw
+// becomes the frame's cqw, vh the px of the window the page was seen in.
+export const inFrame = (html) => html.replace(/<style>[\s\S]*?<\/style>|\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/g, (s) => s.replace(/(\d)[sld]?vw\b/g, "$1cqw").replace(/(\d*\.?\d+)[sld]?vh\b/g, (_, n) => `${+((n * VIEWPORT) / 100).toFixed(2)}px`));
 
 // Project file `file` as a page's url() reaches it: from the page's folder; a page of the
 // Components canvas (.ydem/) has its <base> at the root.

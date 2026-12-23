@@ -9,7 +9,7 @@ import { nativeImage } from "electron";
 import { dirname } from "node:path";
 import { CANVAS_DIR, COMPONENTS, hasCanvases, loadCanvas, loadCanvases, migrate, pagesOf, parseCanvas, specsFrom, addPage, addWidth, canvasName, moveTo, newCanvas, placeFrames, removePage, removeWidth, setHeight, setHeld, setRange, setSource, setWidth, tidy, createPage, duplicatePage, pageFile, renamePage } from "../core/canvas/index.js";
 import { createComponent, groupFiles, instanceEdit, isGroup, variantEdit } from "../core/components/index.js";
-import { DESIGN_DIR, addFrame, designFiles, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, removeFrame, renameFrame, sizeFrame, unwrapFrame, wrapFrames } from "../core/design/index.js";
+import { DESIGN_DIR, addFrame, designFiles, duplicateFrame, isDesign, loadDesign, moveFrame, newDesign, pasteFrames, removeFrame, renameFrame, sizeFrame, unwrapFrame, wrapFrames } from "../core/design/index.js";
 import { lint, locks } from "../core/check/index.js";
 import { SHEETS, rebreak, senseIn } from "../core/format/index.js";
 import { locate, rebreakPage, rename } from "../core/document/index.js";
@@ -154,7 +154,8 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
   // "rename", file, name} → {file}; {op: "add" | "remove", file, src} (a page put on canvas `file`
   // or taken off); {op: "move", file, to, src} (taken off `file`, put on `to`); {op: "page", file,
   // name, width, x, y} (D26: the page and its frame); {op: "duplicate", file, src} (B3: `<src>-copy.html`
-  // beside it, `duplicatePage`) → {file: the copy}. Only files in CANVAS_DIR; every text is made
+  // beside it, `duplicatePage`; `from`, x, y: a page of canvas `from` copied onto `file` there,
+  // Ctrl+V) → {file: the copy}. Only files in CANVAS_DIR; every text is made
   // before the first write. A folder with its canvas still in `.canvas.html` (no canvas in
   // CANVAS_DIR) has it moved in first (`migrate`), so no canvas made hides it. → {file, moved}.
   const canvases = (edit) => {
@@ -189,22 +190,28 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
     const refWidth = (image) => nativeImage.createFromPath(resolveInside(root, image) ?? "").getSize().width || 1440;
     // `from`: the canvas a moved page leaves; its frames go along (widths and marked source), so
     // the page's list stays and no breakpoint loses its values.
-    const add = (f, from = null) => pages().reduce((html, page) => {
-      const old = from ? parseCanvas(read(own(from))).frames.filter((x) => x.src === page) : [];
-      if (!old.length) return addPage(html, page, refWidth);
-      let out = addPage(html, page, refWidth, [...new Set(old.map((x) => x.width))].join(" "));
+    const add = (f, from = null) => pages().reduce((html, page) => like(html, page, from, page), read(own(f)));
+    // Page `page` on canvas text `html` with the frames `src` has on canvas `from` (`at` as addPage's).
+    const like = (html, page, from, src, at = null) => {
+      const old = from ? parseCanvas(read(own(from))).frames.filter((x) => x.src === src) : [];
+      if (!old.length) return addPage(html, page, refWidth, undefined, at);
+      let out = addPage(html, page, refWidth, [...new Set(old.map((x) => x.width))].join(" "), at);
       const [mark, range] = [old.find((x) => x.marked), old.find((x) => x.range)?.range];
       const sec = () => ({ line: parseCanvas(out).frames.find((x) => x.src === page).line, src: page });
       if (mark) out = setSource(out, sec(), mark.width);
       return range ? setRange(out, sec(), range) : out;
-    }, read(own(f)));
+    };
+    const copied = () => {
+      const [page] = duplicatePage(root, null, pages()[0]);
+      return [page, { file: own(file), text: like(read(own(file)), page.file, edit.from, src, { x: Math.round(edit.x), y: Math.round(edit.y) }) }];
+    };
     const remove = (f) => srcs.reduce(removePage, read(own(f)));
     const writes = op === "create" ? [[fresh(name), newCanvas(name)]]
       : op === "rename" ? [[fresh(name), read(own(file))], [own(file), undefined]]
       : op === "add" ? [[own(file), add(file)]]
       : op === "remove" ? [[own(file), remove(file)]]
       : op === "move" ? [[own(to), add(to, file)], [own(file), remove(file)]]
-      : op === "page" || op === "duplicate" ? (op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit) : duplicatePage(root, { file: own(file), text: read(own(file)) }, pages()[0], refWidth))
+      : op === "page" || op === "duplicate" ? (op === "page" ? createPage(root, { file: own(file), text: read(own(file)) }, edit) : edit.from ? copied() : duplicatePage(root, { file: own(file), text: read(own(file)) }, pages()[0], refWidth))
         .map((w) => (made.add(w.file), [w.file, w.text]))
       : (() => { throw new Error(`no canvas op "${op}"`); })();
     write(relist(new Map(writes)));
@@ -227,11 +234,12 @@ export function structure(root, { read, write: put, migrated = () => {}, made = 
   // name, lang?} (an empty one in DESIGN_DIR) → {file}; on canvas `file`, {op: "add", name, x, y, w,
   // h?}, and on its frame at `path` ([1, i], framesOf's) {op: "move", x, y}, {op: "size", w?, h?} (h
   // null: Fit content), {op: "rename", name}, {op: "duplicate", x?, y?}, {op: "remove"},
-  // {op: "unwrap"} (→ paths too: the frames it held); {op: "wrap", paths, heights?} → {file, path}.
+  // {op: "paste", items, at} (Ctrl+V, `pasteFrames` → paths too), {op: "unwrap"} (→ paths too: the frames it held); {op: "wrap", paths, heights?} → {file, path}.
   // What goes inside a frame is the edit-html of the file (pageEdit → editDesign).
   const frameOps = {
     add: (html, e) => addFrame(html, e), move: (html, e) => moveFrame(html, e.path, e.x, e.y), size: (html, e) => sizeFrame(html, e.path, e),
     rename: (html, e) => renameFrame(html, e.path, e.name), duplicate: (html, e) => duplicateFrame(html, e.path, e.x == null ? null : [e.x, e.y]), remove: (html, e) => removeFrame(html, e.path),
+    paste: (html, e) => pasteFrames(html, e.items, e.at),
     wrap: (html, e) => wrapFrames(html, e.paths, e.heights), unwrap: (html, e) => unwrapFrame(html, e.path),
   };
   const design = ({ op, file, ...e }) => {

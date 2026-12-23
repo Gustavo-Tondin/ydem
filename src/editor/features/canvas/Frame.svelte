@@ -96,6 +96,7 @@
   // Probes two heights in the same task (same-origin layout is synchronous); Fixed, its height alone.
   function measure(el) {
     if (world) {
+      el.style.height = `${VIEWPORT}px`; // a class sized in vh would grow with the world it makes grow, with no end
       const bottom = Math.max(0, ...[...el.contentDocument.body.children].map((k) => k.getBoundingClientRect().bottom));
       return ((height = Math.max(fixed ?? 0, Math.ceil(bottom + world.pad))), (scrolls = false), (el.style.height = `${height}px`));
     }

@@ -1,8 +1,8 @@
 // A page's HTML: what the style panel reads of an element, the edits of html-edit, the images.
 import { clipboard, dialog, nativeImage } from "electron";
 import { fileURLToPath } from "node:url";
-import { componentOwn, isGroup, pageEdit } from "../../core/components/index.js";
-import { IMAGE, images, ownStyle, putImage } from "../../core/document/index.js";
+import { componentOwn, isGroup, mainBlocks, pageEdit } from "../../core/components/index.js";
+import { IMAGE, clip, images, locate, ownStyle, putImage } from "../../core/document/index.js";
 import { exists, readAt, resolveInside } from "../../core/kit/index.js";
 import { render } from "../render.js";
 import { matchedRules } from "../rules.js";
@@ -51,6 +51,26 @@ export function register(ipc, c) {
     c.put(writes);
     return reply;
   }));
+  // Ctrl+C: the elements at `items` [{path, el, name?}] of `page` as frame `width` shows them (`clip`)
+  // → [{raw, flat, loose}] | {error}; their HTML on the clipboard too. What an instance holds is
+  // refused as Ctrl+D's, and so is a part of a main alone. `copied`: whether the clipboard still has them.
+  let copied = null;
+  ipc.handle("copy-layers", attempt(async (_event, { page, width, items }) => {
+    const html = page.endsWith(".html") && resolveInside(c.root, page) && c.read(page);
+    if (typeof html !== "string") throw new Error(`no page ${page}`);
+    const blocks = isGroup(page) && mainBlocks(c.root);
+    const list = items.map(({ path, el, name }) => {
+      locate(html, path, el);
+      if (blocks ? !el.classes.some((x) => blocks.includes(x)) : false) throw new Error("copy the whole component, not a part of it");
+      if (!blocks && path.length > 1) pageEdit(c.root, { page, op: "copy", path, el }, { spec: (source) => c.s.specOf(page, source), variation: c.variation }); // its guard; nothing written
+      return clip(html, path, { width, name });
+    });
+    const text = list.map((x) => x.raw.trim()).join("\n");
+    await clipboard.writeText(text);
+    copied = text;
+    return list;
+  }));
+  ipc.handle("copied", async () => copied !== null && (await clipboard.readText().catch(() => "")).replace(/\r\n/g, "\n") === copied);
   // Images for a Fill (D28): the project's; Import copies the ones picked into img/; Ctrl+V on the
   // canvas brings image files copied in a file manager, else the picture on the clipboard (as a
   // PNG). Each → [{file, width, height}] (an SVG's size unknown: 100 × 100). Not in the undo.

@@ -1,4 +1,4 @@
-import { copy, editPage, insert, remove, rename, setOwnStyle, unwrap, wrap } from "../document/index.js";
+import { copy, editPage, insert, ownStyle, remove, rename, setOwnStyle, unwrap, wrap } from "../document/index.js";
 import { parse } from "parse5";
 import { GAP, asPx, framesOf } from "../format/index.js";
 
@@ -112,6 +112,33 @@ export function duplicateFrame(html, path, at = null) {
   for (let i = 2; names.has(name); i++) name = `${base} ${i}`;
   const r = copy(html, path);
   return rename(style(r.text, r.path, at ? [["left", len(at[0], "x")], ["top", len(at[1], "y")]] : [["left", len(x, "x")]]), r.path, name);
+}
+
+// What Ctrl+C took put on the canvas as frames, last in the <body>: `items` [{html, frame, x, y, w,
+// h, name}], their box centred at `at` [x, y] and each as far from the others as it was. A design
+// frame or a page (`frame`) is the frame itself (a page with no height: Fit content); any other
+// element goes into a new one of its size. → {text, path: the last one's, paths}.
+export function pasteFrames(html, items, at) {
+  if (!items?.length) throw new Error("nothing to paste");
+  const mid = (a, size) => (Math.min(...items.map((i) => i[a])) + Math.max(...items.map((i) => i[a] + (i[size] ?? 0)))) / 2;
+  const [dx, dy] = [at[0] - mid("x", "w"), at[1] - mid("y", "shown")].map(Math.round);
+  let text = html;
+  const paths = items.map((it) => {
+    const all = framesOf(text).frames.map((f) => f.name), base = String(it.name ?? "").trim() || nextFrame(text);
+    let name = base;
+    for (let i = 1; all.includes(name); i++) name = `${base} copy${i > 1 ? ` ${i}` : ""}`;
+    const [x, y] = [Math.round(it.x) + dx, Math.round(it.y) + dy];
+    const r = insert(text, BODY, kids(kids(kids(parse(text))[0])[1]).length, it.frame ? it.html : frameTag(x, y, it.w, it.h));
+    text = it.frame ? r.text : insert(r.text, r.path, 1, it.html).text;
+    if (it.frame) {
+      const own = ownStyle(text, r.path).decls.map((d) => d.name), painted = own.some((n) => n.startsWith("background")) || /^\s*<\w+[^>]*\sclass=/.test(it.html);
+      text = style(text, r.path, [["position", "absolute"], ["left", len(x, "x")], ["top", len(y, "y")], ["width", size(it.w, "width")], ["height", it.h == null ? "" : size(it.h, "height")],
+        ["container-type", it.h == null ? "inline-size" : "size"], ["contain", "layout"], ...(painted || own.includes("container-type") ? [] : [["background-color", "#ffffff"]])]);
+    }
+    text = rename(text, r.path, name).text;
+    return r.path;
+  });
+  return { text, path: paths.at(-1), paths };
 }
 
 // editPage's edits (move, remove, insert, style, tag, attr, title, name) on a design canvas, with

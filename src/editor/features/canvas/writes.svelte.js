@@ -4,7 +4,7 @@
 // `c`: the canvas as Canvas.svelte hands it (its frames, selection, frame components, notice).
 import { refusal } from "../../ui/refusal.js";
 import { isLocked, library, placing } from "../components/index.js";
-import { orders, ordersAll, movedPath, movesOf, shiftPath, tops, ownAt, setOwn, valueAt, SHAPES, imageShape, urlFrom } from "../../../core/format/index.js";
+import { GAP, orders, ordersAll, movedPath, movesOf, shiftPath, tops, ownAt, setOwn, valueAt, SHAPES, imageShape, urlFrom } from "../../../core/format/index.js";
 
 export function writes(c) {
   const { frameRefs, say, selectPath, selectPaths, tree, pageOf, keepAlso } = c;
@@ -18,12 +18,13 @@ export function writes(c) {
     const only = !all && offSource();
     if (!(await insertHtml(c.selection.key, c.selection.path, c.selected.node, SHAPES[t], all, SHAPES[t].match(/^<div data-name="(\w+)"/)[1])) && only) say(`At ${c.frames.find((f) => f.key === c.selection.key).width} only; right-click the tool for every width`);
   }
-  // Ctrl+V (D28): image files copied in a file manager, or a picture, put into img/ and added right
+  // Ctrl+V with no layer copied (clip.js; D28): image files copied in a file manager, or a picture, put into img/ and added right
   // after the selection, its siblings (as Figma's); in a frame of a design canvas, inside it.
-  async function paste() {
-    if (!c.selection || !c.selected?.node) return say("Select where it goes on the canvas");
+  async function paste(onCanvas) {
     const r = await window.bridge.pasteImages();
-    if (!r.error && !r.length) return say("No image to paste");
+    if (!r.error && !r.length) return say("Nothing to paste: copy a layer or an image first");
+    if (!r.error && c.design && !c.selection) return onCanvas(r.map(({ file, width: w, height: h }, i) => ({ html: imageShape(urlFrom(c.design.file, file), w, h), x: r.slice(0, i).reduce((x, p) => x + p.width + GAP, 0), y: 0, w, h, shown: h, name: "Image" })));
+    if (!c.selection || !c.selected?.node) return say("Click a page first, then Ctrl+V");
     images(r, !(c.design && c.selection.path.length === 2));
   }
   // Images put into img/ (`r`, the main's [{file, width, height}]) each added as an Image (a Rectangle

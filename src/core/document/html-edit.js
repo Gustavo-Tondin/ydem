@@ -1,6 +1,6 @@
 import { parse, parseFragment } from "parse5";
 import postcss from "postcss";
-import { movedPath, TEXT, VOID, newStyle, rebreak, scopeStyle, setOwn, widthRules, autoBase, nextName, tagsFor } from "../format/index.js";
+import { movedPath, TEXT, VOID, newStyle, rebreak, scopeStyle, setOwn, valueAt, widthRules, autoBase, nextName, tagsFor } from "../format/index.js";
 import { declaration, looseText, scopeDecls, takesStyle } from "./own-style.js";
 
 // Edits a page's HTML by slices of the original text: only the touched element's lines
@@ -171,6 +171,37 @@ export function copy(html, path) {
   const [s, e] = [loc(el).startOffset, end(el)];
   const put = place(html, el.parentNode, path.at(-1) + 1, html.slice(s, e), indentAt(html, s));
   return kept(splice(html, [put.slice(0, 3)]), [...path.slice(0, -1), path.at(-1) + 1], el.tagName, el.parentNode.tagName);
+}
+
+// The element at `path` as Ctrl+C takes it, each text what `insert` takes: {raw} as written; {flat}
+// what frame `width` shows, with no @media (for a page of other breakpoints, or a design canvas);
+// {loose} the same without its own place (position, sides), for a new parent. A <body> comes as a
+// <div>; `name`: its layer's when it has none.
+const PLACE = new Set(["position", "inset", "left", "top", "right", "bottom"]);
+export function clip(html, path, { width, name }) {
+  const el = get(tree(html), path);
+  if (el.tagName !== "body" && FIXED.has(el.tagName)) throw new Error(`<${el.tagName}> cannot be copied`);
+  const l = loc(el), s = l.startOffset, e = end(el), edits = [];
+  if (el.tagName === "body") edits.push([s + 1, s + 5, "div"], [l.endTag.startOffset + 2, l.endTag.startOffset + 6, "div"]);
+  if (name && !el.attrs.some((a) => a.name === "data-name")) edits.push([l.startTag.endOffset - 1, l.startTag.endOffset - 1, ` data-name=${quote(name)}`]);
+  const at = (drop) => {
+    const out = [];
+    const walk = (n) => {
+      const style = ownTag(n);
+      if (style) {
+        const decls = scopeDecls(styleCss(html, style)).map((d) => ({ name: d.name, value: valueAt(d.value, width) }));
+        out.push(restyle(html, style, widthRules(decls.filter((d) => d.value != null && !(drop && n === el && PLACE.has(d.name))))));
+      }
+      kids(n).forEach(walk);
+    };
+    walk(el);
+    return out;
+  };
+  const text = (more) => {
+    const cut = splice(html.slice(0, e), [...edits, ...more]);
+    return (indentAt(html, s) ?? "") + cut.slice(s);
+  };
+  return { raw: text([]), flat: text(at(false)), loose: text(at(true)) };
 }
 
 // The siblings at `paths` put into a new element `snippet` (insert's) at the place of the first, in

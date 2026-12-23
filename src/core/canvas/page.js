@@ -42,7 +42,8 @@ export function pageFile(root, { name, width }) {
 
 // Duplicate page (B3): page `src` copied byte for byte beside it as `<name>-copy.html` (then
 // -copy-2…), its <title> with " copy", and on canvas `canvas` ({file, text}) a section like the
-// original's to the right of its row (`copyPage`). A component group's page is not a page. → [{file, text}].
+// original's to the right of its row (`copyPage`); `canvas` null: the page alone. A component
+// group's page is not a page. → [{file, text}].
 export function duplicatePage(root, canvas, src, refWidth) {
   if (src.startsWith(`${APP_DIR}/`) || !src.endsWith(".html")) throw new Error(`${src} is not a page`);
   const base = src.slice(0, -5);
@@ -51,7 +52,7 @@ export function duplicatePage(root, canvas, src, refWidth) {
   const text = readText(root, src);
   const title = parse(text).childNodes.find((n) => n.tagName === "html")?.childNodes.find((n) => n.tagName === "head")?.childNodes.find((n) => n.tagName === "title");
   const name = title?.childNodes.map((n) => n.value ?? "").join("").trim();
-  return [{ file, text: name ? setTitle(text, `${name} copy`).text : text }, { file: canvas.file, text: copyPage(canvas.text, src, file, refWidth) }];
+  return [{ file, text: name ? setTitle(text, `${name} copy`).text : text }, ...(canvas ? [{ file: canvas.file, text: copyPage(canvas.text, src, file, refWidth) }] : [])];
 }
 
 // Page `src` renamed: `<name>.html` in the same folder, its text as it was but the links to itself;

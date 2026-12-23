@@ -9,6 +9,7 @@
   import { drawing } from "./draw.svelte.js";
   import { typing } from "./text.js";
   import { designCanvas } from "./design.svelte.js";
+  import { clips } from "./clip.js";
   import { heldStates, placing } from "../components/index.js";
   import Icon from "../../ui/Icon.svelte";
   import { refusal } from "../../ui/refusal.js";
@@ -348,7 +349,10 @@
       else wrapLayers(out);
     } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyV" && editing && !e.repeat && mode !== "use") {
       e.preventDefault();
-      paste();
+      cl.paste();
+    } else if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyC" && editing && !e.repeat && selection && mode !== "use" && !`${getSelection()}`) {
+      e.preventDefault(); // text selected in a panel: the browser's own
+      cl.copy();
     } else if (e.type === "keydown" && !(e.ctrlKey || e.metaKey || e.altKey)) {
       if (e.code === "KeyF") fit();
       else if (!editing && e.code !== "Escape") return;
@@ -489,19 +493,21 @@
     get selection() { return selection; }, set selection(v) { selection = v; },
     get selected() { return selected; }, get selectedAll() { return selectedAll; },
     get view() { return view; }, get el() { return el; }, get list() { return list; }, get canvasFile() { return canvasFile; },
-    get side() { return side; }, get folded() { return folded; }, get picked() { return picked; }, get heights() { return heights; }, get refs() { return refs; },
+    get side() { return side; }, get folded() { return folded; }, get picked() { return picked; }, get heights() { return heights; }, get refs() { return refs; }, get cover() { return cover; },
     set mode(v) { mode = v; }, set guides(v) { guides = v; }, set renames(v) { renames = v; },
     frameRefs, say, selectPath, selectPaths, tree, pageOf, keepAlso, framesBox, actionMenu, sizes, refresh,
   };
   const w = writes(c);
   export const { add, moveLayer, insertHtml, deleteLayer, showLayer, renameLayer, eyeLayer, orderLayers, shiftAll } = w;
   const tx = typing(c, w);
-  const { paste, duplicate, wrapLayers, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
+  const { duplicate, wrapLayers, offSource, deleteLayers, group, lastAt, nudge, lift } = w;
   const plates = platesOf(c);
   const { carry, stretch, size } = plates;
   const dr = drawing(c, plates.unshift);
   const { draw, drawn, marquee } = dr;
-  const { framePicked, frameDuplicate, frameWrap, frameDrag, drawFrame, frameRename, frameMenu } = designCanvas(c, dr, insertHtml);
+  const dc = designCanvas(c, dr, insertHtml);
+  const { framePicked, frameDuplicate, frameWrap, frameDrag, drawFrame, frameRename, frameMenu } = dc;
+  const cl = clips(c, w, dc);
 </script>
 
 <svelte:window onkeydown={key} onkeyup={key} onblur={() => ((space = false), (alt = false))} />

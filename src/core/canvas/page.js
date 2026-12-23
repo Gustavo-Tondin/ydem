@@ -14,21 +14,23 @@ export function createPage(root, canvas, { name, width, x, y }) {
   const html = first ? parse(readText(root, first)).childNodes.find((n) => n.tagName === "html") : null;
   const attr = (n, a) => n?.attrs.find((t) => t.name === a)?.value;
   const body = attr(html?.childNodes.find((n) => n.tagName === "body"), "class");
-  const title = name.replace(/[<&]/g, "");
-  const text = `<!DOCTYPE html>
-<html lang="${encode(attr(html, "lang") ?? "en")}">
+  const text = newPage(name, { lang: attr(html, "lang"), body });
+  return [{ file, text }, { file: canvas.file, text: addPage(canvas.text, file, () => 0, String(width), { x: Math.round(x), y: Math.round(y) }) }];
+}
+
+// An empty page's text in the format: the three sheets, `name` its <title>.
+export const newPage = (name, { lang = "en", body } = {}) => `<!DOCTYPE html>
+<html lang="${encode(lang)}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${title}</title>
+    <title>${name.replace(/[<&]/g, "")}</title>
 ${SHEETS.map((s) => `    <link rel="stylesheet" href="${s}">`).join("\n")}
 </head>
 <body${body ? ` class="${encode(body)}"` : ""}>
 </body>
 </html>
 `;
-  return [{ file, text }, { file: canvas.file, text: addPage(canvas.text, file, () => 0, String(width), { x: Math.round(x), y: Math.round(y) }) }];
-}
 
 // The new page's file, refused when it exists or the width is out of 100-3840.
 export function pageFile(root, { name, width }) {

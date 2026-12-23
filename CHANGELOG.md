@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.129.0 · 2026-12-23
+
+### Added
+- **Home em cartões:** cada projeto recente aparece com a miniatura da página principal, o nome e a data; o caminho aparece ao parar o mouse. Com a página principal ainda vazia, a miniatura é o primeiro frame desenhado. As imagens se atualizam quando a Home aparece, só as dos projetos que mudaram.
+- **New project…:** na Home e no menu do app. Pede nome e lugar, cria a pasta no formato e abre num canvas de desenho vazio.
+- **Menu de cada projeto** (⋯ ou botão direito): Open, Show in folder e Remove from list, que tira o cartão e não mexe na pasta.
+
 ## 0.128.0 · 2026-12-23
 
 ### Added

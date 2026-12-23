@@ -1,6 +1,7 @@
 // What the app keeps outside any project, in its own data folder (userData; principle 6).
 import { app } from "electron";
-import { readData, writeData } from "../core/kit/index.js";
+import { createHash } from "node:crypto";
+import { exists, makeDir, mtime, readBytes, readData, remove, write, writeData } from "../core/kit/index.js";
 
 const dir = () => app.getPath("userData");
 
@@ -13,6 +14,16 @@ export function remember(folder, entry) {
   all[folder] = { ...all[folder], ...entry };
   writeData(dir(), "projects.json", all);
 }
+// Off Home's recents until opened again; its canvas stays kept.
+export const forget = (folder) => remember(folder, { opened: undefined });
+
+// The picture of each folder in Home (thumbs.js), thumbs/<hash of its path>.webp: its bytes and
+// when it was taken (ms), undefined while there is none.
+const thumb = (folder) => `thumbs/${createHash("sha256").update(folder).digest("hex").slice(0, 32)}.webp`;
+export const readThumb = (folder) => (exists(dir(), thumb(folder)) ? readBytes(dir(), thumb(folder)) : undefined);
+export const thumbTime = (folder) => (exists(dir(), thumb(folder)) ? mtime(dir(), thumb(folder)) : undefined);
+export const writeThumb = (folder, bytes) => (makeDir(dir(), "thumbs"), write(dir(), thumb(folder), bytes));
+export const dropThumb = (folder) => exists(dir(), thumb(folder)) && remove(dir(), thumb(folder));
 
 // The window's own layout, the same in every folder, in ui.json beside it (D5): {left, right} in
 // rem, `split`, the % of the left panel above the tab below (null: its content), and `vars`, the

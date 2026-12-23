@@ -44,8 +44,8 @@ const sendTokens = () => tokens.size ? session.defaultSession.webRequest.onBefor
 export const preload = repo("src/main/preload.cjs");
 
 // The server of one view: the editor (Vite in dev, dist/ otherwise) and, under /project/, the
-// folder `root()` (null: Home, none). → {url, port, close}.
-async function serveEditor(root, dev) {
+// folder `root()` (null: Home, none); also Home's pictures (thumbs.js). → {url, port, close}.
+export async function serveEditor(root, dev) {
   const server = await startServer(root, dev ? null : repo("dist"));
   const { port } = server.address();
   const vite = dev ? await startVite(port) : null;

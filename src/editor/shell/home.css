@@ -12,63 +12,113 @@
   background: var(--app-chrome);
 }
 
-.home__list {
+.home__content {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
-  max-width: 45rem;
+  gap: 1.5rem;
+  max-width: 72rem;
   margin: 0 auto;
-  padding: 4rem 1.5rem;
+  padding: 3rem 2rem;
 }
 
 .home__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 0.75rem 1rem;
+  gap: 0.5rem;
 }
 
 .home__title {
+  flex: 1;
   font-size: 1.25rem;
   font-weight: 600;
 }
 
+.home__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 2rem 1.5rem;
+}
+
+/* a project: its picture, its name and when it was opened; its menu over the picture's corner */
+.home__card {
+  position: relative;
+  min-width: 0;
+}
+
 .home__item {
   display: grid;
-  grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.625rem;
-  height: 2.5rem;
-  padding: 0 0.75rem;
-  border-radius: var(--app-radius-field);
-  text-align: left;
-  --icon-size: 1rem;
-  transition: background-color var(--app-transition);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 0.5rem;
+  align-items: baseline;
+  width: 100%;
+  border-radius: 0.75rem;
 }
 
-.home__item:hover,
-.home__item:focus-visible {
-  background: var(--app-control);
-}
-
-.home__name,
-.home__path {
+/* 16:10, a page's picture fills it; an upright frame stands whole in it */
+.home__thumb {
+  display: grid;
+  grid-column: 1 / -1;
+  place-items: center;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--app-canvas);
+  box-shadow: 0 0 0 1px var(--app-line);
+  color: var(--app-on-chrome-weak);
+  transition: box-shadow var(--app-transition);
+  --icon-size: 1.5rem;
+}
+
+.home__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.home__card:hover .home__thumb {
+  box-shadow: 0 0 0 1px var(--app-on-chrome-weak);
+}
+
+.home__name {
+  overflow: hidden;
+  padding-left: 0.125rem;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home__name {
-  font-weight: 500;
-}
-
-.home__path,
 .home__date,
 .home__empty {
   color: var(--app-on-chrome-weak);
   font-size: 0.75rem;
 }
 
-.home__empty {
-  padding: 0 0.75rem;
+.home__more {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background: var(--app-chrome);
+  box-shadow: var(--app-float);
+  color: var(--app-on-chrome);
+  opacity: 0%;
+  --icon-size: 1rem;
+  transition: opacity var(--app-transition);
+}
+
+.home__card:hover .home__more,
+.home__more:focus-visible,
+.home__more.is-open {
+  opacity: 100%;
+}
+
+.home__menu {
+  inset: auto;
+  margin: 0;
 }

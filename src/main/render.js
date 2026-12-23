@@ -47,6 +47,9 @@ const visited = `(async () => {
   await Promise.race([Promise.all(moving), new Promise((r) => setTimeout(r, 3000))]);
 })()`;
 
+// `opts.css` for a design canvas's frame at `path` ([1, i], framesOf's): alone at 0,0, the others hidden.
+export const alone = (path) => ((n) => `body > :not(:nth-child(${n})) { display: none !important } body > :nth-child(${n}) { left: 0 !important; top: 0 !important }`)(path[1] + 1);
+
 // Tallest window a render opens; longer pages are cut there.
 const MAX_HEIGHT = 16000;
 

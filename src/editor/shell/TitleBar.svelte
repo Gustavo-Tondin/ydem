@@ -67,6 +67,7 @@
 </header>
 <!-- outside the bar: its drag region would take their clicks -->
 <div class="dock__menu titlebar__menu" id="folder-menu" popover role="menu" aria-label={info.name} bind:this={menu} ontoggle={toggle}>
+  {@render item("plus", "New project…", () => window.bridge.newProject())}
   {@render item("folder-simple", "Open folder…", () => window.bridge.openFolder())}
   {#if onorganize}
     <span class="ctx__divider"></span>

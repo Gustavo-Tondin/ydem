@@ -9,7 +9,7 @@ import { SHEETS } from "../core/format/index.js";
 import { componentProblems, readComponents, unnamedLayers, statesOf } from "../core/components/index.js";
 import { proposals } from "../core/organize/index.js";
 import { designFiles, designWarnings, isDesign, loadDesign } from "../core/design/index.js";
-import { render } from "./render.js";
+import { alone, render } from "./render.js";
 import { inState, matchedRules } from "./rules.js";
 
 const checkState = (state) => {
@@ -77,8 +77,7 @@ function tools(project, tabs, front) {
     }
     const f = frameIn(p, frame), fw = Math.ceil(f.w);
     if (w !== undefined && w !== fw) throw new Error(`frame "${f.name}" renders at its own width, ${fw}: pass no width`);
-    const css = `body > :not(:nth-child(${f.path[1] + 1})) { display: none !important } ${nth(f)} { left: 0 !important; top: 0 !important }`;
-    return render(url, fw, fn, { height: f.h == null ? undefined : Math.ceil(f.h), css });
+    return render(url, fw, fn, { height: f.h == null ? undefined : Math.ceil(f.h), css: alone(f.path) });
   };
   const bad = (p) => { throw new Error(`frame is for a design canvas (.ydem/design/<name>.html), not ${p}`); };
   // What `check` names: a page, or a design canvas's frame.

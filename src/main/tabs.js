@@ -2,11 +2,13 @@
 // project, on the origin of its own server), only the one in front visible. Every view draws the
 // title bar with the tabs, its own lit, so nothing blinks on a switch. The window is made with its
 // first tab and may come back after it closes (the app lives on serving the MCP).
-import { app, BaseWindow, WebContentsView, dialog } from "electron";
-import { basename } from "node:path";
-import { existsAt, listFiles, productName, projectDir } from "../core/kit/index.js";
+import { app, BaseWindow, WebContentsView, dialog, shell } from "electron";
+import { basename, dirname, join } from "node:path";
+import { existsAt, isFolder, listDir, listFiles, makeDir, makeFolder, productName, projectDir, write } from "../core/kit/index.js";
+import { newProject } from "../core/sheets/index.js";
 import { openHome, openProject, preload } from "./app.js";
-import { projects as kept } from "./store.js";
+import { dropThumb, forget, projects as kept, readThumb, remember } from "./store.js";
+import { takeThumb } from "./thumbs.js";
 
 // The folder in the title tells what is in front (Alt+Tab, the dock).
 const title = (root) => `${process.env.TEST_WINDOW ? "[teste] " : ""}${productName}${root ? ` · ${basename(root)}` : ""}`;
@@ -54,6 +56,13 @@ export function createTabs({ dev = false, show = true } = {}) {
     web.ipc.handle("get-tabs", () => list(web));
     web.ipc.handle("get-recents", recents);
     web.ipc.handle("open-folder", (_event, path) => ask(path));
+    web.ipc.handle("new-project", create);
+    web.ipc.handle("get-thumb", (_event, path) => { const b = readThumb(path); return b ? `data:image/webp;base64,${b.toString("base64")}` : null; });
+    web.ipc.handle("recent", (_event, action, path) => {
+      if (!recents().some((r) => r.path === path)) return;
+      if (action === "show") return void shell.openPath(path);
+      forget(path), dropThumb(path), tell();
+    });
     web.ipc.on("tab", (_event, action, id) => {
       const p = projects.find((p) => p.web.id === id);
       if (action === "home") showHome();
@@ -107,8 +116,18 @@ export function createTabs({ dev = false, show = true } = {}) {
     const [own, from] = [win, front];
     home ??= openHome(addView(), { dev });
     const web = await home;
-    if (win === own && (!from || front === from)) activate(web); // another tab picked while it loaded stays
+    if (win === own && (!from || front === from)) activate(web), picture(web); // another tab picked while it loaded stays
   }
+
+  // Home in front: the pictures older than their folder taken again, one at a time, while it stays there.
+  let taking = Promise.resolve();
+  const picture = (web) => (taking = taking.then(async () => {
+    for (const { path } of recents()) {
+      if (front !== web) return;
+      const taken = await takeThumb(path).catch((e) => console.warn(`picture of ${path}: ${e.message}`));
+      if (taken && !web.isDestroyed()) web.send("thumb", path);
+    }
+  }));
 
   // The folders opened before, the last one first; one that is gone waits off the list.
   function recents() {
@@ -153,9 +172,28 @@ export function createTabs({ dev = false, show = true } = {}) {
       await open(folder, { focus });
       if (show && focus) raise();
     } catch (e) {
-      console.error(e.message);
-      if (show) dialog.showErrorBox(`${app.getName()} cannot open this folder`, e.message);
+      refuse("cannot open this folder", e);
       if (win && !front) await showHome({ focus });
+    }
+  }
+  const refuse = (what, e) => (console.error(e.message), show && dialog.showErrorBox(`${app.getName()} ${what}`, e.message));
+
+  // New project: a name and a place in one dialog (TEST_NEW_PROJECT answers for the smoke), beside
+  // the last folder opened; the folder made with `newProject`'s files, its tab on the design canvas.
+  async function create() {
+    const last = recents()[0]?.path;
+    const to = process.env.TEST_NEW_PROJECT ?? (await dialog.showSaveDialog(win, { title: "New project", buttonLabel: "Create",
+      defaultPath: join(last ? dirname(last) : app.getPath("documents"), "Untitled"), properties: ["createDirectory"] })).filePath;
+    if (!to) return;
+    try {
+      if (existsAt(to) && !(isFolder(to, "") && !listDir(to, "").length)) throw new Error(`"${to}" exists already; pick another name`);
+      makeFolder(to);
+      const root = projectDir(to), { writes, canvas } = newProject(basename(root));
+      for (const w of writes) makeDir(root, dirname(w.file)), write(root, w.file, w.text, "wx");
+      remember(root, { canvas });
+      await ask(root);
+    } catch (e) {
+      refuse("cannot make this project", e);
     }
   }
   const raise = () => (win?.isMinimized() && win.restore(), win?.show(), win?.focus());

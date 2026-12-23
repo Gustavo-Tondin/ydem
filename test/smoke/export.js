@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 export default async function exportSite(t) {
   const { click, frames, js, png, root, settled, until } = t;
   // Export (design/ydem-ui/formato-exportar.html, step 3), real input: the folder's name in the
-  // title bar opens its menu (Export…, Organize…, Show in folder); Export… opens the
+  // title bar opens its menu (New project…, Open folder…, Export…, Organize…, Show in folder); Export… opens the
   // dialog with the place beside the folder (<folder>-site); Export writes it and says how many
   // frames match the design, its button counting the frames it compares first (D10). The site: no <style>@scope, no style="", local.css linked; the
   // folder as it was.
@@ -36,7 +36,7 @@ export default async function exportSite(t) {
   const clean = page && !/<style|\sstyle=|data-name/.test(page) && page.includes('href="local.css"') && existsSync(join(site, "local.css")) && !existsSync(join(site, ".ydem"));
   click(await at("[data-export-dialog] [data-done]"));
   await until('!document.querySelector("[data-export-dialog]").open');
-  const ok = JSON.stringify(items) === JSON.stringify(["Open folder…", "Export…", "Organize…", "Show in folder"]) && asked.title === `Export ${basename(root)}` && asked.to === site &&
+  const ok = JSON.stringify(items) === JSON.stringify(["New project…", "Open folder…", "Export…", "Organize…", "Show in folder"]) && asked.title === `Export ${basename(root)}` && asked.to === site &&
     /^(\d+) of \1 frames match the design$/.test(status) && counted && clean && readFileSync(join(root, "index.html"), "utf8") === before;
   console.log(`export: menu ${JSON.stringify(items)} · "${asked.title}" → ${asked.to} · ${texts.length} labels (${texts[0]} … ${texts.at(-1)}) · "${status}" · site ${clean ? "plain (no <style>, style=\"\", data-name; local.css)" : "WRONG"} · the folder ${readFileSync(join(root, "index.html"), "utf8") === before ? "as it was" : "CHANGED"} · ${ok ? "ok" : "WRONG"}`);
   rmSync(site, { recursive: true, force: true });

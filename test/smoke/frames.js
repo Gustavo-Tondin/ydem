@@ -224,7 +224,7 @@ export default async function framesGestures(t) {
   click(await point('[data-name="Home 1440"] > :last-child'));
   await until(`(JSON.parse(document.querySelector("[data-selection]")?.dataset.selection ?? "null")?.selector.match(/>/g) ?? []).length > 2`).catch(() => {});
   const deep = (await sel()).split(" ").map(Number);
-  const kids = () => frames('fs[0].d.querySelector(\'[data-name="Home 1440"]\').children.length');
+  const kids = async () => (await until('fs[0]?.d?.querySelector(\'[data-name="Home 1440"]\')'), frames('fs[0].d.querySelector(\'[data-name="Home 1440"]\').children.length')); // a reload may still be on
   const k0 = await kids();
   const copied = deep.with(-1, deep.at(-1) + 1);
   before = read();

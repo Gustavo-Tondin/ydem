@@ -2,8 +2,8 @@
 // electron processes (X11 with no display): site-formato split into --jobs of them, longest
 // module first, each to the lightest (each process pays the app start and the steps before the
 // modules once, ~10 s); one process per other fixture and the MCP client beside them; then, alone,
-// site-formato-mobile (--source: it hung 12 to 40 min at the start among the others, never alone)
-// and --fps, since it measures speed. A process past 8 min is killed and fails, as one with a module failed or not run. --quick: the steps before the modules, the critical path's
+// --clip (the clipboard is the machine's), site-formato-mobile (--source: it hung 12 to 40 min at
+// the start among the others, never alone) and --fps, since it measures speed. A process past 8 min is killed and fails, as one with a module failed or not run. --quick: the steps before the modules, the critical path's
 // flags and the MCP client. Summary in <out>/summary.txt and on stdout, a log per process; exits 1
 // if anything failed.
 // Usage: node test/battery.js --out <dir> [--jobs N, default 4, 2 with --quick] [--quick]
@@ -39,7 +39,9 @@ for (const f of flags.filter((f) => !fixture[f]).toSorted((a, b) => (cost[b] ?? 
   const g = groups.reduce((a, b) => (b.s < a.s ? b : a));
   g.flags.push(f), (g.s += cost[f] ?? 30);
 }
-for (const [fx, fs] of Object.entries(Object.groupBy(flags.filter((f) => fixture[f]), (f) => fixture[f]))) groups.push({ name: fx, fx, flags: fs });
+for (const [fx, fs] of Object.entries(Object.groupBy(flags.filter((f) => fixture[f]), (f) => fixture[f]))) groups.push({ name: fx, fx, flags: fs.filter((f) => f !== "--clip") });
+// --clip pastes what it copied: the clipboard is one for the whole machine, and --image and --code write on it.
+if (flags.includes("--clip")) groups.push({ name: "clip", fx: fixture["--clip"], flags: ["--clip"], alone: true });
 
 const env = { ...process.env, XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "" };
 const exec = (name, cmd, argv) => new Promise((done) => {
@@ -53,7 +55,7 @@ mkdirSync(out, { recursive: true });
 if (spawnSync(join(root, "node_modules/.bin/vite"), ["build", "--logLevel", "warn"], { cwd: root, stdio: "inherit" }).status) process.exit(1);
 const t0 = Date.now();
 const live = groups.filter((g) => g.flags.length);
-const alone = (g) => g.fx === "site-formato-mobile";
+const alone = (g) => g.alone || g.fx === "site-formato-mobile";
 const runs = await Promise.all([...live.filter((g) => !alone(g)).map(smoke), exec("mcp-client", process.execPath, ["test/mcp-client.js", "test/fixtures/site-formato", "--out", join(out, "mcp")])]);
 for (const g of live.filter(alone)) runs.push(await smoke(g));
 if (!quick) live.push({ name: "fps", flags: ["--fps"] }), runs.push(await smoke({ name: "fps", fx: "site-formato", flags: ["--fps"] }));

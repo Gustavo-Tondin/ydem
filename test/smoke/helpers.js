@@ -113,6 +113,8 @@ export function helpers(t) {
   // the editor may open on another canvas (Components, the first), so no selection is made.
   const fresh = async (prepare) => {
     const { root, original, userData, project } = t;
+    // The old page goes first: told of the files put back, it would keep its canvas in projects.json again.
+    await win.loadURL("about:blank");
     if (root !== original) {
       const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(dir, join(d.parentPath, d.name)));
       const fixture = new Set(files(original));
@@ -125,7 +127,7 @@ export function helpers(t) {
     await prepare?.(root);
     for (const f of ["projects.json", "ui.json"]) rmSync(join(userData, f), { force: true });
     await project.open(root);
-    await until(`document.querySelector(".canvas")?.dataset.fitted === "true"${prepare ? "" : ` && document.querySelector(".canvas").dataset.view === ${JSON.stringify(t.fitted)}`}`, 15000);
+    await until(`document.querySelector(".canvas")?.dataset.fitted === "true"${prepare ? "" : ` && document.querySelector(".canvas").dataset.view === ${JSON.stringify(t.fitted)}`}`, 15000).catch(async (e) => { throw new Error(`${e.message}\n  open on ${await js('JSON.stringify({ ...document.querySelector(".canvas")?.dataset })')}`); });
     await settled();
     await wait(300);
     if (!prepare) await pick();
